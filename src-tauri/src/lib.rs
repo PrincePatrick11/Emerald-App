@@ -50,6 +50,8 @@ mod background_backup;
 mod chosen_file;
 /// The in-app updater: variable source, check, installation.
 mod updates;
+/// The family names of the installed fonts, for the font choices.
+mod system_fonts;
 /// Lets the MCP server in `tools/mcp` drive the app where the webview has no
 /// debug port. Dev builds only, and only when asked for.
 #[cfg(feature = "devbridge")]
@@ -961,6 +963,7 @@ pub fn run() {
             updates::set_update_settings,
             updates::check_for_update,
             updates::install_update,
+            system_fonts::system_font_families,
             $($extra)*
             ]
         };

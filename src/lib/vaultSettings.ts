@@ -1,10 +1,10 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { LeftListTabId } from './modules';
-import { oneOf, isRecord, asRecord, asString } from './helpers';
+import { oneOf, isRecord, asRecord } from './helpers';
 import {
   DEFAULT_EDITOR_FONT_ID, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_UI_FONT_ID, DEFAULT_UI_SCALE,
-  normalizeEditorFontId, normalizeEditorFontSize, normalizeUIFontId, normalizeUIScale,
-  type EditorFontSize, type FontId, type UIScale,
+  normalizeEditorFont, normalizeEditorFontSize, normalizeUIFont, normalizeUIScale,
+  type EditorFontSize, type FontChoice, type UIScale,
 } from '../themes/theme';
 
 /**
@@ -20,8 +20,8 @@ import {
  * over for the device.
  */
 export interface AppearanceSettings {
-  uiFont: FontId;
-  editorFont: FontId;
+  uiFont: FontChoice;
+  editorFont: FontChoice;
   uiScale: UIScale;
   editorFontSize: EditorFontSize;
 }
@@ -199,8 +199,8 @@ export function normalizeVaultSettings(raw: unknown): VaultSettings {
     version,
     appearance: {
       ...appearance,
-      uiFont: normalizeUIFontId(asString(appearance.uiFont)),
-      editorFont: normalizeEditorFontId(asString(appearance.editorFont)),
+      uiFont: normalizeUIFont(appearance.uiFont),
+      editorFont: normalizeEditorFont(appearance.editorFont),
       uiScale: normalizeUIScale(appearance.uiScale),
       editorFontSize: normalizeEditorFontSize(appearance.editorFontSize),
     },

@@ -1,6 +1,6 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { isTauri } from '../lib/platform';
-import { oneOf } from '../lib/helpers';
+import { cssString, oneOf } from '../lib/helpers';
 import { customThemeTokens, type CustomTheme } from './customTheme';
 import { syncDockIcon } from './dockIcon';
 
@@ -23,16 +23,57 @@ export const THEME_OPTIONS: Array<{ id: ThemeId; label: string }> = [
 export const DEFAULT_UI_FONT_ID: FontId = 'inter';
 export const DEFAULT_EDITOR_FONT_ID: FontId = 'lora';
 
-export const FONT_OPTIONS: Array<{ id: FontId; label: string }> = [
-  { id: 'inter', label: 'Inter' },
-  { id: 'source-sans-3', label: 'Source Sans 3' },
-  { id: 'nunito', label: 'Nunito' },
-  { id: 'ibm-plex-sans', label: 'IBM Plex Sans' },
-  { id: 'alegreya', label: 'Alegreya' },
-  { id: 'cormorant-garamond', label: 'Cormorant Garamond' },
-  { id: 'lora', label: 'Lora' },
-  { id: 'merriweather', label: 'Merriweather' },
+/** The fonts that ship with the app (`src/fonts.css`); `serif` picks the
+ *  fallbacks a system without the font steps down to. */
+export const FONT_OPTIONS: Array<{ id: FontId; label: string; serif: boolean }> = [
+  { id: 'inter', label: 'Inter', serif: false },
+  { id: 'source-sans-3', label: 'Source Sans 3', serif: false },
+  { id: 'nunito', label: 'Nunito', serif: false },
+  { id: 'ibm-plex-sans', label: 'IBM Plex Sans', serif: false },
+  { id: 'alegreya', label: 'Alegreya', serif: true },
+  { id: 'cormorant-garamond', label: 'Cormorant Garamond', serif: true },
+  { id: 'lora', label: 'Lora', serif: true },
+  { id: 'merriweather', label: 'Merriweather', serif: true },
 ];
+
+/** A font installed on the machine, stored by its family name. */
+export type SystemFontChoice = `system:${string}`;
+/** A font setting: one of the app's fonts, or one installed on the machine. */
+export type FontChoice = FontId | SystemFontChoice;
+
+const SYSTEM_PREFIX = 'system:';
+/** Longer than any real family name; keeps a damaged setting out of the CSS. */
+const MAX_FAMILY_LENGTH = 200;
+
+export function systemFontChoice(family: string): SystemFontChoice {
+  return `${SYSTEM_PREFIX}${family}`;
+}
+
+/** The family name of an installed-font choice, `null` for one of the app's fonts. */
+export function systemFontFamily(choice: FontChoice): string | null {
+  return choice.startsWith(SYSTEM_PREFIX) ? choice.slice(SYSTEM_PREFIX.length) : null;
+}
+
+/** The fallbacks after the chosen font: the editor's (serif) or the interface's (sans). */
+export type FontFallback = 'serif' | 'sans';
+const FALLBACKS: Record<FontFallback, string> = {
+  serif: 'Georgia, serif',
+  sans: '"Segoe UI", system-ui, sans-serif',
+};
+
+/**
+ * The CSS `font-family` of a choice, with fallbacks for a system that lacks
+ * it. An app font brings its own (serif or sans); an installed font, whose
+ * kind is unknown, the `fallback` of the place it is used in — so a font
+ * missing on this machine leaves the editor serif and the interface sans.
+ */
+export function fontStack(choice: FontChoice, fallback: FontFallback): string {
+  const family = systemFontFamily(choice);
+  if (family !== null) return `${cssString(family)}, ${FALLBACKS[fallback]}`;
+  const font = FONT_OPTIONS.find(({ id }) => id === choice);
+  if (!font) return FALLBACKS[fallback];
+  return `${cssString(font.label)}, ${FALLBACKS[font.serif ? 'serif' : 'sans']}`;
+}
 
 /** Size of the interface in percent, as the WebView's zoom. A root
  *  `font-size` was not enough: columns and bars with a fixed px width did not
@@ -93,22 +134,34 @@ export function applyTheme(selection: ThemeSelection, customThemes: CustomTheme[
   html.dataset.theme = 'custom';
 }
 
-export function normalizeUIFontId(raw: string | null): FontId {
-  if (raw && VALID_FONT_IDS.has(raw as FontId)) return raw as FontId;
-  return DEFAULT_UI_FONT_ID;
+/**
+ * A stored font setting, or `null` if it names no font. An installed font
+ * stays valid while it is missing on this machine — the vault may come from
+ * another one; `fontStack`'s fallbacks stand in, and the choice says so.
+ */
+export function parseFontChoice(raw: unknown): FontChoice | null {
+  if (typeof raw !== 'string') return null;
+  if (VALID_FONT_IDS.has(raw as FontId)) return raw as FontId;
+  const family = raw.startsWith(SYSTEM_PREFIX) ? raw.slice(SYSTEM_PREFIX.length).trim() : '';
+  if (!family || family.length > MAX_FAMILY_LENGTH || /\p{Cc}/u.test(family)) return null;
+  return systemFontChoice(family);
 }
 
-export function normalizeEditorFontId(raw: string | null): FontId {
-  if (raw && VALID_FONT_IDS.has(raw as FontId)) return raw as FontId;
-  return DEFAULT_EDITOR_FONT_ID;
+export function normalizeUIFont(raw: unknown): FontChoice {
+  return parseFontChoice(raw) ?? DEFAULT_UI_FONT_ID;
 }
 
-export function applyUIFont(fontId: FontId) {
-  document.documentElement.dataset.uiFont = fontId;
+export function normalizeEditorFont(raw: unknown): FontChoice {
+  return parseFontChoice(raw) ?? DEFAULT_EDITOR_FONT_ID;
 }
 
-export function applyEditorFont(fontId: FontId) {
-  document.documentElement.dataset.editorFont = fontId;
+/** Inline on `html`, over the defaults of `--font-ui`/`--font-editor` in `index.css`. */
+export function applyUIFont(choice: FontChoice) {
+  document.documentElement.style.setProperty('--font-ui', fontStack(choice, 'sans'));
+}
+
+export function applyEditorFont(choice: FontChoice) {
+  document.documentElement.style.setProperty('--font-editor', fontStack(choice, 'serif'));
 }
 
 export function normalizeUIScale(raw: unknown): UIScale {

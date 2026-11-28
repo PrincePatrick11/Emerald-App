@@ -116,3 +116,15 @@ export function listOf(items: readonly string[], language: string): string {
 export function isTagId(id: unknown): id is string {
   return typeof id === 'string' && /^[\w-]{1,100}$/.test(id);
 }
+
+/**
+ * A CSS string written into a `<style>` element — the PDF footer's title, a
+ * font's family name. Every character outside a plain set is a CSS hex
+ * escape, so the text can neither end the string nor the element
+ * (`</style>`); CSS reads it unchanged.
+ */
+export function cssString(text: string): string {
+  const escaped = Array.from(text.replace(/[\r\n]+/g, ' '), (c) =>
+    /[\p{L}\p{N} .,:;·'!?()&+\-–—]/u.test(c) ? c : `\\${c.codePointAt(0)!.toString(16)} `).join('');
+  return `"${escaped}"`;
+}

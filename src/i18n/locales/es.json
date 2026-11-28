@@ -1497,6 +1497,15 @@
       "vault": "Exportación de la base de datos"
     }
   },
+  "fontPicker": {
+    "search": "Buscar fuente…",
+    "bundled": "Incluidas",
+    "installed": "En este equipo",
+    "notInstalled": "no instalada",
+    "missingName": "{{font}} (no instalada)",
+    "noMatch": "No se encontró ninguna fuente.",
+    "sample": "Abc"
+  },
   "exportMenu": {
     "title": "Exportar",
     "export": "Exportar",
@@ -1585,7 +1594,8 @@
       "hint": "Para el título y el texto de las entradas. Una fuente de la app se incrusta en el archivo.",
       "font": "Fuente",
       "size": "Tamaño de fuente",
-      "appFont": "{{font}} (app)"
+      "appFont": "{{font}} (app)",
+      "installedHtml": "Una fuente instalada no se incrusta: en un equipo que no la tenga, el archivo muestra una fuente sustituta."
     },
     "show": {
       "label": "En la cabecera de la entrada",

@@ -95,6 +95,8 @@ keyring = { version = "3", features = ["windows-native"] }
 webview2-com = "0.38"
 windows = { version = "0.61", features = [
     "Win32_Foundation",
+    # `system_fonts.rs`: the installed font families, as the WebView sees them.
+    "Win32_Graphics_DirectWrite",
     "Win32_System_Com",
     # `install_app_command_hook`: the mouse drivers' back/forward app commands.
     "Win32_UI_Shell",

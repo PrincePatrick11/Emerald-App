@@ -1,63 +1,37 @@
 import { readFileAsDataUrl } from './helpers';
 import { EXPORT_UI_FONT } from './exportStyle';
 import {
-  EDITOR_FONT_SIZE_OPTIONS, FONT_OPTIONS,
-  type EditorFontSize, type FontId,
+  EDITOR_FONT_SIZE_OPTIONS, FONT_OPTIONS, fontStack,
+  type EditorFontSize, type FontChoice,
 } from '../themes/theme';
 
 /**
- * The fonts of a PDF or HTML export: the app's, which ship with it and
- * are embedded into the file, and a few common ones that Windows and macOS
- * both have and that are left to the system that opens the file.
+ * The fonts of a PDF or HTML export: the app's, which ship with it and are
+ * embedded into the file, or one installed on this machine, which is named
+ * only and left to the system that opens the file. In a PDF the WebView that
+ * prints it embeds whatever font it drew with, an installed one too; an HTML
+ * file opened elsewhere falls back to `fontStack`'s serif chain.
  */
 
-const SYSTEM_FONTS = [
-  { id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", serif' },
-  { id: 'times', label: 'Times New Roman', stack: '"Times New Roman", Times, serif' },
-  { id: 'arial', label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
-  { id: 'verdana', label: 'Verdana', stack: 'Verdana, Geneva, sans-serif' },
-] as const;
-
-export type ExportFontId = FontId | (typeof SYSTEM_FONTS)[number]['id'];
-
-export const EXPORT_FONT_OPTIONS: ReadonlyArray<{ id: ExportFontId; label: string }> = [
-  ...FONT_OPTIONS,
-  ...SYSTEM_FONTS.map(({ id, label }) => ({ id, label })),
-];
-export const EXPORT_FONT_IDS: readonly ExportFontId[] = EXPORT_FONT_OPTIONS.map(({ id }) => id);
 export const EXPORT_FONT_SIZES = EDITOR_FONT_SIZE_OPTIONS;
 
 /** The font and size the entries' title and text are set in. */
 export interface ExportTypography {
-  font: ExportFontId;
+  font: FontChoice;
   size: EditorFontSize;
 }
 
-/** The serif app fonts; their fallbacks as in `index.css` (`--font-*`). */
-const SERIF_APP_FONTS: ReadonlySet<FontId> = new Set(['alegreya', 'cormorant-garamond', 'lora', 'merriweather']);
-
-function appFont(id: ExportFontId): (typeof FONT_OPTIONS)[number] | undefined {
+function appFont(id: FontChoice): (typeof FONT_OPTIONS)[number] | undefined {
   return FONT_OPTIONS.find((font) => font.id === id);
-}
-
-/** The CSS `font-family` of a font, with fallbacks for a system that lacks it. */
-export function fontStack(id: ExportFontId): string {
-  const system = SYSTEM_FONTS.find((font) => font.id === id);
-  if (system) return system.stack;
-  const font = appFont(id);
-  if (!font) return SYSTEM_FONTS[0].stack;
-  return SERIF_APP_FONTS.has(font.id)
-    ? `"${font.label}", Georgia, serif`
-    : `"${font.label}", "Segoe UI", system-ui, sans-serif`;
 }
 
 /**
  * The `@font-face` rules of an app font, its files inlined as data URLs — the
  * export document reaches no file of the app. Read from the app's own
  * stylesheet (`fonts.css`), so every weight and style the app has comes along
- * with its character ranges. Empty for a system font.
+ * with its character ranges. Empty for an installed font.
  */
-export async function embeddedFontCss(id: ExportFontId): Promise<string> {
+export async function embeddedFontCss(id: FontChoice): Promise<string> {
   const font = appFont(id);
   if (!font) return '';
   const faces: Array<{ rule: CSSFontFaceRule; base: string }> = [];
@@ -100,5 +74,5 @@ export async function embeddedFontCss(id: ExportFontId): Promise<string> {
  */
 export async function typographyCss({ font, size }: ExportTypography): Promise<string> {
   const faces = [await embeddedFontCss(font), font === EXPORT_UI_FONT ? '' : await embeddedFontCss(EXPORT_UI_FONT)];
-  return `${faces.filter(Boolean).join('\n')}\n:root { --doc-font: ${fontStack(font)}; --doc-size: ${size}px; }`;
+  return `${faces.filter(Boolean).join('\n')}\n:root { --doc-font: ${fontStack(font, 'serif')}; --doc-size: ${size}px; }`;
 }

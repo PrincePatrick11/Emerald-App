@@ -1497,6 +1497,15 @@
       "vault": "Export de la base de données"
     }
   },
+  "fontPicker": {
+    "search": "Rechercher une police…",
+    "bundled": "Incluses",
+    "installed": "Sur cet ordinateur",
+    "notInstalled": "non installée",
+    "missingName": "{{font}} (non installée)",
+    "noMatch": "Aucune police trouvée.",
+    "sample": "Abc"
+  },
   "exportMenu": {
     "title": "Exporter",
     "export": "Exporter",
@@ -1585,7 +1594,8 @@
       "hint": "Pour le titre et le texte des entrées. Une police de l'app est intégrée au fichier.",
       "font": "Police",
       "size": "Taille de police",
-      "appFont": "{{font}} (app)"
+      "appFont": "{{font}} (app)",
+      "installedHtml": "Une police installée n’est pas intégrée : sur un ordinateur qui ne l’a pas, le fichier affiche une police de remplacement."
     },
     "show": {
       "label": "Dans l'en-tête de l'entrée",

@@ -1,6 +1,7 @@
 import { TEXT_COLORS, TEXT_COLOR_SHADES } from './textColors';
 import { FONT_OPTIONS, type FontId } from '../themes/theme';
 import { tagChipColors } from './tagChipColors';
+import { cssString } from './helpers';
 
 /**
  * The look of the PDF and HTML exports, in one place: colours, fonts,
@@ -348,17 +349,6 @@ ${TEXT_COLORS.map((c) => `.entry-content span[data-color="${c}"] { color: var(--
 .export-concealed-body { display: none; padding-top: 0.6em; }
 .export-concealed.revealed .export-concealed-body { display: block; }
 `;
-
-/**
- * A CSS string for `content:`, written into a `<style>` element. Every
- * character outside a plain set is a CSS hex escape, so a title can neither
- * end the string nor the element (`</style>`); CSS shows it unchanged.
- */
-export function cssString(text: string): string {
-  const escaped = Array.from(text.replace(/[\r\n]+/g, ' '), (c) =>
-    /[\p{L}\p{N} .,:;·'!?()&+\-–—]/u.test(c) ? c : `\\${c.codePointAt(0)!.toString(16)} `).join('');
-  return `"${escaped}"`;
-}
 
 /**
  * The PDF document's stylesheet. The footer names the document on the left

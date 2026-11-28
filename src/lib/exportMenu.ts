@@ -15,7 +15,8 @@ import { matchesFilter, type LiveIds } from './dashboards';
 import { asRecord, oneOf } from './helpers';
 import { FULL_BACKUP_OPTIONS, type BackupOptions } from './dbBackup';
 import { IMAGE_MODES, type ImageMode } from './emerald/manifest';
-import { EXPORT_FONT_IDS, EXPORT_FONT_SIZES, type ExportFontId, type ExportTypography } from './exportFonts';
+import { EXPORT_FONT_SIZES, type ExportTypography } from './exportFonts';
+import { parseFontChoice, type FontChoice } from '../themes/theme';
 import type { DashboardFilter, Entry } from '../types';
 
 export type ExportScope = 'entry' | 'bulk' | 'vault';
@@ -61,7 +62,7 @@ export interface ExportPrefs {
   linkedImages: ImageMode;
   blockDefinitions: boolean;
   /** PDF and HTML; `null` is the app's own until one is chosen. */
-  font: ExportFontId | null;
+  font: FontChoice | null;
   fontSize: ExportTypography['size'] | null;
   /** PDF and HTML: the date and the emoji (the entry's icon, picture or emoji) of each entry; on unless switched off. */
   showDate: boolean;
@@ -140,7 +141,8 @@ export function loadExportPrefs(vaultId: string): ExportPrefs {
     linkedImagesOwn: bool(stored.linkedImagesOwn, base.linkedImagesOwn),
     linkedImages: oneOf(stored.linkedImages, IMAGE_MODES, base.linkedImages),
     blockDefinitions: bool(stored.blockDefinitions, base.blockDefinitions),
-    font: oneOf<ExportFontId | null>(stored.font, EXPORT_FONT_IDS, null),
+    // The fixed common fonts of earlier 0.2.0 builds ('georgia', …) fall back to the app's: never released.
+    font: parseFontChoice(stored.font),
     fontSize: oneOf<ExportTypography['size'] | null>(stored.fontSize, EXPORT_FONT_SIZES, null),
     showDate: bool(stored.showDate, base.showDate),
     showEmoji: bool(stored.showEmoji, base.showEmoji),

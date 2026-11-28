@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { ALargeSmall, Type } from 'lucide-react';
 import { useSettingsStore } from '../../../store/settingsStore';
-import {
-  EDITOR_FONT_SIZE_OPTIONS, FONT_OPTIONS, UI_SCALE_OPTIONS, type FontId,
-} from '../../../themes/theme';
+import { EDITOR_FONT_SIZE_OPTIONS, UI_SCALE_OPTIONS } from '../../../themes/theme';
+import FontPicker from '../../ui/FontPicker';
 import SettingsChoiceButton, { SettingsChoiceRow } from './SettingsChoiceButton';
 import SettingsSection, { SettingsDescription } from './SettingsSection';
 
@@ -22,16 +21,13 @@ export default function GeneralPage() {
             {t('settings.uiFont')}
           </label>
           <SettingsDescription>{t('settings.uiFontHint')}</SettingsDescription>
-          <select
+          <FontPicker
             id="settings-ui-font"
             value={appearance.uiFont}
-            onChange={(e) => update('appearance', { uiFont: e.target.value as FontId })}
-            className="input-field settings-field"
-          >
-            {FONT_OPTIONS.map((font) => (
-              <option key={font.id} value={font.id}>{font.label}</option>
-            ))}
-          </select>
+            onChange={(uiFont) => update('appearance', { uiFont })}
+            fallback="sans"
+            triggerClassName="input-field settings-field"
+          />
         </div>
         <div>
           <p className="label-xs flex items-center gap-2 mb-1">
@@ -57,16 +53,13 @@ export default function GeneralPage() {
             {t('settings.editorFont')}
           </label>
           <SettingsDescription>{t('settings.editorFontHint')}</SettingsDescription>
-          <select
+          <FontPicker
             id="settings-editor-font"
             value={appearance.editorFont}
-            onChange={(e) => update('appearance', { editorFont: e.target.value as FontId })}
-            className="input-field settings-field"
-          >
-            {FONT_OPTIONS.map((font) => (
-              <option key={font.id} value={font.id}>{font.label}</option>
-            ))}
-          </select>
+            onChange={(editorFont) => update('appearance', { editorFont })}
+            fallback="serif"
+            triggerClassName="input-field settings-field"
+          />
         </div>
         <div>
           <p className="label-xs flex items-center gap-2 mb-1">

@@ -106,6 +106,7 @@ src/
 │   ├── useOpenInNewTabAction.tsx, useSaveAsTemplateAction.tsx
 │   ├── useVaultPictures.ts, useFileDrop.ts   the pictures of "Images"; files dropped from the disk
 │   ├── useImportDrop.ts         import files dragged into the window open the import window
+│   ├── useSystemFonts.ts        the installed fonts, for a font choice
 │   └── useShrunkIcon.ts, useEmojiSearchData.ts
 ├── lib/
 │   ├── sqlite.ts                the SQL interface over the `db_*` commands
@@ -134,7 +135,8 @@ src/
 │   ├── pictureExport.ts         a rendered picture saved where the user chooses
 │   ├── export.ts, exportData.ts, emeraldFormat.ts   Markdown and PDF export (one entry or several), the article PDF and HTML share; `.emerald` files of entries and templates
 │   ├── htmlExport.ts            the interactive HTML export: one self-contained file with its own stylesheet, script and CSP
-│   ├── exportFonts.ts           the fonts of PDF and HTML: the app's (embedded from `fonts.css` as data URLs) and common system ones
+│   ├── exportFonts.ts           the fonts of PDF and HTML: an app font embedded from `fonts.css` as data URLs, an installed one named only
+│   ├── systemFonts.ts           the installed fonts' names, asked for once per start; the hook `useSystemFonts` is in `hooks/`
 │   ├── exportStyle.ts           the look of PDF and HTML in one place: palettes, fonts, sizes, spacing, and the stylesheets built from them
 │   ├── exportMenu.ts            the export menu's rules: remembered choices, Normal's fixed settings, period, collection, order
 │   ├── importFile.ts, importPaths.ts   the import window's files: which it takes, opening one to see what it is, what it remembers
@@ -169,6 +171,7 @@ src-tauri/src/
 ├── images.rs           image commands + emerald-img scheme
 ├── vault.rs            vault registry and vault directory commands
 ├── updates.rs          in-app updater
+├── system_fonts.rs     the installed fonts' family names, for the font choices
 ├── devbridge.rs, devbridge.js   dev only (cargo feature `devbridge`): lets the MCP server drive the app on macOS and Linux
 └── pdf_export/         native-webview PDF export
     ├── mod.rs          per-platform re-export
@@ -224,7 +227,7 @@ A serialized task must never await another task under its own key — it would w
 
 ## IPC Command Surface
 
-All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from TypeScript with `invoke()`; most are *defined* in `db.rs`, `keys.rs`, `reencrypt.rs`, `emerald_file.rs`, `auto_backup.rs`, `images.rs`, `vault.rs` and `updates.rs`.
+All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from TypeScript with `invoke()`; most are *defined* in `db.rs`, `keys.rs`, `reencrypt.rs`, `emerald_file.rs`, `auto_backup.rs`, `images.rs`, `vault.rs`, `updates.rs` and `system_fonts.rs`.
 
 **File commands run off the main thread.** `write_file`, `read_file`, `export_image`, `ensure_app_storage_dirs`, `write_emerald_file`, `read_emerald_file`, `store_emerald_files` and all six commands in `images.rs` are `async` and wrap their `std::fs` work in `tauri::async_runtime::spawn_blocking`, so a large export or import doesn't block the window. `async fn` alone would not do: the blocking call would still run on a runtime worker and could starve the SQL pools, PDF export and IPC replies on a machine with few cores. The `emerald-img` scheme handler uses `spawn_blocking` as well. The four native-menu commands stay synchronous on purpose — they mutate `NSMenu`, which is main-thread-only on macOS.
 
@@ -273,6 +276,7 @@ All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from Ty
 | `set_dock_icon(png?)` | Show a custom theme's Dock icon, or with none the one the app started with. Lasts while the app runs. macOS only in effect. |
 | `set_view_menu_checked(rail, left_list, right_sidebar, view_locked)` | Mirror sidebar visibility and the view lock onto the View menu's check items, on every change (not only menu-triggered ones). macOS only in effect. |
 | `update_settings()` / `set_update_settings(endpoint, auto_check)` | Read/write `{appDataDir}/update.json`, an installation-level setting like the automatic backup's `auto-backup.json`; the endpoint must be a complete `https` URL. See [`security.md` → In-App Updates](security.md#in-app-updates). |
+| `system_font_families()` | The family names of the fonts installed on this machine, sorted, without duplicates or the system's hidden ones; read once per start (DirectWrite on Windows, Core Text on macOS, nothing on Linux). See [Font System](architecture/appearance.md#font-system). |
 | `check_for_update()` / `install_update()` | Reach the network for updates — `tauri-plugin-updater`, driven from `updates.rs` rather than the plugin's JS API so the CSP needs no update host. `install_update` installs only the result `check_for_update` holds, then restarts. See [`security.md` → In-App Updates](security.md#in-app-updates). |
 
 Tauri menu events (not `invoke`) come from the native menu and are received in `AppShell` via `listen()`; the two `navigate-*` events at the end come from Rust's mouse hooks instead and are received in `useMouseNavigation`. On Windows and Linux there is no native menu — the HTML title-bar menus call the same actions directly through `src/lib/menuActions.ts`, so both run one implementation:

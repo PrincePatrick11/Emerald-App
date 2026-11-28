@@ -1497,6 +1497,15 @@
       "vault": "Database export"
     }
   },
+  "fontPicker": {
+    "search": "Search fonts…",
+    "bundled": "Included",
+    "installed": "On this computer",
+    "notInstalled": "not installed",
+    "missingName": "{{font}} (not installed)",
+    "noMatch": "No font found.",
+    "sample": "Abc"
+  },
   "exportMenu": {
     "title": "Export",
     "export": "Export",
@@ -1585,7 +1594,8 @@
       "hint": "For the entries' title and text. A font of the app is embedded in the file.",
       "font": "Font",
       "size": "Font size",
-      "appFont": "{{font}} (app)"
+      "appFont": "{{font}} (app)",
+      "installedHtml": "An installed font is not embedded: on a computer without it, the file shows a substitute font."
     },
     "show": {
       "label": "In the entry's head",

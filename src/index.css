@@ -39,41 +39,6 @@
   }
 }
 
-html[data-ui-font='inter'],
-html[data-editor-font='inter'] { --font-inter: 'Inter', 'Segoe UI', system-ui, sans-serif; }
-html[data-ui-font='source-sans-3'],
-html[data-editor-font='source-sans-3'] { --font-source-sans-3: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; }
-html[data-ui-font='nunito'],
-html[data-editor-font='nunito'] { --font-nunito: 'Nunito', 'Segoe UI', system-ui, sans-serif; }
-html[data-ui-font='ibm-plex-sans'],
-html[data-editor-font='ibm-plex-sans'] { --font-ibm-plex-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; }
-html[data-ui-font='alegreya'],
-html[data-editor-font='alegreya'] { --font-alegreya: 'Alegreya', Georgia, serif; }
-html[data-ui-font='cormorant-garamond'],
-html[data-editor-font='cormorant-garamond'] { --font-cormorant-garamond: 'Cormorant Garamond', Georgia, serif; }
-html[data-ui-font='lora'],
-html[data-editor-font='lora'] { --font-lora: 'Lora', Georgia, serif; }
-html[data-ui-font='merriweather'],
-html[data-editor-font='merriweather'] { --font-merriweather: 'Merriweather', Georgia, serif; }
-
-html[data-ui-font='inter'] { --font-ui: var(--font-inter); }
-html[data-ui-font='source-sans-3'] { --font-ui: var(--font-source-sans-3); }
-html[data-ui-font='nunito'] { --font-ui: var(--font-nunito); }
-html[data-ui-font='ibm-plex-sans'] { --font-ui: var(--font-ibm-plex-sans); }
-html[data-ui-font='alegreya'] { --font-ui: var(--font-alegreya); }
-html[data-ui-font='cormorant-garamond'] { --font-ui: var(--font-cormorant-garamond); }
-html[data-ui-font='lora'] { --font-ui: var(--font-lora); }
-html[data-ui-font='merriweather'] { --font-ui: var(--font-merriweather); }
-
-html[data-editor-font='inter'] { --font-editor: var(--font-inter); }
-html[data-editor-font='source-sans-3'] { --font-editor: var(--font-source-sans-3); }
-html[data-editor-font='nunito'] { --font-editor: var(--font-nunito); }
-html[data-editor-font='ibm-plex-sans'] { --font-editor: var(--font-ibm-plex-sans); }
-html[data-editor-font='alegreya'] { --font-editor: var(--font-alegreya); }
-html[data-editor-font='cormorant-garamond'] { --font-editor: var(--font-cormorant-garamond); }
-html[data-editor-font='lora'] { --font-editor: var(--font-lora); }
-html[data-editor-font='merriweather'] { --font-editor: var(--font-merriweather); }
-
 @layer components {
   /* ── Window title bar ──────────────────────────────────────────────────
      Windows and Linux run the window undecorated and draw the whole bar
@@ -4574,7 +4539,8 @@ html[data-theme] .sidebar-search-inner .sidebar-search-input:focus {
   box-shadow: var(--menu-shadow);
 }
 
-.linked-entry-menu-item--current {
+.linked-entry-menu-item--current,
+.list-toolbar-option--current.list-toolbar-option-idle {
   background-color: var(--menu-item-hover-bg);
   color: var(--menu-item-hover-text);
 }

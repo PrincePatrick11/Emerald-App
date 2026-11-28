@@ -52,7 +52,7 @@ applyTheme(selection, customThemes)
     └─ a custom theme   → dataset.theme = 'custom', its tokens set on documentElement.style
 ```
 
-`normalizeUIFontId`/`normalizeEditorFontId`/`normalizeUIScale`/`normalizeEditorFontSize` follow the same shape, the last two via the shared `oneOf(raw, options, fallback)` helper (`lib/helpers.ts`).
+`normalizeUIFont`/`normalizeEditorFont` (through `parseFontChoice`, see [Font System](#font-system))/`normalizeUIScale`/`normalizeEditorFontSize` follow the same shape, the last two via the shared `oneOf(raw, options, fallback)` helper (`lib/helpers.ts`).
 
 ### Theme and appearance application
 
@@ -75,7 +75,7 @@ async function applyAppearance(appearance: AppearanceSettings) {
 
 ### Theme, font and size options
 
-`ThemeId`, `FontId`, `UIScale`, `EditorFontSize` and their option lists (`THEME_OPTIONS`, `FONT_OPTIONS`, `UI_SCALE_OPTIONS` — 90/100/110/120 — and `EDITOR_FONT_SIZE_OPTIONS` — 14/15/16/17/18/20/22) live in `src/themes/theme.ts`. The start page's Appearance renders the theme choice from them, Settings → General the fonts and sizes.
+`ThemeId`, `FontId` (the shipped fonts; a setting is a `FontChoice`, see [Font System](#font-system)), `UIScale`, `EditorFontSize` and their option lists (`THEME_OPTIONS`, `FONT_OPTIONS`, `UI_SCALE_OPTIONS` — 90/100/110/120 — and `EDITOR_FONT_SIZE_OPTIONS` — 14/15/16/17/18/20/22) live in `src/themes/theme.ts`. The start page's Appearance renders the theme choice from them, Settings → General the fonts (through `FontPicker`) and sizes.
 
 ### Tailwind bridge
 
@@ -101,27 +101,39 @@ Repeated Tailwind class chains go into **`src/lib/styleClasses.ts`** (currently 
 Two independent font selections plus an editor text size, applied through CSS custom properties on `html`:
 
 ```
-src/themes/theme.ts          # FONT_OPTIONS, DEFAULT_UI_FONT_ID, DEFAULT_EDITOR_FONT_ID,
+src/themes/theme.ts          # FONT_OPTIONS (with `serif`), FontChoice, fontStack,
+                             # parseFontChoice, DEFAULT_UI_FONT_ID, DEFAULT_EDITOR_FONT_ID,
                              # EDITOR_FONT_SIZE_OPTIONS, DEFAULT_EDITOR_FONT_SIZE,
                              # normalize*/apply* for fonts and size
-src/index.css                # --font-ui, --font-editor, --editor-font-size defaults;
-                             # html[data-ui-font='…'] and html[data-editor-font='…'] selectors
+src/index.css                # --font-ui, --font-editor, --editor-font-size defaults
 src/fonts.css                # @font-face rules (generated, see below)
 src/lib/vaultSettings.ts     # uiFont, editorFont, editorFontSize in AppearanceSettings
+src/lib/systemFonts.ts       # the installed fonts' names, asked for once per start
+src/hooks/useSystemFonts.ts  # the hook the font choices read them through
+src-tauri/src/system_fonts.rs  # `system_font_families`: reads them, once per start
+src/components/ui/FontPicker.tsx  # the choice: shipped fonts, then installed ones, with a search
 ```
 
-**Application flow.** `applyAppearance()` (see [Theme and appearance application](#theme-and-appearance-application)) calls `applyUIFont`/`applyEditorFont`, which set `dataset.uiFont`/`dataset.editorFont` on `documentElement` and so activate the matching rules in `src/index.css`, and `applyEditorFontSize`, which sets `--editor-font-size` directly.
+**A font setting** (`FontChoice`) is either a shipped font's id (`'lora'`) or an installed font as `'system:<family name>'`. `parseFontChoice` accepts both; an installed one stays valid while this machine lacks it — the vault may come from another one — and only an empty, over-long (200) or control-character name is refused. `normalizeUIFont`/`normalizeEditorFont` fall back to the defaults for anything it refuses, the export menu's remembered font to the editor font.
+
+**The installed fonts.** `system_font_families` reads the family names the way the WebView matches them — DirectWrite's system collection on Windows (the English name where a family has one), `CTFontManagerCopyAvailableFontFamilyNames` on macOS, nothing on Linux — sorted, without duplicates and without the system's hidden names (a leading `.` or `@`), and keeps them for the rest of the run; `loadSystemFonts` asks once per start as well and leaves out the shipped fonts' names. A font installed meanwhile shows after a restart.
+
+**Application flow.** `applyAppearance()` (see [Theme and appearance application](#theme-and-appearance-application)) calls `applyUIFont`/`applyEditorFont`, which set `--font-ui`/`--font-editor` inline on `documentElement` to `fontStack(choice, 'sans' | 'serif')`, and `applyEditorFontSize`, which sets `--editor-font-size` the same way.
 
 **The font files ship with the app.** The eight typefaces come from `@fontsource` packages, never from the network, so the CSP names no remote origin (see [`security.md`](../security.md#content-security-policy)). `src/fonts.css` holds their `@font-face` rules and is imported in `src/main.tsx`; Vite bundles the `woff2` files (about 1.7 MB, `latin` and `latin-ext` only, `font-display: swap`).
 
-The file is generated: `npm run fonts` runs `scripts/make-fonts-css.mjs`, whose `FONTS` map lists package and weights. The packages' per-subset stylesheets carry no `unicode-range`, so two side by side would cover each other; the script takes the rules from the complete files and keeps the two subsets. A new typeface or weight means `FONTS`, the package, `npm run fonts`, and `FONT_OPTIONS` in `theme.ts` (and, for a serif, `SERIF_APP_FONTS` in `src/lib/exportFonts.ts`, the exports' fallback).
+The file is generated: `npm run fonts` runs `scripts/make-fonts-css.mjs`, whose `FONTS` map lists package and weights. The packages' per-subset stylesheets carry no `unicode-range`, so two side by side would cover each other; the script takes the rules from the complete files and keeps the two subsets. A new typeface or weight means `FONTS`, the package, `npm run fonts`, and `FONT_OPTIONS` in `theme.ts`, with `serif` set right — it picks the fallbacks.
 
-**CSS variable mapping.** Each font id defines a `--font-<id>` variable with the full stack; `data-ui-font` sets `--font-ui`, `data-editor-font` sets `--font-editor`.
+**Fallbacks.** `fontStack(choice, fallback)` is the one place a `font-family` is built: a shipped font is followed by its own kind's fallbacks (serif: `Georgia, serif`; sans: `"Segoe UI", system-ui, sans-serif`); an installed font, whose kind is unknown, by those of the place it is used in — `serif` for the editor and the exports, `sans` for the interface. So a missing installed font leaves the editor serif and the interface sans. Family names are written through `cssString` (`lib/helpers.ts`), every character outside letters, digits and plain punctuation as a CSS hex escape — the name comes from a `settings.json` that may come from elsewhere, and the exports write it into a `<style>` element it must not end.
+
+**The choice** (`FontPicker`, see [`components.md`](../components.md)) lists the shipped fonts under "Included" and the installed ones under "On this computer", with a search over both and a sample in each font beside its name (the name itself stays in the interface font, so a symbol font is still readable). A chosen installed font this machine lacks stays at the top of its group, marked "not installed", and the trigger says so too.
+
+**CSS variable mapping.**
 
 - `--font-ui` is applied to `body` (all UI chrome).
 - `--font-editor` is applied to `.tiptap`, `.entry-view-title` and block text — the editor, entry titles in every detail view, and read-mode body text. There is no separate heading font.
 - `--editor-font-size` is applied wherever editor and field text should track the setting, independent of the font.
 
-**Defaults.** UI font **Inter**, editor font **Lora**, editor text size **17px**. Invalid or missing values fall back to these via `normalizeUIFontId()`/`normalizeEditorFontId()`/`normalizeEditorFontSize()`.
+**Defaults.** UI font **Inter**, editor font **Lora**, editor text size **17px**. Invalid or missing values fall back to these via `normalizeUIFont()`/`normalizeEditorFont()`/`normalizeEditorFontSize()`.
 
-**Exports.** PDF and HTML set an entry's title and text in the editor font and text size by default; the export menu's Advanced level offers the app's fonts plus Georgia, Times New Roman, Arial and Verdana, and the same sizes (`src/lib/exportFonts.ts`). An app font is embedded: `embeddedFontCss` reads its `@font-face` rules from the loaded `fonts.css`, fetches each `woff2` and inlines it as a data URL with its weight, style and `unicode-range`; the export's stylesheet reads `--doc-font` and `--doc-size`.
+**Exports.** PDF and HTML set an entry's title and text in the editor font and text size by default; the export menu's Advanced level offers the same `FontPicker` — shipped and installed fonts — and the same sizes (`src/lib/exportFonts.ts`). An app font is embedded: `embeddedFontCss` reads its `@font-face` rules from the loaded `fonts.css`, fetches each `woff2` and inlines it as a data URL with its weight, style and `unicode-range`; the export's stylesheet reads `--doc-font` (`fontStack(font, 'serif')`) and `--doc-size`. An installed font is only named: in a PDF the WebView that prints it embeds it like any font it draws with (verified on Windows); an HTML file is not given it — licence and size — so where the reader lacks it the serif fallbacks take over, which the menu says under the choice when HTML is the format.

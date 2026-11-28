@@ -1497,6 +1497,15 @@
       "vault": "Datenbank-Export"
     }
   },
+  "fontPicker": {
+    "search": "Schrift suchen…",
+    "bundled": "Mitgeliefert",
+    "installed": "Auf diesem Rechner",
+    "notInstalled": "nicht installiert",
+    "missingName": "{{font}} (nicht installiert)",
+    "noMatch": "Keine Schrift gefunden.",
+    "sample": "Abc"
+  },
   "exportMenu": {
     "title": "Exportieren",
     "export": "Exportieren",
@@ -1585,7 +1594,8 @@
       "hint": "Für Titel und Text der Einträge. Eine Schrift der App wird in die Datei eingebettet.",
       "font": "Schrift",
       "size": "Schriftgröße",
-      "appFont": "{{font}} (App)"
+      "appFont": "{{font}} (App)",
+      "installedHtml": "Eine installierte Schrift wird nicht eingebettet: Auf einem Rechner ohne sie zeigt die Datei eine Ersatzschrift."
     },
     "show": {
       "label": "Im Kopf des Eintrags",

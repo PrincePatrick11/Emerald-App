@@ -28,7 +28,10 @@ import { exportFilename, safeFileBase } from '../../../lib/helpers';
 import { IMAGE_MODES, type ImageMode } from '../../../lib/emerald/manifest';
 import type { EmeraldProtection } from '../../../lib/emerald/file';
 import { useVaultKeyStore } from '../../../store/vaultKeyStore';
-import { EXPORT_FONT_OPTIONS, EXPORT_FONT_SIZES, type ExportFontId } from '../../../lib/exportFonts';
+import { EXPORT_FONT_SIZES } from '../../../lib/exportFonts';
+import FontPicker from '../../ui/FontPicker';
+import { OP_PROP_SELECT_CLASSES } from '../../../lib/styleClasses';
+import { systemFontFamily } from '../../../themes/theme';
 import {
   EXPORT_FORMATS, PRESET_PERIODS, TYPESET_FORMATS, bulkEntries, byCreated, effectiveSettings, exportShow, exportTypography, freeFilter,
   linkedImageMode, liveFilter, loadExportPrefs, periodRange,
@@ -385,17 +388,21 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const typePart = advanced && typeset && (
     <Part title={t('exportMenu.typography.label')} hint={t('exportMenu.typography.hint')}>
       <div className="w-64">
-        <FieldDropdown<ExportFontId>
+        <FontPicker
           value={typography.font}
-          options={EXPORT_FONT_OPTIONS.map(({ id, label }) => ({
-            value: id,
-            label: id === appearance.editorFont ? t('exportMenu.typography.appFont', { font: label }) : label,
-          }))}
           // The app's own is stored as none, so the export follows a later change in Settings.
           onChange={(font) => update({ font: font === appearance.editorFont ? null : font })}
+          fallback="serif"
+          triggerClassName={OP_PROP_SELECT_CLASSES}
+          // The app's own font is marked, whichever it is.
+          keep={appearance.editorFont}
+          labelOf={(font, label) => (font === appearance.editorFont ? t('exportMenu.typography.appFont', { font: label }) : label)}
           ariaLabel={t('exportMenu.typography.font')}
         />
       </div>
+      {fmt === 'html' && systemFontFamily(typography.font) !== null && (
+        <p className="text-xs text-subtle leading-snug">{t('exportMenu.typography.installedHtml')}</p>
+      )}
       <SegmentedControl className="w-fit"
         options={EXPORT_FONT_SIZES.map((size) => ({ value: size, label: t('common.pixelValue', { value: size }) }))}
         value={typography.size}
