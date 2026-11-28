@@ -4,6 +4,8 @@ Emerald supports four languages: English (`en`), German (`de`), Spanish (`es`), 
 
 The language belongs to the **installation**, not to a vault: the menu at the start page's bottom left sets it, `store/deviceStore.ts` applies it and writes `{appDataDir}/device.json` (see [Device Settings](architecture/storage.md#device-settings)). It does not sync, and a vault's `settings.json` from before still holding it under `appearance` is no longer read.
 
+On the very first start — no `device.json`, no mirror — the language is the system's: `detectSystemLanguage()` (`src/i18n/index.ts`) takes the first supported entry of `navigator.languages` by its language part (`de-AT` → `de`), English if none is supported. `main.tsx` applies it, which also writes the mirror, and `deviceStore` persists it to `device.json`; from then on it is a chosen language and a later change of the system language does not touch it — unless the first vault opened still holds an old language in its `settings.json` (see [Device Settings](architecture/storage.md#device-settings)).
+
 It is mirrored into `localStorage` (`app-language`) as a boot-time starting point: `main.tsx` reads the mirror before the bundle can read `device.json`, so the app doesn't flash English. Once `device.json` is read, it is authoritative.
 
 ## Setup

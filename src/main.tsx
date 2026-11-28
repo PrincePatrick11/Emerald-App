@@ -9,7 +9,7 @@ import "./index.css";
 import "./fonts.css";
 import { applyEditorFont, applyEditorFontSize, applyTheme, applyUIFont, applyUIScale } from "./themes/theme";
 import { readAppearanceMirror } from "./lib/vaultSettings";
-import { readDeviceMirror } from "./lib/deviceSettings";
+import { mirrorExistedAtBoot, readDeviceMirror } from "./lib/deviceSettings";
 import { platformName } from "./lib/platform";
 import { initSplash } from "./lib/splash";
 
@@ -34,9 +34,13 @@ document.documentElement.dataset.platform = platformName;
 // above, so the app does not flash English briefly and then switch.
 // English is in the bundle; anything else loads a local chunk, which takes
 // single-digit milliseconds. If that fails, the app starts in English.
-const savedLanguage = bootDevice.language;
+const bootLanguage = bootDevice.language;
+// On the first start the language comes from the system (`readDeviceMirror`);
+// it is stored right away so a later change of the system language leaves it be.
 const languageReady =
-  savedLanguage === "en" ? Promise.resolve() : changeAppLanguage(savedLanguage).catch(() => {});
+  bootLanguage === "en" && mirrorExistedAtBoot
+    ? Promise.resolve()
+    : changeAppLanguage(bootLanguage).catch(() => {});
 // Safety net: if the locale chunk unexpectedly never settles, the app
 // renders after 2s anyway (in English) instead of showing an empty window.
 const languageDeadline = new Promise<void>((resolve) => setTimeout(resolve, 2000));

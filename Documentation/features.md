@@ -585,7 +585,7 @@ Windows and macOS update in place. Linux is currently not supported and the rele
 
 ## Language
 
-The menu at the bottom left of the start page, a flag beside each name, switches the language between English, German, Spanish and French. It belongs to the installation, not to a vault: every vault opens in it, and it does not sync. English is the default and fallback; the other languages load the first time they are selected.
+The menu at the bottom left of the start page, a flag beside each name, switches the language between English, German, Spanish and French. It belongs to the installation, not to a vault: every vault opens in it, and it does not sync. The first start takes the system language if it is one of these four, English otherwise, and a language chosen later stays; the other languages load the first time they are selected.
 
 ## Typography
 

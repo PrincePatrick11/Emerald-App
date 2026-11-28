@@ -46,6 +46,7 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **The mouse's back and forward buttons work on every system,** also through mouse software such as Logi Options+; on macOS ⌘[ / ⌘] go back and forward too.
 - **A start page** as the app's home: a tile per vault, a sync and a store placeholder (both "coming in v0.3.0") and the theme cards, language and updates.
 - **Language and theme belong to the device**; all other settings belong to the vault and travel with its backup.
+- **The first start speaks the system language** when it is English, German, Spanish or French, English otherwise; a language you choose later stays.
 
 ### Templates and blocks
 - **Templates apply to every kind of entry.** Each category can have a start template, a default template serves the rest; "Insert template" adds a template's blocks below the content. Templates and blocks are copies: changing the original never changes entries made from it.

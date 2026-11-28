@@ -29,10 +29,26 @@ export type AppLanguage = (typeof LANGUAGE_OPTIONS)[number]['code'];
 
 const SUPPORTED = new Set<string>(LANGUAGE_OPTIONS.map((o) => o.code));
 
-// The language belongs to the vault's settings (settingsStore). Under this
-// key sits only its mirror — the language of the last opened vault, which
-// `main.tsx` starts with before a vault is loaded.
+// The language belongs to the device (deviceStore). Under this key sits its
+// mirror, which `main.tsx` starts with before `device.json` can be read.
 export const LANGUAGE_STORAGE_KEY = 'app-language';
+
+/**
+ * The first supported language of the system's list (`navigator.languages`, the
+ * WebView's view of the OS language), by its language part only: `de-AT` is
+ * `de`. English when none is supported or the list is empty.
+ */
+export function detectSystemLanguage(
+  preferred: readonly string[] = typeof navigator === 'undefined'
+    ? []
+    : navigator.languages?.length ? navigator.languages : [navigator.language],
+): AppLanguage {
+  for (const tag of preferred) {
+    const base = typeof tag === 'string' ? tag.toLowerCase().split(/[-_]/)[0] : '';
+    if (SUPPORTED.has(base)) return base as AppLanguage;
+  }
+  return 'en';
+}
 
 i18n
   .use(initReactI18next)

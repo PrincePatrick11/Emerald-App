@@ -4,7 +4,7 @@ import { applyTheme, customThemeSelection, DEFAULT_THEME_ID, type ThemeSelection
 import { MAX_CUSTOM_THEMES, normalizeCustomThemes, type CustomTheme } from '../themes/customTheme';
 import { serialized } from '../lib/serialize';
 import {
-  hasDeviceMirror, normalizeDeviceSettings, readDeviceMirror, readDeviceSettings,
+  mirrorExistedAtBoot, normalizeDeviceSettings, readDeviceMirror, readDeviceSettings,
   writeDeviceMirror, writeDeviceSettings, type DeviceSettings,
 } from '../lib/deviceSettings';
 
@@ -96,7 +96,7 @@ export const useDeviceStore = create<DeviceStore>((set, get) => {
     // First start with this version: the mirror holds what the last open
     // vault applied. Without one, the first vault opened decides.
     const migrated = readDeviceMirror();
-    set({ settings: migrated, loaded: true, awaitsVault: !hasDeviceMirror() });
+    set({ settings: migrated, loaded: true, awaitsVault: !mirrorExistedAtBoot });
     persist(migrated);
   }
 

@@ -90,7 +90,7 @@ What belongs to the installation rather than to a vault — the language, the th
 
 - **`lib/deviceSettings.ts`** defines `DeviceSettings` and `normalizeDeviceSettings()`; **`store/deviceStore.ts`** applies them the moment they change and writes the file (serialized), through `read_device_settings`/`write_device_settings` in `src-tauri/src/vault.rs`, which move the text only, like the vault's settings.
 - **The boot mirror** (`DEVICE_MIRROR_KEYS`: `app-language`, `theme-id`, `custom-themes`) is what `index.html`'s inline script and `main.tsx` read for the first frame; the store keeps it in step.
-- **The first start with `device.json`** takes the values from that mirror, which holds what the last open vault applied. With no mirror at all, the first vault opened lends the language and theme its `settings.json` still holds (`adoptFromVault`). The vault's file keeps them; they are only no longer read.
+- **The first start with `device.json`** takes the values from that mirror, which holds what the last open vault applied. With no mirror at all the language is the system's (`detectSystemLanguage`, see [Internationalization](../internationalization.md)) and the first vault opened lends the language and theme its `settings.json` still holds (`adoptFromVault`). The vault's file keeps them; they are only no longer read. Whether a mirror existed is taken once as the modules load (`mirrorExistedAtBoot`), because `main.tsx` writes the language mirror before the first render.
 - **A backup's custom themes** (from before they moved here) join the installation's list on import, up to the cap; its language and theme selection do not apply.
 
 ## Automatic Backup

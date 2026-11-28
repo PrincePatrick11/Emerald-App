@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { LANGUAGE_OPTIONS, LANGUAGE_STORAGE_KEY, type AppLanguage } from '../i18n';
+import { detectSystemLanguage, LANGUAGE_OPTIONS, LANGUAGE_STORAGE_KEY, type AppLanguage } from '../i18n';
 import { DEFAULT_THEME_ID, normalizeThemeSelection, type ThemeSelection } from '../themes/theme';
 import { normalizeCustomThemes, type CustomTheme } from '../themes/customTheme';
 import type { VaultFileRead } from './vaultSettings';
@@ -80,7 +80,17 @@ export function hasDeviceMirror(): boolean {
   return Object.values(DEVICE_MIRROR_KEYS).some((key) => readMirrorKey(key) !== null) || readMirrorKey('theme') !== null;
 }
 
-/** The settings according to the mirror, validated like the file. */
+/**
+ * Whether a mirror existed when the app started — taken while the modules load,
+ * because `main.tsx` writes the language mirror before the first render and a
+ * later question would always say yes. `main.tsx` and `deviceStore` both ask this.
+ */
+export const mirrorExistedAtBoot = hasDeviceMirror();
+
+/**
+ * The settings according to the mirror, validated like the file. A language not
+ * stored yet falls back to the system's.
+ */
 export function readDeviceMirror(): DeviceSettings {
   let customThemes: unknown = [];
   try {
@@ -89,7 +99,8 @@ export function readDeviceMirror(): DeviceSettings {
     // A broken mirror is no theme.
   }
   return normalizeDeviceSettings({
-    language: readMirrorKey(DEVICE_MIRROR_KEYS.language),
+    // No language stored yet: the first start takes the system's.
+    language: readMirrorKey(DEVICE_MIRROR_KEYS.language) ?? detectSystemLanguage(),
     // `theme` is the key from before the theme ids ('light'/'dark').
     theme: readMirrorKey(DEVICE_MIRROR_KEYS.theme) ?? readMirrorKey('theme'),
     customThemes,
