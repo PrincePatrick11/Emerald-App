@@ -754,7 +754,10 @@ async fn rekey_dir(dir: &Path, old_key: &Key, password: &str, kdf: KdfParams, pr
 
 /// One re-encryption at a time — across awaits, so not the `std` mutex. A
 /// raw backup (`raw_backup.rs`) and deleting a vault's files hold it as well:
-/// neither may meet a swap of database and `vault.key` half done. Whether a
+/// neither may meet a swap of database and `vault.key` half done. It reaches
+/// this process only; against a background backup in another, a
+/// re-encryption and a deletion also wait for the vault's backup lock
+/// (`background_backup::wait_for_vault`). Whether a
 /// re-encryption itself runs is [`REENCRYPTING`], which [`recover_if_idle`] asks.
 pub(crate) static RUNNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -765,12 +768,25 @@ static REENCRYPTING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicU
 /// Counts a re-encryption for as long as it lives.
 struct Reencrypting;
 
-impl Reencrypting {
-    /// The lock and the count together, so neither is taken without the other.
-    async fn begin() -> (tokio::sync::MutexGuard<'static, ()>, Reencrypting) {
+/// What a re-encryption holds while it runs.
+struct ReencryptionGuard {
+    _guard: tokio::sync::MutexGuard<'static, ()>,
+    /// The vault's backup lock, against a background backup in another
+    /// process (`background_backup.rs`), which `RUNNING` does not reach.
+    _vault: crate::background_backup::Held,
+    _count: Reencrypting,
+}
+
+impl ReencryptionGuard {
+    /// The locks and the count together, so none is taken without the others.
+    async fn begin(app: &tauri::AppHandle, vault_id: &str) -> Result<ReencryptionGuard, String> {
         let guard = RUNNING.lock().await;
-        (guard, Reencrypting::start())
+        let vault = crate::background_backup::wait_for_vault(app, vault_id).await?;
+        Ok(ReencryptionGuard { _guard: guard, _vault: vault, _count: Reencrypting::start() })
     }
+}
+
+impl Reencrypting {
 
     fn start() -> Reencrypting {
         REENCRYPTING.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -849,7 +865,7 @@ pub async fn vault_encrypt(
     remember_key: Option<bool>,
 ) -> Result<keys::CreatedKey, String> {
     keys::check_password(&password)?;
-    let _running = Reencrypting::begin().await;
+    let _running = ReencryptionGuard::begin(&app, &vault_id).await?;
     let dir = vault_dir_checked(&app, &vault_id)?;
     // A vault known as encrypted that turns up plain is not taken as the
     // user's own and encrypted as it lies: it may have been swapped.
@@ -873,7 +889,7 @@ pub async fn vault_change_password(
     current_password: zeroize::Zeroizing<String>,
     new_password: zeroize::Zeroizing<String>,
 ) -> Result<keys::CreatedKey, String> {
-    let _running = Reencrypting::begin().await;
+    let _running = ReencryptionGuard::begin(&app, &vault_id).await?;
     let dir = vault_dir_checked(&app, &vault_id)?;
     let old_key = tauri::async_runtime::spawn_blocking(move || {
         let file = keys::read_key_file(&dir)?.ok_or_else(|| keys::VAULT_NOT_ENCRYPTED.to_string())?;
@@ -900,7 +916,13 @@ pub async fn dev_seed(app: &tauri::AppHandle, vault_id: &str) {
     if crate::db::normalize_path(&dir.to_string_lossy()) != crate::db::normalize_path(&seed) {
         return;
     }
-    let _running = Reencrypting::begin().await;
+    let _running = match ReencryptionGuard::begin(app, vault_id).await {
+        Ok(running) => running,
+        Err(e) => {
+            eprintln!("[dev-seed] seed vault busy: {e}");
+            return;
+        }
+    };
     recover_interrupted(&dir).ok();
     let vault_keys = app.state::<keys::VaultKeys>();
     if !keys::is_encrypted_dir(&dir) {
@@ -935,7 +957,7 @@ pub async fn vault_recover(
     new_password: zeroize::Zeroizing<String>,
     remember_key: Option<bool>,
 ) -> Result<keys::CreatedKey, String> {
-    let _running = Reencrypting::begin().await;
+    let _running = ReencryptionGuard::begin(&app, &vault_id).await?;
     let dir = vault_dir_checked(&app, &vault_id)?;
     let old_key = tauri::async_runtime::spawn_blocking(move || {
         let file = keys::read_key_file(&dir)?.ok_or_else(|| keys::VAULT_NOT_ENCRYPTED.to_string())?;

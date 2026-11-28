@@ -12,7 +12,10 @@ import {
  *
  * The schedule and the backups themselves are Rust's (`auto_backup.rs`,
  * `raw_backup.rs`): every chosen vault, as a raw backup, as long as the app
- * runs — whichever vault is open, also locked ones. Here the setting is read
+ * runs — whichever vault is open, also locked ones — and, with the switch on,
+ * by the app started in the background while it is closed
+ * (`background_backup.rs`); whether that task is in order arrives with the
+ * setting, re-read on `auto-backup-task-checked`. Here the setting is read
  * and written, and the status follows the event Rust sends after each run.
  * No path is ever passed from here: the folder comes from the dialog Rust
  * opens itself.
@@ -20,6 +23,8 @@ import {
 
 /** Emitted by `auto_backup.rs` whenever a run starts or ends. */
 const CHANGED_EVENT = 'auto-backup-changed';
+/** Emitted by `auto_backup.rs` once the background task was checked at the start. */
+const TASK_EVENT = 'auto-backup-task-checked';
 
 function vaultIds(): string[] {
   return useVaultStore.getState().vaults.map((v) => v.id);
@@ -82,6 +87,26 @@ export async function dropFromAutoBackup(vaultId: string): Promise<void> {
   await saveAutoBackupSettings((current) => ({ vaults: current.vaults.filter((id) => id !== vaultId) }));
 }
 
+/**
+ * Switches the backup while the app is closed on or off. Rust sets up or
+ * takes away the system task and stores the switch; on a failure the
+ * setting is read back, which shows what came of it.
+ */
+export function setAutoBackupBackground(enabled: boolean): Promise<void> {
+  // In line with the other saves: one clicked meanwhile waits for this one,
+  // and builds on the setting it returns.
+  const run = saving.catch(() => {}).then(async () => {
+    try {
+      setSettings(await invoke<AutoBackupSettings>('set_auto_backup_background', { enabled }));
+    } catch (err) {
+      await refreshAutoBackup().catch(() => {});
+      throw err;
+    }
+  });
+  saving = run;
+  return run;
+}
+
 /** Opens the folder dialog (in Rust) and remembers the choice. `false` on cancel. */
 export async function pickAutoBackupDir(): Promise<boolean> {
   const picked = await invoke<string | null>('pick_auto_backup_dir');
@@ -131,6 +156,11 @@ export function startAutoBackup(): () => void {
   const unlisten = listen(CHANGED_EVENT, () => {
     if (!stopped) refreshAutoBackupStatus().catch((e: unknown) => console.error('[auto-backup] status failed', e));
   });
+  // A task that could not be set up or taken away comes with the setting;
+  // read after the saves, so none of them is overtaken.
+  const unlistenTask = listen(TASK_EVENT, () => {
+    if (!stopped) void saving.catch(() => {}).then(refresh);
+  });
   const unsubscribe = useVaultStore.subscribe((state, prev) => {
     if (state.vaults !== prev.vaults) refresh();
   });
@@ -139,5 +169,6 @@ export function startAutoBackup(): () => void {
     stopped = true;
     unsubscribe();
     void unlisten.then((stop) => stop());
+    void unlistenTask.then((stop) => stop());
   };
 }

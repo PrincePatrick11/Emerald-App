@@ -81,6 +81,8 @@ Leaving a vault locks it (`vault_lock`): its key does not stay in memory while a
 
 `reencrypt.rs` puts a vault under a new key. Encrypting a plain vault needs it (`vault_encrypt`, from Settings → Security), and so do changing the password and setting a new one from the recovery key — both replace the vault key as well, so that an old copy of `vault.key` (cloud version history) plus the old password opens nothing written since. Rewrapping alone would not give that. There is no command that decrypts a vault.
 
+A re-encryption first waits for a backup of the vault that is running — in the app (`RUNNING`) or in a background run in another process (the vault's backup lock, `background_backup::wait_for_vault`); after 30 minutes it gives up with `AUTO_BACKUP_BUSY`, which the dialog shows as a background backup still running.
+
 Nothing in the vault is touched until a complete, checked copy under the new key sits next to it:
 
 1. **Prepare.** `vault.key.pending`; the database exported into `emerald.db.reencrypting` with `sqlcipher_export`; every image sealed under its new keyed name into `images.reencrypting/`, every icon likewise into `icons.reencrypting/` (under the icons' own sealing context); every image and icon name inside the copy rewritten; `drafts.json.reencrypting`. Image names are rewritten in every text column of every table — a name is 64 hex digits plus an image extension, unique enough that no schema knowledge is needed. The copy is then verified: `integrity_check` and the same row count in every table as the original.

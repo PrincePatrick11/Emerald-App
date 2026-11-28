@@ -987,7 +987,8 @@
     "progressImages": "Imágenes: {{done}} de {{total}}",
     "progressImagesPhase": "Cifrando las imágenes…",
     "progressChecking": "Comprobando la copia…",
-    "notEnoughSpace": "No hay suficiente espacio libre: hacen falta temporalmente {{needed}} más y hay {{free}} libres. No se ha cambiado nada."
+    "notEnoughSpace": "No hay suficiente espacio libre: hacen falta temporalmente {{needed}} más y hay {{free}} libres. No se ha cambiado nada.",
+    "backupRunning": "Se está haciendo una copia de este vault en segundo plano. Vuelve a intentarlo en un momento."
   },
   "security": {
     "rememberHint": "Guarda la clave en el llavero del sistema para que el vault se abra sin contraseña.",
@@ -1191,7 +1192,12 @@
     "errorKeyMissing": "A este vault le falta su archivo de clave (vault.key). Sin él la copia no se podría restaurar, así que no se ha hecho ninguna.",
     "errorTampered": "Este vault estaba cifrado, pero ahora está sin cifrar y puede que lo hayan manipulado. No se ha hecho ninguna copia.",
     "errorMarksUnreadable": "Emerald no puede leer la lista de vaults cifrados. No se ha hecho ninguna copia de este vault.",
-    "errorSave": "No se pudo guardar el ajuste."
+    "errorSave": "No se pudo guardar el ajuste.",
+    "background": "Hacer copias también con Emerald cerrado",
+    "backgroundHint": "Emerald se inicia brevemente sin ventana al iniciar sesión y luego cada hora, y hace las copias pendientes, solo mientras tengas la sesión iniciada. Los errores aparecen aquí la próxima vez que lo abras.",
+    "backgroundLastRun": "Última comprobación en segundo plano: hace {{time}}",
+    "errorBackgroundOn": "No se pudo configurar la tarea en segundo plano. Las copias siguen mientras Emerald esté abierto.",
+    "errorBackgroundOff": "No se pudo eliminar la tarea en segundo plano. Emerald lo vuelve a intentar en el próximo inicio; hasta entonces la tarea no hace copias."
   },
   "contextMenu": {
     "openInNewTab": "Abrir en nueva pestaña",

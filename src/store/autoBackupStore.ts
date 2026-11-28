@@ -22,6 +22,14 @@ export interface AutoBackupSettings {
   customDir: string | null;
   /** The chosen folder is currently unreachable. */
   dirMissing: boolean;
+  /** Backed up in the background as well, while the app is closed. */
+  background: boolean;
+  /** Whether this system can do that (Windows, macOS). */
+  backgroundSupported: boolean;
+  /** The system task is not as the switch says. */
+  backgroundProblem: 'installFailed' | 'removeFailed' | null;
+  /** When a background run last looked, RFC 3339. */
+  backgroundLastRun: string | null;
 }
 
 /** What the last run of a vault came to — kept as a code and translated on render. */

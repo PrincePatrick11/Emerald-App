@@ -987,7 +987,8 @@
     "progressImages": "Images : {{done}} sur {{total}}",
     "progressImagesPhase": "Chiffrement des images…",
     "progressChecking": "Vérification de la copie…",
-    "notEnoughSpace": "Pas assez d’espace disque libre : il faut temporairement {{needed}} de plus, et {{free}} sont libres. Rien n’a été modifié."
+    "notEnoughSpace": "Pas assez d’espace disque libre : il faut temporairement {{needed}} de plus, et {{free}} sont libres. Rien n’a été modifié.",
+    "backupRunning": "Une sauvegarde de ce vault est en cours en arrière-plan. Réessaie dans un instant."
   },
   "security": {
     "rememberHint": "Garde la clé dans le trousseau du système pour que le vault s’ouvre sans mot de passe.",
@@ -1191,7 +1192,12 @@
     "errorKeyMissing": "Il manque à ce vault son fichier de clé (vault.key). Sans lui, la sauvegarde serait inutilisable ; aucune n’a donc été écrite.",
     "errorTampered": "Ce vault était chiffré, mais il ne l’est plus et a peut-être été manipulé. Aucune sauvegarde n’a été écrite.",
     "errorMarksUnreadable": "Emerald ne peut pas lire la liste des vaults chiffrés. Aucune sauvegarde n’a été écrite pour ce vault.",
-    "errorSave": "Le réglage n'a pas pu être enregistré."
+    "errorSave": "Le réglage n'a pas pu être enregistré.",
+    "background": "Sauvegarder aussi quand Emerald est fermé",
+    "backgroundHint": "Emerald démarre brièvement sans fenêtre à l’ouverture de session puis toutes les heures et sauvegarde ce qui est dû, uniquement tant que votre session est ouverte. Les erreurs s’affichent ici à la prochaine ouverture.",
+    "backgroundLastRun": "Dernière vérification en arrière-plan : il y a {{time}}",
+    "errorBackgroundOn": "La tâche en arrière-plan n’a pas pu être configurée. Les sauvegardes continuent tant qu’Emerald est ouvert.",
+    "errorBackgroundOff": "La tâche en arrière-plan n’a pas pu être supprimée. Emerald réessaie au prochain démarrage ; d’ici là, la tâche ne sauvegarde rien."
   },
   "contextMenu": {
     "openInNewTab": "Ouvrir dans un nouvel onglet",

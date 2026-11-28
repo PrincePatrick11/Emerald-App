@@ -987,7 +987,8 @@
     "progressImages": "Images: {{done}} of {{total}}",
     "progressImagesPhase": "Encrypting the images …",
     "progressChecking": "Checking the copy …",
-    "notEnoughSpace": "Not enough free disk space: this temporarily needs {{needed}} more, and {{free}} is free. Nothing was changed."
+    "notEnoughSpace": "Not enough free disk space: this temporarily needs {{needed}} more, and {{free}} is free. Nothing was changed.",
+    "backupRunning": "A background backup of this vault is still running. Try again in a moment."
   },
   "security": {
     "rememberHint": "Keeps the key in the system keychain so the vault opens without a password.",
@@ -1191,7 +1192,12 @@
     "errorKeyMissing": "This vault is missing its key file (vault.key). A backup without it could not be restored, so none was written.",
     "errorTampered": "This vault was encrypted, but it is now unencrypted and may have been tampered with. No backup was written.",
     "errorMarksUnreadable": "Emerald cannot read the list of encrypted vaults. No backup was written for this vault.",
-    "errorSave": "The setting could not be saved."
+    "errorSave": "The setting could not be saved.",
+    "background": "Also back up while Emerald is closed",
+    "backgroundHint": "Emerald starts briefly without a window at login and then every hour and backs up what is due – only while you are logged in. Errors show here the next time you open it.",
+    "backgroundLastRun": "Last checked in the background: {{time}} ago",
+    "errorBackgroundOn": "The background task could not be set up. Backups continue while Emerald is open.",
+    "errorBackgroundOff": "The background task could not be removed. Emerald tries again at its next start; until then the task backs up nothing."
   },
   "contextMenu": {
     "openInNewTab": "Open in New Tab",

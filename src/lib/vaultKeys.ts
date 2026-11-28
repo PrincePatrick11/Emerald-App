@@ -31,6 +31,8 @@ export const KEY_ERRORS = {
   passwordEmpty: 'PASSWORD_EMPTY',
   /** Not enough space for the copy; followed by `:<needed>:<free>` in bytes. */
   notEnoughSpace: 'NOT_ENOUGH_SPACE',
+  /** A background backup of the vault held it for longer than the wait (`background_backup::wait_for_vault`). */
+  backupRunning: 'AUTO_BACKUP_BUSY',
 } as const;
 
 /** How far a re-encryption has got (`reencrypt.rs`, `Progress`). */

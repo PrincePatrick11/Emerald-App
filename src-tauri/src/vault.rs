@@ -529,6 +529,38 @@ pub fn adopt_previous_identifier_dirs(app: &tauri::AppHandle) {
 /// file, and once at startup before the first database is opened.
 #[tauri::command]
 pub fn register_vaults(app: tauri::AppHandle, vaults: Vec<VaultEntry>) -> Result<(), String> {
+    register(&app, vaults)
+}
+
+/// The ids and folders of `vaults.json` as Rust reads them, for a process
+/// without a frontend (the background backup, `background_backup.rs`). Records
+/// without an id or a folder are left out, as the frontend leaves them out.
+pub fn entries_from_vaults_file(raw: &str) -> Vec<VaultEntry> {
+    #[derive(serde::Deserialize)]
+    struct File {
+        #[serde(default)]
+        vaults: Vec<serde_json::Value>,
+    }
+    let Ok(file) = serde_json::from_str::<File>(raw) else { return Vec::new() };
+    file.vaults
+        .into_iter()
+        .filter_map(|record| serde_json::from_value::<VaultEntry>(record).ok())
+        .filter(|entry| !entry.path.is_empty())
+        .collect()
+}
+
+/// Fills the registry from `vaults.json` itself — where no frontend does it.
+pub fn register_from_vaults_file(app: &tauri::AppHandle) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let raw = match std::fs::read_to_string(dir.join(VAULTS_FILE)) {
+        Ok(raw) => raw,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("read {VAULTS_FILE}: {e}")),
+    };
+    register(app, entries_from_vaults_file(&raw))
+}
+
+fn register(app: &tauri::AppHandle, vaults: Vec<VaultEntry>) -> Result<(), String> {
     let state = app.state::<VaultRegistry>();
     let mut map = state
         .0
@@ -750,10 +782,12 @@ pub fn probe_vault_dir(path: String) -> Result<VaultProbe, String> {
 /// it out of `vaults.json` after every `Ok`, and an `Err` only occurs while
 /// the database is still there (deletion locked/refused).
 ///
-/// Waits for a raw backup of the vault that is running (`raw_backup.rs`).
+/// Waits for a raw backup of the vault that is running (`raw_backup.rs`) —
+/// in this process, or a background run's in another (`background_backup.rs`).
 #[tauri::command]
 pub async fn delete_vault_files(app: tauri::AppHandle, vault_id: String) -> Result<bool, String> {
     let _guard = crate::reencrypt::RUNNING.lock().await;
+    let _vault = crate::background_backup::wait_for_vault(&app, &vault_id).await?;
     tauri::async_runtime::spawn_blocking(move || delete_files(&app, &vault_id))
         .await
         .map_err(|e| e.to_string())?
@@ -1220,6 +1254,21 @@ mod tests {
             .iter()
             .map(|v| v["path"].as_str().unwrap().to_string())
             .collect()
+    }
+
+    #[test]
+    fn the_vault_list_is_read_as_the_frontend_reads_it() {
+        let raw = r#"{"version":2,"activeVaultId":"a","vaults":[
+            {"id":"a","name":"A","path":"C:\\Vaults\\A","createdAt":"x","icon":"🌙"},
+            {"id":"old","dbName":"emerald_old.db"},
+            {"id":"b","path":""},
+            "garbage",
+            {"id":"c","path":"/Users/u/Vaults/C"}
+        ]}"#;
+        let found: Vec<(String, String)> = entries_from_vaults_file(raw).into_iter().map(|e| (e.id, e.path)).collect();
+        assert_eq!(found, vec![("a".into(), "C:\\Vaults\\A".into()), ("c".into(), "/Users/u/Vaults/C".into())]);
+        assert!(entries_from_vaults_file("").is_empty());
+        assert!(entries_from_vaults_file("{").is_empty());
     }
 
     #[test]

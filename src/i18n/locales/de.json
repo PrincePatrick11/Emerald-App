@@ -987,7 +987,8 @@
     "progressImages": "Bilder: {{done}} von {{total}}",
     "progressImagesPhase": "Bilder werden verschlüsselt …",
     "progressChecking": "Kopie wird geprüft …",
-    "notEnoughSpace": "Zu wenig freier Speicherplatz: Dafür braucht der Vault vorübergehend {{needed}} zusätzlich, frei sind {{free}}. Es wurde nichts verändert."
+    "notEnoughSpace": "Zu wenig freier Speicherplatz: Dafür braucht der Vault vorübergehend {{needed}} zusätzlich, frei sind {{free}}. Es wurde nichts verändert.",
+    "backupRunning": "Gerade läuft eine Sicherung dieses Vaults im Hintergrund. Versuche es gleich noch einmal."
   },
   "security": {
     "rememberHint": "Legt den Schlüssel in den Schlüsselbund des Systems, damit der Vault ohne Passwort öffnet.",
@@ -1191,7 +1192,12 @@
     "errorKeyMissing": "In diesem Vault fehlt die Schlüsseldatei (vault.key). Ohne sie wäre die Sicherung unbrauchbar, deshalb wurde keine geschrieben.",
     "errorTampered": "Dieser Vault war verschlüsselt, liegt jetzt aber unverschlüsselt vor und wurde möglicherweise manipuliert. Deshalb wurde keine Sicherung geschrieben.",
     "errorMarksUnreadable": "Emerald kann die Liste der verschlüsselten Vaults nicht lesen. Für diesen Vault wurde deshalb keine Sicherung geschrieben.",
-    "errorSave": "Die Einstellung konnte nicht gespeichert werden."
+    "errorSave": "Die Einstellung konnte nicht gespeichert werden.",
+    "background": "Auch sichern, wenn Emerald geschlossen ist",
+    "backgroundHint": "Emerald startet dafür bei der Anmeldung und dann stündlich kurz ohne Fenster und sichert, was fällig ist – nur solange du angemeldet bist. Fehler siehst du beim nächsten Öffnen hier.",
+    "backgroundLastRun": "Zuletzt im Hintergrund geprüft: vor {{time}}",
+    "errorBackgroundOn": "Die Hintergrundaufgabe konnte nicht eingerichtet werden. Solange Emerald offen ist, wird weiter gesichert.",
+    "errorBackgroundOff": "Die Hintergrundaufgabe konnte nicht entfernt werden. Emerald versucht es beim nächsten Start erneut; bis dahin sichert sie nichts."
   },
   "contextMenu": {
     "openInNewTab": "In neuem Tab öffnen",

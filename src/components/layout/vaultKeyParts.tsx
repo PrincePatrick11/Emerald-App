@@ -83,6 +83,7 @@ export function keyErrorText(t: TFunction, err: unknown, fallbackKey: string): s
   if (code === KEY_ERRORS.wrongPassword) return t('vaultKey.wrongPassword');
   if (code === KEY_ERRORS.wrongRecoveryKey) return t('vaultKey.wrongRecoveryKey');
   if (code === KEY_ERRORS.passwordEmpty) return t('vaultKey.empty');
+  if (code === KEY_ERRORS.backupRunning) return t('vaultKey.backupRunning');
   const space = spaceShortfall(err);
   if (space) return t('vaultKey.notEnoughSpace', { needed: diskSize(space.needed), free: diskSize(space.free) });
   // A vault that was encrypted and turned up without its key file: creating

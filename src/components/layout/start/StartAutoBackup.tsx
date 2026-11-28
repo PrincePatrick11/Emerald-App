@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarClock, DatabaseBackup, Folder, History, Layers } from 'lucide-react';
+import { CalendarClock, DatabaseBackup, Folder, History, Layers, MonitorOff } from 'lucide-react';
 import StartSection from './StartSection';
 import Button from '../../ui/Button';
+import { SwitchRow } from '../../ui/Switch';
 import BlockCheckbox from '../../blocks/BlockCheckbox';
 import { VaultLocationRow } from '../PickerRows';
 import SettingsChoiceButton, { SettingsChoiceRow } from '../settings/SettingsChoiceButton';
 import { SettingsDescription, SettingsStatus } from '../settings/SettingsSection';
 import {
-  backUpNow, pickAutoBackupDir, refreshAutoBackup, resetAutoBackupDir, saveAutoBackupSettings,
+  backUpNow, pickAutoBackupDir, refreshAutoBackup, resetAutoBackupDir, saveAutoBackupSettings, setAutoBackupBackground,
 } from '../../../lib/autoBackup';
-import { formatIsoDateLong, formatWeekday, weekdaysInLocaleOrder } from '../../../lib/formatDate';
+import { formatIsoDateLong, formatTimeDistance, formatWeekday, weekdaysInLocaleOrder } from '../../../lib/formatDate';
 import {
   BACKUP_INTERVAL_OPTIONS, BACKUP_KEEP_OPTIONS, useAutoBackupStore,
   type AutoBackupError, type BackupInterval,
@@ -40,10 +41,18 @@ const ERROR_KEYS: Record<AutoBackupError, string> = {
   failed: 'autoBackup.errorFailed',
 };
 
+const FAILED_KEYS = {
+  save: 'autoBackup.errorSave',
+  folder: 'autoBackup.errorFolder',
+  backgroundOn: 'autoBackup.errorBackgroundOn',
+  backgroundOff: 'autoBackup.errorBackgroundOff',
+} as const;
+
 /**
  * The automatic backup on the start page: which vaults, how often, how many
  * are kept, where to — once for all of them. It belongs to the installation
- * and runs as long as the app does (`auto_backup.rs`); here it is set, and
+ * and runs as long as the app does (`auto_backup.rs`) — and, switched on, also
+ * while it is closed (`background_backup.rs`); here it is set, and
  * each chosen vault shows its newest backup or what went wrong.
  */
 export default function StartAutoBackup() {
@@ -52,7 +61,8 @@ export default function StartAutoBackup() {
   const settings = useAutoBackupStore((s) => s.settings);
   const statuses = useAutoBackupStore((s) => s.statuses);
   const requested = useAutoBackupStore((s) => s.requested);
-  const [failed, setFailed] = useState<'save' | 'folder' | null>(null);
+  const [failed, setFailed] = useState<keyof typeof FAILED_KEYS | null>(null);
+  const [switching, setSwitching] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -68,7 +78,7 @@ export default function StartAutoBackup() {
     headingRef.current?.focus();
   }, [focus]);
 
-  async function run(kind: 'save' | 'folder', change: () => Promise<unknown>) {
+  async function run(kind: NonNullable<typeof failed>, change: () => Promise<unknown>) {
     setFailed(null);
     try {
       await change();
@@ -204,8 +214,37 @@ export default function StartAutoBackup() {
           {settings.dirMissing && <SettingsStatus tone="error" className="mt-2">{t('autoBackup.errorDirMissing')}</SettingsStatus>}
         </div>
 
+        {/* Not on Linux: there is no task to start it. */}
+        {settings.backgroundSupported && (
+          <div>
+            <SwitchRow
+              variant="panel"
+              icon={MonitorOff}
+              label={t('autoBackup.background')}
+              hint={t('autoBackup.backgroundHint')}
+              checked={settings.background}
+              disabled={switching}
+              onChange={(next) => {
+                setSwitching(true);
+                void run(next ? 'backgroundOn' : 'backgroundOff', () => setAutoBackupBackground(next))
+                  .finally(() => setSwitching(false));
+              }}
+            />
+            {settings.background && settings.backgroundLastRun && (
+              <SettingsDescription className="mt-2">
+                {t('autoBackup.backgroundLastRun', { time: formatTimeDistance(settings.backgroundLastRun) })}
+              </SettingsDescription>
+            )}
+            {settings.backgroundProblem && failed === null && (
+              <SettingsStatus tone="error" className="mt-2">
+                {t(FAILED_KEYS[settings.backgroundProblem === 'installFailed' ? 'backgroundOn' : 'backgroundOff'])}
+              </SettingsStatus>
+            )}
+          </div>
+        )}
+
         {failed && (
-          <SettingsStatus tone="error">{t(failed === 'folder' ? 'autoBackup.errorFolder' : 'autoBackup.errorSave')}</SettingsStatus>
+          <SettingsStatus tone="error">{t(FAILED_KEYS[failed])}</SettingsStatus>
         )}
       </div>
     </StartSection>

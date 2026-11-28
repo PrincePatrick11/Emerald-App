@@ -7,7 +7,8 @@
 //! backed up on schedule — locked or unlocked, open or not, also while only
 //! the start page is shown. The schedule lives here, not in the frontend: it
 //! looks shortly after the start, every hour after that, and whenever the
-//! setting changes.
+//! setting changes. With the app closed, the same runs are made by the app
+//! started in the background (`background_backup.rs`), if switched on.
 //!
 //! No command in this module takes a path. The target is either the vault's
 //! own `backups/` folder or a folder the user picked in a dialog this module
@@ -28,6 +29,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::background_backup;
 use crate::vault;
 
 const STATE_FILE: &str = "auto-backup.json";
@@ -51,6 +53,9 @@ const KEEP_CHOICES: [u32; 4] = [3, 5, 10, 30];
 
 /// The event the frontend refreshes its view on.
 const CHANGED_EVENT: &str = "auto-backup-changed";
+/// Sent once the background task was checked at the start: the frontend
+/// reads the setting again, which carries a problem with it.
+const TASK_EVENT: &str = "auto-backup-task-checked";
 /// After the start: the frontend registers the vaults first.
 const FIRST_CHECK: Duration = Duration::from_secs(20);
 const RECHECK: Duration = Duration::from_secs(60 * 60);
@@ -71,10 +76,10 @@ pub enum Interval {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct State {
+pub(crate) struct State {
     /// The vaults that are backed up.
     #[serde(default)]
-    vaults: Vec<String>,
+    pub(crate) vaults: Vec<String>,
     #[serde(default = "default_interval")]
     interval: Interval,
     /// For `weekly`: 0 = Sunday … 6 = Saturday, as JavaScript counts.
@@ -86,6 +91,9 @@ struct State {
     /// The picked folder; `None` while each vault's own `backups/` is used.
     #[serde(default)]
     dir: Option<String>,
+    /// Backed up in the background as well, while the app is closed.
+    #[serde(default)]
+    pub(crate) background: bool,
 }
 
 fn default_interval() -> Interval {
@@ -100,7 +108,7 @@ fn default_keep() -> Option<u32> {
 
 impl Default for State {
     fn default() -> Self {
-        State { vaults: Vec::new(), interval: default_interval(), weekday: default_weekday(), keep: default_keep(), dir: None }
+        State { vaults: Vec::new(), interval: default_interval(), weekday: default_weekday(), keep: default_keep(), dir: None, background: false }
     }
 }
 
@@ -128,7 +136,7 @@ fn state_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 }
 
 /// A missing or broken file means: nothing chosen.
-fn load_state(app: &tauri::AppHandle) -> State {
+pub(crate) fn load_state(app: &tauri::AppHandle) -> State {
     state_dir(app)
         .ok()
         .and_then(|dir| std::fs::read_to_string(dir.join(STATE_FILE)).ok())
@@ -266,6 +274,13 @@ fn target(vault_dir: &Path, picked: Option<&str>) -> Target {
 pub struct AutoBackup {
     runs: Mutex<HashMap<String, Run>>,
     wake: tokio::sync::Notify,
+    /// The lock that says the app is running, held for its whole life.
+    app_lock: Mutex<Option<background_backup::Held>>,
+    /// The background task is not as the switch says: `installFailed` or
+    /// `removeFailed`, until it is.
+    task_problem: Mutex<Option<&'static str>>,
+    /// Setting up and taking away the task, one at a time.
+    task_lock: Mutex<()>,
 }
 
 #[derive(Clone, Default)]
@@ -285,16 +300,18 @@ fn set_run(app: &tauri::AppHandle, vault_id: &str, change: impl FnOnce(&mut Run)
 
 /// What a run came to.
 #[derive(Debug, PartialEq)]
-enum Outcome {
+pub(crate) enum Outcome {
     Written,
     NotDue,
-    /// Changed or locked during the copy: worth another try soon.
+    /// Changed or locked during the copy, or its backup lock held by another
+    /// process: worth another try soon.
     Busy,
     Failed(&'static str),
 }
 
-/// Backs up one vault if it is due — with `force` anyway.
-async fn run_one(app: &tauri::AppHandle, vault_id: &str, force: bool) -> Outcome {
+/// Backs up one vault if it is due — with `force` anyway. Busy while another
+/// process — the app or a background run — is backing it up.
+pub(crate) async fn run_one(app: &tauri::AppHandle, vault_id: &str, force: bool) -> Outcome {
     let state = load_state(app);
     let Ok(vault_dir) = vault::vault_dir(app, vault_id) else {
         return Outcome::NotDue;
@@ -309,7 +326,14 @@ async fn run_one(app: &tauri::AppHandle, vault_id: &str, force: bool) -> Outcome
         run.running = true;
     }
     app.emit(CHANGED_EVENT, ()).ok();
-    let outcome = back_up(app, vault_id, &vault_dir, &state, force).await;
+    let outcome = match background_backup::hold_vault(app, vault_id) {
+        Ok(Some(_held)) => back_up(app, vault_id, &vault_dir, &state, force).await,
+        Ok(None) => Outcome::Busy,
+        Err(e) => {
+            eprintln!("[auto-backup] {vault_id}: {e}");
+            Outcome::Failed("failed")
+        }
+    };
     set_run(app, vault_id, |run| {
         run.running = false;
         match &outcome {
@@ -358,8 +382,13 @@ async fn back_up(app: &tauri::AppHandle, vault_id: &str, vault_dir: &Path, state
     let file = target.dir.join(file_name(&tag, &iso(today)));
     let key = crate::raw_backup::key_in_memory(app, vault_id);
     // A vault backed up with `vault.key` is marked here too, even if it is
-    // never opened on this installation.
-    let mark = crate::vault_marks::mark_if_encrypted(app, vault_id, vault_dir);
+    // never opened on this installation — by the app; a background run only
+    // reads the list (`background_backup::is_headless`).
+    let mark = if background_backup::is_headless() {
+        crate::vault_marks::mark_of(app, vault_id)
+    } else {
+        crate::vault_marks::mark_if_encrypted(app, vault_id, vault_dir)
+    };
     let (closed_app, closed_id) = (app.clone(), vault_id.to_string());
     let still_closed = move || !crate::db::is_open_blocking(&closed_app, &closed_id);
     match crate::raw_backup::write(vault_dir, vault_id, key.as_ref(), mark, &file, still_closed).await {
@@ -396,8 +425,39 @@ async fn run_due(app: &tauri::AppHandle) -> bool {
     retry
 }
 
-/// Starts the schedule for the life of the app.
+/// The failure codes a run can report. A background run's report is
+/// believed only as far as it names one of these. Every `Outcome::Failed`
+/// code in [`back_up`] belongs here, and in `AutoBackupError` in
+/// `src/store/autoBackupStore.ts` — change them together.
+const FAILURES: [&str; 7] = ["dirMissing", "vaultMissing", "interrupted", "keyMissing", "tampered", "marksUnreadable", "failed"];
+
+/// What a background run's report says failed, as the codes of [`FAILURES`].
+fn reported_failures(report: background_backup::Report) -> Vec<(String, &'static str)> {
+    report
+        .vaults
+        .into_iter()
+        .filter_map(|(vault_id, result)| {
+            let code = FAILURES.iter().find(|known| Some(**known) == result.error.as_deref())?;
+            Some((vault_id, *code))
+        })
+        .collect()
+}
+
+/// Starts the schedule for the life of the app. Takes the lock that keeps a
+/// background run out first, shows what the last one failed at, and brings
+/// the background task in line with the setting.
 pub fn start(app: &tauri::AppHandle) {
+    let state = app.state::<AutoBackup>();
+    *state.app_lock.lock().unwrap_or_else(|p| p.into_inner()) = background_backup::hold_app(app);
+    // Only while it is on: a report from before it was switched off is old news.
+    if load_state(app).background {
+        let mut runs = state.runs.lock().unwrap_or_else(|p| p.into_inner());
+        for (vault_id, code) in reported_failures(background_backup::load_report(app)) {
+            runs.entry(vault_id).or_default().error = Some(code);
+        }
+    }
+    let sync = app.clone();
+    tauri::async_runtime::spawn_blocking(move || sync_task(&sync));
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AutoBackup>();
@@ -408,6 +468,14 @@ pub fn start(app: &tauri::AppHandle) {
                 // Someone clicking through the choices triggers one run, not five.
                 tokio::time::sleep(SETTLE).await;
             }
+            // Missed at the start — a background run was just looking at it,
+            // or another instance held it and has ended since: taken now.
+            {
+                let mut app_lock = state.app_lock.lock().unwrap_or_else(|p| p.into_inner());
+                if app_lock.is_none() {
+                    *app_lock = background_backup::hold_app(&app);
+                }
+            }
             wait = if run_due(&app).await { RETRY } else { RECHECK };
         }
     });
@@ -415,6 +483,32 @@ pub fn start(app: &tauri::AppHandle) {
 
 fn wake(app: &tauri::AppHandle) {
     app.state::<AutoBackup>().wake.notify_one();
+}
+
+fn set_task_problem(app: &tauri::AppHandle, problem: Option<&'static str>) {
+    *app.state::<AutoBackup>().task_problem.lock().unwrap_or_else(|p| p.into_inner()) = problem;
+}
+
+/// At the start of the app: while switched on, the task is written anew for
+/// the program running now — after an update or a move it named another;
+/// while off, one that was left is taken away.
+fn sync_task(app: &tauri::AppHandle) {
+    if !background_backup::SUPPORTED {
+        return;
+    }
+    let state = app.state::<AutoBackup>();
+    let _guard = state.task_lock.lock().unwrap_or_else(|p| p.into_inner());
+    let (result, problem) = if load_state(app).background {
+        (background_backup::install(app), "installFailed")
+    } else {
+        (background_backup::remove(app), "removeFailed")
+    };
+    if let Err(e) = &result {
+        eprintln!("[auto-backup] background task: {e}");
+    }
+    set_task_problem(app, result.err().map(|_| problem));
+    // The start page may have read the setting before this was known.
+    app.emit(TASK_EVENT, ()).ok();
 }
 
 // ── commands ─────────────────────────────────────────────────────────────────
@@ -430,26 +524,36 @@ pub struct AutoBackupSettings {
     custom_dir: Option<String>,
     /// The picked folder is not reachable right now.
     dir_missing: bool,
+    /// Backed up in the background as well, while the app is closed.
+    background: bool,
+    /// Whether this system can do that at all.
+    background_supported: bool,
+    /// `installFailed` or `removeFailed`: the task is not as the switch says.
+    background_problem: Option<&'static str>,
+    /// When a background run last looked, RFC 3339.
+    background_last_run: Option<String>,
 }
 
-impl From<State> for AutoBackupSettings {
-    fn from(state: State) -> Self {
-        let dir_missing = state.dir.as_deref().is_some_and(|dir| target(Path::new(""), Some(dir)).missing);
-        AutoBackupSettings {
-            vaults: state.vaults,
-            interval: state.interval,
-            weekday: state.weekday,
-            keep: state.keep,
-            custom_dir: state.dir,
-            dir_missing,
-        }
+fn settings_of(app: &tauri::AppHandle, state: State) -> AutoBackupSettings {
+    let dir_missing = state.dir.as_deref().is_some_and(|dir| target(Path::new(""), Some(dir)).missing);
+    AutoBackupSettings {
+        vaults: state.vaults,
+        interval: state.interval,
+        weekday: state.weekday,
+        keep: state.keep,
+        custom_dir: state.dir,
+        dir_missing,
+        background: state.background,
+        background_supported: background_backup::SUPPORTED,
+        background_problem: *app.state::<AutoBackup>().task_problem.lock().unwrap_or_else(|p| p.into_inner()),
+        background_last_run: background_backup::load_report(app).last_run,
     }
 }
 
 /// On the blocking pool: the folder may be a share that takes its time to answer.
 #[tauri::command]
 pub async fn auto_backup_settings(app: tauri::AppHandle) -> Result<AutoBackupSettings, String> {
-    tauri::async_runtime::spawn_blocking(move || Ok(load_state(&app).into()))
+    tauri::async_runtime::spawn_blocking(move || Ok(settings_of(&app, load_state(&app))))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -478,7 +582,50 @@ pub fn set_auto_backup_settings(
         state.keep = keep;
     })?;
     wake(&app);
-    Ok(state.into())
+    Ok(settings_of(&app, state))
+}
+
+/// The switch "also while the app is closed". On: the task is set up first,
+/// and only then the setting stored. Off: the setting first — a background
+/// run that starts meanwhile finds it off and does nothing —, then the task
+/// taken away and checked gone. One that could not be is reported, and tried
+/// again at the next start.
+#[tauri::command]
+pub async fn set_auto_backup_background(app: tauri::AppHandle, enabled: bool) -> Result<AutoBackupSettings, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if enabled && !background_backup::SUPPORTED {
+            return Err("background backup is not supported on this system".to_string());
+        }
+        let tasks = app.state::<AutoBackup>();
+        let _guard = tasks.task_lock.lock().unwrap_or_else(|p| p.into_inner());
+        let failed = |e: String| {
+            eprintln!("[auto-backup] switching the background backup failed: {e}");
+            if enabled { "AUTO_BACKUP_TASK_INSTALL" } else { "AUTO_BACKUP_TASK_REMOVE" }.to_string()
+        };
+        if enabled {
+            background_backup::install(&app).map_err(failed)?;
+            if let Err(e) = update_state(&app, |state| state.background = true) {
+                // Set up, but the switch not stored: no task for a switch that is off.
+                background_backup::remove(&app).ok();
+                return Err(failed(e));
+            }
+        } else {
+            update_state(&app, |state| state.background = false).map_err(failed)?;
+            // Off: what the last background run failed at is no longer news.
+            background_backup::clear_report(&app);
+            if let Err(e) = background_backup::remove(&app) {
+                // Off is stored; the task that stayed is what is wrong.
+                set_task_problem(&app, Some("removeFailed"));
+                return Err(failed(e));
+            }
+        }
+        set_task_problem(&app, None);
+        // What the file holds now, not what this call stored: the vaults or the
+        // interval may have changed while the task was set up or taken away.
+        Ok(settings_of(&app, load_state(&app)))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Opens the folder dialog and remembers the choice for all vaults. `None`
@@ -696,6 +843,26 @@ mod tests {
         // Monthly: since the first.
         assert!(!is_due(&state(Interval::Monthly, 1), Some("2026-11-01"), today));
         assert!(is_due(&state(Interval::Monthly, 1), Some("2026-10-31"), today));
+    }
+
+    #[test]
+    fn only_known_failures_come_back_from_a_background_run() {
+        use background_backup::{Report, VaultResult};
+        let result = |error: Option<&str>| VaultResult { at: "t".into(), error: error.map(str::to_string) };
+        let mut report = Report::default();
+        report.vaults.insert("a".into(), result(Some("dirMissing")));
+        report.vaults.insert("b".into(), result(None));
+        report.vaults.insert("c".into(), result(Some("<script>")));
+        assert_eq!(reported_failures(report), vec![("a".to_string(), "dirMissing")]);
+    }
+
+    #[test]
+    fn the_background_switch_is_off_unless_stored_on() {
+        assert!(!State::default().background);
+        let old: State = serde_json::from_str(r#"{"vaults":["a"],"interval":"daily"}"#).unwrap();
+        assert!(!old.background);
+        let on: State = serde_json::from_str(r#"{"background":true}"#).unwrap();
+        assert!(on.background);
     }
 
     #[test]

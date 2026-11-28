@@ -20,7 +20,9 @@
 //!
 //! Database first, pictures after: a picture the copy names was stored before
 //! it. A re-encryption (password change) and the deletion of a vault's files
-//! wait for a running backup, and a backup for them (`reencrypt::RUNNING`).
+//! wait for a running backup, and a backup for them (`reencrypt::RUNNING`);
+//! against a background backup in another process, both also wait for the
+//! vault's backup lock (`background_backup::wait_for_vault`).
 //! The vault's own `backups/` and `export/` folders are never packed.
 
 use std::path::{Path, PathBuf};

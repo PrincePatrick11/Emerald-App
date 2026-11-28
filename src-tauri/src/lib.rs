@@ -44,6 +44,8 @@ mod emerald_seal;
 mod emerald_file;
 /// The automatic backup: which vaults, how often, where to, and its schedule.
 mod auto_backup;
+/// The automatic backup while the app is closed: the windowless run, its locks and the system task.
+mod background_backup;
 /// The file the user chose for the import — in its dialog or by a drop —, readable wherever it lies.
 mod chosen_file;
 /// The in-app updater: variable source, check, installation.
@@ -828,6 +830,12 @@ fn close_request_seen(watch: tauri::State<'_, CloseWatch>) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    // Started by the system task while the app is closed: back up and end.
+    if background_backup::requested() {
+        background_backup::run_headless(context);
+        return;
+    }
     let builder = tauri::Builder::default()
         // Take over the data of an installation that still lives under the
         // previous identifier.
@@ -902,6 +910,7 @@ pub fn run() {
             auto_backup::reset_auto_backup_dir,
             auto_backup::auto_backup_settings,
             auto_backup::set_auto_backup_settings,
+            auto_backup::set_auto_backup_background,
             auto_backup::back_up_vault_now,
             chosen_file::pick_import_file,
             emerald_file::open_raw_backup_db,
@@ -984,7 +993,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
 
@@ -1001,6 +1010,11 @@ mod app_data_write_tests {
         for refused in [
             "auto-backup.json",
             "auto-backup.json.tmp",
+            // What a background run reports, and the locks it shares with the app.
+            "auto-backup-background.json",
+            "auto-backup-background.json.tmp",
+            "auto-backup-locks/app.lock",
+            "auto-backup-locks/1a2b.lock",
             "update.json",
             // Which vaults were encrypted (`vault_marks.rs`): the webview must
             // not be able to take a vault off that list.
