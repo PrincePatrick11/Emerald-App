@@ -1587,6 +1587,13 @@
       "size": "Schriftgröße",
       "appFont": "{{font}} (App)"
     },
+    "show": {
+      "label": "Im Kopf des Eintrags",
+      "properties": "Eigenschaften",
+      "propertiesHint": "Kategorie und Tags im Kopf des Eintrags. Die Felder der Blöcke bleiben.",
+      "date": "Datum",
+      "emoji": "Emoji des Eintrags"
+    },
     "protection": {
       "label": "Schutz",
       "vaultKey": "Vault-Passwort",

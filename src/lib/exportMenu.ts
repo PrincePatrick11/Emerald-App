@@ -7,8 +7,8 @@
  * "Normal" fixes what "Advanced" lets one choose (`effectiveSettings`):
  * pictures balanced, linked entries only direct, oldest first, custom blocks
  * along, the collective export by a dashboard, PDF and HTML in the app's
- * editor font and text size — the choices made under "Advanced" stay
- * remembered for the next time.
+ * editor font and text size, the whole head of each entry shown — the choices
+ * made under "Advanced" stay remembered for the next time.
  */
 import { format, isValid, parseISO, startOfDay, startOfMonth, subDays } from 'date-fns';
 import { matchesFilter, type LiveIds } from './dashboards';
@@ -63,6 +63,11 @@ export interface ExportPrefs {
   /** PDF and HTML; `null` is the app's own until one is chosen. */
   font: ExportFontId | null;
   fontSize: ExportTypography['size'] | null;
+  /** PDF and HTML: the date and the emoji (the entry's icon, picture or emoji) of each entry; on unless switched off. */
+  showDate: boolean;
+  showEmoji: boolean;
+  /** The category and tags in an entry's head. */
+  showProperties: boolean;
   vault: BackupOptions;
 }
 
@@ -84,7 +89,7 @@ function defaultPrefs(): ExportPrefs {
     level: 'normal', scope: 'entry', format: 'pdf', includeLinked: false, protection: 'vaultKey',
     dashboardId: 'all', period: 'last30', from: '', to: '',
     filter: { categories: [], tags: [] },
-    font: null, fontSize: null,
+    font: null, fontSize: null, showDate: true, showEmoji: true, showProperties: true,
     ...NORMAL_FIXED,
   };
 }
@@ -137,6 +142,9 @@ export function loadExportPrefs(vaultId: string): ExportPrefs {
     blockDefinitions: bool(stored.blockDefinitions, base.blockDefinitions),
     font: oneOf<ExportFontId | null>(stored.font, EXPORT_FONT_IDS, null),
     fontSize: oneOf<ExportTypography['size'] | null>(stored.fontSize, EXPORT_FONT_SIZES, null),
+    showDate: bool(stored.showDate, base.showDate),
+    showEmoji: bool(stored.showEmoji, base.showEmoji),
+    showProperties: bool(stored.showProperties, base.showProperties),
     vault: {
       categoryIds: vault.categoryIds === null || vault.categoryIds === undefined ? null : strings(vault.categoryIds),
       includeUncategorized: bool(vault.includeUncategorized, DEFAULT_VAULT_OPTIONS.includeUncategorized),
@@ -173,6 +181,15 @@ export function effectiveSettings(prefs: ExportPrefs): ExportPrefs {
 export function exportTypography(prefs: ExportPrefs, app: ExportTypography): ExportTypography {
   if (prefs.level !== 'advanced') return app;
   return { font: prefs.font ?? app.font, size: prefs.fontSize ?? app.size };
+}
+
+/** What of an entry's head PDF and HTML show: all of it under Normal, and under Advanced what is left switched on. */
+export interface ExportShow { date: boolean; emoji: boolean; properties: boolean }
+
+export const SHOW_ALL: ExportShow = { date: true, emoji: true, properties: true };
+
+export function exportShow(prefs: ExportPrefs): ExportShow {
+  return prefs.level === 'advanced' ? { date: prefs.showDate, emoji: prefs.showEmoji, properties: prefs.showProperties } : SHOW_ALL;
 }
 
 /** The picture level of linked entries. */

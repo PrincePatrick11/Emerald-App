@@ -30,7 +30,7 @@ import type { EmeraldProtection } from '../../../lib/emerald/file';
 import { useVaultKeyStore } from '../../../store/vaultKeyStore';
 import { EXPORT_FONT_OPTIONS, EXPORT_FONT_SIZES, type ExportFontId } from '../../../lib/exportFonts';
 import {
-  EXPORT_FORMATS, PRESET_PERIODS, TYPESET_FORMATS, bulkEntries, byCreated, effectiveSettings, exportTypography, freeFilter,
+  EXPORT_FORMATS, PRESET_PERIODS, TYPESET_FORMATS, bulkEntries, byCreated, effectiveSettings, exportShow, exportTypography, freeFilter,
   linkedImageMode, liveFilter, loadExportPrefs, periodRange,
   saveExportPrefs, type ExportFormat, type ExportPeriod, type ExportPrefs, type ExportScope,
 } from '../../../lib/exportMenu';
@@ -219,7 +219,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
           const data = await collectExportDataFor(entry.id, fmt);
           if (data) items.push({ data, images: linkedIds.has(entry.id) ? linkedImageMode(s) : s.images });
         }
-        const file = { bundle: scope === 'bulk' ? bundleName() : undefined, title: scope === 'bulk' ? bundleTitle() : undefined, typography, order: s.order };
+        const file = { bundle: scope === 'bulk' ? bundleName() : undefined, title: scope === 'bulk' ? bundleTitle() : undefined, typography, show: exportShow(prefs), order: s.order };
         saved = fmt === 'pdf' ? await exportAsPDF(items, file)
           : fmt === 'html' ? await exportAsHTML(items, file)
           : await exportAsMarkdown(items, file);
@@ -405,6 +405,15 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
     </Part>
   );
 
+  // Advanced, PDF and HTML: what of an entry's head is shown.
+  const showPart = advanced && typeset && (
+    <Part title={t('exportMenu.show.label')}>
+      <BlockCheckbox checked={prefs.showProperties} onChange={(showProperties) => update({ showProperties })} label={t('exportMenu.show.properties')} hint={t('exportMenu.show.propertiesHint')} />
+      <BlockCheckbox checked={prefs.showDate} onChange={(showDate) => update({ showDate })} label={t('exportMenu.show.date')} />
+      <BlockCheckbox checked={prefs.showEmoji} onChange={(showEmoji) => update({ showEmoji })} label={t('exportMenu.show.emoji')} />
+    </Part>
+  );
+
   return (
     <Modal
       title={t('exportMenu.title')}
@@ -486,6 +495,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
         )}
 
         {typePart}
+        {showPart}
         {picturePart}
 
         {advanced && fmt === 'emerald' && !template && (

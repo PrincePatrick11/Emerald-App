@@ -10,6 +10,7 @@ import {
 import type { ExportData } from './exportData';
 import { exportDefaultPath } from './vaultManager';
 import { HTML_CSS } from './exportStyle';
+import { SHOW_ALL, type ExportShow } from './exportMenu';
 import { formatDateRange, formatEntryDate } from './formatDate';
 
 // ── Interactive HTML export ─────────────────────────────────────────────────
@@ -71,19 +72,19 @@ function outgoingIds(data: ExportData): Set<string> {
   return ids;
 }
 
-function refList(entries: ExportData[]): string {
+function refList(entries: ExportData[], show: ExportShow): string {
   return entries.map((e) =>
-    `<a class="ref" href="#${entryAnchor(e.id)}"><span class="ref-icon">${navIcon(e)}</span><span>${htmlEscape(e.title)}</span></a>`,
+    `<a class="ref" href="#${entryAnchor(e.id)}">${show.emoji ? `<span class="ref-icon">${navIcon(e)}</span>` : ''}<span>${htmlEscape(e.title)}</span></a>`,
   ).join('');
 }
 
 /** "Links to" and "Linked from", among the entries of the file. */
-function buildRefs(data: ExportData, entries: ExportData[], outgoing: ReadonlyMap<string, Set<string>>, text: Labels): string {
+function buildRefs(data: ExportData, entries: ExportData[], outgoing: ReadonlyMap<string, Set<string>>, text: Labels, show: ExportShow): string {
   const linksTo = entries.filter((e) => outgoing.get(data.id)?.has(e.id));
   const linkedFrom = entries.filter((e) => e.id !== data.id && outgoing.get(e.id)?.has(data.id));
   if (!linksTo.length && !linkedFrom.length) return '';
   const block = (title: string, list: ExportData[]) => list.length
-    ? `<div class="refs-block"><h2>${htmlEscape(title)}</h2><div class="refs-list">${refList(list)}</div></div>`
+    ? `<div class="refs-block"><h2>${htmlEscape(title)}</h2><div class="refs-list">${refList(list, show)}</div></div>`
     : '';
   return `<section class="refs">${block(text.linksTo, linksTo)}${block(text.linkedFrom, linkedFrom)}</section>`;
 }
@@ -94,7 +95,7 @@ function mediaMarks(data: ExportData): string {
 }
 
 /** The sidebar, grouped by category in the app's order; entries without one last. */
-function buildNav(entries: ExportData[], text: Labels): string {
+function buildNav(entries: ExportData[], text: Labels, show: ExportShow): string {
   const categoryLabels = new Map(entries.flatMap((e) => (e.category?.id ? [[e.category.id, e.category.label] as const] : [])));
   const groups = groupByCategory(
     entries, useCategoryStore.getState().categories, (e) => e.category?.id ?? null,
@@ -102,8 +103,8 @@ function buildNav(entries: ExportData[], text: Labels): string {
   ).filter((group) => group.items.length > 0);
   return groups.map((group) => {
     const items = group.items.map((e) => `<a class="nav-item" href="#${entryAnchor(e.id)}" data-target="${entryAnchor(e.id)}" data-ts="${new Date(e.createdAt).getTime() || 0}">
-        <span class="nav-icon">${navIcon(e)}</span>
-        <span class="nav-text"><span class="nav-title">${htmlEscape(e.title)}</span><span class="nav-sub">${htmlEscape(formatEntryDate(e.createdAt))}</span></span>
+        ${show.emoji ? `<span class="nav-icon">${navIcon(e)}</span>` : ''}
+        <span class="nav-text"><span class="nav-title">${htmlEscape(e.title)}</span>${show.date ? `<span class="nav-sub">${htmlEscape(formatEntryDate(e.createdAt))}</span>` : ''}</span>
         ${mediaMarks(e)}
         <span class="nav-hits" hidden></span>
       </a>`).join('');
@@ -123,6 +124,7 @@ export async function buildInteractiveHtml(items: readonly ExportItem[], file: E
   const entries = items.map((item) => item.data);
   const text = labels(entries.length);
   const multi = entries.length > 1;
+  const show = file.show ?? SHOW_ALL;
   const title = documentTitle(items, file);
   const bundleIds = new Set(entries.map((e) => e.id));
   const outgoing = new Map(entries.map((e) => [e.id, outgoingIds(e)]));
@@ -130,7 +132,7 @@ export async function buildInteractiveHtml(items: readonly ExportItem[], file: E
   const articles: string[] = [];
   for (const item of items) {
     // The references go inside the article, so they are shown and hidden with it.
-    articles.push(await exportArticle(item, { bundleIds, footerHtml: buildRefs(item.data, entries, outgoing, text) }));
+    articles.push(await exportArticle(item, { bundleIds, show, footerHtml: buildRefs(item.data, entries, outgoing, text, show) }));
   }
 
   return `<!DOCTYPE html>
@@ -150,13 +152,13 @@ export async function buildInteractiveHtml(items: readonly ExportItem[], file: E
     <div class="sidebar-head">
       <div class="bundle-title">${htmlEscape(title)}</div>
       <div class="bundle-sub">
-        <span>${htmlEscape(bundleSubtitle(entries, text.entryCount))}</span>
+        <span>${htmlEscape(show.date ? bundleSubtitle(entries, text.entryCount) : text.entryCount)}</span>
         <button class="sort-btn" id="sort-btn" aria-label="${htmlEscape(text.sortOldest)} / ${htmlEscape(text.sortNewest)}" data-order="${file.order ?? 'asc'}"
           data-label-asc="${htmlEscape(text.sortOldest)}" data-label-desc="${htmlEscape(text.sortNewest)}">⇅</button>
       </div>
       <input type="search" id="search" class="search" placeholder="${htmlEscape(text.search)}" autocomplete="off" spellcheck="false">
     </div>
-    <nav class="nav" id="nav">${buildNav(entries, text)}</nav>
+    <nav class="nav" id="nav">${buildNav(entries, text, show)}</nav>
     <div class="no-results" id="no-results" hidden>${htmlEscape(text.noResults)}</div>
   </aside>` : ''}
   <div class="main">

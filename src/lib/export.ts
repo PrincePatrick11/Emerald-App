@@ -19,7 +19,7 @@ import { portableIcon } from './icons';
 import { typographyCss, type ExportTypography } from './exportFonts';
 import { pdfCss, tagStyle } from './exportStyle';
 import { formatEntryDateLong } from './formatDate';
-import type { ExportOrder } from './exportMenu';
+import { SHOW_ALL, type ExportOrder, type ExportShow } from './exportMenu';
 import i18n from '../i18n';
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -229,20 +229,22 @@ export function exportDisplayDate(iso: string | Date): string {
   return formatEntryDateLong(iso);
 }
 
-/** The line above the title: the entry's icon and category on the left, its date on the right. */
-function buildTopBar(data: ExportData): string {
+/** The line above the title: the entry's icon and category on the left, its date on the right — each only where `show` keeps it, and no line when nothing is left. */
+function buildTopBar(data: ExportData, show: ExportShow): string {
   const icon = exportIcon(data);
-  const iconHtml = icon.image
-    ? `<img src="${icon.image}" class="topbar-icon-img" alt="">`
+  const iconHtml = !show.emoji ? ''
+    : icon.image ? `<img src="${icon.image}" class="topbar-icon-img" alt="">`
     : `<span class="topbar-icon">${htmlEscape(icon.emoji)}</span>`;
-  const category = data.category?.label ? `<span>${htmlEscape(data.category.label)}</span>` : '';
-  return `<div class="entry-topbar"><span class="topbar-category">${iconHtml}${category}</span>`
-    + `<span class="topbar-date">${htmlEscape(exportDisplayDate(data.createdAt))}</span></div>`;
+  const category = show.properties && data.category?.label ? `<span>${htmlEscape(data.category.label)}</span>` : '';
+  const left = iconHtml || category ? `<span class="topbar-category">${iconHtml}${category}</span>` : '';
+  const date = show.date ? `<span class="topbar-date">${htmlEscape(exportDisplayDate(data.createdAt))}</span>` : '';
+  // Nothing left to say: no empty line above the title.
+  return left || date ? `<div class="entry-topbar">${left}${date}</div>` : '';
 }
 
 /** The tags as chips in their colours, as in the app. */
-function buildTagsHtml(data: ExportData): string {
-  if (!data.tags.length) return '';
+function buildTagsHtml(data: ExportData, show: ExportShow): string {
+  if (!show.properties || !data.tags.length) return '';
   const chips = data.tags.map((tag) => `<span class="tag" style="${tagStyle(tag.color)}">${htmlEscape(tag.name)}</span>`);
   return `<div class="entry-tags">${chips.join('')}</div>`;
 }
@@ -270,6 +272,8 @@ export interface ExportFile {
   /** What several entries are called inside the document (the HTML sidebar, the PDF footer): the dashboard's name. */
   title?: string;
   typography?: ExportTypography;
+  /** What of an entry's head is shown; all of it when not given. */
+  show?: ExportShow;
   /** The HTML sidebar's starting order; the entries come in the order given. */
   order?: ExportOrder;
 }
@@ -302,8 +306,9 @@ export async function typographyStyle(file: ExportFile): Promise<string> {
  */
 export async function exportArticle(
   { data, images }: ExportItem,
-  opts: { bundleIds?: ReadonlySet<string>; footerHtml?: string } = {},
+  opts: { bundleIds?: ReadonlySet<string>; footerHtml?: string; show?: ExportShow } = {},
 ): Promise<string> {
+  const show = opts.show ?? SHOW_ALL;
   const resolvedContent  = await resolveInternalLinkIcons(data.content);
   const embeddedContent  = images === 'placeholder' ? stripImages(resolvedContent) : await embedImages(resolvedContent, images);
   // Pre-render the internal-link chips here, so the export document stays
@@ -311,10 +316,10 @@ export async function exportArticle(
   // Collapsible sections print open, or their content would be missing on paper.
   const transformedContent = transformInternalLinks(embeddedContent, opts.bundleIds).replace(/<details(?![^>]*\sopen)/g, '<details open');
   const numStr = data.entryNumber ? `<span class="entry-number">#${data.entryNumber}</span>` : '';
-  return `<article class="entry-article" id="${entryAnchor(data.id)}" data-title="${htmlEscape(data.title)}" data-category="${htmlEscape(data.category?.label ?? '')}">
-    ${buildTopBar(data)}
+  return `<article class="entry-article" id="${entryAnchor(data.id)}" data-title="${htmlEscape(data.title)}" data-category="${htmlEscape(show.properties ? data.category?.label ?? '' : '')}">
+    ${buildTopBar(data, show)}
     <h1 class="entry-title">${htmlEscape(data.title)}${numStr}</h1>
-    ${buildTagsHtml(data)}
+    ${buildTagsHtml(data, show)}
     <hr class="entry-rule">
     <div class="entry-content">${DOMPurify.sanitize(transformedContent, {
       ADD_ATTR: ['data-type', 'data-id', 'data-target-kind', 'data-label', 'data-icon', 'data-entry-number', 'data-href', 'colwidth', 'data-color'],
@@ -338,7 +343,7 @@ export async function exportAsPDF(items: readonly ExportItem[], file: ExportFile
   const path = withEnding(chosen, 'pdf');
 
   const articles: string[] = [];
-  for (const item of items) articles.push(await exportArticle(item));
+  for (const item of items) articles.push(await exportArticle(item, { show: file.show }));
   const title = documentTitle(items, file);
   const fullHtml = `<!DOCTYPE html>
 <html lang="${i18n.language}">

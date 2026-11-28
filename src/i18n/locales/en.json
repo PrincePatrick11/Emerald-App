@@ -1587,6 +1587,13 @@
       "size": "Font size",
       "appFont": "{{font}} (app)"
     },
+    "show": {
+      "label": "In the entry's head",
+      "properties": "Properties",
+      "propertiesHint": "Category and tags in the entry's head. The blocks' fields stay.",
+      "date": "Date",
+      "emoji": "Entry emoji"
+    },
     "protection": {
       "label": "Protection",
       "vaultKey": "Vault password",

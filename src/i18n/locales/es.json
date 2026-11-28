@@ -1587,6 +1587,13 @@
       "size": "Tamaño de fuente",
       "appFont": "{{font}} (app)"
     },
+    "show": {
+      "label": "En la cabecera de la entrada",
+      "properties": "Propiedades",
+      "propertiesHint": "Categoría y etiquetas en la cabecera de la entrada. Los campos de los bloques se quedan.",
+      "date": "Fecha",
+      "emoji": "Emoji de la entrada"
+    },
     "protection": {
       "label": "Protección",
       "vaultKey": "Contraseña del vault",
