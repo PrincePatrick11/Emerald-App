@@ -49,8 +49,9 @@ export const JOURNAL_TEMPLATE_ID = 'core-journal';
 /** The built-in dream journal template: the start template of the starter category Dream Journal. Their blocks are in `BUILTIN_TEMPLATES` (`templateRows.ts`). */
 export const DREAMS_TEMPLATE_ID = 'core-dreams';
 
-/** The start templates of the starter categories Ritual, Deities and Crystals — ordinary rows like the others. */
+/** The start templates of the starter categories Ritual, Bindrunes, Deities and Crystals — ordinary rows like the others. */
 export const RITUAL_TEMPLATE_ID = 'core-ritual';
+export const BINDRUNES_TEMPLATE_ID = 'core-bindrunes';
 export const DEITIES_TEMPLATE_ID = 'core-deities';
 export const CRYSTALS_TEMPLATE_ID = 'core-crystals';
 
@@ -61,7 +62,7 @@ export const CRYSTALS_TEMPLATE_ID = 'core-crystals';
  */
 export const BUILTIN_TEMPLATE_IDS: readonly string[] = [
   SIGIL_TEMPLATE_ID, ALTAR_TEMPLATE_ID, JOURNAL_TEMPLATE_ID, DREAMS_TEMPLATE_ID,
-  RITUAL_TEMPLATE_ID, DEITIES_TEMPLATE_ID, CRYSTALS_TEMPLATE_ID,
+  RITUAL_TEMPLATE_ID, BINDRUNES_TEMPLATE_ID, DEITIES_TEMPLATE_ID, CRYSTALS_TEMPLATE_ID,
 ];
 
 /** A template ID from a foreign source. The same rule as for definitions. */

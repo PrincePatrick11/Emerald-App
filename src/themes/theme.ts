@@ -54,11 +54,20 @@ export function systemFontFamily(choice: FontChoice): string | null {
   return choice.startsWith(SYSTEM_PREFIX) ? choice.slice(SYSTEM_PREFIX.length) : null;
 }
 
+/**
+ * The fonts for scripts the selectable fonts lack, shipped with the app
+ * (`SCRIPT_FONTS` in `scripts/make-fonts-css.mjs`), each holding only its
+ * script: named after the chosen font, they draw only what it cannot — the
+ * runes of the runes block.
+ */
+export const SCRIPT_FALLBACK_FONTS: readonly string[] = ['Noto Sans Runic'];
+export const SCRIPT_FALLBACK = SCRIPT_FALLBACK_FONTS.map((family) => cssString(family)).join(', ');
+
 /** The fallbacks after the chosen font: the editor's (serif) or the interface's (sans). */
 export type FontFallback = 'serif' | 'sans';
 const FALLBACKS: Record<FontFallback, string> = {
-  serif: 'Georgia, serif',
-  sans: '"Segoe UI", system-ui, sans-serif',
+  serif: `${SCRIPT_FALLBACK}, Georgia, serif`,
+  sans: `${SCRIPT_FALLBACK}, "Segoe UI", system-ui, sans-serif`,
 };
 
 /**

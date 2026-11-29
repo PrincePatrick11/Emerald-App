@@ -4280,6 +4280,72 @@ html[data-theme] .block-manager-row--idle,
   color: var(--text-subtle);
 }
 
+/* The runes block (RunesBlock): sign, name and meaning per rune, in the
+   text's typeface; the sign larger. The runes themselves come from the
+   script fallback of the font stacks (Noto Sans Runic, `fonts.css`). */
+.runes-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.runes-block-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.runes-block-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-family: var(--font-editor);
+  font-size: var(--editor-font-size);
+  color: var(--text-secondary);
+}
+
+.runes-block-sign {
+  flex-shrink: 0;
+  width: 1.75rem;
+  text-align: center;
+  font-size: 1.5em;
+  line-height: 1.2;
+  color: var(--accent-text);
+}
+
+.runes-block-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.3em;
+}
+
+.runes-block-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.runes-block-meaning {
+  color: var(--text-muted);
+}
+
+.runes-block-name + .runes-block-meaning::before {
+  content: '– ';
+}
+
+/* Neither names nor meanings: the signs in one line. */
+.runes-block-signs {
+  margin: 0.25rem 0 0.75rem;
+  font-family: var(--font-editor);
+  font-size: calc(var(--editor-font-size) * 1.75);
+  letter-spacing: 0.2em;
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+}
+
 /* A block the app cannot read: only the notice, never its content (`UnreadableBlock`). */
 .block-unreadable {
   display: flex;

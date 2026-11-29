@@ -417,6 +417,7 @@ export const DREAMS_CATEGORY_ID = 'dreams';
 
 /** The other starter categories; each starts with a built-in template of its own (`templateRows.ts`). */
 export const RITUAL_CATEGORY_ID = 'ritual';
+export const BINDRUNES_CATEGORY_ID = 'bindrunes';
 export const DEITIES_CATEGORY_ID = 'deities';
 export const CRYSTALS_CATEGORY_ID = 'crystals';
 
@@ -435,6 +436,7 @@ const BUILTIN_CATEGORIES: readonly [string, string, string][] = [
 const STARTER_CATEGORIES: readonly [string, string][] = [
   [DREAMS_CATEGORY_ID, '💭'],
   [RITUAL_CATEGORY_ID, '🪄'],
+  [BINDRUNES_CATEGORY_ID, '🪨'],
   [DEITIES_CATEGORY_ID, '✨'],
   [CRYSTALS_CATEGORY_ID, '🔮'],
 ];
@@ -460,7 +462,7 @@ const BUILTIN_DASHBOARDS: readonly {
 }[] = [
   { key: 'all', categories: null, sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'flat' } },
   { key: 'journal', categories: [JOURNAL_CATEGORY_ID, DREAMS_CATEGORY_ID], sort: { by: 'created', dir: 'desc' }, display: { view: 'list', grouping: 'flat' } },
-  { key: 'practice', categories: [SIGIL_CATEGORY_ID, ALTAR_CATEGORY_ID, RITUAL_CATEGORY_ID], sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'grouped' } },
+  { key: 'practice', categories: [SIGIL_CATEGORY_ID, ALTAR_CATEGORY_ID, RITUAL_CATEGORY_ID, BINDRUNES_CATEGORY_ID], sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'grouped' } },
   { key: 'knowledge', categories: [DEITIES_CATEGORY_ID, CRYSTALS_CATEGORY_ID], sort: { by: 'title', dir: 'asc' }, display: { view: 'cards', grouping: 'grouped' } },
 ];
 

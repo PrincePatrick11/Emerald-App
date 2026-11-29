@@ -11,6 +11,11 @@
  * side by side would cover each other. The script therefore takes the rules from
  * the complete files (`400.css`) and keeps the two character sets.
  *
+ * Beside them, fonts for scripts the selectable fonts lack (`SCRIPT_FONTS`:
+ * the runes of the runes block) bring only that script's character set; the
+ * font stacks name them after the chosen font (`SCRIPT_FALLBACK` in
+ * `src/themes/theme.ts`), so they draw only what the chosen font cannot.
+ *
  * To add a font or a style: add it to `FONTS`, install the package,
  * run `npm run fonts`. The list of selectable fonts is in
  * `src/themes/theme.ts`.
@@ -31,14 +36,23 @@ const FONTS = {
   'source-sans-3': ['400', '500', '600', '700'],
 };
 
+/** Package → [styles, character sets]: one script each, never latin. */
+const SCRIPT_FONTS = {
+  'noto-sans-runic': [['400'], ['runic']],
+};
+
 const SUBSETS = ['latin-ext', 'latin'];
 const OUT = 'src/fonts.css';
 
 const rules = [];
-for (const [pkg, styles] of Object.entries(FONTS)) {
+const sets = [
+  ...Object.entries(FONTS).map(([pkg, styles]) => [pkg, styles, SUBSETS]),
+  ...Object.entries(SCRIPT_FONTS).map(([pkg, [styles, subsets]]) => [pkg, styles, subsets]),
+];
+for (const [pkg, styles, subsets] of sets) {
   for (const style of styles) {
     const css = readFileSync(`node_modules/@fontsource/${pkg}/${style}.css`, 'utf8');
-    for (const subset of SUBSETS) {
+    for (const subset of subsets) {
       const suffix = style.endsWith('-italic') ? style : `${style}-normal`;
       const name = `${pkg}-${subset}-${suffix}`;
       const match = new RegExp(`/\\* ${name} \\*/\\s*(@font-face \\{[^}]*\\})`).exec(css);

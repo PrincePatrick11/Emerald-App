@@ -655,9 +655,9 @@ console.log('\n7. Seeds: built-in categories, starter set, built-in templates an
     JSON.stringify(cats)
   );
   check(
-    'exactly the seven start categories, the starter set as normal categories, translated (harness: en)',
-    cats.map((c) => c.id).join() === 'journal,dreams,sigils,altars,ritual,deities,crystals'
-      && JSON.stringify(cats.filter((c) => c.is_builtin === 0).map((c) => c.name)) === JSON.stringify(['Dream Journal', 'Ritual', 'Deities', 'Crystals']),
+    'exactly the eight start categories, the starter set as normal categories, translated (harness: en)',
+    cats.map((c) => c.id).join() === 'journal,dreams,sigils,altars,ritual,bindrunes,deities,crystals'
+      && JSON.stringify(cats.filter((c) => c.is_builtin === 0).map((c) => c.name)) === JSON.stringify(['Dream Journal', 'Ritual', 'Bindrunes', 'Deities', 'Crystals']),
     JSON.stringify(cats)
   );
   check(
@@ -681,9 +681,9 @@ console.log('\n7. Seeds: built-in categories, starter set, built-in templates an
   check('the altar template, the start template of "altars"',
     starts.altars === 'core-altar', JSON.stringify(starts));
   check('every start category starts with its own built-in template',
-    Object.keys(starts).length === 7 && Object.entries({
+    Object.keys(starts).length === 8 && Object.entries({
       journal: 'core-journal', dreams: 'core-dreams', sigils: 'core-sigil', altars: 'core-altar',
-      ritual: 'core-ritual', deities: 'core-deities', crystals: 'core-crystals',
+      ritual: 'core-ritual', bindrunes: 'core-bindrunes', deities: 'core-deities', crystals: 'core-crystals',
     }).every(([id, tpl]) => starts[id] === tpl), JSON.stringify(starts));
   check('the built-in templates are exactly BUILTIN_TEMPLATE_IDS',
     (await baseline.select('SELECT id FROM templates ORDER BY id')).map((r) => r.id).join() === [...BUILTIN_TEMPLATE_IDS].sort().join());
@@ -692,6 +692,7 @@ console.log('\n7. Seeds: built-in categories, starter set, built-in templates an
     'core-journal': ['Journal', 'core.moon,core.text', []],
     'core-dreams': ['Dream Journal', 'core.moon,core.fields', [['text', 'Dream'], ['shorttext', 'Feeling/Mood'], ['text', 'Interpretation']]],
     'core-ritual': ['Ritual', 'core.moon,core.fields', [['shorttext', 'Intention'], ['checklist', 'Materials'], ['text', 'Procedure'], ['text', 'Outcome']]],
+    'core-bindrunes': ['Bindrune', 'core.runes,core.paint,core.text', []],
     'core-deities': ['Deity', 'core.fields,core.text', [['image', 'Image'], ['shorttext', 'Pantheon/Tradition'], ['shorttext', 'Domains'], ['shorttext', 'Symbols and offerings']]],
     'core-crystals': ['Crystal', 'core.fields,core.text', [['image', 'Image'], ['shorttext', 'Colour'], ['shorttext', 'Effect'], ['shorttext', 'Element/Chakra']]],
   };
@@ -710,7 +711,7 @@ console.log('\n7. Seeds: built-in categories, starter set, built-in templates an
   check('"all" has no filter; journal, practice and knowledge filter by their starter categories',
     JSON.stringify(filterOf('all')) === '{}'
       && JSON.stringify(filterOf('journal')) === JSON.stringify({ categories: ['journal', 'dreams'] })
-      && JSON.stringify(filterOf('practice')) === JSON.stringify({ categories: ['sigils', 'altars', 'ritual'] })
+      && JSON.stringify(filterOf('practice')) === JSON.stringify({ categories: ['sigils', 'altars', 'ritual', 'bindrunes'] })
       && JSON.stringify(filterOf('knowledge')) === JSON.stringify({ categories: ['deities', 'crystals'] }),
     JSON.stringify(dashboards));
   check('every category of a dashboard exists', (await checkIntegrity(baseline)).filter((o) => o.table === 'dashboards').length === 0);

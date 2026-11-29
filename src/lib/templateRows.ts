@@ -4,7 +4,7 @@ import { nowIso } from './helpers';
 import { fromRow, type DbRow } from './row';
 import { readContents, replaceOwnerBlocks } from './blockStore';
 import {
-  ALTAR_CATEGORY_ID, CRYSTALS_CATEGORY_ID, DEITIES_CATEGORY_ID, DREAMS_CATEGORY_ID, JOURNAL_CATEGORY_ID, RITUAL_CATEGORY_ID, SIGIL_CATEGORY_ID,
+  ALTAR_CATEGORY_ID, BINDRUNES_CATEGORY_ID, CRYSTALS_CATEGORY_ID, DEITIES_CATEGORY_ID, DREAMS_CATEGORY_ID, JOURNAL_CATEGORY_ID, RITUAL_CATEGORY_ID, SIGIL_CATEGORY_ID,
 } from './schema';
 import { createTextBlock, serializeBlocks } from './blocks/blockHtml';
 import { createNamedFieldsBlock } from './blocks/fields';
@@ -12,8 +12,9 @@ import { translatedOr } from './blocks/toolkit';
 import { createSigilBlock } from './blocks/sigil';
 import { altarBlockSet } from './blocks/canvas';
 import { createMoonBlock, moonBlockSet } from './blocks/moon';
+import { bindruneBlockSet } from './blocks/runes';
 import {
-  ALTAR_TEMPLATE_ID, CRYSTALS_TEMPLATE_ID, DEITIES_TEMPLATE_ID, DREAMS_TEMPLATE_ID, JOURNAL_TEMPLATE_ID, RITUAL_TEMPLATE_ID, SIGIL_TEMPLATE_ID,
+  ALTAR_TEMPLATE_ID, BINDRUNES_TEMPLATE_ID, CRYSTALS_TEMPLATE_ID, DEITIES_TEMPLATE_ID, DREAMS_TEMPLATE_ID, JOURNAL_TEMPLATE_ID, RITUAL_TEMPLATE_ID, SIGIL_TEMPLATE_ID,
   templateToRow, type Template,
 } from './blocks/templates';
 import { readTags, tagStatements } from './tagRefs';
@@ -123,6 +124,8 @@ const BUILTIN_TEMPLATES: readonly BuiltinTemplate[] = [
       ['text', 'outcome', 'Outcome'],
     ])],
   },
+  // Runes, a painting to bind them, a text for notes.
+  { id: BINDRUNES_TEMPLATE_ID, nameKey: 'templates.builtin.bindrunes', fallback: 'Bindrune', icon: '🪨', blocks: bindruneBlockSet, categoryId: BINDRUNES_CATEGORY_ID },
   {
     id: DEITIES_TEMPLATE_ID, nameKey: 'templates.builtin.deities', fallback: 'Deity', icon: '✨', categoryId: DEITIES_CATEGORY_ID,
     blocks: (label) => [namedFields(label, [

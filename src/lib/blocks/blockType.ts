@@ -29,7 +29,7 @@ import type { BlockInstance, BlockTypeId } from './types';
  * Import rule as for all of `lib/blocks`: pure — no React, stores or TipTap.
  */
 
-export type BlockGroup = 'text' | 'fields' | 'sigil' | 'media' | 'reference' | 'moon' | 'astro';
+export type BlockGroup = 'text' | 'fields' | 'sigil' | 'media' | 'reference' | 'moon' | 'astro' | 'runes';
 
 /** Where a block is: the entry it belongs to, and its date. `null` outside an entry (a template, a block definition). */
 export interface BlockContext {
@@ -46,7 +46,8 @@ export interface BlockContext {
  * One value a block delivers — for the info line, property rows, filters and
  * sorting. The app words and formats it: a `link` by its target's current
  * title (`linkValueTitle`; the name stored with it only once the target is
- * gone), a `phrase` as a text key (after an optional symbol).
+ * gone), a `phrase` as a text key (after an optional symbol, before an
+ * optional detail: "ᚠ Fehu – Wealth").
  */
 export type BlockValue =
   | { kind: 'date'; iso: string }
@@ -54,7 +55,7 @@ export type BlockValue =
   | { kind: 'number'; value: number }
   | { kind: 'bool'; value: boolean }
   | { kind: 'link'; id: string; targetKind: string; label: string }
-  | { kind: 'phrase'; key: string; symbol?: string; params?: Readonly<Record<string, PhraseParam>> };
+  | { kind: 'phrase'; key: string; symbol?: string; params?: Readonly<Record<string, PhraseParam>>; detailKey?: string };
 
 /** A value put into a phrase's text (`{{name}}`): as it is, or (`key`) itself a text to translate. */
 export type PhraseParam = string | { key: string };
@@ -73,7 +74,7 @@ export function valueLabel(named: BlockValueLabel, t: (key: string) => string): 
   return named.label ?? t(named.labelKey);
 }
 
-/** A `phrase` value worded: its symbol, then its text with its values put in. */
+/** A `phrase` value worded: its symbol, then its text with its values put in, then its detail after a dash. */
 export function phraseText(value: Extract<BlockValue, { kind: 'phrase' }>, t: PhraseT): string {
   let text: string;
   if (value.params) {
@@ -83,6 +84,7 @@ export function phraseText(value: Extract<BlockValue, { kind: 'phrase' }>, t: Ph
   } else {
     text = t(value.key);
   }
+  if (value.detailKey) text = `${text} – ${t(value.detailKey)}`;
   return value.symbol ? `${value.symbol} ${text}` : text;
 }
 
@@ -100,6 +102,8 @@ export type BlockExportFormat = 'pdf' | 'html' | 'markdown';
  *   chip, an escaped text),
  * - `image` is a stored picture, its alt text a key or — without one — the
  *   block's title,
+ * - `list` is values one after another in an order that counts (the runes
+ *   of a casting), each worded like a row's value,
  * - `concealed` is content the reader uncovers: in HTML covered under its
  *   heading (`labelKey`, if any), with a switch to uncover it; in the formats
  *   without one (PDF, Markdown) it is left out, heading and all. A block that
@@ -109,6 +113,7 @@ export type BlockExportPart =
   | { kind: 'text'; text: string }
   | { kind: 'html'; html: string }
   | { kind: 'image'; file: string; altKey?: string }
+  | { kind: 'list'; items: BlockExportValue[] }
   | { kind: 'heading'; labelKey: string }
   | ({ kind: 'row'; value: BlockExportValue | null } & BlockValueLabel)
   | { kind: 'note'; textKey: string }

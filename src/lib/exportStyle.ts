@@ -1,5 +1,5 @@
 import { TEXT_COLORS, TEXT_COLOR_SHADES } from './textColors';
-import { FONT_OPTIONS, type FontId } from '../themes/theme';
+import { FONT_OPTIONS, SCRIPT_FALLBACK, type FontId } from '../themes/theme';
 import { tagChipColors } from './tagChipColors';
 import { cssString } from './helpers';
 
@@ -114,10 +114,10 @@ export const EXPORT_COLORS = { light: LIGHT, dark: DARK, paper: PAPER } as const
 export const EXPORT_UI_FONT: FontId = 'inter';
 
 /** The UI font's stack: its name, then where it is missing. The PDF footer needs it spelled out (margin boxes do not inherit `:root`). */
-const UI_STACK = `"${FONT_OPTIONS.find((font) => font.id === EXPORT_UI_FONT)?.label ?? 'Inter'}", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif`;
+const UI_STACK = `"${FONT_OPTIONS.find((font) => font.id === EXPORT_UI_FONT)?.label ?? 'Inter'}", ${SCRIPT_FALLBACK}, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif`;
 
 /** The text font and size where the export menu gives none. */
-const TEXT_FALLBACK = 'Georgia, "Times New Roman", serif';
+const TEXT_FALLBACK = `${SCRIPT_FALLBACK}, Georgia, "Times New Roman", serif`;
 const TEXT_SIZE_FALLBACK = '17px';
 
 const TYPE = {

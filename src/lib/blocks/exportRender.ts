@@ -120,6 +120,9 @@ function partsHtml(parts: readonly BlockExportPart[], format: BlockExportFormat,
       case 'text': html += `<p>${escapeHtml(part.text)}</p>`; break;
       case 'html': html += part.html; break;
       case 'image': html += imageHtml(part.file, part.altKey ? text.t(part.altKey) : title); break;
+      case 'list':
+        if (part.items.length) html += `<ol>${part.items.map((item) => `<li>${valueHtml(item, title, text)}</li>`).join('')}</ol>`;
+        break;
       case 'concealed': {
         if (format !== 'html') break;
         const inner = partsHtml(part.parts, format, title, text);

@@ -41,7 +41,8 @@
       "dreams": "Dream Journal",
       "ritual": "Ritual",
       "crystals": "Crystals",
-      "deities": "Deities"
+      "deities": "Deities",
+      "bindrunes": "Bindrunes"
     },
     "startTemplate": "Start template",
     "startTemplateHint": "What a new entry in this category starts with. \"Default template\" is the one set under Templates.",
@@ -219,6 +220,16 @@
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
         "weekdayValue": "{{weekday}} · {{planet}}"
+      },
+      "runes": {
+        "label": "Runes",
+        "description": "Runes of the elder futhark in an order of your own — each with its sign, name and meaning, switched on or off in the block's menu.",
+        "showNames": "Show names",
+        "showMeanings": "Show meanings",
+        "add": "Add rune",
+        "remove": "Remove rune",
+        "search": "Search runes",
+        "noResults": "No rune found"
       }
     },
     "kinds": {
@@ -321,6 +332,106 @@
       "created": "Entry created",
       "custom": "Own moment",
       "missing": "No moment chosen yet."
+    },
+    "runes": {
+      "elder": {
+        "fehu": {
+          "name": "Fehu",
+          "meaning": "Wealth, abundance"
+        },
+        "uruz": {
+          "name": "Uruz",
+          "meaning": "Strength, vitality"
+        },
+        "thurisaz": {
+          "name": "Thurisaz",
+          "meaning": "Thorn, defence"
+        },
+        "ansuz": {
+          "name": "Ansuz",
+          "meaning": "Word, wisdom"
+        },
+        "raidho": {
+          "name": "Raidho",
+          "meaning": "Journey, path"
+        },
+        "kenaz": {
+          "name": "Kenaz",
+          "meaning": "Torch, insight"
+        },
+        "gebo": {
+          "name": "Gebo",
+          "meaning": "Gift, partnership"
+        },
+        "wunjo": {
+          "name": "Wunjo",
+          "meaning": "Joy, harmony"
+        },
+        "hagalaz": {
+          "name": "Hagalaz",
+          "meaning": "Hail, upheaval"
+        },
+        "naudiz": {
+          "name": "Naudiz",
+          "meaning": "Need, necessity"
+        },
+        "isa": {
+          "name": "Isa",
+          "meaning": "Ice, stillness"
+        },
+        "jera": {
+          "name": "Jera",
+          "meaning": "Year, harvest"
+        },
+        "eihwaz": {
+          "name": "Eihwaz",
+          "meaning": "Yew, endurance"
+        },
+        "perthro": {
+          "name": "Perthro",
+          "meaning": "Fate, mystery"
+        },
+        "algiz": {
+          "name": "Algiz",
+          "meaning": "Protection, shelter"
+        },
+        "sowilo": {
+          "name": "Sowilo",
+          "meaning": "Sun, success"
+        },
+        "tiwaz": {
+          "name": "Tiwaz",
+          "meaning": "Justice, victory"
+        },
+        "berkano": {
+          "name": "Berkano",
+          "meaning": "Birch, growth"
+        },
+        "ehwaz": {
+          "name": "Ehwaz",
+          "meaning": "Horse, movement"
+        },
+        "mannaz": {
+          "name": "Mannaz",
+          "meaning": "Humankind, community"
+        },
+        "laguz": {
+          "name": "Laguz",
+          "meaning": "Water, intuition"
+        },
+        "ingwaz": {
+          "name": "Ingwaz",
+          "meaning": "Fertility, completion"
+        },
+        "dagaz": {
+          "name": "Dagaz",
+          "meaning": "Day, transformation"
+        },
+        "othala": {
+          "name": "Othala",
+          "meaning": "Heritage, home"
+        }
+      }
     }
   },
   "editor": {
@@ -1321,7 +1432,8 @@
       "dreams": "Dream Journal",
       "ritual": "Ritual",
       "deities": "Deity",
-      "crystals": "Crystal"
+      "crystals": "Crystal",
+      "bindrunes": "Bindrune"
     },
     "fields": {
       "dream": "Dream",

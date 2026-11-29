@@ -35,17 +35,17 @@ describe('font choice normalization', () => {
 
 describe('fontStack', () => {
   it('gives an app font its own fallbacks, whatever the place', () => {
-    expect(fontStack('lora', 'sans')).toBe('"Lora", Georgia, serif');
-    expect(fontStack('inter', 'serif')).toBe('"Inter", "Segoe UI", system-ui, sans-serif');
+    expect(fontStack('lora', 'sans')).toBe('"Lora", "Noto Sans Runic", Georgia, serif');
+    expect(fontStack('inter', 'serif')).toBe('"Inter", "Noto Sans Runic", "Segoe UI", system-ui, sans-serif');
   });
 
   it('gives an installed font the fallbacks of the place it is used in', () => {
-    expect(fontStack('system:Garamond', 'serif')).toBe('"Garamond", Georgia, serif');
-    expect(fontStack('system:Garamond', 'sans')).toBe('"Garamond", "Segoe UI", system-ui, sans-serif');
+    expect(fontStack('system:Garamond', 'serif')).toBe('"Garamond", "Noto Sans Runic", Georgia, serif');
+    expect(fontStack('system:Garamond', 'sans')).toBe('"Garamond", "Noto Sans Runic", "Segoe UI", system-ui, sans-serif');
   });
 
   it('escapes quotes and backslashes in a family name', () => {
-    expect(fontStack('system:Odd "Name" \\ Font', 'serif')).toBe('"Odd \\22 Name\\22  \\5c  Font", Georgia, serif');
+    expect(fontStack('system:Odd "Name" \\ Font', 'serif')).toBe('"Odd \\22 Name\\22  \\5c  Font", "Noto Sans Runic", Georgia, serif');
   });
 
   it('cannot end the <style> element an export writes it into', () => {

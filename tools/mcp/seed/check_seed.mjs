@@ -54,7 +54,7 @@ check('the sigil category is there', one("SELECT COUNT(*) AS n FROM categories W
 // As in a fresh vault of the app: every start category starts with its built-in template, a new sigil with a sigil block.
 const START_TEMPLATES = {
   journal: 'core-journal', dreams: 'core-dreams', sigils: 'core-sigil', altars: 'core-altar',
-  ritual: 'core-ritual', deities: 'core-deities', crystals: 'core-crystals',
+  ritual: 'core-ritual', bindrunes: 'core-bindrunes', deities: 'core-deities', crystals: 'core-crystals',
 };
 const starts = Object.fromEntries(q('SELECT c.id, c.template_id FROM categories c JOIN templates t ON t.id = c.template_id').map((r) => [r.id, r.template_id]));
 check('the start categories have their built-in start templates',
