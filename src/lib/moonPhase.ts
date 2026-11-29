@@ -12,10 +12,10 @@ const PHASE_ORDER: MoonPhase[] = [
 ];
 
 /**
- * Calculates the approximate moon phase for a given date.
+ * Calculates the approximate moon phase for a given moment.
  * Based on the known new moon on 2000-01-06 and the synodic period of ~29.53 days.
  */
-function getMoonPhase(date: Date): MoonPhase {
+export function moonPhaseAt(date: Date): MoonPhase {
   const knownNewMoon = new Date('2000-01-06T18:14:00Z');
   const synodicPeriod = 29.53058867;
 
@@ -48,5 +48,5 @@ export const MOON_PHASE_SYMBOLS: Record<MoonPhase, string> = {
  */
 export function moonPhaseOfDay(day: string | null): MoonPhase | null {
   const m = day ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(day) : null;
-  return m ? getMoonPhase(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)) : null;
+  return m ? moonPhaseAt(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)) : null;
 }

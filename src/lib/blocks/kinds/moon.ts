@@ -1,7 +1,8 @@
 import { Moon } from 'lucide-react';
 import { MOON_PHASE_SYMBOLS } from '../../moonPhase';
 import type { BlockTypeDef } from '../blockType';
-import { createMoonBlock, MOON_BLOCK_TYPE, moonBlockLabelKey, moonPhaseIn, moonPhaseValue } from '../moon';
+import { createMoonBlock, MOON_BLOCK_TYPE, MOON_SETTINGS, moonBlockLabelKey, moonPhaseIn, moonPhaseValue } from '../moon';
+import { isBlockDataBroken } from '../blockJson';
 import { blockTypeTextKey } from '../toolkit';
 
 /**
@@ -9,8 +10,8 @@ import { blockTypeTextKey } from '../toolkit';
  * phase of the entry's day suggested as the entry's icon (the user's own
  * icon comes first), as a row of the properties panel, in the long info
  * line (the short one already shows it as the icon) and the export, and as
- * a value to filter by. It stores nothing, so it has no data to break,
- * copy or point at.
+ * a value to filter by. All it stores is an own moment, if its setting asks
+ * for one — nothing to copy or point at.
  */
 
 const PHASE = { key: 'moon.phase', labelKey: moonBlockLabelKey, icon: Moon } as const;
@@ -26,6 +27,8 @@ export const moonBlockType: BlockTypeDef = {
   descriptionKey: blockTypeTextKey(MOON_BLOCK_TYPE, 'description'),
   group: 'moon',
   dataVersion: 1,
+  isBroken: isBlockDataBroken,
+  settings: MOON_SETTINGS,
   // Symbol and name say what it is.
   defaultShowTitle: false,
   presets: [{
@@ -34,19 +37,19 @@ export const moonBlockType: BlockTypeDef = {
   }],
   listInfo: {
     mayContribute: mayHold,
-    parts: (_block, ctx) => {
-      const phase = moonPhaseIn(ctx);
+    parts: (block, ctx) => {
+      const phase = moonPhaseIn(block, ctx);
       return phase ? [{ ...PHASE, rank: 0, value: moonPhaseValue(phase), forms: ['long'] }] : [];
     },
   },
   properties: {
     mayContribute: mayHold,
-    rows: (_block, ctx) => {
-      const phase = moonPhaseIn(ctx);
+    rows: (block, ctx) => {
+      const phase = moonPhaseIn(block, ctx);
       return phase ? [{ ...PHASE, value: moonPhaseValue(phase) }] : [];
     },
-    icon: (_block, ctx) => {
-      const phase = moonPhaseIn(ctx);
+    icon: (block, ctx) => {
+      const phase = moonPhaseIn(block, ctx);
       return phase ? MOON_PHASE_SYMBOLS[phase] : null;
     },
     // The user's own icon wins; `cover` is moot, the block suggests none.
@@ -54,13 +57,13 @@ export const moonBlockType: BlockTypeDef = {
   },
   values: {
     mayContribute: mayHold,
-    read: (_block, ctx) => {
-      const phase = moonPhaseIn(ctx);
+    read: (block, ctx) => {
+      const phase = moonPhaseIn(block, ctx);
       return phase ? [{ key: PHASE.key, labelKey: PHASE.labelKey, value: moonPhaseValue(phase), filter: true, sort: false }] : [];
     },
   },
-  export: (_block, ctx) => {
-    const phase = moonPhaseIn(ctx);
+  export: (block, ctx) => {
+    const phase = moonPhaseIn(block, ctx);
     return phase ? [{ kind: 'row', labelKey: PHASE.labelKey, value: moonPhaseValue(phase) }] : [];
   },
 };

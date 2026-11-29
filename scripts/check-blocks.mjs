@@ -38,8 +38,8 @@ writeFileSync(
    export { group, ungroup, withGroups, moveInStack, copiesOf, align } from '${root}/src/components/editors/canvas/canvasActions';
    export { renderBlocksForExport } from '${root}/src/lib/blocks/exportRender';
    export { createPaintBlock, PAINT_BLOCK_TYPE, parseDrawing, withDrawing, withDrawingImage, drawingImage } from '${root}/src/lib/blocks/paint';
-   export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, typesLinkingWhenHidden } from '${root}/src/lib/blocks/blockTypes';
-   export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot } from '${root}/src/lib/blocks/toolkit';
+   export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, typesLinkingWhenHidden } from '${root}/src/lib/blocks/blockTypes';
+   export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext } from '${root}/src/lib/blocks/toolkit';
    export { linkValueTitle, compareBlockValues } from '${root}/src/lib/blocks/blockValue';
    export { blockSuggestions, resolveProperty } from '${root}/src/lib/blocks/entryProperties';
    export { createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, withoutCanvasFile, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE } from '${root}/src/lib/blocks/canvas';
@@ -55,7 +55,10 @@ writeFileSync(
    export { contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem, manifestBlockTags, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { remapBlock, retagContent } from '${root}/src/lib/blocks/blockRemap';
    export { createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE } from '${root}/src/lib/blocks/moon';
-   export { moonPhaseOfDay } from '${root}/src/lib/moonPhase';`
+   export { moonPhaseOfDay, moonPhaseAt } from '${root}/src/lib/moonPhase';
+   export { createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS } from '${root}/src/lib/blocks/astro';
+   export { bodyPosition, weekdayPlanet, zodiacOf } from '${root}/src/lib/astro';
+   export { MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment } from '${root}/src/lib/blocks/moment';`
 );
 
 /** The texts a field kind writes into the readable fallback (`FallbackText.t`): yes and no. */
@@ -95,7 +98,9 @@ const {
   templateStart, mergeTemplateTags, areBlocksEmpty,
   fieldsWithTemplate, fieldsWithoutTemplate,
   createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, withoutCanvasFile, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE,
-  createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE, moonPhaseOfDay,
+  createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE, moonPhaseOfDay, moonPhaseAt,
+  createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS, bodyPosition, weekdayPlanet, zodiacOf,
+  MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment, blockContext, blockTypePresets,
   createPaintBlock, PAINT_BLOCK_TYPE, resolveBlockType,
   registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, typesLinkingWhenHidden,
   readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf, blockWithoutImage,
@@ -590,7 +595,8 @@ function sigilOf({ calc, drawing, charge } = {}) {
 const effectsOn = (blocks, today) => entryEffects(blocks, { today });
 /** The texts the export is checked with: a key shows as `K:<key>`. */
 const exportText = {
-  title: (b) => `T:${b.type}`, date: (iso) => `D:${iso}`, number: (n) => `N:${n}`, t: (key) => `K:${key}`,
+  title: (b) => `T:${b.type}`, date: (iso) => `D:${iso}`, number: (n) => `N:${n}`,
+  t: (key, params) => (params ? `K:${key}${JSON.stringify(params)}` : `K:${key}`),
   yes: 'Ja', no: 'Nein', concealed: (until) => `C:${until}`, reveal: 'R', conceal: 'Z',
 };
 const drawnFile = `${'ab'.repeat(32)}.png`;
@@ -1397,7 +1403,7 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
     fromBlockRow(toBlockRow(set)).attrs['data-block-settings'] === set.attrs['data-block-settings']
       && parseBlocks(serializeBlocks([set]))[0].attrs['data-block-settings'] === set.attrs['data-block-settings']);
 
-  const ctx = { entryId: 'e', entryDate: '2026-11-25', today: '2026-11-25' };
+  const ctx = { entryId: 'e', entryDate: '2026-11-25', entryCreatedAt: '2026-11-25T08:00:00.000Z', today: '2026-11-25' };
   const suggested = blockSuggestions([tagger], ctx);
   const icon = resolveProperty('🔥', suggested.icon, '📓');
   check('a block\'s icon that may not be overridden stands before the user\'s',
@@ -1769,10 +1775,136 @@ console.log('\n9. Moon phase block (lib/blocks/moon.ts, kinds/moon.ts)\n');
   check('another creation day, another phase — the summary follows the date', later.properties.icon?.value === '🌑', later.properties.icon);
   const hidden = { ...moon, attrs: { 'data-block-hidden': '1' } };
   check('hidden, it suggests no icon', entryBlockSummary({ ...entry, id: 'moon-h', content: serializeBlocks([hidden]) }, '2026-11-25').properties.icon === null);
-  const out = await renderBlocksForExport(content, 'pdf', exportText, { today: '2026-11-25', entryDate: '2025-01-15' });
+  const out = await renderBlocksForExport(content, 'pdf', exportText, { today: '2026-11-25', createdAt: entry.created_at });
   check('the export shows it as a row', out.includes('🌕 K:moonPhase.full'), out);
   check('the export outside an entry leaves it out', !(await renderBlocksForExport(content, 'pdf', exportText, { today: '2026-11-25' })).includes('moonPhase'));
-  check('a template\'s block shows no phase', resolveBlockType(moon)?.properties?.icon?.(moon, { entryId: null, entryDate: null, today: '2026-11-25' }) === null);
+  const template = { entryId: null, entryDate: null, entryCreatedAt: null, today: '2026-11-25' };
+  const iconOf = (block, ctx) => resolveBlockType(block)?.properties?.icon?.(block, ctx);
+  check('a template\'s block shows no phase', iconOf(moon, template) === null);
+
+  // An own moment: the phase at that date and time, kept in the block's data.
+  const own = withBlockSetting(moon, MOMENT_SETTING, 'custom');
+  check('with an own moment not filled in, no phase', iconOf(own, template) === null && iconOf(own, blockContext(entry)) === null);
+  const dated = withStoredMoment(own, '2025-01-29T13:30');
+  check('the own moment\'s phase, in an entry of another day and in a template',
+    iconOf(dated, blockContext(entry)) === '🌑' && iconOf(dated, template) === '🌑');
+  check('the moment is taken with its hour', moonPhaseAt(new Date(2025, 0, 29, 13, 30)) === 'new');
+  const reread = parseBlocks(serializeBlocks([dated]))[0];
+  check('the own moment survives the content and a row',
+    storedMoment(reread) === '2025-01-29T13:30' && storedMoment(fromBlockRow(toBlockRow(dated))) === '2025-01-29T13:30'
+      && readBlockSettings(reread, [MOMENT_SETTING]).moment === 'custom');
+  check('a malformed moment is no moment', storedMoment(withStoredMoment(own, '2025-02-30T10:00')) === null
+    && storedMoment({ ...own, attrs: { ...own.attrs, 'data-block-data': '{"moment":"tomorrow"}' } }) === null);
+  check('a year below 100, as typed digit by digit, is still a moment', storedMoment(withStoredMoment(own, '0020-01-29T13:30')) === '0020-01-29T13:30');
+  check('cleared, the moment is gone', storedMoment(withStoredMoment(dated, null)) === null);
+  check('back on the entry\'s creation, the entry\'s day counts again',
+    iconOf(withBlockSetting(dated, MOMENT_SETTING, 'created'), blockContext(entry)) === '🌕');
+  check('unreadable data makes the block unreadable', blockReadState({ ...own, attrs: { 'data-block-data': '{' } }) === 'broken');
+  const ownOut = await renderBlocksForExport(serializeBlocks([dated]), 'pdf', exportText, { today: '2026-11-25', createdAt: entry.created_at });
+  check('the export follows the own moment', ownOut.includes('🌑 K:moonPhase.new'), ownOut);
+}
+
+console.log('\n10. Astrology block (lib/astro.ts, lib/blocks/astro.ts, kinds/astro.ts)\n');
+{
+  // Geocentric apparent ecliptic longitudes of date from JPL Horizons (observer 500@399, quantity 31).
+  const EPHEMERIS = [
+    ['2000-01-01T12:00:00Z', { sun: 280.369, moon: 223.324, mercury: 271.889, venus: 241.566, mars: 327.963, jupiter: 25.253, saturn: 40.396, uranus: 314.809, neptune: 303.193, pluto: 251.455 }],
+    ['2020-12-20T18:00:00Z', { sun: 269.319, moon: 345.430, mercury: 269.662, venus: 246.334, mars: 22.835, jupiter: 300.263, saturn: 300.377, uranus: 36.980, neptune: 348.299, pluto: 293.830 }],
+    ['2022-12-08T00:00:00Z', { sun: 255.855, moon: 73.928, mercury: 271.605, venus: 267.287, mars: 76.187, jupiter: 359.139, saturn: 320.328, uranus: 45.793, neptune: 352.650, pluto: 296.957 }],
+    ['2024-04-12T00:00:00Z', { sun: 22.578, moon: 66.444, mercury: 22.509, venus: 8.441, mars: 345.566, jupiter: 49.766, saturn: 344.800, uranus: 51.339, neptune: 358.305, pluto: 302.002 }],
+    ['2025-05-25T00:00:00Z', { sun: 64.051, moon: 33.972, mercury: 57.770, venus: 18.388, mars: 137.375, jupiter: 86.444, saturn: 359.989, uranus: 57.705, neptune: 1.728, pluto: 303.724 }],
+    ['2025-08-15T00:00:00Z', { sun: 142.439, moon: 36.303, mercury: 125.045, venus: 107.323, mars: 185.029, jupiter: 104.624, saturn: 1.060, uranus: 61.256, neptune: 1.746, pluto: 302.114 }],
+  ];
+  const offBy = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  for (const [iso, bodies] of EPHEMERIS) {
+    const misses = Object.entries(bodies)
+      .map(([body, lon]) => [body, offBy(bodyPosition(body, new Date(iso)).longitude, lon)])
+      // Sun and moon within 3 arcminutes, the planets within 0.1°.
+      .filter(([body, off]) => off > (body === 'sun' || body === 'moon' ? 0.05 : 0.1));
+    check(`the positions on ${iso.slice(0, 10)} agree with the ephemeris`, misses.length === 0, misses);
+  }
+  // Retrograde by the known stations: Mercury 1–25 Apr 2024, Mars 30 Oct 2022 – 12 Jan 2023,
+  // Saturn from 13 Jul 2025 and until 12 Jan 2000, Neptune from 4 Jul 2025, Pluto from 4 May 2025.
+  const retro = (body, iso) => bodyPosition(body, new Date(iso)).retrograde;
+  check('retrograde while the planet moves backwards',
+    retro('mercury', '2024-04-12T00:00:00Z') && retro('mars', '2022-12-08T00:00:00Z') && retro('saturn', '2025-08-15T00:00:00Z')
+      && retro('neptune', '2025-08-15T00:00:00Z') && retro('pluto', '2025-05-25T00:00:00Z') && retro('saturn', '2000-01-01T12:00:00Z'));
+  check('direct otherwise',
+    !retro('mercury', '2024-05-15T00:00:00Z') && !retro('jupiter', '2022-12-08T00:00:00Z') && !retro('uranus', '2025-08-15T00:00:00Z')
+      && !retro('mars', '2024-04-12T00:00:00Z') && !retro('pluto', '2024-04-12T00:00:00Z'));
+  check('never for the sun and the moon', !retro('sun', '2025-08-15T00:00:00Z') && !retro('moon', '2025-08-15T00:00:00Z'));
+  const sun = bodyPosition('sun', new Date('2000-01-01T12:00:00Z'));
+  const moonAt = bodyPosition('moon', new Date('2000-01-01T12:00:00Z'));
+  check('sign and degree: sun 10° Capricorn, moon 13° Scorpio on 1 Jan 2000',
+    sun.sign === 'capricorn' && sun.degree === 10 && moonAt.sign === 'scorpio' && moonAt.degree === 13, [sun, moonAt]);
+  check('the sun enters Capricorn at the solstice (21 Dec 2024, 09:20 UT)',
+    bodyPosition('sun', new Date('2024-12-21T08:30:00Z')).sign === 'sagittarius' && bodyPosition('sun', new Date('2024-12-21T10:15:00Z')).sign === 'capricorn');
+  check('a longitude\'s sign, around the circle', zodiacOf(0).sign === 'aries' && zodiacOf(359.99).sign === 'pisces'
+    && zodiacOf(-1).sign === 'pisces' && zodiacOf(30).sign === 'taurus' && zodiacOf(45.7).degree === 15);
+  // 1 Jan 2000 was a Saturday, 2 Jan a Sunday, 4 Jan a Tuesday — in the system's time zone.
+  check('the weekday\'s planet', weekdayPlanet(new Date(2000, 0, 1, 12)) === 'saturn' && weekdayPlanet(new Date(2000, 0, 2, 12)) === 'sun'
+    && weekdayPlanet(new Date(2000, 0, 4, 12)) === 'mars');
+
+  const astro = createAstroBlock();
+  check('the block stores nothing to start with', astro.type === ASTRO_BLOCK_TYPE && astro.html === '' && Object.keys(astro.attrs).length === 0);
+  check('it is offered in "Add block"', blockTypePresets().some((p) => p.id === 'astro'));
+  const created = new Date(2000, 0, 1, 12).toISOString();
+  const entry = { id: 'astro-e', content: serializeBlocks([astro]), created_at: created };
+  const ctx = blockContext(entry);
+  const at = new Date(created);
+  const rows = astroRows(astro, ctx);
+  check('the seven classical bodies and the weekday to start with, in order',
+    rows?.map((r) => r.key).join() === 'sun,moon,mercury,venus,mars,jupiter,saturn,weekday', rows?.map((r) => r.key));
+  const settingOf = (key) => ASTRO_SETTINGS.find((d) => d.key === key);
+  check('Uranus, Neptune and Pluto start switched off',
+    ['uranus', 'neptune', 'pluto'].every((k) => settingOf(k)?.initial === false) && settingOf('weekday')?.initial === true);
+  const sunRow = rows?.find((r) => r.key === 'sun');
+  check('a line: symbol, degree and sign',
+    sunRow?.value.symbol === '☉' && sunRow.value.params?.degree === String(bodyPosition('sun', at).degree)
+      && sunRow.value.params?.sign?.key === `symbols.zodiac.${bodyPosition('sun', at).sign}`, sunRow);
+  check('a retrograde planet is marked', rows?.find((r) => r.key === 'saturn')?.value.key === 'blocks.types.astro.positionRetrograde'
+    && rows?.find((r) => r.key === 'jupiter')?.value.key === 'blocks.types.astro.position');
+  const weekday = rows?.find((r) => r.key === 'weekday');
+  check('the weekday\'s line names day and planet',
+    weekday?.value.symbol === '♄' && weekday.value.params?.weekday === 'Saturday'
+      && weekday.value.params?.planet?.key === 'symbols.planets.saturn', weekday);
+  let switched = withBlockSetting(astro, settingOf('pluto'), true);
+  switched = withBlockSetting(switched, settingOf('sun'), false);
+  switched = withBlockSetting(switched, settingOf('weekday'), false);
+  check('the switches show and hide lines',
+    astroRows(switched, ctx)?.map((r) => r.key).join() === 'moon,mercury,venus,mars,jupiter,saturn,pluto');
+  const none = ASTRO_SETTINGS.filter((d) => d.kind === 'toggle').reduce((b, d) => withBlockSetting(b, d, false), astro);
+  check('all switched off: no lines', astroRows(none, ctx)?.length === 0);
+  check('no moment in a template', astroRows(astro, { entryCreatedAt: null }) === null);
+
+  const summary = entryBlockSummary(entry, '2026-11-25');
+  const sunSign = `symbols.zodiac.${bodyPosition('sun', at).sign}`;
+  const moonSign = `symbols.zodiac.${bodyPosition('moon', at).sign}`;
+  check('the panel shows only the sun and the moon', summary.properties.rows.map((r) => r.key).join() === 'astro.sun,astro.moon', summary.properties.rows);
+  check('it suggests no icon', summary.properties.icon === null);
+  check('the info line: the sun and the moon, short by sign, long with the degree',
+    summary.info.short.map((p) => p.value.key).join() === `${sunSign},${moonSign}`
+      && summary.info.long.length === 2 && summary.info.long[0].value.params?.degree === String(bodyPosition('sun', at).degree), summary.info);
+  check('the signs as values to filter by', entryBlockValue(entry, 'astro.moon')?.key === moonSign);
+  const noLights = withBlockSetting(withBlockSetting(astro, settingOf('sun'), false), settingOf('moon'), false);
+  const noLightsSummary = entryBlockSummary({ ...entry, id: 'astro-n', content: serializeBlocks([noLights]) }, '2026-11-25');
+  check('without sun and moon, the panel and the info line stay empty',
+    noLightsSummary.properties.rows.length === 0 && noLightsSummary.info.long.length === 0 && noLightsSummary.info.short.length === 0);
+
+  const out = await renderBlocksForExport(serializeBlocks([withBlockSetting(astro, settingOf('pluto'), true)]), 'pdf', exportText, { today: '2026-11-25', createdAt: created });
+  check('the export shows every line switched on',
+    ['symbols.planets.sun', 'symbols.planets.saturn', 'symbols.planets.pluto', 'blocks.types.astro.weekday', '♄ K:blocks.types.astro.positionRetrograde'].every((k) => out.includes(k))
+      && !out.includes('symbols.planets.uranus'), out);
+  check('the export outside an entry leaves it out',
+    !(await renderBlocksForExport(serializeBlocks([astro]), 'pdf', exportText, { today: '2026-11-25' })).includes('symbols.planets'));
+
+  // An own moment, in a template too.
+  const own = withStoredMoment(withBlockSetting(astro, MOMENT_SETTING, 'custom'), '2000-01-02T12:00');
+  check('the own moment counts, in a template and in an entry of another day',
+    astroRows(own, { entryCreatedAt: null })?.find((r) => r.key === 'weekday')?.value.symbol === '☉'
+      && blockMoment(own, ctx)?.getTime() === new Date(2000, 0, 2, 12).getTime());
+  const reread = parseBlocks(serializeBlocks([own]))[0];
+  check('it survives the content', storedMoment(reread) === '2000-01-02T12:00' && astroRows(reread, ctx)?.length === 8);
 }
 
 console.log('');

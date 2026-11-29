@@ -29,13 +29,15 @@ import type { BlockInstance, BlockTypeId } from './types';
  * Import rule as for all of `lib/blocks`: pure — no React, stores or TipTap.
  */
 
-export type BlockGroup = 'text' | 'fields' | 'sigil' | 'media' | 'reference' | 'moon';
+export type BlockGroup = 'text' | 'fields' | 'sigil' | 'media' | 'reference' | 'moon' | 'astro';
 
 /** Where a block is: the entry it belongs to, and its date. `null` outside an entry (a template, a block definition). */
 export interface BlockContext {
   entryId: string | null;
   /** The entry's day, local `yyyy-MM-dd` (`entryDate` in the toolkit). */
   entryDate: string | null;
+  /** When the entry was made, as stored (ISO) — for a block that needs the hour, not just the day (`blockMoment`). */
+  entryCreatedAt: string | null;
   /** Today, local `yyyy-MM-dd`: what is due or concealed depends on it. */
   today: string;
 }
@@ -52,7 +54,13 @@ export type BlockValue =
   | { kind: 'number'; value: number }
   | { kind: 'bool'; value: boolean }
   | { kind: 'link'; id: string; targetKind: string; label: string }
-  | { kind: 'phrase'; key: string; symbol?: string };
+  | { kind: 'phrase'; key: string; symbol?: string; params?: Readonly<Record<string, PhraseParam>> };
+
+/** A value put into a phrase's text (`{{name}}`): as it is, or (`key`) itself a text to translate. */
+export type PhraseParam = string | { key: string };
+
+/** Translates a key, with values to put into its text. */
+export type PhraseT = (key: string, params?: Record<string, string>) => string;
 
 /**
  * What a value is called: a text key for a type's own names, or — for what
@@ -65,9 +73,17 @@ export function valueLabel(named: BlockValueLabel, t: (key: string) => string): 
   return named.label ?? t(named.labelKey);
 }
 
-/** A `phrase` value worded: its symbol, then its text. */
-export function phraseText(value: { key: string; symbol?: string }, t: (key: string) => string): string {
-  return value.symbol ? `${value.symbol} ${t(value.key)}` : t(value.key);
+/** A `phrase` value worded: its symbol, then its text with its values put in. */
+export function phraseText(value: Extract<BlockValue, { kind: 'phrase' }>, t: PhraseT): string {
+  let text: string;
+  if (value.params) {
+    const params: Record<string, string> = {};
+    for (const [name, param] of Object.entries(value.params)) params[name] = typeof param === 'string' ? param : t(param.key);
+    text = t(value.key, params);
+  } else {
+    text = t(value.key);
+  }
+  return value.symbol ? `${value.symbol} ${text}` : text;
 }
 
 /* ---------------- 2 Export ---------------- */
@@ -113,6 +129,8 @@ export interface ExportContext {
   format: BlockExportFormat;
   /** The entry's day, local `yyyy-MM-dd`, as `BlockContext.entryDate`; `null` outside an entry. */
   entryDate: string | null;
+  /** When the entry was made, as `BlockContext.entryCreatedAt`. */
+  entryCreatedAt: string | null;
   today: string;
   /** Block or part IDs concealed by the entry's effects (`entryEffects`), until a day or (`null`) until lifted. */
   concealed: ReadonlyMap<string, string | null>;

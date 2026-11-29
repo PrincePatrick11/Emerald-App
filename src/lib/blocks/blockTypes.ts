@@ -9,6 +9,7 @@ import { altarBlockType, canvasBlockType } from './kinds/canvas';
 import { paintBlockType } from './kinds/paint';
 import { sigilBlockType } from './kinds/sigil';
 import { moonBlockType } from './kinds/moon';
+import { astroBlockType } from './kinds/astro';
 
 export type { BlockGroup, BlockTypeDef } from './blockType';
 
@@ -43,7 +44,7 @@ export function registerBlockType(def: BlockTypeDef): void {
   effectChecks = null;
 }
 
-for (const def of [textBlockType, fieldsBlockType, canvasBlockType, paintBlockType, altarBlockType, sigilBlockType, moonBlockType]) registerBlockType(def);
+for (const def of [textBlockType, fieldsBlockType, canvasBlockType, paintBlockType, altarBlockType, sigilBlockType, moonBlockType, astroBlockType]) registerBlockType(def);
 
 /** What "Add block" offers of all types, in the order they were registered (`BlockTypeDef.presets`). */
 export function blockTypePresets(): BlockPreset[] {

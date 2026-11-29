@@ -4,7 +4,7 @@ import { renderBlocksForExport, type ExportText } from './blocks/exportRender';
 import { linkedIdsOf } from './blocks/blockRefs';
 import type { BlockExportFormat } from './blocks/blockType';
 import { blockLabel } from './blocks/blockAttrs';
-import { entryDate, translatedOr } from './blocks/toolkit';
+import { translatedOr } from './blocks/toolkit';
 import { linkTitleSnapshot } from './linkItemsSnapshot';
 import { withCurrentLinkTitles } from './internalLinkHtml';
 import type { LinkTitleOf } from './blocks/blockValue';
@@ -32,7 +32,7 @@ function exportText(linkTitle: LinkTitleOf): ExportText {
     no: translatedOr(t, 'blocks.fields.no', 'No'),
     date: formatIsoDateLong,
     number: (value) => value.toLocaleString(i18n.language),
-    t: (key) => t(key),
+    t: (key, params) => t(key, params),
     concealed: (until) => until
       ? t('exportMenu.html.concealedUntil', { date: formatIsoDateLong(until) })
       : t('exportMenu.html.concealed'),
@@ -80,7 +80,7 @@ export async function collectExportDataFor(id: string, format: BlockExportFormat
     entryNumber: entry.entry_number,
     // Every link — a chip in a text, a link field — names its target's current
     // title, as in the app; the stored one only once the target is gone.
-    content: withCurrentLinkTitles(await renderBlocksForExport(entry.content, format, exportText(linkTitle), { entryDate: entryDate(entry) }), linkTitle),
+    content: withCurrentLinkTitles(await renderBlocksForExport(entry.content, format, exportText(linkTitle), { createdAt: entry.created_at }), linkTitle),
     // Exactly what "Linked entries" lists (`linkedIdsOf`).
     linkedIds: [...linkedIdsOf(entry.content)],
     createdAt: entry.created_at,

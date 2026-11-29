@@ -119,7 +119,7 @@ src/
 │   ├── blocks/                  block format, types, fields, sigils, canvas, painting, definitions, templates;
 │   │                            a block as a row (`blockRows.ts`), its references (`blockRefs.ts`, asked of each type: the interfaces in `blockType.ts`, the types in `kinds/`, the registry in `blockTypes.ts`, the toolkit in `toolkit.ts`; the fields block's kinds of field in `fieldKinds/`, registered in `fieldKinds.ts`), positions (`position.ts`), an imported block pointed at this vault (`blockRemap.ts`), the values blocks deliver (`blockValue.ts`)
 │   ├── blockStore.ts            blocks as rows: loading, writing only what changed, replacing a whole stack
-│   ├── entryTitle.ts, dashboards.ts, moonPhase.ts
+│   ├── entryTitle.ts, dashboards.ts, moonPhase.ts, astro.ts
 │   ├── categories.ts
 │   ├── tagRefs.ts, templateTags.ts, templateRows.ts, blockDefinitionRows.ts, icons.ts
 │   ├── lexicon.ts, lexiconRows.ts

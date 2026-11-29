@@ -1,16 +1,19 @@
 import { generateId } from '../helpers';
 import { createTextBlock } from './blockHtml';
-import { MOON_PHASE_SYMBOLS, moonPhaseOfDay } from '../moonPhase';
+import { MOON_PHASE_SYMBOLS, moonPhaseAt, moonPhaseOfDay } from '../moonPhase';
 import type { MoonPhase } from '../../types';
 import type { BlockContext, BlockValue } from './blockType';
+import { blockMoment, MOMENT_SETTING, momentSource } from './moment';
 import { blockTypeTextKey } from './toolkit';
 import type { BlockInstance, BlockTypeId } from './types';
 
 /**
- * The moon phase block: the phase of the day its entry was created
- * (`BlockContext.entryDate`). Nothing stored, nothing to choose — it is
+ * The moon phase block: by default the phase of the day its entry was
+ * created (`BlockContext.entryDate`, taken at noon — one phase per day);
+ * with its moment setting (`MOMENT_SETTING`) on "own moment", the phase at
+ * the date and time it keeps itself. The phase is never stored — it is
  * worked out wherever it is shown, so it follows the entry's date. Outside
- * an entry (a template) it has no phase.
+ * an entry (a template) only an own moment gives a phase.
  */
 export const MOON_BLOCK_TYPE = 'core.moon' satisfies BlockTypeId;
 
@@ -26,9 +29,14 @@ export function moonBlockSet(): BlockInstance[] {
   return [createMoonBlock(), createTextBlock()];
 }
 
-/** The phase where the block is — `null` outside an entry. */
-export function moonPhaseIn(ctx: Pick<BlockContext, 'entryDate'>): MoonPhase | null {
-  return moonPhaseOfDay(ctx.entryDate);
+/** The block's settings: which moment it shows the phase of. */
+export const MOON_SETTINGS = [MOMENT_SETTING] as const;
+
+/** The block's phase — `null` without a moment (outside an entry, an own moment not filled in). */
+export function moonPhaseIn(block: BlockInstance, ctx: Pick<BlockContext, 'entryDate' | 'entryCreatedAt'>): MoonPhase | null {
+  if (momentSource(block) === 'created') return moonPhaseOfDay(ctx.entryDate);
+  const moment = blockMoment(block, ctx);
+  return moment ? moonPhaseAt(moment) : null;
 }
 
 /** The text key of a phase's name (`moonPhase.<phase>` in the locale files). */

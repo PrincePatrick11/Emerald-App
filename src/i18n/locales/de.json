@@ -207,8 +207,18 @@
       },
       "moon": {
         "label": "Mondphase",
-        "description": "Die Mondphase des Tages, an dem der Eintrag angelegt wurde – Symbol und Name, nichts auszuwählen.",
+        "description": "Die Mondphase zu einem Zeitpunkt – dem Erstellungstag des Eintrags oder einem eigenen, im Menü des Blocks wählbar.",
         "outsideEntry": "Zeigt im Eintrag die Mondphase seines Erstellungstags."
+      },
+      "astro": {
+        "label": "Astrologie",
+        "description": "Wo Sonne, Mond und Planeten zu einem Zeitpunkt stehen – Zeichen und Grad, ℞ für rückläufig – und der Planet des Wochentags. Jede Zeile und den Zeitpunkt im Menü des Blocks wählen.",
+        "outsideEntry": "Zeigt im Eintrag, wo die Himmelskörper zu seinem Erstellungszeitpunkt stehen.",
+        "nothingOn": "Alle Werte sind ausgeschaltet – schalte sie im Menü des Blocks ein.",
+        "weekday": "Tagesplanet",
+        "position": "{{degree}}° {{sign}}",
+        "positionRetrograde": "{{degree}}° {{sign}} ℞",
+        "weekdayValue": "{{weekday}} · {{planet}}"
       }
     },
     "kinds": {
@@ -305,6 +315,12 @@
         "symbols": "Symbole",
         "drawing": "Zeichnen"
       }
+    },
+    "moment": {
+      "label": "Zeitpunkt",
+      "created": "Erstellung des Eintrags",
+      "custom": "Eigener Zeitpunkt",
+      "missing": "Noch kein Zeitpunkt gewählt."
     }
   },
   "editor": {

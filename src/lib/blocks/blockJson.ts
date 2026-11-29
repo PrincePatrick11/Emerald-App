@@ -25,6 +25,11 @@ export function readBlockData(block: BlockInstance): { broken: boolean; data: Re
   return { broken, data: value };
 }
 
+/** Is the block's data JSON unreadable? Then the block is (`BlockTypeDef.isBroken`). */
+export function isBlockDataBroken(block: BlockInstance): boolean {
+  return readBlockData(block).broken;
+}
+
 /** The block with this data JSON and inner HTML. */
 export function withBlockData(block: BlockInstance, data: Record<string, unknown>, html: string): BlockInstance {
   return { ...block, html, attrs: { ...block.attrs, [BLOCK_ATTR.data]: JSON.stringify(data) } };

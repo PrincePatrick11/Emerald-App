@@ -207,8 +207,18 @@
       },
       "moon": {
         "label": "Moon phase",
-        "description": "The moon phase of the day the entry was created — symbol and name, nothing to choose.",
+        "description": "The moon phase at a moment — the day the entry was created or one of your own, chosen in the block's menu.",
         "outsideEntry": "Shows the moon phase of the entry's creation day."
+      },
+      "astro": {
+        "label": "Astrology",
+        "description": "Where the sun, the moon and the planets stand at a moment — sign and degree, ℞ for retrograde — and the planet of the weekday. Choose each line and the moment in the block's menu.",
+        "outsideEntry": "Shows where the celestial bodies stand at the moment the entry was created.",
+        "nothingOn": "All values are switched off — switch them on in the block's menu.",
+        "weekday": "Day planet",
+        "position": "{{degree}}° {{sign}}",
+        "positionRetrograde": "{{degree}}° {{sign}} ℞",
+        "weekdayValue": "{{weekday}} · {{planet}}"
       }
     },
     "kinds": {
@@ -305,6 +315,12 @@
         "symbols": "Symbols",
         "drawing": "Drawing"
       }
+    },
+    "moment": {
+      "label": "Moment",
+      "created": "Entry created",
+      "custom": "Own moment",
+      "missing": "No moment chosen yet."
     }
   },
   "editor": {

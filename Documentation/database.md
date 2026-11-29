@@ -309,7 +309,7 @@ What a block points at, rewritten whenever its block is written (`blockRefs` in 
 
 ### Moon phase
 
-Not stored — a moon phase block (`core.moon`, one row in `blocks` with no data) shows the phase of its entry's `created_at`; see [Moon Phase](architecture/modules.md#moon-phase).
+Not stored — a moon phase block (`core.moon`, one row in `blocks`) shows the phase of its entry's `created_at`; see [Moon Phase](architecture/modules.md#moon-phase). Only with an own moment does it keep `{"moment":"yyyy-MM-ddTHH:mm"}` in `data`, as the astrology block (`core.astro`) does; see [The moment of a block](architecture/blocks.md#the-moment-of-a-block).
 
 ### tasks
 

@@ -1,11 +1,12 @@
 import { escapeHtml } from '../internalLinkHtml';
 import { isBlockHidden, showsTitleInRead } from './blockAttrs';
 import { parseBlocks } from './blockHtml';
-import { phraseText, valueLabel, type BlockExportFormat, type BlockExportPart, type BlockExportValue, type ExportContext } from './blockType';
+import { phraseText, valueLabel, type PhraseT, type BlockExportFormat, type BlockExportPart, type BlockExportValue, type ExportContext } from './blockType';
 import { blockReadState, entryEffects, resolveBlockType, UNREADABLE_NOTICE } from './blockTypes';
 import type { BlockInstance } from './types';
 import { linkValueTitle, type LinkTitleOf } from './blockValue';
 import { localIsoDay } from '../helpers';
+import { entryDate } from './toolkit';
 
 /**
  * The blocks of an entry as HTML for PDF, HTML and Markdown. Every block is
@@ -44,8 +45,8 @@ export interface ExportText {
   /** A `YYYY-MM-DD` for humans. */
   date: (iso: string) => string;
   number: (value: number) => string;
-  /** A text by its i18n key — the labels a block's export parts name. */
-  t: (key: string) => string;
+  /** A text by its i18n key — the labels a block's export parts name — with values to put in. */
+  t: PhraseT;
   /** What a cover says: concealed until a day (formatted), or until lifted (`null`). */
   concealed: (until: string | null) => string;
   /** The cover's switch: uncover, cover again. */
@@ -149,16 +150,16 @@ export async function renderBlocksForExport(
   text: ExportText,
   {
     today = localIsoDay(),
-    entryDate = null,
+    createdAt = null,
   }: {
     today?: string;
-    /** The entry's day (toolkit, `entryDate`) — what a block shown by its entry's date needs. */
-    entryDate?: string | null;
+    /** When the entry was made (`created_at`) — what a block shown by its entry's date or moment needs. */
+    createdAt?: string | null;
   } = {},
 ): Promise<string> {
   const blocks = parseBlocks(content);
   const { concealed } = entryEffects(blocks, { today });
-  const ctx: ExportContext = { format, entryDate, today, concealed };
+  const ctx: ExportContext = { format, entryDate: entryDate(createdAt ? { created_at: createdAt } : null), entryCreatedAt: createdAt, today, concealed };
   const parts: string[] = [];
   for (const block of blocks) {
     if (isBlockHidden(block)) continue;

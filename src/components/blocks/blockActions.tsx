@@ -40,7 +40,7 @@ export function addBlockActions(
  * What the block's type brings to its menu while editing: its actions
  * (`BlockTypeDef.actions`, carried out by the mounted view through `run`),
  * then its settings (`BlockTypeDef.settings`) — a switch as one ticked
- * entry, a choice as one entry per option. Every type's settings look alike
+ * entry, a choice as one entry per option, in a section of its own. Every type's settings look alike
  * here; a change goes through `update`, so Cancel rolls it back.
  */
 export function typeBlockActions(
@@ -54,14 +54,17 @@ export function typeBlockActions(
   });
   const defs = blockSettingsOf(block);
   const values = readBlockSettings(block, defs);
-  const settings = defs.flatMap((def): ContextMenuAction[] => {
+  const settings = defs.flatMap((def, i): ContextMenuAction[] => {
+    // A choice is a section of its own, so its options don't read as switches.
+    const separator = i > 0 && (def.kind === 'select' || defs[i - 1].kind === 'select');
     if (def.kind === 'toggle') {
       const on = values[def.key] === true;
-      return [{ label: t(def.labelKey), checked: on, onClick: () => update(withBlockSetting(block, def, !on)) }];
+      return [{ label: t(def.labelKey), checked: on, separator, onClick: () => update(withBlockSetting(block, def, !on)) }];
     }
-    return def.options.map((option) => ({
+    return def.options.map((option, j) => ({
       label: t('common.labelValue', { label: t(def.labelKey), value: t(option.labelKey) }),
       checked: values[def.key] === option.value,
+      separator: separator && j === 0,
       onClick: () => update(withBlockSetting(block, def, option.value)),
     }));
   });

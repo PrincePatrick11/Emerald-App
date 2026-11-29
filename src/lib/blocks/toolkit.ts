@@ -178,7 +178,7 @@ export function entryDate(entry: { created_at: string } | null | undefined): str
 
 /** Where a block is: the entry (or none — a template, a block definition) and today. */
 export function blockContext(entry: { id: string; created_at: string } | null | undefined, today = localIsoDay()): BlockContext {
-  return { entryId: entry?.id ?? null, entryDate: entryDate(entry), today };
+  return { entryId: entry?.id ?? null, entryDate: entryDate(entry), entryCreatedAt: entry?.created_at ?? null, today };
 }
 
 /* ---------------- Copies (12) ---------------- */

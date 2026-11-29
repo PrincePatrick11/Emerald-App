@@ -5163,11 +5163,13 @@ html[data-theme='emerald-noctis'] .input-field[type="date"] {
   color-scheme: dark;
 }
 
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"] {
+html[data-theme='emerald-parchment'] .op-prop-select[type="date"],
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"] {
   color-scheme: light;
 }
 
-html[data-theme='emerald-noctis'] .op-prop-select[type="date"] {
+html[data-theme='emerald-noctis'] .op-prop-select[type="date"],
+html[data-theme='emerald-noctis'] .op-prop-select[type="datetime-local"] {
   color-scheme: dark;
 }
 
@@ -5175,7 +5177,15 @@ html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datet
 html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-text,
 html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-month-field,
 html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-day-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-year-field {
+html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-year-field,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-text,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-month-field,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-day-field,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-year-field,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-hour-field,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-minute-field,
+html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-ampm-field {
   color: #3a2918;
 }
 

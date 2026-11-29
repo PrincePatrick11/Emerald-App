@@ -64,6 +64,11 @@ export function formatEntryDateLong(date: string | Date): string {
   return format(new Date(date), 'PPP', { locale: activeLocale });
 }
 
+/** Date and time ('PPp', enUS: "Aug 26, 2026, 9:30 PM") — a moment a block works with. */
+export function formatDateTime(date: Date): string {
+  return format(date, 'PPp', { locale: activeLocale });
+}
+
 /** Standalone month + year — month header of the timeline grouping. */
 export function formatMonthGroup(date: string | Date): string {
   return format(new Date(date), 'LLLL yyyy', { locale: activeLocale });

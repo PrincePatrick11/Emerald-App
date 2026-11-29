@@ -207,8 +207,18 @@
       },
       "moon": {
         "label": "Phase lunaire",
-        "description": "La phase lunaire du jour où l’entrée a été créée — symbole et nom, rien à choisir.",
+        "description": "La phase lunaire à un moment — le jour de création de l’entrée ou un moment choisi, dans le menu du bloc.",
         "outsideEntry": "Affiche dans l’entrée la phase lunaire de son jour de création."
+      },
+      "astro": {
+        "label": "Astrologie",
+        "description": "Où se trouvent le Soleil, la Lune et les planètes à un moment — signe et degré, ℞ pour un astre rétrograde — et la planète du jour de la semaine. Choisissez chaque ligne et le moment dans le menu du bloc.",
+        "outsideEntry": "Affiche dans l’entrée où se trouvent les astres au moment de sa création.",
+        "nothingOn": "Toutes les valeurs sont désactivées — activez-les dans le menu du bloc.",
+        "weekday": "Planète du jour",
+        "position": "{{degree}}° {{sign}}",
+        "positionRetrograde": "{{degree}}° {{sign}} ℞",
+        "weekdayValue": "{{weekday}} · {{planet}}"
       }
     },
     "kinds": {
@@ -305,6 +315,12 @@
         "symbols": "Symboles",
         "drawing": "Dessin"
       }
+    },
+    "moment": {
+      "label": "Moment",
+      "created": "Création de l’entrée",
+      "custom": "Moment choisi",
+      "missing": "Aucun moment choisi pour l’instant."
     }
   },
   "editor": {
