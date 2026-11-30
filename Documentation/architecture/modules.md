@@ -77,7 +77,7 @@ An entry has no type and belongs to no dashboard; the same category may stand in
 
 ## Moon Phase
 
-The moon phase is a block, not a property of a category: an entry that holds a moon phase block (`core.moon`, see [Blocks](blocks.md#moon-phase-block)) shows the phase of its creation day (or of a moment the block keeps itself, chosen in its menu) — as its icon unless it has one of its own, beside the date in the header, as a row of the properties panel, in the detailed info line and in exports — whatever its category. Nothing but such an own moment is stored; `src/lib/moonPhase.ts` only calculates. The astrology block works the same way for the sun, the moon and the planets ([Blocks](blocks.md#astrology-block), `src/lib/astro.ts`). Journal and Dream Journal get the moon phase block through their built-in start templates.
+The moon phase is a block, not a property of a category: an entry that holds a moon phase block (`core.moon`, see [Blocks](blocks.md#moon-phase-block)) shows the phase of its creation day (or of a moment the block keeps itself, chosen in the bar at the top of the block while editing) — as its icon unless it has one of its own, beside the date in the header, as a row of the properties panel, in the detailed info line and in exports — whatever its category. Nothing but such an own moment is stored; `src/lib/moonPhase.ts` only calculates. The astrology block works the same way for the sun, the moon and the planets ([Blocks](blocks.md#astrology-block), `src/lib/astro.ts`). Journal and Dream Journal get the moon phase block through their built-in start templates.
 
 ## Store Selectors
 

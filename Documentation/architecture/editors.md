@@ -4,7 +4,7 @@ Editors that more than one place embeds live in `src/components/editors/`, one f
 
 ## Shared Parts
 
-`src/components/editors/shared/` holds the chrome every editor's bar uses: `toolbarParts.tsx` (`ToolbarBtn`, `ToolbarGroup`, `ToolbarDivider`; 28px buttons, neutral on hover and jade when active, `--editor-toolbar-active-*`; `UndoRedoGroup`, the first group of every bar; `ToolRail`/`ToolRailGroup`, the tool column of the canvas editor and its paint mode) and `PopoverButton` (a bar button with a small panel under it, `.editor-toolbar-popover`, closed by a click elsewhere or Escape through `useOutsideClick`, opening towards the left from the bar's right half). Pointer drags inside an editor (resizing, moving, marking) go through `trackPointerDrag` in `src/lib/pointerDrag.ts`.
+`src/components/editors/shared/` holds the chrome every editor's bar uses: `toolbarParts.tsx` (`ToolbarBtn`, `ToolbarGroup`, `ToolbarDivider`; 28px buttons, neutral on hover and jade when active, `--editor-toolbar-active-*`; `UndoRedoGroup`, the first group of every bar; `ToolRail`/`ToolRailGroup`, the tool column of the canvas editor and its paint mode; the parts also make a block's settings bar, `BlockSettingsBar`) and `PopoverButton` (a bar button with a small panel under it, `.editor-toolbar-popover`, closed by a click elsewhere or Escape through `useOutsideClick`, opening towards the left from the bar's right half). Pointer drags inside an editor (resizing, moving, marking) go through `trackPointerDrag` in `src/lib/pointerDrag.ts`.
 
 ## Text Editor
 

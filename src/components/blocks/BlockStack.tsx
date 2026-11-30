@@ -20,10 +20,10 @@ import { REORDER_SPRING } from '../../lib/motion';
 import { flashReveal, scrollIntoViewCentered } from '../../lib/reveal';
 import { createTextBlock, neutralizeSectionTags, parseBlocks, serializeBlocks } from '../../lib/blocks/blockHtml';
 import {
-  blockCountsLinks, blockReadState, blockTextEditors, blockWithoutLink, entryEffects, resolveBlockType, upgradeBlock, withDuplicatedBlock, type BlockTypeDef,
+  blockCountsLinks, blockReadState, blockSettingsOf, blockTextEditors, blockWithoutLink, entryEffects, resolveBlockType, upgradeBlock, withDuplicatedBlock, type BlockTypeDef,
 } from '../../lib/blocks/blockTypes';
 import { blockLinksTo } from '../../lib/blocks/blockRefs';
-import { blockContext, textEditorKey } from '../../lib/blocks/toolkit';
+import { blockContext, readBlockSettings, textEditorKey, withBlockSetting } from '../../lib/blocks/toolkit';
 import { findEntry, useEntryStore } from '../../store/entryStore';
 import { createFromPreset } from '../../lib/blocks/presets';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
@@ -40,6 +40,7 @@ import { BLOCK_VIEWS } from './blockViews';
 import { BlockStackContext, type BlockActionHandler, type BlockStackContextValue } from './blockStackContext';
 import { addBlockActions, commonBlockActions, typeBlockActions } from './blockActions';
 import BlockFrame from './BlockFrame';
+import BlockSettingsBar from './BlockSettingsBar';
 import UnreadableBlock from './UnreadableBlock';
 import BlockErrorBoundary from './BlockErrorBoundary';
 
@@ -474,17 +475,31 @@ export default function BlockStack({
           icon: hidden ? <Eye size={12} /> : <EyeOff size={12} />,
           onClick: () => setAttr(block.id, BLOCK_ATTR.hidden, hiddenAttrValue(!hidden)),
         },
-        // The live block: a setting must not write back a text block's HTML from the last structural change.
-        ...typeBlockActions(t, blocksRef.current.find((b) => b.id === block.id) ?? block, {
-          run: (actionId) => runAction(block.id, actionId),
-          update: (next) => updateBlock(block.id, next),
-        }),
+        ...typeBlockActions(t, block, (actionId) => runAction(block.id, actionId)),
         ...commonBlockActions(t, meta, {
           duplicate: () => duplicate(block.id),
           remove: () => remove(block.id),
         }),
       ],
     });
+  };
+
+  /** The type's settings as the bar at the top of the block (`BlockFrame` shows it while editing only); none without settings. */
+  const renderSettings = (block: BlockInstance) => {
+    const defs = blockSettingsOf(block);
+    if (defs.length === 0) return null;
+    return (
+      <BlockSettingsBar
+        defs={defs}
+        values={readBlockSettings(block, defs)}
+        // Into the live block: a setting must not write back a text block's HTML from the last structural change.
+        onChange={(def, value) => {
+          const live = blocksRef.current.find((b) => b.id === block.id);
+          // The active option clicked again is no change: no save, and the template notice stays.
+          if (live && readBlockSettings(live, [def])[def.key] !== value) updateBlock(block.id, withBlockSetting(live, def, value));
+        }}
+      />
+    );
   };
 
   /** An empty text block disappears in read mode instead of showing blank lines.
@@ -565,6 +580,7 @@ export default function BlockStack({
                     showReadTitle={showsTitleInRead(block, meta)}
                     onGripPointerDown={startDrag}
                     onOpenMenu={(e) => openBlockMenu(e, block, meta)}
+                    settings={renderSettings(block)}
                   >
                     {renderBody(block, meta)}
                   </BlockFrame>

@@ -17,7 +17,8 @@ export default function AstroBlock({ block, isEditing, onBlockChange, context }:
   const rows = astroRows(block, context);
   let hint: string | null = null;
   if (!rows) hint = momentSource(block) === 'custom' ? 'blocks.moment.missing' : 'blocks.types.astro.outsideEntry';
-  else if (rows.length === 0) hint = 'blocks.types.astro.nothingOn';
+  // Points at the settings bar, so only while editing; read mode shows nothing.
+  else if (rows.length === 0 && isEditing) hint = 'blocks.types.astro.nothingOn';
   return (
     <div className={isEditing ? 'block-fields block-fields--edit' : 'block-fields'}>
       <BlockMomentRow block={block} isEditing={isEditing} onBlockChange={onBlockChange} />

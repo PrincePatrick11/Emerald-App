@@ -40,7 +40,7 @@ const WEEKDAY_LABEL_KEY = blockTypeTextKey(ASTRO_BLOCK_TYPE, 'weekday');
 export const ASTRO_SETTINGS: readonly BlockSettingDef[] = [
   MOMENT_SETTING,
   ...CELESTIAL_BODIES.map((body): BlockSettingDef => ({
-    key: body, labelKey: bodyLabelKey(body), kind: 'toggle', initial: !MODERN.includes(body),
+    key: body, labelKey: bodyLabelKey(body), kind: 'toggle', initial: !MODERN.includes(body), symbol: BODY_SYMBOLS[body],
   })),
   { key: ASTRO_WEEKDAY, labelKey: WEEKDAY_LABEL_KEY, kind: 'toggle', initial: true },
 ];

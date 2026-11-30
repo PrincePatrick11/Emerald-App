@@ -158,6 +158,7 @@
   "blocks": {
     "add": "Add block",
     "actions": "Block actions",
+    "settings": "Block settings",
     "dragToMove": "Drag to move",
     "sidebarTitle": "Blocks",
     "actionsTitle": "Actions",
@@ -185,8 +186,8 @@
       },
       "sigil": {
         "label": "Sigil",
-        "description": "Calculator, drawing and charge of one sigil — switch each part on or off in the block's menu. Once loaded it hides calculator and drawing and locks the entry or only this sigil.",
-        "noParts": "All parts are switched off — switch them on in the block's menu.",
+        "description": "Calculator, drawing and charge of one sigil — switch each part on or off in the bar at the top of the block. Once loaded it hides calculator and drawing and locks the entry or only this sigil.",
+        "noParts": "All parts are switched off — switch them on in the bar at the top of the block.",
         "locksEntry": "A loaded sigil locks this entry — unload it first",
         "parts": {
           "calc": "Calculator",
@@ -208,14 +209,14 @@
       },
       "moon": {
         "label": "Moon phase",
-        "description": "The moon phase at a moment — the day the entry was created or one of your own, chosen in the block's menu.",
+        "description": "The moon phase at a moment — the day the entry was created or one of your own, chosen in the bar at the top of the block.",
         "outsideEntry": "Shows the moon phase of the entry's creation day."
       },
       "astro": {
         "label": "Astrology",
-        "description": "Where the sun, the moon and the planets stand at a moment — sign and degree, ℞ for retrograde — and the planet of the weekday. Choose each line and the moment in the block's menu.",
+        "description": "Where the sun, the moon and the planets stand at a moment — sign and degree, ℞ for retrograde — and the planet of the weekday. Choose each line and the moment in the bar at the top of the block.",
         "outsideEntry": "Shows where the celestial bodies stand at the moment the entry was created.",
-        "nothingOn": "All values are switched off — switch them on in the block's menu.",
+        "nothingOn": "All values are switched off — switch them on in the bar at the top of the block.",
         "weekday": "Day planet",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
@@ -223,7 +224,7 @@
       },
       "runes": {
         "label": "Runes",
-        "description": "Runes of the elder futhark in an order of your own — each with its sign, name and meaning, switched on or off in the block's menu.",
+        "description": "Runes of the elder futhark in an order of your own — each with its sign, name and meaning, switched on or off in the bar at the top of the block.",
         "showNames": "Show names",
         "showMeanings": "Show meanings",
         "add": "Add rune",

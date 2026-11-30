@@ -158,6 +158,7 @@
   "blocks": {
     "add": "Block hinzufügen",
     "actions": "Block-Aktionen",
+    "settings": "Block-Einstellungen",
     "dragToMove": "Ziehen zum Verschieben",
     "sidebarTitle": "Blöcke",
     "actionsTitle": "Aktionen",
@@ -185,8 +186,8 @@
       },
       "sigil": {
         "label": "Sigille",
-        "description": "Rechner, Zeichnung und Ladung einer Sigille — jeden Teil im Menü des Blocks ein- oder ausschalten. Geladen verbirgt sie Rechner und Zeichnung und sperrt den Eintrag oder nur diese Sigille.",
-        "noParts": "Alle Teile sind ausgeschaltet — schalte sie im Menü des Blocks ein.",
+        "description": "Rechner, Zeichnung und Ladung einer Sigille — jeden Teil in der Leiste oben im Block ein- oder ausschalten. Geladen verbirgt sie Rechner und Zeichnung und sperrt den Eintrag oder nur diese Sigille.",
+        "noParts": "Alle Teile sind ausgeschaltet — schalte sie in der Leiste oben im Block ein.",
         "locksEntry": "Eine geladene Sigille sperrt diesen Eintrag — erst entladen",
         "parts": {
           "calc": "Rechner",
@@ -208,14 +209,14 @@
       },
       "moon": {
         "label": "Mondphase",
-        "description": "Die Mondphase zu einem Zeitpunkt – dem Erstellungstag des Eintrags oder einem eigenen, im Menü des Blocks wählbar.",
+        "description": "Die Mondphase zu einem Zeitpunkt – dem Erstellungstag des Eintrags oder einem eigenen, in der Leiste oben im Block wählbar.",
         "outsideEntry": "Zeigt im Eintrag die Mondphase seines Erstellungstags."
       },
       "astro": {
         "label": "Astrologie",
-        "description": "Wo Sonne, Mond und Planeten zu einem Zeitpunkt stehen – Zeichen und Grad, ℞ für rückläufig – und der Planet des Wochentags. Jede Zeile und den Zeitpunkt im Menü des Blocks wählen.",
+        "description": "Wo Sonne, Mond und Planeten zu einem Zeitpunkt stehen – Zeichen und Grad, ℞ für rückläufig – und der Planet des Wochentags. Jede Zeile und den Zeitpunkt in der Leiste oben im Block wählen.",
         "outsideEntry": "Zeigt im Eintrag, wo die Himmelskörper zu seinem Erstellungszeitpunkt stehen.",
-        "nothingOn": "Alle Werte sind ausgeschaltet – schalte sie im Menü des Blocks ein.",
+        "nothingOn": "Alle Werte sind ausgeschaltet – schalte sie in der Leiste oben im Block ein.",
         "weekday": "Tagesplanet",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
@@ -223,7 +224,7 @@
       },
       "runes": {
         "label": "Runen",
-        "description": "Runen des älteren Futhark in eigener Reihenfolge – jede mit Zeichen, Name und Bedeutung; Name und Bedeutung im Menü des Blocks ein- oder ausschalten.",
+        "description": "Runen des älteren Futhark in eigener Reihenfolge – jede mit Zeichen, Name und Bedeutung; Name und Bedeutung in der Leiste oben im Block ein- oder ausschalten.",
         "showNames": "Namen zeigen",
         "showMeanings": "Bedeutung zeigen",
         "add": "Rune hinzufügen",

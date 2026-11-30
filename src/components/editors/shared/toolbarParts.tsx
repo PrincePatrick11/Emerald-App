@@ -19,12 +19,19 @@ export function ToolbarBtn({
   active = false,
   title,
   disabled = false,
+  toggle = false,
+  ariaLabel,
 }: {
   children: ReactNode;
   onClick: () => void;
   active?: boolean;
-  title: string;
+  /** The tooltip — for an icon or a sign; a button showing its words needs none. */
+  title?: string;
   disabled?: boolean;
+  /** A switch or a choice's option: `aria-pressed` follows `active`. */
+  toggle?: boolean;
+  /** The accessible name where the content is a sign rather than words or an icon. */
+  ariaLabel?: string;
 }) {
   // Size and states in index.css (`.editor-toolbar-btn`).
   return (
@@ -33,6 +40,8 @@ export function ToolbarBtn({
       onClick={onClick}
       title={title}
       disabled={disabled}
+      aria-pressed={toggle ? active : undefined}
+      aria-label={ariaLabel}
       className={`editor-toolbar-btn ${
         active ? 'editor-toolbar-btn-active' : disabled ? 'editor-toolbar-btn-disabled' : 'editor-toolbar-btn-idle'
       }`}

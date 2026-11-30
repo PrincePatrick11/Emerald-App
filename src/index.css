@@ -3718,6 +3718,21 @@ html[data-theme] .prop-segment--active {
   opacity: 1;
 }
 
+/* The block's settings bar (`BlockSettingsBar`), below the header while
+   editing: the formatting bar's surface, buttons, groups and dividers
+   (`.editor-toolbar`), as wide as its buttons. */
+.block-settings-bar {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.25rem 0 0.5rem;
+}
+
+/* A switch shown as its symbol (☉, ☽ …): the size of the bar's icons. */
+.block-settings-symbol {
+  font-size: 14px;
+  line-height: 1;
+}
+
 /* Insertion line between the blocks: appears on hover. The last one
    is always there, with a label. */
 .block-insert {

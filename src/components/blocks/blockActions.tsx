@@ -1,8 +1,7 @@
 import type { TFunction } from 'i18next';
 import { Copy, Trash2 } from 'lucide-react';
 import type { ContextMenuAction } from '../ui/ContextMenu';
-import { blockActionsOf, blockSettingsOf, type BlockTypeDef } from '../../lib/blocks/blockTypes';
-import { readBlockSettings, withBlockSetting } from '../../lib/blocks/toolkit';
+import { blockActionsOf, type BlockTypeDef } from '../../lib/blocks/blockTypes';
 import type { BlockInstance } from '../../lib/blocks/types';
 import type { BlockDefinition } from '../../lib/blocks/definitions';
 import { definitionLabel } from '../../lib/blocks/blockAttrs';
@@ -38,41 +37,17 @@ export function addBlockActions(
 
 /**
  * What the block's type brings to its menu while editing: its actions
- * (`BlockTypeDef.actions`, carried out by the mounted view through `run`),
- * then its settings (`BlockTypeDef.settings`) — a switch as one ticked
- * entry, a choice as one entry per option, in a section of its own. Every type's settings look alike
- * here; a change goes through `update`, so Cancel rolls it back.
+ * (`BlockTypeDef.actions`, carried out by the mounted view through `run`).
+ * Its settings are not here but in the bar at the top of the block (`BlockSettingsBar`).
  */
-export function typeBlockActions(
-  t: TFunction,
-  block: BlockInstance,
-  { run, update }: { run: (actionId: string) => void; update: (next: BlockInstance) => void },
-): ContextMenuAction[] {
+export function typeBlockActions(t: TFunction, block: BlockInstance, run: (actionId: string) => void): ContextMenuAction[] {
   const actions: ContextMenuAction[] = blockActionsOf(block, { reading: false }).map((action) => {
     const Icon = action.icon;
     return { label: t(action.labelKey), icon: <Icon size={12} />, onClick: () => run(action.id) };
   });
-  const defs = blockSettingsOf(block);
-  const values = readBlockSettings(block, defs);
-  const settings = defs.flatMap((def, i): ContextMenuAction[] => {
-    // A choice is a section of its own, so its options don't read as switches.
-    const separator = i > 0 && (def.kind === 'select' || defs[i - 1].kind === 'select');
-    if (def.kind === 'toggle') {
-      const on = values[def.key] === true;
-      return [{ label: t(def.labelKey), checked: on, separator, onClick: () => update(withBlockSetting(block, def, !on)) }];
-    }
-    return def.options.map((option, j) => ({
-      label: t('common.labelValue', { label: t(def.labelKey), value: t(option.labelKey) }),
-      checked: values[def.key] === option.value,
-      separator: separator && j === 0,
-      onClick: () => update(withBlockSetting(block, def, option.value)),
-    }));
-  });
-  // Each group a section of its own: the menu's own entries come before,
-  // Duplicate and Remove after (`commonBlockActions`).
+  // A section of its own: the menu's own entries come before, Duplicate and Remove after (`commonBlockActions`).
   if (actions.length) actions[0] = { ...actions[0], separator: true };
-  if (settings.length) settings[0] = { ...settings[0], separator: true };
-  return [...actions, ...settings];
+  return actions;
 }
 
 /**

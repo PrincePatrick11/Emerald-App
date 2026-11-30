@@ -158,6 +158,7 @@
   "blocks": {
     "add": "Añadir bloque",
     "actions": "Acciones del bloque",
+    "settings": "Ajustes del bloque",
     "dragToMove": "Arrastra para mover",
     "sidebarTitle": "Bloques",
     "actionsTitle": "Acciones",
@@ -185,8 +186,8 @@
       },
       "sigil": {
         "label": "Sigilo",
-        "description": "Calculadora, dibujo y carga de un sigilo — activa o desactiva cada parte en el menú del bloque. Cargado oculta la calculadora y el dibujo y bloquea la entrada o solo este sigilo.",
-        "noParts": "Todas las partes están desactivadas — actívalas en el menú del bloque.",
+        "description": "Calculadora, dibujo y carga de un sigilo — activa o desactiva cada parte en la barra superior del bloque. Cargado oculta la calculadora y el dibujo y bloquea la entrada o solo este sigilo.",
+        "noParts": "Todas las partes están desactivadas — actívalas en la barra superior del bloque.",
         "locksEntry": "Un sigilo cargado bloquea esta entrada: descárgalo primero",
         "parts": {
           "calc": "Calculadora",
@@ -208,14 +209,14 @@
       },
       "moon": {
         "label": "Fase lunar",
-        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio, a elegir en el menú del bloque.",
+        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio, a elegir en la barra superior del bloque.",
         "outsideEntry": "En la entrada muestra la fase lunar del día de su creación."
       },
       "astro": {
         "label": "Astrología",
-        "description": "Dónde están el Sol, la Luna y los planetas en un momento —signo y grado, ℞ si está retrógrado— y el planeta del día de la semana. Elige cada línea y el momento en el menú del bloque.",
+        "description": "Dónde están el Sol, la Luna y los planetas en un momento —signo y grado, ℞ si está retrógrado— y el planeta del día de la semana. Elige cada línea y el momento en la barra superior del bloque.",
         "outsideEntry": "En la entrada muestra dónde están los astros en el momento de su creación.",
-        "nothingOn": "Todos los valores están desactivados: actívalos en el menú del bloque.",
+        "nothingOn": "Todos los valores están desactivados: actívalos en la barra superior del bloque.",
         "weekday": "Planeta del día",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
@@ -223,7 +224,7 @@
       },
       "runes": {
         "label": "Runas",
-        "description": "Runas del futhark antiguo en el orden que quieras: cada una con su signo, nombre y significado; activa o desactiva el nombre y el significado en el menú del bloque.",
+        "description": "Runas del futhark antiguo en el orden que quieras: cada una con su signo, nombre y significado; activa o desactiva el nombre y el significado en la barra superior del bloque.",
         "showNames": "Mostrar nombres",
         "showMeanings": "Mostrar significado",
         "add": "Añadir runa",

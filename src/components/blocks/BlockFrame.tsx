@@ -15,13 +15,16 @@ interface BlockFrameProps {
   showReadTitle: boolean;
   onGripPointerDown: (e: PointerEvent) => void;
   onOpenMenu: (e: MouseEvent) => void;
+  /** The block's settings bar (`BlockSettingsBar`), shown while editing only. */
+  settings?: ReactNode;
   children: ReactNode;
 }
 
 /**
  * The shell around a block. Invisible in read mode: the blocks flow like
  * a document, at most with a discreet title above. In
- * edit mode a frame with a handle for moving, title and menu.
+ * edit mode a frame with a handle for moving, title and menu, and below
+ * them the type's settings bar if it has settings.
  *
  * The content sits at the same place in the tree in both modes: if the
  * structure changed with the mode, React would remount the block, and a text block
@@ -30,7 +33,7 @@ interface BlockFrameProps {
  * omitted.
  */
 export default function BlockFrame({
-  isEditing, icon, label, hidden, showReadTitle, onGripPointerDown, onOpenMenu, children,
+  isEditing, icon, label, hidden, showReadTitle, onGripPointerDown, onOpenMenu, settings, children,
 }: BlockFrameProps) {
   const { t } = useTranslation();
   const className = [
@@ -72,6 +75,8 @@ export default function BlockFrame({
       ) : showReadTitle ? (
         <div className="label-xs block-read-title">{label}</div>
       ) : null}
+      {/* Its own slot, empty while reading, so the body keeps its place in the tree. */}
+      {isEditing ? settings : null}
       <div className="block-frame-body">{children}</div>
     </div>
   );

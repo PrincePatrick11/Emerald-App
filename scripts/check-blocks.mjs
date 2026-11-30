@@ -1860,6 +1860,9 @@ console.log('\n10. Astrology block (lib/astro.ts, lib/blocks/astro.ts, kinds/ast
   const settingOf = (key) => ASTRO_SETTINGS.find((d) => d.key === key);
   check('Uranus, Neptune and Pluto start switched off',
     ['uranus', 'neptune', 'pluto'].every((k) => settingOf(k)?.initial === false) && settingOf('weekday')?.initial === true);
+  check('each body\'s switch shows the body\'s symbol in the settings bar, the weekday its label',
+    ASTRO_SETTINGS.filter((d) => d.kind === 'toggle' && d.key !== 'weekday').every((d) => typeof d.symbol === 'string' && d.symbol.length > 0)
+      && settingOf('weekday')?.symbol === undefined && settingOf('sun')?.symbol === '☉' && settingOf('pluto')?.symbol === '♇');
   const sunRow = rows?.find((r) => r.key === 'sun');
   check('a line: symbol, degree and sign',
     sunRow?.value.symbol === '☉' && sunRow.value.params?.degree === String(bodyPosition('sun', at).degree)

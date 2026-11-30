@@ -217,11 +217,7 @@ function BlockManager({ session }: { session: BlockSession }) {
           checked: showsTitle,
           onClick: () => api.setAttr(block.id, BLOCK_ATTR.showTitle, showTitleAttrValue(!showsTitle, meta)),
         },
-        // The live block: the session's lags behind a text block's typing.
-        ...typeBlockActions(t, api.liveBlocks().find((b) => b.id === block.id) ?? block, {
-          run: (actionId) => api.runAction(block.id, actionId),
-          update: (next) => api.update(block.id, next),
-        }),
+        ...typeBlockActions(t, block, (actionId) => api.runAction(block.id, actionId)),
         ...commonBlockActions(t, meta, {
           duplicate: () => api.duplicate(block.id),
           remove: () => api.remove(block.id),

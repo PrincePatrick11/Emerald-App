@@ -288,12 +288,15 @@ export interface BlockCopyContext {
 
 /**
  * A setting of a block, described by its type and shown alike for every
- * block (the block's menu while editing). Stored per block
- * (`data-block-settings`), read with its start value through
- * `readBlockSettings`.
+ * block (the settings bar at the top of the block while editing,
+ * `BlockSettingsBar`). Stored per block (`data-block-settings`), read with
+ * its start value through `readBlockSettings`.
+ *
+ * A switch may carry a `symbol` (a character such as "☉"): the bar shows it
+ * instead of the label, which becomes its tooltip and accessible name.
  */
 export type BlockSettingDef =
-  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean }
+  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string }
   | { key: string; labelKey: string; kind: 'select'; options: readonly { value: string; labelKey: string }[]; initial: string };
 
 export type BlockSettingValue = boolean | string;
