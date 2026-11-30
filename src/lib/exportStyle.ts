@@ -281,6 +281,8 @@ h1.entry-title {
 .entry-content img { display: block; max-width: 100%; height: auto; margin: 0.6em 0; border-radius: ${RADIUS.small}; }
 /* A block's picture (an altar, a drawing, an image field) in a frame. */
 .entry-content img[data-export-placeholder] { border: 1px solid var(--border); border-radius: ${RADIUS.large}; margin: 0.4em 0 ${SPACE.block}; }
+/* A transparent picture inked for the light theme (a bindrune) gets a sheet of paper behind it, so it shows in the dark view too. */
+.entry-content img[data-export-paper] { background: ${LIGHT.sheet}; }
 .entry-content dd img[data-export-placeholder] { margin: 0.2em 0; }
 .entry-content hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
 .entry-content pre {
@@ -520,6 +522,8 @@ mark.hit { background: var(--mark); color: inherit; border-radius: ${RADIUS.tiny
   body.has-sidebar .entry-article:not(.active) { display: block; }
   .entry-article + .entry-article { break-before: page; }
   mark.hit { background: none; }
+  /* Printed, the paper is white already. */
+  .entry-content img[data-export-paper] { background: none; }
   .export-concealed-toggle, .export-concealed.revealed .export-concealed-cover { display: none; }
 }
 `;

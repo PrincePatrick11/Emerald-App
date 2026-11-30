@@ -99,7 +99,8 @@ export type BlockExportFormat = 'pdf' | 'html' | 'markdown';
  * - `html` is markup the block already holds in its readable form (a link
  *   chip, an escaped text),
  * - `image` is a stored picture, its alt text a key or — without one — the
- *   block's title,
+ *   block's title; `paper` marks a transparent, dark-inked picture that the
+ *   HTML file (the only format with a dark view) lays a light ground behind,
  * - `list` is values one after another in an order that counts (the runes
  *   of a bindrune), each worded like a row's value,
  * - `concealed` is content the reader uncovers: in HTML covered under its
@@ -110,7 +111,7 @@ export type BlockExportFormat = 'pdf' | 'html' | 'markdown';
 export type BlockExportPart =
   | { kind: 'text'; text: string }
   | { kind: 'html'; html: string }
-  | { kind: 'image'; file: string; altKey?: string }
+  | { kind: 'image'; file: string; altKey?: string; paper?: boolean }
   | { kind: 'list'; items: BlockExportValue[] }
   | { kind: 'heading'; labelKey: string }
   | ({ kind: 'row'; value: BlockExportValue | null } & BlockValueLabel)

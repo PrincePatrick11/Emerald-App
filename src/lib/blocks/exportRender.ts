@@ -63,8 +63,9 @@ function row(label: string, valueHtml: string): string {
   return `<dt>${escapeHtml(label)}</dt><dd>${valueHtml}</dd>`;
 }
 
-function imageHtml(src: string, label: string): string {
-  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(label)}" data-export-placeholder="1">`;
+/** `paper`: the picture is transparent and dark-inked, so the HTML file lays a light ground behind it (`exportStyle.ts`). */
+function imageHtml(src: string, label: string, paper = false): string {
+  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(label)}" data-export-placeholder="1"${paper ? ' data-export-paper="1"' : ''}>`;
 }
 
 function valueHtml(value: BlockExportValue | null, label: string, text: ExportText): string {
@@ -119,7 +120,7 @@ function partsHtml(parts: readonly BlockExportPart[], format: BlockExportFormat,
       case 'note': html += `<p class="export-note">${escapeHtml(text.t(part.textKey))}</p>`; break;
       case 'text': html += `<p>${escapeHtml(part.text)}</p>`; break;
       case 'html': html += part.html; break;
-      case 'image': html += imageHtml(part.file, part.altKey ? text.t(part.altKey) : title); break;
+      case 'image': html += imageHtml(part.file, part.altKey ? text.t(part.altKey) : title, !!part.paper && format === 'html'); break;
       case 'list':
         if (part.items.length) html += `<ol>${part.items.map((item) => `<li>${valueHtml(item, title, text)}</li>`).join('')}</ol>`;
         break;

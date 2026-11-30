@@ -45,7 +45,8 @@ function bindruneRefs(block: BlockInstance, report: RefReporter): void {
 function bindruneExport(block: BlockInstance): BlockExportPart[] {
   const parts: BlockExportPart[] = [];
   const picture = drawingImage(bindruneDrawing(block));
-  if (picture) parts.push({ kind: 'image', file: picture, altKey: LABEL_KEY });
+  // Without a background the runes are dark on transparent: the HTML file gives them a light ground to be seen on its dark view.
+  if (picture) parts.push({ kind: 'image', file: picture, altKey: LABEL_KEY, paper: !bindruneBackground(block) });
   const runes = shownRunes(block);
   if (runes.length) parts.push({ kind: 'list', items: runes.map((r) => ({ kind: 'phrase', symbol: r.sign, key: runeNameKey(r) })) });
   return parts;
