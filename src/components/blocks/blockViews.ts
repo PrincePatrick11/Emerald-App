@@ -8,7 +8,7 @@ import { ALTAR_BLOCK_TYPE, CANVAS_BLOCK_TYPE } from '../../lib/blocks/canvas';
 import { PAINT_BLOCK_TYPE } from '../../lib/blocks/paint';
 import { MOON_BLOCK_TYPE } from '../../lib/blocks/moon';
 import { ASTRO_BLOCK_TYPE } from '../../lib/blocks/astro';
-import { RUNES_BLOCK_TYPE } from '../../lib/blocks/runes';
+import { BINDRUNE_BLOCK_TYPE } from '../../lib/blocks/bindrune';
 import TextBlock from './TextBlock';
 import CanvasBlock from './CanvasBlock';
 import PaintBlock from './PaintBlock';
@@ -16,7 +16,7 @@ import FieldsBlock from './FieldsBlock';
 import SigilBlock from './SigilBlock';
 import MoonBlock from './MoonBlock';
 import AstroBlock from './AstroBlock';
-import RunesBlock from './RunesBlock';
+import BindruneBlock from './BindruneBlock';
 
 /**
  * Which component renders a block type: the component part of the
@@ -59,5 +59,5 @@ export const BLOCK_VIEWS: ReadonlyMap<string, ComponentType<BlockViewProps>> = n
   [SIGIL_BLOCK_TYPE, SigilBlock],
   [MOON_BLOCK_TYPE, MoonBlock],
   [ASTRO_BLOCK_TYPE, AstroBlock],
-  [RUNES_BLOCK_TYPE, RunesBlock],
+  [BINDRUNE_BLOCK_TYPE, BindruneBlock],
 ]);

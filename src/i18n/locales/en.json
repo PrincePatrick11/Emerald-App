@@ -222,15 +222,20 @@
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
         "weekdayValue": "{{weekday}} · {{planet}}"
       },
-      "runes": {
-        "label": "Runes",
-        "description": "Runes of the elder futhark in an order of your own — each with its sign, name and meaning, switched on or off in the bar at the top of the block.",
-        "showNames": "Show names",
-        "showMeanings": "Show meanings",
-        "add": "Add rune",
-        "remove": "Remove rune",
-        "search": "Search runes",
-        "noResults": "No rune found"
+      "bindrune": {
+        "label": "Bindrune",
+        "description": "Runes of the elder futhark laid over one another on a shared stave, with one opacity and stroke weight, and free drawing on top using the sigil's tools.",
+        "runes": "Runes",
+        "drawing": "Drawing",
+        "opacity": "Opacity",
+        "weight": "Stroke weight",
+        "hideAll": "Hide all",
+        "showAll": "Show all",
+        "empty": "No bindrune yet",
+        "background": "Background…",
+        "backgroundTitle": "Background of the bindrune",
+        "saveFailed": "Couldn't save the bindrune",
+        "loadFailed": "Couldn't load the bindrune — close and reopen the entry to try again"
       }
     },
     "kinds": {
@@ -337,100 +342,76 @@
     "runes": {
       "elder": {
         "fehu": {
-          "name": "Fehu",
-          "meaning": "Wealth, abundance"
+          "name": "Fehu"
         },
         "uruz": {
-          "name": "Uruz",
-          "meaning": "Strength, vitality"
+          "name": "Uruz"
         },
         "thurisaz": {
-          "name": "Thurisaz",
-          "meaning": "Thorn, defence"
+          "name": "Thurisaz"
         },
         "ansuz": {
-          "name": "Ansuz",
-          "meaning": "Word, wisdom"
+          "name": "Ansuz"
         },
         "raidho": {
-          "name": "Raidho",
-          "meaning": "Journey, path"
+          "name": "Raidho"
         },
         "kenaz": {
-          "name": "Kenaz",
-          "meaning": "Torch, insight"
+          "name": "Kenaz"
         },
         "gebo": {
-          "name": "Gebo",
-          "meaning": "Gift, partnership"
+          "name": "Gebo"
         },
         "wunjo": {
-          "name": "Wunjo",
-          "meaning": "Joy, harmony"
+          "name": "Wunjo"
         },
         "hagalaz": {
-          "name": "Hagalaz",
-          "meaning": "Hail, upheaval"
+          "name": "Hagalaz"
         },
         "naudiz": {
-          "name": "Naudiz",
-          "meaning": "Need, necessity"
+          "name": "Naudiz"
         },
         "isa": {
-          "name": "Isa",
-          "meaning": "Ice, stillness"
+          "name": "Isa"
         },
         "jera": {
-          "name": "Jera",
-          "meaning": "Year, harvest"
+          "name": "Jera"
         },
         "eihwaz": {
-          "name": "Eihwaz",
-          "meaning": "Yew, endurance"
+          "name": "Eihwaz"
         },
         "perthro": {
-          "name": "Perthro",
-          "meaning": "Fate, mystery"
+          "name": "Perthro"
         },
         "algiz": {
-          "name": "Algiz",
-          "meaning": "Protection, shelter"
+          "name": "Algiz"
         },
         "sowilo": {
-          "name": "Sowilo",
-          "meaning": "Sun, success"
+          "name": "Sowilo"
         },
         "tiwaz": {
-          "name": "Tiwaz",
-          "meaning": "Justice, victory"
+          "name": "Tiwaz"
         },
         "berkano": {
-          "name": "Berkano",
-          "meaning": "Birch, growth"
+          "name": "Berkano"
         },
         "ehwaz": {
-          "name": "Ehwaz",
-          "meaning": "Horse, movement"
+          "name": "Ehwaz"
         },
         "mannaz": {
-          "name": "Mannaz",
-          "meaning": "Humankind, community"
+          "name": "Mannaz"
         },
         "laguz": {
-          "name": "Laguz",
-          "meaning": "Water, intuition"
+          "name": "Laguz"
         },
         "ingwaz": {
-          "name": "Ingwaz",
-          "meaning": "Fertility, completion"
+          "name": "Ingwaz"
         },
         "dagaz": {
-          "name": "Dagaz",
-          "meaning": "Day, transformation"
+          "name": "Dagaz"
         },
         "othala": {
-          "name": "Othala",
-          "meaning": "Heritage, home"
+          "name": "Othala"
         }
       }
     }

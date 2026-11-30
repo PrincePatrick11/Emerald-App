@@ -12,7 +12,7 @@
  * the complete files (`400.css`) and keeps the two character sets.
  *
  * Beside them, fonts for scripts the selectable fonts lack (`SCRIPT_FONTS`:
- * the runes of the runes block) bring only that script's character set; the
+ * the rune signs of the bindrune block) bring only that script's character set; the
  * font stacks name them after the chosen font (`SCRIPT_FALLBACK` in
  * `src/themes/theme.ts`), so they draw only what the chosen font cannot.
  *

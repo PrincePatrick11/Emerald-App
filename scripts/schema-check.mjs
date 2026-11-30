@@ -692,7 +692,7 @@ console.log('\n7. Seeds: built-in categories, starter set, built-in templates an
     'core-journal': ['Journal', 'core.moon,core.text', []],
     'core-dreams': ['Dream Journal', 'core.moon,core.fields', [['text', 'Dream'], ['shorttext', 'Feeling/Mood'], ['text', 'Interpretation']]],
     'core-ritual': ['Ritual', 'core.moon,core.fields', [['shorttext', 'Intention'], ['checklist', 'Materials'], ['text', 'Procedure'], ['text', 'Outcome']]],
-    'core-bindrunes': ['Bindrune', 'core.runes,core.paint,core.text', []],
+    'core-bindrunes': ['Bindrune', 'core.bindrune,core.text', []],
     'core-deities': ['Deity', 'core.fields,core.text', [['image', 'Image'], ['shorttext', 'Pantheon/Tradition'], ['shorttext', 'Domains'], ['shorttext', 'Symbols and offerings']]],
     'core-crystals': ['Crystal', 'core.fields,core.text', [['image', 'Image'], ['shorttext', 'Colour'], ['shorttext', 'Effect'], ['shorttext', 'Element/Chakra']]],
   };

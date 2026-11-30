@@ -9,39 +9,17 @@ import {
   SIGIL_BACKGROUND_ACTION, SIGIL_PARTS, type SigilPartName,
 } from '../../lib/blocks/sigil';
 import type { BlockInstance } from '../../lib/blocks/types';
-import { luminance } from '../../themes/customTheme';
 import Modal from '../ui/Modal';
 import DrawingBlock from './DrawingBlock';
+import { inkFor, INK_PALETTE } from './drawingInk';
 import SigilCalc from './SigilCalc';
 import SigilCharge from './SigilCharge';
 import SigilConcealed from './SigilConcealed';
 import { BLOCK_BACKGROUND_IMAGES, useBlockAction } from './toolkit';
 import type { BlockViewProps } from './blockViews';
 
-/** The two inks the brush starts with: the one that stands out on the background. */
-const LIGHT_INK = '#f8fafc';
-const DARK_INK = '#111827';
-/** The palette of the sigil drawing. */
-const SIGIL_COLORS = [LIGHT_INK, '#00e699', '#f59e0b', '#ef4444', '#60a5fa', '#a78bfa', DARK_INK];
+/** The brush's size to start with. */
 const START_SIZE = 8;
-/** Above this luminance the light ink would vanish on the background. */
-const LIGHT_LUMINANCE = 0.4;
-
-/**
- * Is the background light, so that the light ink would vanish on it? Judged
- * by its fill (a gradient by its colours' mean) with the tint laid over it
- * at its strength; a picture alone says nothing, the light ink stays.
- */
-function isLight(background: CanvasBackground | null): boolean {
-  if (!background) return false;
-  const { fill, tint } = background;
-  const colors = fill.kind === 'color' ? [fill.color] : fill.kind === 'none' ? [] : fill.colors;
-  // Without a fill the tint lies on the picture or the page: only a strong one counts.
-  if (!colors.length) return !!tint && tint.opacity >= 0.5 && luminance(tint.color) > LIGHT_LUMINANCE;
-  const fillLight = colors.reduce((sum, c) => sum + luminance(c), 0) / colors.length;
-  const shown = tint ? fillLight * (1 - tint.opacity) + luminance(tint.color) * tint.opacity : fillLight;
-  return shown > LIGHT_LUMINANCE;
-}
 
 /**
  * The sigil block: calculator, drawing and charge, each under its own
@@ -109,8 +87,8 @@ export default function SigilBlock({ block, isEditing, onBlockChange, onPersist,
             locked={locked}
             profile={sigilDrawingProfile}
             background={background}
-            palette={SIGIL_COLORS}
-            startColor={isLight(background) ? DARK_INK : LIGHT_INK}
+            palette={INK_PALETTE}
+            startColor={inkFor(background)}
             startSize={START_SIZE}
             texts={{
               empty: t('blocks.sigil.emptyDrawing'),

@@ -56,7 +56,8 @@ writeFileSync(
    export { remapBlock, retagContent } from '${root}/src/lib/blocks/blockRemap';
    export { createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE } from '${root}/src/lib/blocks/moon';
    export { moonPhaseOfDay, moonPhaseAt } from '${root}/src/lib/moonPhase';
-   export { createRunesBlock, bindruneBlockSet, parseRunes, withRunes, runeSigns, shownRuneParts, RUNES_BLOCK_TYPE, RUNES_SETTINGS, ELDER_FUTHARK, RUNE_ALPHABETS, MAX_RUNES } from '${root}/src/lib/blocks/runes';
+   export { createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, bindruneBackground, withBindruneBackground, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT } from '${root}/src/lib/blocks/bindrune';
+   export { SYMBOLS_BY_ID } from '${root}/src/components/editors/canvas/symbols/packs';
    export { createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS } from '${root}/src/lib/blocks/astro';
    export { bodyPosition, weekdayPlanet, zodiacOf } from '${root}/src/lib/astro';
    export { MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment } from '${root}/src/lib/blocks/moment';`
@@ -102,7 +103,7 @@ const {
   createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE, moonPhaseOfDay, moonPhaseAt,
   createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS, bodyPosition, weekdayPlanet, zodiacOf,
   MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment, blockContext, blockTypePresets,
-  createRunesBlock, bindruneBlockSet, parseRunes, withRunes, runeSigns, shownRuneParts, RUNES_BLOCK_TYPE, RUNES_SETTINGS, ELDER_FUTHARK, RUNE_ALPHABETS, MAX_RUNES,
+  createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, bindruneBackground, withBindruneBackground, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT, SYMBOLS_BY_ID,
   createPaintBlock, PAINT_BLOCK_TYPE, resolveBlockType,
   registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, typesLinkingWhenHidden,
   readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf, blockWithoutImage,
@@ -1912,65 +1913,88 @@ console.log('\n10. Astrology block (lib/astro.ts, lib/blocks/astro.ts, kinds/ast
   check('it survives the content', storedMoment(reread) === '2000-01-02T12:00' && astroRows(reread, ctx)?.length === 8);
 }
 
-console.log('\n11. Runes block (lib/blocks/runes.ts, kinds/runes.ts)\n');
+console.log('\n11. Bindrune block (lib/blocks/bindrune.ts, kinds/bindrune.ts)\n');
 {
   const runeLocales = ['de', 'en', 'es', 'fr'].map((lang) => JSON.parse(readFileSync(`${root}/src/i18n/locales/${lang}.json`, 'utf8')));
-  const signs = ELDER_FUTHARK.runes.map((r) => r.sign).join('');
+  const signs = ELDER_FUTHARK.map((r) => r.sign).join('');
   check('the elder futhark: 24 runes, each once, all in the Runic block of Unicode',
-    ELDER_FUTHARK.runes.length === 24 && new Set(ELDER_FUTHARK.runes.map((r) => r.id)).size === 24
+    ELDER_FUTHARK.length === 24 && new Set(ELDER_FUTHARK.map((r) => r.id)).size === 24
       && [...signs].every((c) => c.codePointAt(0) >= 0x16A0 && c.codePointAt(0) <= 0x16FF) && new Set([...signs]).size === 24, signs);
-  check('every alphabet has a name and a meaning per rune in every locale', RUNE_ALPHABETS.every((alphabet) => runeLocales.every((json) =>
-    alphabet.runes.every((r) => typeof json.blocks?.runes?.[alphabet.id]?.[r.id]?.name === 'string' && json.blocks.runes[alphabet.id][r.id].meaning?.trim()))));
-  check('"Add block" offers it', blockTypePresets().some((p) => p.id === 'runes' && p.create().type === RUNES_BLOCK_TYPE));
-  const [runesBlock, paint, text] = bindruneBlockSet();
-  check('the bindrune set: runes, painting, text', [runesBlock, paint, text].map((b) => b.type).join() === 'core.runes,core.paint,core.text');
-  check('a new block holds no rune and is readable', parseRunes(runesBlock).runes.length === 0 && blockReadState(runesBlock) === 'readable');
-  const [fehu, uruz] = ELDER_FUTHARK.runes;
+  check('every rune has a name in every locale, and no meaning any more', runeLocales.every((json) =>
+    ELDER_FUTHARK.every((r) => json.blocks?.runes?.elder?.[r.id]?.name?.trim() && json.blocks.runes.elder[r.id].meaning === undefined)));
+  check('every rune has its shape in the rune pack of the symbol library, which the block draws',
+    ELDER_FUTHARK.every((r) => SYMBOLS_BY_ID.get(`runes.${r.id}`)?.d));
+  check('"Add block" offers it', blockTypePresets().some((p) => p.id === 'bindrune' && p.create().type === BINDRUNE_BLOCK_TYPE));
+  check('the runes block is gone', !blockTypePresets().some((p) => p.id === 'runes') && blockReadState({ id: 'r', type: 'core.runes', html: '', attrs: {} }) === 'newer');
+  const [bindrune, text] = bindruneBlockSet();
+  check('the bindrune set: bindrune, text', [bindrune, text].map((b) => b.type).join() === 'core.bindrune,core.text');
+  check('a new block holds no rune and is readable',
+    parseBindrune(bindrune).runes.length === 0 && parseBindrune(bindrune).weight === BINDRUNE_DEFAULT_WEIGHT && blockReadState(bindrune) === 'readable');
+  const byId = (id) => ELDER_FUTHARK.find((r) => r.id === id);
   const tt = (key) => `K:${key}`;
-  const chosen = withRunes(runesBlock, [fehu, uruz, fehu], tt);
-  check('runes in an order, one of them twice', parseRunes(chosen).runes.map((r) => r.id).join() === 'fehu,uruz,fehu'
-    && JSON.parse(chosen.attrs['data-block-data']).alphabet === 'elder', chosen.attrs);
-  check('a readable list in the markup: sign, name, meaning',
-    chosen.html.startsWith('<ol><li>ᚠ K:blocks.runes.elder.fehu.name – K:blocks.runes.elder.fehu.meaning</li>'), chosen.html);
-  const content = serializeBlocks([chosen]);
-  const back = parseBlocks(content)[0];
-  check('it survives the content and a row', runeSigns(back) === 'ᚠᚢᚠ' && runeSigns(fromBlockRow(toBlockRow(back))) === 'ᚠᚢᚠ');
-  const moved = withRunes(chosen, [uruz, fehu], tt);
-  check('moving and removing rewrite the order', runeSigns(moved) === 'ᚢᚠ');
-  check('the empty list stores no markup', withRunes(chosen, [], tt).html === '');
-  const capped = withRunes(runesBlock, Array(MAX_RUNES + 5).fill(fehu), tt);
-  check('more than the limit is never written: the block stays readable',
-    parseRunes(capped).runes.length === MAX_RUNES && blockReadState(capped) === 'readable');
-  for (const [label, data] of [
-    ['an unknown rune', { alphabet: 'elder', runes: ['fehu', 'nope'] }],
-    ['an unknown alphabet', { alphabet: 'younger', runes: ['fehu'] }],
+  const look = { visible: true, opacity: 100, weight: BINDRUNE_DEFAULT_WEIGHT };
+  const chosen = withBindrune(bindrune, { ...look, runes: [byId('ansuz'), byId('tiwaz'), byId('ansuz')], opacity: 45, weight: 9 }, tt);
+  const data = JSON.parse(chosen.attrs['data-block-data']);
+  check('runes by ID in the order chosen, each once; opacity and weight stored where not at the start',
+    JSON.stringify(data) === JSON.stringify({ runes: ['ansuz', 'tiwaz'], opacity: 45, weight: 9 }), data);
+  check('back at the start, opacity and weight are not stored',
+    JSON.stringify(JSON.parse(withBindrune(chosen, { ...look, runes: [byId('fehu')] }, tt).attrs['data-block-data'])) === JSON.stringify({ runes: ['fehu'] }));
+  check('a readable line of the shown runes in the markup',
+    chosen.html === '<p data-bindrune="names">ᚨ K:blocks.runes.elder.ansuz.name · ᛏ K:blocks.runes.elder.tiwaz.name</p>', chosen.html);
+  const back = parseBlocks(serializeBlocks([chosen]))[0];
+  check('it survives the content and a row', bindruneSigns(back) === 'ᚨᛏ' && bindruneSigns(fromBlockRow(toBlockRow(back))) === 'ᚨᛏ'
+    && parseBindrune(back).opacity === 45 && parseBindrune(back).weight === 9 && parseBindrune(back).visible);
+  const hiddenAll = withBindrune(chosen, { ...parseBindrune(chosen), visible: false }, tt);
+  check('hidden all at once: stored once, no signs, no names line, the runes stay chosen',
+    JSON.parse(hiddenAll.attrs['data-block-data']).hidden === true && bindruneSigns(hiddenAll) === '' && !hiddenAll.html.includes('names')
+      && parseBindrune(hiddenAll).runes.length === 2 && !parseBindrune(hiddenAll).visible);
+  const clamped = withBindrune(bindrune, { ...look, runes: [byId('fehu')], opacity: 3, weight: 40 }, tt);
+  check('opacity and weight are kept in their range', parseBindrune(clamped).opacity === 10 && parseBindrune(clamped).weight === 16
+    && blockReadState(clamped) === 'readable');
+  for (const [label, odd] of [
+    ['an unknown rune', { runes: ['nope'] }],
+    ['a rune twice', { runes: ['fehu', 'fehu'] }],
+    ['a rune as an object', { runes: [{ id: 'fehu' }] }],
     ['runes that are no list', { runes: 'fehu' }],
-    ['too many runes', { runes: Array(MAX_RUNES + 1).fill('fehu') }],
+    ['an opacity out of range', { runes: ['fehu'], opacity: 0 }],
+    ['hidden that is no yes', { runes: ['fehu'], hidden: 'no' }],
+    ['a weight out of range', { weight: 99 }],
   ]) {
-    const odd = { ...runesBlock, attrs: { 'data-block-data': JSON.stringify(data) } };
-    check(`${label}: the block is unreadable and kept as it is`, blockReadState(odd) === 'broken' && parseRunes(odd).runes.length === 0);
+    const block = { ...bindrune, attrs: { 'data-block-data': JSON.stringify(odd) } };
+    check(`${label}: the block is unreadable and kept as it is`, blockReadState(block) === 'broken' && parseBindrune(block).runes.length === 0);
   }
-  check('both switches start on', shownRuneParts(chosen).names && shownRuneParts(chosen).meanings
-    && RUNES_SETTINGS.every((d) => d.kind === 'toggle' && d.initial === true));
-  check('the search finds the names', blockSearchText(chosen).includes('Fehu') && blockSearchText(chosen).includes('Uruz'), blockSearchText(chosen));
-  const entry = { id: 'runes-e', content, created_at: new Date(2026, 10, 29).toISOString() };
+  // The drawing: a block of its own inside, its pictures first in the markup, the names after them.
+  const render = `${'c4'.repeat(32)}.png`;
+  const bgPicture = `${'d5'.repeat(32)}.png`;
+  const painted = withBindruneDrawing(chosen, withDrawing(bindruneDrawing(chosen), render, emptyPaintDoc()));
+  check('the drawing goes in without touching the runes', painted.html.startsWith(`<img src="${render}"`) && painted.html.endsWith('</p>')
+    && bindruneSigns(painted) === 'ᚨᛏ' && JSON.parse(painted.attrs['data-block-data']).drawing !== undefined, painted.html);
+  check('the drawing reads back', parseDrawing(bindruneDrawing(painted)).render === render && drawingImage(bindruneDrawing(painted)) === render);
+  const fewer = withBindrune(painted, { ...parseBindrune(painted), runes: parseBindrune(painted).runes.slice(0, 1) }, tt);
+  check('changing the runes keeps the drawing', drawingImage(bindruneDrawing(fewer)) === render
+    && fewer.html.endsWith('<p data-bindrune="names">ᚨ K:blocks.runes.elder.ansuz.name</p>'), fewer.html);
+  const emptied = withBindruneDrawing(painted, withDrawing(bindruneDrawing(painted), null, null));
+  check('an emptied drawing leaves the names alone', !emptied.html.includes('<img') && emptied.html.includes('data-bindrune="names"')
+    && JSON.parse(emptied.attrs['data-block-data']).drawing === undefined);
+  const withBg = withBindruneBackground(painted, { fill: { kind: 'none' }, image: { src: bgPicture, fit: 'cover' } });
+  const refs = blockRefs(withBg);
+  check('a background is kept and reported, as are the drawing\'s pictures',
+    bindruneBackground(withBg)?.image?.src === bgPicture && [render, bgPicture].every((f) => JSON.stringify(refs).includes(f)), refs);
+  check('without a background none is stored', bindruneBackground(withBindruneBackground(withBg, null)) === null);
+  check('the search finds the chosen runes\' names, hidden ones too',
+    ['Ansuz', 'Tiwaz'].every((name) => blockSearchText(hiddenAll).includes(name)) && blockSearchText(chosen).split('Ansuz').length === 2, blockSearchText(chosen));
+  const entry = { id: 'bindrune-e', content: serializeBlocks([chosen]), created_at: new Date(2026, 10, 29).toISOString() };
   const summary = entryBlockSummary(entry, '2026-11-29');
-  check('the info line shows the signs in one line, in both forms',
-    summary.info.short.length === 1 && summary.info.short[0].value.text === 'ᚠᚢᚠ' && summary.info.long[0]?.value.text === 'ᚠᚢᚠ', summary.info);
+  check('the info line shows the shown runes\' signs in one line, in both forms',
+    summary.info.short.length === 1 && summary.info.short[0].value.text === 'ᚨᛏ' && summary.info.long[0]?.value.text === 'ᚨᛏ', summary.info);
   const hidden = { ...chosen, attrs: { ...chosen.attrs, 'data-block-hidden': '1' } };
-  check('hidden, it adds nothing to the info line', entryBlockSummary({ ...entry, id: 'runes-h', content: serializeBlocks([hidden]) }, '2026-11-29').info.short.length === 0);
+  check('hidden, it adds nothing to the info line', entryBlockSummary({ ...entry, id: 'bindrune-h', content: serializeBlocks([hidden]) }, '2026-11-29').info.short.length === 0);
   const exported = async (block) => renderBlocksForExport(serializeBlocks([block]), 'pdf', exportText, { today: '2026-11-29' });
-  const [namesSetting, meaningsSetting] = RUNES_SETTINGS;
-  const full = await exported(chosen);
-  check('the export: a list in order, sign, name and meaning',
-    full.includes('<ol><li>ᚠ K:blocks.runes.elder.fehu.name – K:blocks.runes.elder.fehu.meaning</li><li>ᚢ K:blocks.runes.elder.uruz.name'), full);
-  const namesOnly = await exported(withBlockSetting(chosen, meaningsSetting, false));
-  check('without meanings: sign and name', namesOnly.includes('<li>ᚠ K:blocks.runes.elder.fehu.name</li>') && !namesOnly.includes('meaning'), namesOnly);
-  const meaningsOnly = await exported(withBlockSetting(chosen, namesSetting, false));
-  check('without names: sign and meaning', meaningsOnly.includes('<li>ᚠ K:blocks.runes.elder.fehu.meaning</li>') && !meaningsOnly.includes('.name'), meaningsOnly);
-  const signsOnly = await exported(withBlockSetting(withBlockSetting(chosen, namesSetting, false), meaningsSetting, false));
-  check('with neither: the signs in one line', signsOnly.includes('<p>ᚠᚢᚠ</p>') && !signsOnly.includes('<ol>'), signsOnly);
-  check('an empty block goes into no export', (await exported(runesBlock)).trim() === '');
+  const full = await exported(painted);
+  check('the export: the picture, then the shown runes with sign and name',
+    full.indexOf(render) >= 0 && full.indexOf(render) < full.indexOf('<ol>')
+      && full.includes('<ol><li>ᚨ K:blocks.runes.elder.ansuz.name</li><li>ᛏ K:blocks.runes.elder.tiwaz.name</li></ol>'), full);
+  check('an empty block goes into no export', (await exported(bindrune)).trim() === '');
 }
 
 console.log('');

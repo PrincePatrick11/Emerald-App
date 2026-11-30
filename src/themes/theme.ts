@@ -58,7 +58,7 @@ export function systemFontFamily(choice: FontChoice): string | null {
  * The fonts for scripts the selectable fonts lack, shipped with the app
  * (`SCRIPT_FONTS` in `scripts/make-fonts-css.mjs`), each holding only its
  * script: named after the chosen font, they draw only what it cannot — the
- * runes of the runes block.
+ * rune signs of the bindrune block.
  */
 export const SCRIPT_FALLBACK_FONTS: readonly string[] = ['Noto Sans Runic'];
 export const SCRIPT_FALLBACK = SCRIPT_FALLBACK_FONTS.map((family) => cssString(family)).join(', ');

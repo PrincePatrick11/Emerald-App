@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   backgroundCss, CanvasEditor, drawCanvasBackground, hasBackground, layerImageRefs, loadLayerImages, paintOnlyProfile, renderPaintPng,
   type CanvasBackground, type CanvasElement, type CanvasProfile, type DrawingProps, type DrawingTypeOptions, type LayerImages,
@@ -23,8 +23,25 @@ interface DrawingTexts {
 }
 
 /**
- * A drawing, painted in the canvas editor: the paint block, and the sigil's
- * drawing part, which puts its concealment around it. The block keeps the
+ * Something drawn between the background and the strokes, owned by the
+ * place (the bindrune's runes): behind the editor's sheet while painting,
+ * and into the stored picture.
+ */
+export interface DrawingUnderlay {
+  /** Stands for what it draws: when it changes while painting, the stored picture is made anew. */
+  key: string;
+  /** It draws nothing: an empty drawing on it then stores no picture. */
+  empty: boolean;
+  /** Laid over the background behind the editor's sheet, filling it. */
+  view: ReactNode;
+  /** Drawn into the stored picture, over the background and under the strokes. */
+  draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
+}
+
+/**
+ * A drawing, painted in the canvas editor: the paint block, the sigil's
+ * drawing part, which puts its concealment around it, and the bindrune's
+ * drawing, which lays its runes under it (`underlay`). The block keeps the
  * vector document as its data and the rendered image as a stored file
  * (`saveImage`, see `parseDrawing`); base64 never enters the content.
  * The undo list lives only in the editor while editing; rendered images
@@ -41,7 +58,7 @@ interface DrawingTexts {
  * - After teardown (other entry, cancel) nothing is written any more.
  */
 export default function DrawingBlock({
-  block, isEditing, onBlockChange, onPersist, locked = false, profile = paintOnlyProfile, background = null, palette, startColor, startSize, texts,
+  block, isEditing, onBlockChange, onPersist, locked = false, profile = paintOnlyProfile, background = null, underlay, readView, onReadyChange, palette, startColor, startSize, texts,
 }: Pick<BlockViewProps, 'block' | 'isEditing' | 'onBlockChange' | 'onPersist'> & {
   /** Editing not allowed: the picture, with `texts.locked` above it while editing. */
   locked?: boolean;
@@ -49,6 +66,16 @@ export default function DrawingBlock({
   profile?: (drawing: DrawingTypeOptions) => CanvasProfile;
   /** What the drawing lies on, in the editor and in the stored picture; none: the paper while painting, transparent in the picture. */
   background?: CanvasBackground | null;
+  /** Drawn between the background and the strokes; none: nothing. */
+  underlay?: DrawingUnderlay;
+  /** What read mode shows instead of the stored picture (the place draws it itself); none: the stored picture. */
+  readView?: ReactNode;
+  /**
+   * Whether the editor is open and can store a picture now — false while its
+   * images load, when they cannot be loaded, and outside editing. A place that
+   * changes what the picture shows (the underlay) waits for it.
+   */
+  onReadyChange?: (ready: boolean) => void;
   palette: readonly string[];
   startColor: string;
   startSize: number;
@@ -82,9 +109,9 @@ export default function DrawingBlock({
     wasEditing.current = isEditing;
   }, [isEditing]);
 
-  const store = useCallback(async (doc: PaintDoc, toPng: () => string) => {
+  const store = useCallback(async (doc: PaintDoc, toPng: () => string, underlayEmpty: boolean) => {
     const mine = ++seq.current;
-    const empty = isPaintDocEmpty(doc);
+    const empty = isPaintDocEmpty(doc) && underlayEmpty;
     let name: string | null = null;
     if (!empty) {
       try {
@@ -104,17 +131,17 @@ export default function DrawingBlock({
     else persist?.(next);
   }, []);
 
-  const waiting = useRef<{ doc: PaintDoc; toPng: () => string } | null>(null);
+  const waiting = useRef<{ doc: PaintDoc; toPng: () => string; underlayEmpty: boolean } | null>(null);
   const timer = useRef(0);
   const flush = useCallback(() => {
     window.clearTimeout(timer.current);
     const next = waiting.current;
     waiting.current = null;
     // The PNG is rendered now, while the editor and its images are still there.
-    if (next) void store(next.doc, next.toPng);
+    if (next) void store(next.doc, next.toPng, next.underlayEmpty);
   }, [store]);
-  const handleChange = useCallback((doc: PaintDoc, toPng: () => string) => {
-    waiting.current = { doc, toPng };
+  const handleChange = useCallback((doc: PaintDoc, toPng: () => string, underlayEmpty: boolean) => {
+    waiting.current = { doc, toPng, underlayEmpty };
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(flush, SAVE_DELAY);
   }, [flush]);
@@ -124,9 +151,9 @@ export default function DrawingBlock({
     return (
       <div className="space-y-2">
         {isEditing && <p className="block-field-hint">{texts.locked}</p>}
-        {render
+        {readView ?? (render
           ? <img src={imageSrc(render)} alt="" className="block-sigil-image" />
-          : <p className="block-field-hint">{texts.empty}</p>}
+          : <p className="block-field-hint">{texts.empty}</p>)}
       </div>
     );
   }
@@ -136,6 +163,8 @@ export default function DrawingBlock({
         block={block}
         profile={profile}
         background={hasBackground(background) ? background : null}
+        underlay={underlay}
+        onReadyChange={onReadyChange}
         palette={palette}
         startColor={startColor}
         startSize={startSize}
@@ -165,15 +194,17 @@ const DRAWING_ID = 'sigil-drawing';
  * source could not be read back. If one cannot be loaded the editor is not
  * shown, since its next save would lose that image.
  */
-function DrawingEditor({ block, profile: makeProfile, background, palette, startColor, startSize, loadFailed, onChange, onClose }: {
+function DrawingEditor({ block, profile: makeProfile, background, underlay, onReadyChange, palette, startColor, startSize, loadFailed, onChange, onClose }: {
   block: BlockViewProps['block'];
   profile: (drawing: DrawingTypeOptions) => CanvasProfile;
   background: CanvasBackground | null;
+  underlay: DrawingUnderlay | undefined;
+  onReadyChange: ((ready: boolean) => void) | undefined;
   palette: readonly string[];
   startColor: string;
   loadFailed: string;
   startSize: number;
-  onChange: (doc: PaintDoc, toPng: () => string) => void;
+  onChange: (doc: PaintDoc, toPng: () => string, underlayEmpty: boolean) => void;
   onClose: () => void;
 }) {
   // The drawing it was opened with; afterwards the editor itself is the truth.
@@ -221,38 +252,49 @@ function DrawingEditor({ block, profile: makeProfile, background, palette, start
   }, [backgroundKey]);
   const ready = backdrop?.key === backgroundKey;
 
+  // What lies under the strokes, as the stored picture shows it: the
+  // background and the place's underlay.
+  const underlayKey = underlay?.key ?? '';
+  const underlayEmpty = underlay?.empty ?? true;
+  const renderKey = JSON.stringify([backgroundKey, underlayKey]);
+  const latestUnderlay = useRef(underlay);
+  latestUnderlay.current = underlay;
+
   const toPng = useCallback((next: PaintDoc) => renderOn(
     next,
     images?.loaded ?? new Map(),
     background,
     ready ? backdrop?.image ?? null : null,
-    // The key stands for the background.
+    latestUnderlay.current,
+    // The keys stand for the background and the underlay.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [images, backgroundKey, backdrop, ready]);
+  ), [images, backgroundKey, underlayKey, backdrop, ready]);
 
-  // A background changed while painting: the stored picture is made anew,
-  // once its picture is in. The one the editor opened with needs nothing.
-  const renderedWith = useRef(backgroundKey);
+  // A background or underlay changed while painting: the stored picture is
+  // made anew, once the background's picture is in. The one the editor
+  // opened with needs nothing.
+  const renderedWith = useRef(renderKey);
   const latestDoc = useRef(doc);
   latestDoc.current = doc;
   useEffect(() => {
-    if (!images || !ready || renderedWith.current === backgroundKey) return;
-    renderedWith.current = backgroundKey;
+    if (!images || !ready || renderedWith.current === renderKey) return;
+    renderedWith.current = renderKey;
     const current = latestDoc.current;
-    onChange(current, () => toPng(current));
-  }, [images, ready, backgroundKey, onChange, toPng]);
+    onChange(current, () => toPng(current), underlayEmpty);
+  }, [images, ready, renderKey, underlayEmpty, onChange, toPng]);
 
   // Closed (Done) before a changed background's picture was in: that render
   // is finished anyway — the block stays mounted after Done and stores it
   // through `onPersist`; after Cancel it is torn down and nothing is written.
-  const closing = useRef({ background, backgroundKey, images, onChange });
-  closing.current = { background, backgroundKey, images, onChange };
+  const closing = useRef({ background, renderKey, images, onChange });
+  closing.current = { background, renderKey, images, onChange };
   useEffect(() => () => {
-    const { background: bg, backgroundKey: key, images: loaded, onChange: change } = closing.current;
+    const { background: bg, renderKey: key, images: loaded, onChange: change } = closing.current;
     if (!loaded || renderedWith.current === key) return;
     renderedWith.current = key;
     const current = latestDoc.current;
-    void loadCanvasImage(bg?.image?.src).then((image) => change(current, () => renderOn(current, loaded.loaded, bg, image)));
+    const under = latestUnderlay.current;
+    void loadCanvasImage(bg?.image?.src).then((image) => change(current, () => renderOn(current, loaded.loaded, bg, image, under), under?.empty ?? true));
   }, []);
 
   const profile = useMemo(
@@ -269,8 +311,14 @@ function DrawingEditor({ block, profile: makeProfile, background, palette, start
     if (!drawing) return;
     const nextDoc = (drawing.props as DrawingProps).doc;
     setDoc(nextDoc);
-    onChange(nextDoc, () => toPng(nextDoc));
+    onChange(nextDoc, () => toPng(nextDoc), latestUnderlay.current?.empty ?? true);
   }, [onChange, toPng]);
+
+  // Not `ready` above (the current background's picture is in): whether a picture can be stored at all.
+  const canStore = !failed && !!images && !!backdrop;
+  useEffect(() => { onReadyChange?.(canStore); }, [canStore, onReadyChange]);
+  // Closed (Done, Cancel): nothing can be stored from here any more.
+  useEffect(() => () => onReadyChange?.(false), [onReadyChange]);
 
   if (failed) return <p className="paint-error">{loadFailed}</p>;
   // The background it opened with is loaded first, so no stroke is stored without it.
@@ -292,16 +340,27 @@ function DrawingEditor({ block, profile: makeProfile, background, palette, start
       // Drawn here, not through `canvasBackground`: that would make a change
       // from the block's menu a step of the editor's history, which this
       // place could not hand back (it keeps the background, not the editor).
-      background={background
-        ? <div className="h-full w-full" style={{ background: backgroundCss(background, BLOCK_BACKGROUND_IMAGES.resolve) }} />
-        : <div className="h-full w-full canvas-paper" />}
+      background={(
+        <div
+          className={`relative h-full w-full ${background ? '' : 'canvas-paper'}`}
+          style={background ? { background: backgroundCss(background, BLOCK_BACKGROUND_IMAGES.resolve) } : undefined}
+        >
+          {underlay?.view}
+        </div>
+      )}
     />
   );
 }
 
-/** The drawing's PNG, on its background if it has one (with that background's picture, loaded). */
-function renderOn(doc: PaintDoc, images: LayerImages, background: CanvasBackground | null, image: HTMLImageElement | null): string {
-  return renderPaintPng(doc, images, background ? (ctx, w, h) => drawCanvasBackground(ctx, background, w, h, image) : undefined);
+/** The drawing's PNG, on its background if it has one (with that background's picture, loaded) and the underlay over that. */
+function renderOn(
+  doc: PaintDoc, images: LayerImages, background: CanvasBackground | null, image: HTMLImageElement | null, underlay: DrawingUnderlay | undefined,
+): string {
+  if (!background && !underlay) return renderPaintPng(doc, images);
+  return renderPaintPng(doc, images, (ctx, w, h) => {
+    if (background) drawCanvasBackground(ctx, background, w, h, image);
+    underlay?.draw(ctx, w, h);
+  });
 }
 
 const NO_SELECTION: string[] = [];

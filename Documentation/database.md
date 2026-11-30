@@ -183,7 +183,7 @@ The built-in templates are seeded by `seedBuiltinTemplates` (`BUILTIN_TEMPLATES`
 - `core-sigil` (`sigils`): sigil; text for notes.
 - `core-altar` (`altars`): altar on a dark night; text (`altarBlockSet()`).
 - `core-ritual` (`ritual`): moon phase; field block Intention (short text), Materials (checklist), Procedure (text), Outcome (text).
-- `core-bindrunes` (`bindrunes`): runes; painting; text (`bindruneBlockSet()`).
+- `core-bindrunes` (`bindrunes`): bindrune; text (`bindruneBlockSet()`).
 - `core-deities` (`deities`): field block Image (image), Pantheon/Tradition, Domains, Symbols and offerings (short texts); text.
 - `core-crystals` (`crystals`): field block Image (image), Colour, Effect, Element/Chakra (short texts); text.
 
