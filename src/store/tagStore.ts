@@ -11,6 +11,7 @@ import { useDashboardStore } from './dashboardStore';
 import { useEntryStore } from './entryStore';
 import { useTemplateStore } from './templateStore';
 import { useImageStore } from './imageStore';
+import { useTaskStore } from './taskStore';
 import { generateId, nowIso } from '../lib/helpers';
 import { serialKey, serialized } from '../lib/serialize';
 import type { Tag } from '../types';
@@ -60,6 +61,7 @@ function dropFromStores(ids: Iterable<string>, replacement: string | null = null
   useEntryStore.setState((s) => ({ entries: patch(s.entries) }));
   useTemplateStore.setState((s) => ({ templates: patch(s.templates) }));
   useImageStore.setState((s) => ({ images: patch(s.images) }));
+  useTaskStore.setState((s) => ({ tasks: patch(s.tasks) }));
 }
 
 /**

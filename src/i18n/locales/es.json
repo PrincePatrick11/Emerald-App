@@ -963,6 +963,7 @@
     "onlyInHint": "Ninguna entrada lleva esta etiqueta; se usa en {{places}}.",
     "placeTemplates": "plantillas",
     "placeImages": "imágenes",
+    "placeTasks": "tareas",
     "placeDashboards": "filtros de paneles",
     "placeDashboardsNamed": "el filtro de {{names}}",
     "onlyElsewhereFilter": "Solo en otro sitio",

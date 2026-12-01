@@ -963,6 +963,7 @@
     "onlyInHint": "Kein Eintrag trägt diesen Tag; er wird verwendet in {{places}}.",
     "placeTemplates": "Vorlagen",
     "placeImages": "Bildern",
+    "placeTasks": "Aufgaben",
     "placeDashboards": "Dashboard-Filtern",
     "placeDashboardsNamed": "dem Filter von {{names}}",
     "onlyElsewhereFilter": "Nur anderswo",

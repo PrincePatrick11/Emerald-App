@@ -7,7 +7,7 @@ import { useUIStore } from '../../store/uiStore';
 import { imageSrc } from '../../lib/images';
 import { imageRoleLabelKey, isRemovableUse, type ImageUse } from '../../lib/imageUsage';
 import { displayTitle } from '../../lib/entryTitle';
-import { AUX_VIEWS, ENTRY_ICON } from '../../lib/modules';
+import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../lib/modules';
 import { entryView } from '../../store/entryViews';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import type { ActiveView, VaultImage } from '../../types';
@@ -16,9 +16,10 @@ import Button from '../ui/Button';
 import EditDialogFooter from '../ui/EditDialogFooter';
 import TagInput, { commitDraftTags, type DraftTag } from '../ui/TagInput';
 
-/** The icon of a place of use: an entry, the templates, the custom blocks. */
+/** The icon of a place of use: an entry, the templates, the custom blocks, the tasks. */
 function iconOf(use: ImageUse) {
   if (use.kind === 'entry') return ENTRY_ICON;
+  if (use.kind === 'task') return TASKS_VIEW.icon;
   if (use.kind === 'template') return AUX_VIEWS.templates.icon;
   return AUX_VIEWS.blocks.icon;
 }
@@ -29,6 +30,7 @@ function viewOf(use: ImageUse): ActiveView {
     case 'entry': return entryView(use.id);
     case 'template': return { type: 'templates', id: use.id };
     case 'blockDefinition': return { type: 'blocks', id: use.id };
+    case 'task': return { type: 'tasks', id: use.id };
   }
 }
 
@@ -129,7 +131,7 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
           <ul className="image-uses">
             {uses.map((use) => {
               const Icon = iconOf(use);
-              const title = use.kind === 'entry' ? displayTitle(t, 'entry', use.title) : use.title;
+              const title = use.kind === 'entry' || use.kind === 'task' ? displayTitle(t, use.kind, use.title) : use.title;
               return (
                 <li key={`${use.kind}:${use.id}:${use.role}`}>
                   <button type="button" className="image-use-row" onClick={() => { setActiveView(viewOf(use)); onClose(); }}>

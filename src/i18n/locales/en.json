@@ -963,6 +963,7 @@
     "onlyInHint": "No entry carries this tag; it is used in {{places}}.",
     "placeTemplates": "templates",
     "placeImages": "images",
+    "placeTasks": "tasks",
     "placeDashboards": "dashboard filters",
     "placeDashboardsNamed": "the filter of {{names}}",
     "onlyElsewhereFilter": "Only elsewhere",

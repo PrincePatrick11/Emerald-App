@@ -110,7 +110,7 @@ async function createInDashboard(dashboardId: string, categoryId?: string): Prom
 /** Creates the item and returns where it opens. */
 const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveView>> = {
   tasks: async (categoryId) => {
-    const task = await useTaskStore.getState().createTask(categoryId ?? null);
+    const task = await useTaskStore.getState().createTask({ category_id: categoryId ?? null });
     taskToName = task.id;
     return { type: 'tasks', id: task.id };
   },

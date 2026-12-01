@@ -6,6 +6,7 @@ import { useCategoryStore } from '../../store/categoryStore';
 import { useUIStore } from '../../store/uiStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
 import { takeTaskToName } from '../../lib/createItem';
+import { subtasksOf } from '../../lib/tasks';
 import { displayTitle, hasOwnTitle } from '../../lib/entryTitle';
 import { TASKS_VIEW } from '../../lib/modules';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
@@ -147,7 +148,7 @@ export default function TasksView() {
   };
 
   const handleCreateTask = async (categoryId?: string | null) => {
-    startNaming(await createTask(categoryId ?? null));
+    startNaming(await createTask({ category_id: categoryId ?? null }));
   };
 
   const handleSaveEdit = async (id: string) => {
@@ -449,13 +450,13 @@ const TaskRow = memo(function TaskRow({
   const isTarget = useUIStore((s) => s.activeView.type === 'tasks' && s.activeView.id === task.id);
   const updateTask = useTaskStore((s) => s.updateTask);
   const categories = useCategoryStore((s) => s.categories);
-  const getSubtasks = useTaskStore((s) => s.getSubtasks);
+  const allTasks = useTaskStore((s) => s.tasks);
   const links = useTaskStore((s) => s.links);
   const createTask = useTaskStore((s) => s.createTask);
   const toggleComplete = useTaskStore((s) => s.toggleComplete);
   // "Show completed" applies at every level, not only the top ones.
   const [showCompleted] = usePersistedFlag(SHOW_COMPLETED_FLAG);
-  const subtasks = getSubtasks(task.id).filter((sub) => showCompleted || !sub.completed);
+  const subtasks = subtasksOf(allTasks, task.id).filter((sub) => showCompleted || !sub.completed);
   const hasSubtasks = subtasks.length > 0;
   const isExpanded = expandedTasks.has(task.id);
   const isEditing = editingId === task.id;
@@ -469,7 +470,7 @@ const TaskRow = memo(function TaskRow({
   };
 
   const handleCreateSubtaskLocal = async () => {
-    const subtask = await createTask(task.category_id, task.id);
+    const subtask = await createTask({ category_id: task.category_id, parent_task_id: task.id });
     freshTaskIds.add(subtask.id);
     // Only expand: an already open task would otherwise collapse and hide the new row.
     if (!isExpanded) toggleExpand(task.id);

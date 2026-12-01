@@ -42,6 +42,19 @@ export function localIsoDay(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * A value as a day `YYYY-MM-DD` that exists in the calendar, or `null` — for
+ * a due date from the database or a foreign file.
+ */
+export function isoDayOrNull(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split('-').map(Number);
+  // UTC with setUTCFullYear: `new Date(y, …)` reads a year below 100 as 19xx.
+  const date = new Date(0);
+  date.setUTCFullYear(y, m - 1, d);
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? value : null;
+}
+
 export function isValidHexColor(s: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(s);
 }

@@ -46,7 +46,7 @@ Then run the `crosscheck` agent, see [`agents.md`](../agents.md). `npm run check
 
 ## Entry Store
 
-All entries live in one Zustand store, `useEntryStore` (`src/store/entryStore.ts`), over the one `entries` table (see [`database.md`](../database.md#entries)). `Entry` (`types/index.ts`) has no type; what carries tags is `TagOwner` (`tagRefs.ts`: `'entry' | 'template' | 'image'`).
+All entries live in one Zustand store, `useEntryStore` (`src/store/entryStore.ts`), over the one `entries` table (see [`database.md`](../database.md#entries)). `Entry` (`types/index.ts`) has no type; what carries tags is `TagOwner` (`tagRefs.ts`: `'entry' | 'template' | 'task' | 'image'`).
 
 - **State:** `entries: Entry[]` — one list, newest first. A change replaces only that entry's object, so a selector over one entry (`findEntry(s.entries, id)`) re-renders only for it. Every view sorts for itself.
 - **Reading by dashboard:** `useDashboardEntries(id)` (`hooks/useDashboardEntries.ts`, beside `useDashboard(id)`) gives the entries any dashboard shows, filtered and sorted once per change and cached by the identity of the list, the dashboard, the category list and the tag list (`entriesOfDashboard` in `store/entryViews.ts`), so a list re-renders only when its own result changes. What lists every entry — search, link items, Tags, the category counts — reads `entries` directly.
@@ -127,12 +127,12 @@ Import rule: `categoryStore` may import the content stores and the dashboard sto
 
 ## Tags
 
-Entries, templates and pictures of "Images" link their tags (`entry_tags`, `template_tags`, `image_tags`), held in memory as tag **ids** (`tags: string[]`); the `tags` table (`useTagStore`, `src/store/tagStore.ts`) holds name and colour. A template has no place in `TagsView` but passes its tags on to the entry it fills in. Tasks carry none.
+Entries, templates, tasks and pictures of "Images" link their tags (`entry_tags`, `template_tags`, `task_tags`, `image_tags`), held in memory as tag **ids** (`tags: string[]`); the `tags` table (`useTagStore`, `src/store/tagStore.ts`) holds name and colour. A template has no place in `TagsView` but passes its tags on to the entry it fills in; a task's tags count in `TagsView` as a place it is used (`tags.placeTasks`).
 
 The store holds only live tags, and an id that is not among them is shown nowhere:
 
 - **Read side:** `useTagMap()` (live tags by id), `visibleTags(ids, byId)` (what the template dialog and the lists render; `TagInput` builds the same list itself, with its drafts among the real tags) `liveTags(ids)` (the live tags with their colours, what the PDF, HTML and Markdown exports show — Markdown by name) and `liveTagNames(ids)` (what the `.emerald` export writes — files carry names).
-- **Write side:** `lib/tagRefs.ts` (DOM- and store-free, so `scripts/schema-check.mjs` can run it). Tags are rows of `entry_tags`, `template_tags` and `image_tags` (`TAG_LINKS`); the stores write an owner's tags with its row (`tagStatements`) and read them all at once (`readTagLinks`). A tag deleted for good takes its links with it (CASCADE); merging hands them over (`replaceTagId`), reviving a trashed namesake drops them (`unlinkTags`) — the tags blocks give stay. `tagStore`'s `dropFromStores` applies the same to the entry, template and image stores in memory (`includeBlockTags: false` on a revive), and `replaceTagsInDashboards` (`schema.ts`) to the dashboards' filters.
+- **Write side:** `lib/tagRefs.ts` (DOM- and store-free, so `scripts/schema-check.mjs` can run it). Tags are rows of `entry_tags`, `template_tags`, `task_tags` and `image_tags` (`TAG_LINKS`); the stores write an owner's tags with its row (`tagStatements`) and read them all at once (`readTagLinks`). A tag deleted for good takes its links with it (CASCADE); merging hands them over (`replaceTagId`), reviving a trashed namesake drops them (`unlinkTags`) — the tags blocks give stay. `tagStore`'s `dropFromStores` applies the same to the entry, template, task and image stores in memory (`includeBlockTags: false` on a revive), and `replaceTagsInDashboards` (`schema.ts`) to the dashboards' filters.
 
 The actions:
 
@@ -153,6 +153,18 @@ Names are compared case-insensitively everywhere (`tagNameKey`, trim + lowercase
 - Groups start **collapsed**: the headers — colour dot, name, `ModuleCounts`, or "unused" / "only in {places}" (templates, pictures of "Images", dashboard filters — `tags.onlyIn`) — are the overview. Expanding one lists its entries (icon, category, date), each opening in "All entries"; templates and pictures are counted but not listed — an expanded tag without entries says so, naming where it is used, the dashboards by name (`tags.onlyInHint`, else `unusedHint`).
 - A tag's dot opens the palette; the context menu renames (inline `TagEditRow`, also used for creating) and deletes (a warning first while it is on entries, then undo); on a card a click renames.
 - Unused tags stay in the list, except while a search or the filter narrows it. A search matching only entry titles shows the tag with just those entries and forces it open. Collapse keys are tag ids, so a renamed tag stays open.
+
+## Tasks
+
+`useTaskStore` (`src/store/taskStore.ts`) holds the tasks outside the Trash, each with its tags, and their links. A task's fields — title, category, parent, priority, description (HTML), due date (`YYYY-MM-DD`), tags — are `TaskFields`; `createTask(init)` and `updateTask(id, patch)` take any of them, normalise them (an unknown priority as `medium`, a due date that is no day as none) and write the row and its tags in one batch. A move under the task's own branch is ignored (`wouldLeaveTree`). `setCompleted(id, done)` and `toggleComplete` set the task and its whole branch; the toggle reads the state inside the task's `serialized` chain, so two quick clicks flip twice.
+
+What needs no database is in `src/lib/tasks.ts`, for the views and the tests alike:
+
+- `subtreeIds(tasks, id)` — the branch: the task and its subtasks at any depth, safe against a circle of parent tasks; `subtasksOf` the direct ones.
+- `dueFrame(now, weekStartsOn)`, `dueGroupOf(task, frame)` and `groupByDue(tasks, frame)` — the groups by due date: `overdue` (before today), `today`, `thisWeek` (up to the last day of the week, which follows the app language's first weekday, `weekdaysInLocaleOrder`), `later`, `none`. Done or not makes no difference; whether done tasks show is the view's setting.
+- `tasksLinkingTo(tasks, links, entryId)` — the tasks with a link to an entry, for the entry's sidebar.
+
+The global search reads a task's title, its tags' names and the plain text of its description (`htmlPlainText`). "Images" lists a task whose description shows a picture as a place of use (`collectImageUses`, kind `task`); deleting the picture does not take it out of the description.
 
 ## Tasks in the Trash
 

@@ -261,6 +261,11 @@
       "title": "Prepare the next working",
       "category_id": "seed-cat-rituals",
       "priority": "high",
+      "description": "<p>Cleanse the space, set out the <strong>tools</strong> and check the moon phase first.</p>",
+      "due_date": "2026-09-20",
+      "tags": [
+        "seed-tag-moon"
+      ],
       "sort_order": 0,
       "created_at": "2026-09-06T08:00:00.000Z",
       "updated_at": "2026-09-06T08:00:00.000Z"
@@ -280,6 +285,7 @@
       "title": "Finish reading on moon timing",
       "category_id": "seed-cat-research",
       "priority": "low",
+      "due_date": "2026-12-31",
       "sort_order": 1,
       "created_at": "2026-09-06T08:10:00.000Z",
       "updated_at": "2026-09-06T08:10:00.000Z"

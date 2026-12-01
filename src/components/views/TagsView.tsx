@@ -7,6 +7,7 @@ import { useEntryStore } from '../../store/entryStore';
 import { useUIStore } from '../../store/uiStore';
 import { useTemplateStore } from '../../store/templateStore';
 import { useImageStore } from '../../store/imageStore';
+import { useTaskStore } from '../../store/taskStore';
 import { useDashboardStore } from '../../store/dashboardStore';
 import { dashboardLabel, entryDateOf, entryTagIds } from '../../lib/dashboards';
 import { useUndoStore } from '../../store/undoStore';
@@ -126,6 +127,7 @@ export default function TagsView() {
   const { render: renderEntry, menu: entryMenu } = useEntryItems(rows, entries);
   const templates = useTemplateStore((s) => s.templates);
   const images = useImageStore((s) => s.images);
+  const tasks = useTaskStore((s) => s.tasks);
   const dashboards = useDashboardStore((s) => s.dashboards);
   const state = useCollectionState('tags');
   const { query } = state;
@@ -169,6 +171,8 @@ export default function TagsView() {
   const templateTags = useMemo(() => new Set(templates.flatMap((tpl) => tpl.tags)), [templates]);
   /** Tag IDs some picture of "Images" carries: such a tag is not unused either. */
   const imageTags = useMemo(() => new Set(images.flatMap((image) => image.tags)), [images]);
+  /** Tag IDs some task carries: such a tag is not unused either. */
+  const taskTags = useMemo(() => new Set(tasks.flatMap((task) => task.tags)), [tasks]);
 
   /** Tag ID → names of the dashboards whose filter names it. */
   const dashboardsByTag = useMemo(() => {
@@ -187,14 +191,16 @@ export default function TagsView() {
   const inEntries = (tag: Tag) => usage(tag) > 0;
   const inTemplates = (tag: Tag) => templateTags.has(tag.id);
   const inImages = (tag: Tag) => imageTags.has(tag.id);
+  const inTasks = (tag: Tag) => taskTags.has(tag.id);
   const inDashboards = (tag: Tag) => dashboardsByTag.has(tag.id);
-  const unused = (tag: Tag) => !inEntries(tag) && !inTemplates(tag) && !inImages(tag) && !inDashboards(tag);
+  const unused = (tag: Tag) => !inEntries(tag) && !inTemplates(tag) && !inImages(tag) && !inTasks(tag) && !inDashboards(tag);
 
   /** The places a tag without entries is used, as a sentence part: "templates, images". `hint` names the dashboards. */
   const placesOf = (tag: Tag, hint: boolean) => {
     const places: string[] = [];
     if (inTemplates(tag)) places.push(t('tags.placeTemplates'));
     if (inImages(tag)) places.push(t('tags.placeImages'));
+    if (inTasks(tag)) places.push(t('tags.placeTasks'));
     if (inDashboards(tag)) {
       places.push(hint
         ? t('tags.placeDashboardsNamed', { names: listOf(dashboardsByTag.get(tag.id)!, i18n.language) })

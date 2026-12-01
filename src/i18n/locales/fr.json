@@ -963,6 +963,7 @@
     "onlyInHint": "Aucune entrée ne porte cette étiquette ; elle est utilisée dans {{places}}.",
     "placeTemplates": "des modèles",
     "placeImages": "des images",
+    "placeTasks": "des tâches",
     "placeDashboards": "des filtres de tableaux de bord",
     "placeDashboardsNamed": "le filtre de {{names}}",
     "onlyElsewhereFilter": "Seulement ailleurs",

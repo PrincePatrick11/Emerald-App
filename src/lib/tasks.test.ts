@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import type { Task, TaskLink } from '../types';
+import { isoDayOrNull } from './helpers';
+import { dueFrame, dueGroupOf, groupByDue, subtasksOf, subtreeIds, tasksLinkingTo, wouldLeaveTree } from './tasks';
+
+function task(id: string, fields: Partial<Task> = {}): Task {
+  return {
+    id, title: id, category_id: null, parent_task_id: null, priority: 'medium', completed: false,
+    description: '', due_date: null, tags: [], created_at: '', updated_at: '', deleted_at: null, ...fields,
+  };
+}
+
+describe('the branch of a task', () => {
+  const tasks = [
+    task('a'), task('b', { parent_task_id: 'a' }), task('c', { parent_task_id: 'b' }),
+    task('d', { parent_task_id: 'a' }), task('x'),
+  ];
+
+  it('is the task and its subtasks at any depth, the task first', () => {
+    expect(subtreeIds(tasks, 'a')).toEqual(['a', 'b', 'd', 'c']);
+    expect(subtreeIds(tasks, 'x')).toEqual(['x']);
+  });
+
+  it('ends on a circle of parent tasks', () => {
+    const circle = [task('p', { parent_task_id: 'q' }), task('q', { parent_task_id: 'p' })];
+    expect(subtreeIds(circle, 'p').sort()).toEqual(['p', 'q']);
+  });
+
+  it('a move under the task itself or its branch would leave the tree', () => {
+    expect(wouldLeaveTree(tasks, 'a', 'c')).toBe(true);
+    expect(wouldLeaveTree(tasks, 'a', 'a')).toBe(true);
+    expect(wouldLeaveTree(tasks, 'b', 'd')).toBe(false);
+  });
+
+  it('subtasks are only the direct ones', () => {
+    expect(subtasksOf(tasks, 'a').map((t) => t.id)).toEqual(['b', 'd']);
+  });
+});
+
+describe('due groups', () => {
+  // Wednesday, 2 December 2026.
+  const wednesday = new Date(2026, 11, 2, 15, 0);
+
+  it('the week ends on the day before the first weekday of the language', () => {
+    expect(dueFrame(wednesday, 1)).toEqual({ today: '2026-12-02', weekEnd: '2026-12-06' });
+    expect(dueFrame(wednesday, 0)).toEqual({ today: '2026-12-02', weekEnd: '2026-12-05' });
+    // On the last day of the week, the week is that day.
+    expect(dueFrame(new Date(2026, 11, 6), 1).weekEnd).toBe('2026-12-06');
+  });
+
+  it('sorts by date: overdue, today, this week, later, none', () => {
+    const frame = dueFrame(wednesday, 1);
+    expect(dueGroupOf({ due_date: '2026-12-01' }, frame)).toBe('overdue');
+    expect(dueGroupOf({ due_date: '2026-12-02' }, frame)).toBe('today');
+    expect(dueGroupOf({ due_date: '2026-12-06' }, frame)).toBe('thisWeek');
+    expect(dueGroupOf({ due_date: '2026-12-07' }, frame)).toBe('later');
+    expect(dueGroupOf({ due_date: null }, frame)).toBe('none');
+  });
+
+  it('groups every task once, every group present', () => {
+    const frame = dueFrame(wednesday, 1);
+    const groups = groupByDue([task('a', { due_date: '2026-11-01' }), task('b'), task('c', { due_date: '2026-12-02' })], frame);
+    expect(Object.fromEntries(Object.entries(groups).map(([g, list]) => [g, list.map((t) => t.id)]))).toEqual({
+      overdue: ['a'], today: ['c'], thisWeek: [], later: [], none: ['b'],
+    });
+  });
+});
+
+describe('a due date', () => {
+  it('is a day that exists in the calendar, any year', () => {
+    expect(isoDayOrNull('2026-12-24')).toBe('2026-12-24');
+    expect(isoDayOrNull('2028-02-29')).toBe('2028-02-29');
+    expect(isoDayOrNull('0050-03-01')).toBe('0050-03-01');
+    expect(isoDayOrNull('2026-02-30')).toBeNull();
+    expect(isoDayOrNull('2026-12-24T10:00')).toBeNull();
+    expect(isoDayOrNull(20261224)).toBeNull();
+  });
+});
+
+describe('tasks linking to an entry', () => {
+  it('are those with a link to the entry, not to a task of the same ID', () => {
+    const tasks = [task('t1'), task('t2'), task('t3')];
+    const links: TaskLink[] = [
+      { id: 'l1', task_id: 't2', target_id: 'e1', target_type: 'entry' },
+      { id: 'l2', task_id: 't3', target_id: 'e1', target_type: 'task' },
+      { id: 'l3', task_id: 't1', target_id: 'e2', target_type: 'entry' },
+    ];
+    expect(tasksLinkingTo(tasks, links, 'e1').map((t) => t.id)).toEqual(['t2']);
+    expect(tasksLinkingTo(tasks, links, 'none')).toEqual([]);
+  });
+});

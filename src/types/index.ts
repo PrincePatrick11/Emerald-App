@@ -142,7 +142,14 @@ export interface VaultImage {
   updated_at: string;
 }
 
-export type TaskPriority = 'low' | 'medium' | 'high';
+/** The priorities of a task, lowest first — the one list the store, the rows and the import check against. */
+export const TASK_PRIORITIES = ['low', 'medium', 'high'] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+
+/** Is `value` a priority the app knows? */
+export function isTaskPriority(value: unknown): value is TaskPriority {
+  return (TASK_PRIORITIES as readonly unknown[]).includes(value);
+}
 
 export interface TaskLink {
   id: string;
@@ -159,6 +166,12 @@ export interface Task {
   priority: TaskPriority;
   completed: boolean;
   parent_task_id: string | null;
+  /** HTML like a text block's; `''` for none. Pictures in it by stored name. */
+  description: string;
+  /** The day it is due, `YYYY-MM-DD` in local time, or `null`. */
+  due_date: string | null;
+  /** Tag IDs, in the order given (`task_tags`) — those of tags in the trash stay, invisible. */
+  tags: string[];
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

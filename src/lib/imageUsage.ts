@@ -19,7 +19,7 @@ import { storedImageName } from './schema';
 export type ImageUseRole = Exclude<BlockRefRole, 'icon' | 'tag'> | 'cover';
 
 export interface ImageUse {
-  kind: 'entry' | 'template' | 'blockDefinition';
+  kind: 'entry' | 'template' | 'blockDefinition' | 'task';
   id: string;
   title: string;
   role: ImageUseRole;
@@ -43,7 +43,7 @@ interface RefRow {
   template_name: string | null;
 }
 
-/** Every picture in use by a live entry, template or custom block, with every place that uses it. */
+/** Every picture in use by a live entry, template, custom block or task, with every place that uses it. */
 export async function collectImageUses(db: Database): Promise<Map<string, ImageUse[]>> {
   const byPlace = new Map<string, Map<string, ImageUse>>();
   const add = (file: string, use: ImageUse) => {
@@ -80,6 +80,16 @@ export async function collectImageUses(db: Database): Promise<Map<string, ImageU
   );
   for (const cover of covers) {
     add(cover.cover_image, { kind: 'entry', id: cover.id, title: cover.title, role: 'cover' });
+  }
+
+  // A task's description names its pictures in its HTML (`IMAGE_FIELDS`).
+  const tasks = await db.select<{ id: string; title: string; description: string }[]>(
+    "SELECT id, title, description FROM tasks WHERE deleted_at IS NULL AND description <> ''"
+  );
+  for (const task of tasks) {
+    for (const file of namesIn(task.description)) {
+      add(file, { kind: 'task', id: task.id, title: task.title, role: 'content' });
+    }
   }
 
   const definitions = await db.select<{ id: string; name: string; elements: string | null }[]>(
