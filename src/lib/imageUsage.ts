@@ -16,7 +16,7 @@ import { storedImageName } from './schema';
  * How a place uses a picture — the roles of `block_refs` (`BlockRefRole`) a
  * picture can have, and `cover`: an entry's cover image (`entries.cover_image`).
  */
-export type ImageUseRole = Exclude<BlockRefRole, 'icon' | 'tag'> | 'cover';
+export type ImageUseRole = Exclude<BlockRefRole, 'icon' | 'tag' | 'filter'> | 'cover';
 
 export interface ImageUse {
   kind: 'entry' | 'template' | 'blockDefinition';

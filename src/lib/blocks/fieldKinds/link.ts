@@ -38,6 +38,7 @@ export const linkFieldKind: FieldKindDef<LinkElement> = {
     const filter = normalizeLinkCategoryFilter({ categoryIds: ids, includeUncategorized: raw.linkCategories.includeUncategorized === true });
     return filter ? { linkCategories: filter } : {};
   },
+  refs: (element, report) => element.linkCategories?.categoryIds.forEach((id) => report.category(id)),
   isEmpty: ({ stored }) => !stored,
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],

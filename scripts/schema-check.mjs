@@ -1184,6 +1184,56 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     (await mergeDst.select('SELECT COUNT(*) AS n FROM categories'))[0].n === mergeBefore && merged?.category_id === 'dreams', merged);
   mergeDst.close();
 
+  // A link field's category filter follows the categories: in a copy and in a
+  // custom block, on merge and on replace. A category only the filter names
+  // comes along; one found here by name is the one pointed at; a label equal
+  // to a category ID the filter does not name stays.
+  {
+    const filterOf = (ids) => ({ categoryIds: ids, includeUncategorized: true });
+    const linkElement = (ids) => ({ id: 'ln', kind: 'link', label: 'L', linkCategories: filterOf(ids) });
+    const filterSrc = await freshVault('backup-filter-src.db');
+    clearSavedBlocks();
+    await filterSrc.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-plants', 'Plants', '🌿', 90, 0), ('c-herbals', 'Herbals', '🍃', 91, 0)");
+    await filterSrc.execute(
+      "INSERT INTO block_definitions (id, name, icon, elements, display, sort_order, created_at, updated_at) VALUES ('def-filter', 'Pick', '🔗', $1, '{}', 0, $2, $2)",
+      [JSON.stringify([linkElement(['c-herbals', 'dreams'])]), now],
+    );
+    const filtered = `<section data-block="core.fields" data-block-id="lf" data-block-config="${attr({
+      elements: [linkElement(['c-plants', 'c-herbals']), { id: 'tx', kind: 'shorttext', label: 'dreams' }],
+    })}"></section>`;
+    await insertWithStack(filterSrc, 'entries', { id: 'plant-1', title: 'Sage', category_id: 'c-plants', created_at: now, updated_at: now }, filtered);
+    // A template whose filter names a category nothing else does — the target has that template already.
+    await filterSrc.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-tplonly', 'Template only', '📁', 92, 0)");
+    const tplFiltered = filtered.replace('data-block-id="lf"', 'data-block-id="tf"').replace('c-plants&quot;,&quot;c-herbals', 'c-tplonly');
+    await insertWithStack(filterSrc, 'templates', { id: 'tpl-filter', name: 'Filtered', created_at: now, updated_at: now }, tplFiltered);
+    const filterBackup = await collectVaultContent(filterSrc, FULL);
+    filterSrc.close();
+
+    const configOf = async (db, title) => JSON.parse((await db.select(
+      "SELECT b.config FROM blocks b JOIN entries e ON e.id = b.entry_id WHERE e.title = $1 AND b.id = 'lf'", [title]))[0]?.config ?? '{}');
+    const definitionOf = async (db) => JSON.parse((await db.select("SELECT elements FROM block_definitions WHERE id = 'def-filter'"))[0]?.elements ?? '[]');
+    for (const mode of ['merge', 'replace']) {
+      const db = await freshVault(`backup-filter-${mode}.db`);
+      await db.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-local-plants', 'PLANTS', '🌱', 90, 0)");
+      await db.execute("INSERT INTO templates (id, name, created_at, updated_at) VALUES ('tpl-filter', 'Mine', $1, $1)", [now]);
+      clearSavedBlocks();
+      const file = asFile(filterBackup);
+      await (mode === 'merge' ? doMerge : doReplace)(db, file.content, file.files);
+      const [herbals] = await db.select("SELECT id FROM categories WHERE name = 'Herbals'");
+      const config = await configOf(db, 'Sage');
+      const copyFilter = config.elements?.[0]?.linkCategories;
+      check(`${mode}: the copy's link filter points at the category found by name and at the one only the filter named, brought along`,
+        !!herbals && JSON.stringify(copyFilter) === JSON.stringify(filterOf(['c-local-plants', herbals.id])), { herbals, copyFilter });
+      check(`${mode}: a field label equal to a category ID the filter does not name stays`, config.elements?.[1]?.label === 'dreams', config.elements?.[1]);
+      const definitionFilter = (await definitionOf(db))[0]?.linkCategories;
+      check(`${mode}: a category only a template already here names is not created`,
+        (await db.select("SELECT COUNT(*) AS n FROM categories WHERE name = 'Template only'"))[0].n === 0);
+      check(`${mode}: the custom block's link filter follows the categories too, a starter by its ID`,
+        JSON.stringify(definitionFilter) === JSON.stringify(filterOf([herbals?.id, 'dreams'])), definitionFilter);
+      db.close();
+    }
+  }
+
   // ── A .emerald file of entries: the same rule for its categories, its custom blocks along ──
   {
     const itemSrc = await freshVault('items-src.db');
@@ -1239,6 +1289,13 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     const again = await resolveImportedCategories(itemDst, [{ id: 'herbs', name: 'Herbs', emoji: '🌿', is_builtin: 0 }]);
     check('.emerald: …and matched by name, not by that ID, the next time',
       again.map.get('herbs') !== herbs.id && (await itemDst.select("SELECT COUNT(*) AS n FROM categories WHERE name = 'Herbs'"))[0].n === 1, [...again.map]);
+    // A category only a link filter names travels in `blockCategories`: found by name, or created.
+    const named = [{ id: 'c-filter-only', name: 'Filter only', icon: '🔗', builtin: false }, { id: 'c-ritual', name: 'Night work', icon: '🕯️', builtin: false }];
+    const withNamed = parseManifest(JSON.stringify({ ...manifest, blockCategories: named }));
+    const resolved = await resolveImportedCategories(itemDst, categoryRowsOf(withNamed.items, (icon) => icon, withNamed.blockCategories));
+    const [filterOnly] = await itemDst.select("SELECT id FROM categories WHERE name = 'Filter only'");
+    check('.emerald: a category only a link filter names is created, one of an existing name found',
+      !!filterOnly && resolved.map.get('c-filter-only') === filterOnly.id && resolved.map.get('c-ritual') === 'c-local', [...resolved.map]);
     await insertBlockDefinitions(itemDst, parsed.blockDefinitions);
     await insertBlockDefinitions(itemDst, parsed.blockDefinitions);
     const definitions = await itemDst.select('SELECT id, name FROM block_definitions WHERE id = $1', [DEF]);

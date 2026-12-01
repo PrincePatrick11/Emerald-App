@@ -380,10 +380,12 @@ export function prefillStored(element: ElementDef, fresh = false): FieldValue | 
   return prefill && element.defaultValue !== undefined ? prefill.toStored(element.defaultValue, element, fresh) : undefined;
 }
 
-/** What the field's prefill points at, as its kind reports it (role `default`). */
-export function reportPrefillRefs(element: ElementDef, report: RefReporter): void {
-  const refs = fieldKindOf(element.kind)?.prefill?.refs;
-  if (refs && element.defaultValue !== undefined) refs(element.defaultValue, report);
+/** What the element points at beside its value, as its kind reports it: its prefill (role `default`) and its own settings. */
+export function reportElementRefs(element: ElementDef, report: RefReporter): void {
+  const kind = fieldKindOf(element.kind);
+  const prefillRefs = kind?.prefill?.refs;
+  if (prefillRefs && element.defaultValue !== undefined) prefillRefs(element.defaultValue, report);
+  kind?.refs?.(element, report);
 }
 
 /**

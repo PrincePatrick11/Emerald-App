@@ -19,9 +19,20 @@ import { BLOCK_ATTR, type BlockInstance } from './types';
 
 /**
  * What a reference points at: an entry or task, a stored picture, an icon
- * file of the vault's `icons/`, or a tag the block gives its entry.
+ * file of the vault's `icons/`, a tag the block gives its entry, or a category
+ * a setting of the block names (a link field's filter).
+ *
+ * A category is not kept in `block_refs` (`STORED_REF_KINDS`): nothing looks a
+ * block up by it. It is reported so that an import can point the block at the
+ * categories here (`remapBlock`) and bring along those it names.
  */
-export type BlockRefKind = 'entry' | 'image' | 'icon' | 'tag';
+export type BlockRefKind = 'entry' | 'image' | 'icon' | 'tag' | 'category';
+
+/**
+ * The kinds `block_refs` holds — every kind but `category`. Must equal the
+ * `target_kind` CHECK of `block_refs` in `schema.ts`: a kind added here needs a migration.
+ */
+export const STORED_REF_KINDS: ReadonlySet<BlockRefKind> = new Set(['entry', 'image', 'icon', 'tag']);
 
 /**
  * The role a reference plays in its block:
@@ -32,9 +43,10 @@ export type BlockRefKind = 'entry' | 'image' | 'icon' | 'tag';
  * - `background`: a canvas's background picture;
  * - `default`: what a custom block's copy brings as a prefill;
  * - `icon`: a custom block's copy's icon — every copy names the same file;
- * - `tag`: a tag the block gives its entry while it is there (`BlockProperties.tags`).
+ * - `tag`: a tag the block gives its entry while it is there (`BlockProperties.tags`);
+ * - `filter`: a category a setting of the block narrows something to (a link field's search).
  */
-export type BlockRefRole = 'content' | 'render' | 'layer' | 'background' | 'default' | 'icon' | 'tag';
+export type BlockRefRole = 'content' | 'render' | 'layer' | 'background' | 'default' | 'icon' | 'tag' | 'filter';
 
 export interface BlockRef {
   kind: BlockRefKind;
@@ -78,6 +90,11 @@ export class RefReporter {
   /** A tag the block gives its entry. */
   tag(id: string | null | undefined): void {
     if (isTagId(id)) this.add('tag', id, 'tag');
+  }
+
+  /** A category a setting of the block names. */
+  category(id: string | null | undefined): void {
+    if (typeof id === 'string') this.add('category', id, 'filter');
   }
 
   /** Link chips and pictures in markup. */

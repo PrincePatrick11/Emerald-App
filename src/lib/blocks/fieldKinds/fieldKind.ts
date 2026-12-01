@@ -158,6 +158,12 @@ export interface FieldKindDef<E extends ElementDef = ElementDef> {
   textEditor?: boolean;
   /** The kind's own settings from an unreliable element (id, kind and label are read already). */
   parseConfig?: (raw: Record<string, unknown>) => Partial<E>;
+  /**
+   * What the kind's own settings point at (a link's category filter), reported
+   * with the field's other references — in a copy as in a definition, so that
+   * an import can point them at what is there (`remapBlock`).
+   */
+  refs?: (element: E, report: RefReporter) => void;
   /** The own settings a new field starts with (a choice: no options yet). */
   initialConfig?: () => Partial<E>;
   /** A `value` kind's stored JSON, checked — `undefined` for anything that does not fit (it is dropped). */

@@ -39,8 +39,8 @@ import { imageRefsInHtml, isStoredImage } from './images';
 import { clearSearchTextCache } from './searchText';
 import { clearEntrySummaryCache } from './blocks/entrySummary';
 import {
-  DEFAULT_DEFINITION_ICON, definitionImageRefs, isDefinitionId, parseDefinitionElements,
-  remapDefinitionDefaults, type LinkDefaultResolver,
+  DEFAULT_DEFINITION_ICON, definitionCategoryRefs, definitionImageRefs, isDefinitionId, parseDefinitionElements,
+  remapDefinitionCategories, remapDefinitionDefaults, type LinkDefaultResolver,
 } from './blocks/definitions';
 import { nextTemplateSortOrder } from './templateRows';
 import { nextEntrySortOrder, nextLanguageSortOrder } from './lexiconRows';
@@ -908,12 +908,17 @@ function remapPaths(value: unknown, pathMap: Map<string, string>): unknown {
   return typeof value === 'string' ? renameAll(value, pathMap) : value;
 }
 
-/** Rewrite the defaults of brought-along definitions to the images stored here (and, on merge, to the new IDs). */
-export function remapDefinitionRows(rows: unknown, pathMap: Map<string, string>, link?: LinkDefaultResolver): unknown {
+/** Rewrite brought-along definitions onto this vault: image defaults, link defaults (on merge the new IDs) and a link field's category filter. */
+export function remapDefinitionRows(
+  rows: unknown, pathMap: Map<string, string>,
+  { link, category }: { link?: LinkDefaultResolver; category?: (id: string) => string | undefined } = {},
+): unknown {
   if (!Array.isArray(rows)) return rows;
-  return rows.map((r) => (typeof r === 'object' && r !== null
-    ? { ...r, elements: remapDefinitionDefaults((r as Row).elements, (name) => pathMap.get(name) ?? name, link) }
-    : r));
+  return rows.map((r) => {
+    if (typeof r !== 'object' || r === null) return r;
+    const elements = remapDefinitionDefaults((r as Row).elements, (name) => pathMap.get(name) ?? name, link);
+    return { ...r, elements: category ? remapDefinitionCategories(elements, category) : elements };
+  });
 }
 
 function remapRow(row: Row, fields: string[], pathMap: Map<string, string>): Row {
@@ -1100,7 +1105,7 @@ function fileBlockRow(row: Row): StoredBlockRow | null {
  * `owners` maps an owner's ID in the file to its ID here (a merge's fresh one), and
  * an owner not in it — filtered out, or a template that already existed here —
  * gets none. Each block goes through `remapBlock` (pictures, the tags it
- * gives, and on a merge the IDs) and keeps its position and time
+ * gives, the categories it names, and on a merge the IDs) and keeps its position and time
  * (`copyBlockStatements`); `block_refs` is written from it.
  */
 async function insertImportedBlocks(
@@ -1376,22 +1381,56 @@ async function applyStartTemplates(db: Awaited<ReturnType<typeof getDb>>, startT
 
 /**
  * Only the categories that some content of the (already filtered) payload
- * points to — entries, tasks, the dashboards' filters — and the ones whose
+ * points to — entries, tasks, the dashboards' filters, the settings of the
+ * blocks that come along (`blockCategoryIds`) — and the ones whose
  * start template the file brings. The export sends
  * the whole table along; what nobody needs here — excluded categories,
  * unused ones — should not become a row in the vault.
  */
-function usedCategoryRows(d: VaultData): Row[] {
+async function usedCategoryRows(db: Awaited<ReturnType<typeof getDb>>, d: VaultData): Promise<Row[]> {
   const used = new Set(
     [...(d.entries ?? []), ...(d.tasks ?? [])]
       .filter((r) => r.category_id != null)
       .map((r) => String(r.category_id))
   );
   for (const row of d.dashboards ?? []) parseDashboardFilter(row?.filter).categories?.forEach((id) => used.add(id));
+  (await blockCategoryIds(db, d)).forEach((id) => used.add(id));
   // And a category whose start template comes along — otherwise a fresh vault would lose it.
   const templates = new Set((d.templates ?? []).map((t) => String(t?.id)));
   for (const c of d.categories ?? []) if (c?.template_id != null && templates.has(String(c.template_id))) used.add(String(c.id));
   return (d.categories ?? []).filter((c) => used.has(String(c.id)));
+}
+
+/**
+ * The categories the blocks of the file's entries and templates and its
+ * custom blocks name in their settings (a link field's filter) — as each type
+ * reports them (`blockRefs`, kind `category`). Only what the import actually
+ * writes: the blocks of the entries that come along and of the templates and
+ * custom blocks this vault does not have yet (`insertTemplates`,
+ * `insertBlockDefinitions` keep one it has) — an entry the selection left out
+ * or a template already here brings nothing.
+ */
+async function blockCategoryIds(db: Awaited<ReturnType<typeof getDb>>, d: VaultData): Promise<Set<string>> {
+  const ids = new Set<string>();
+  const localIds = async (table: 'templates' | 'block_definitions') =>
+    new Set((await db.select<{ id: string }[]>(`SELECT id FROM ${table}`)).map((r) => r.id));
+  const localTemplates = await localIds('templates');
+  const localDefinitions = await localIds('block_definitions');
+  const owners: Record<'entry_id' | 'template_id', Set<string>> = {
+    entry_id: new Set((d.entries ?? []).map((r) => String(r?.id))),
+    template_id: new Set((d.templates ?? []).map((r) => String(r?.id)).filter((id) => !localTemplates.has(id))),
+  };
+  for (const row of d.blocks ?? []) {
+    if (!isRecord(row)) continue;
+    const owned = (['entry_id', 'template_id'] as const).some((column) => typeof row[column] === 'string' && owners[column].has(row[column]));
+    const stored = owned ? fileBlockRow(row) : null;
+    if (!stored) continue;
+    for (const ref of blockRefs(fromBlockRow(stored))) if (ref.kind === 'category') ids.add(ref.target);
+  }
+  for (const row of d.blockDefinitions ?? []) {
+    if (isRecord(row) && !localDefinitions.has(String(row.id))) definitionCategoryRefs(parseDefinitionElements(row.elements)).forEach((id) => ids.add(id));
+  }
+  return ids;
 }
 
 /**
@@ -1506,7 +1545,7 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
 
   // Categories first: the contents get the local IDs before they are
   // inserted. Categories are never deleted (see there).
-  const { map: catMap, startTemplates } = await resolveImportedCategories(db, usedCategoryRows(d));
+  const { map: catMap, startTemplates } = await resolveImportedCategories(db, await usedCategoryRows(db, d));
 
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r) => remapRow(r, IMAGE_FIELDS_ENTRY, pathMap)), catMap));
   const tasks = remapCategoryIds(d.tasks ?? [], catMap);
@@ -1514,7 +1553,9 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   // Custom blocks like categories: never deleted, missing ones added by ID,
   // existing ones stay. `db` here is the working copy (`importViaStaging`):
   // if anything fails before the end, the vault stays as it was.
-  await insertBlockDefinitions(db, remapDefinitionRows(d.blockDefinitions, pathMap));
+  // A category the blocks name may have found a local one of its name: they follow it.
+  const category = (id: string) => catMap.get(id);
+  await insertBlockDefinitions(db, remapDefinitionRows(d.blockDefinitions, pathMap, { category }));
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
   await importDashboards(db, d.dashboards, catMap, 'replace');
@@ -1553,8 +1594,8 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   const same = (ids: string[]) => new Map(ids.map((id) => [id, id]));
   const insertedEntries = new Set(entries.map((r) => String(r.id)));
   await insertTagLinks(db, 'entry', d.entries, (id) => (insertedEntries.has(id) ? id : undefined));
-  await insertImportedBlocks(db, d.blocks, 'entry', same(entries.map((r) => String(r.id))), { images: fileMap, tags: blockTag });
-  await insertImportedBlocks(db, d.blocks, 'template', same(templateIds), { images: fileMap, tags: blockTag });
+  await insertImportedBlocks(db, d.blocks, 'entry', same(entries.map((r) => String(r.id))), { images: fileMap, tags: blockTag, categories: category });
+  await insertImportedBlocks(db, d.blocks, 'template', same(templateIds), { images: fileMap, tags: blockTag, categories: category });
   await insertTasks(db, tasks);
   if (d.taskLinks) await insertRows(db, 'task_links', d.taskLinks);
 
@@ -1576,7 +1617,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   // Merge deletes nothing, but aborts midway through inserting if a
   // category is missing — check beforehand so the message says which.
   await assertPayloadReferencesResolve(db, d);
-  const { map: catMap, startTemplates } = await resolveImportedCategories(db, usedCategoryRows(d));
+  const { map: catMap, startTemplates } = await resolveImportedCategories(db, await usedCategoryRows(db, d));
 
   // Every entry and task arrives under a fresh ID of its own — a plain UUID like
   // one created here, so a copy is an entry like any other (a `.emerald` file
@@ -1630,8 +1671,13 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   // importTagsAndRemap above).
   // Under the file's own ID, so that a block arriving twice stays one.
   // Link defaults point to the renamed entries, like the chips in the content.
+  // Their categories follow the file's, as in the blocks below.
+  const category = (id: string) => catMap.get(id);
   await insertBlockDefinitions(
-    db, remapDefinitionRows(d.blockDefinitions, pathMap, (t) => ({ id: String(remapId(t.id)), label: t.label })),
+    db, remapDefinitionRows(d.blockDefinitions, pathMap, {
+      link: (t) => ({ id: String(remapId(t.id)), label: t.label }),
+      category,
+    }),
   );
   // Under the file's own ID, like the definitions.
   const templateIds = await insertTemplates(db, d.templates);
@@ -1652,8 +1698,8 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   const inserted = new Set(entries.map((r) => String(r.id)));
   const owners = new Map([...newIds].filter(([, to]) => inserted.has(to)));
   await insertTagLinks(db, 'entry', d.entries, (id) => owners.get(id));
-  await insertImportedBlocks(db, d.blocks, 'entry', owners, { images: fileMap, id: nextId, tags: blockTag });
-  await insertImportedBlocks(db, d.blocks, 'template', new Map(templateIds.map((id) => [id, id])), { images: fileMap, id: nextId, tags: blockTag });
+  await insertImportedBlocks(db, d.blocks, 'entry', owners, { images: fileMap, id: nextId, tags: blockTag, categories: category });
+  await insertImportedBlocks(db, d.blocks, 'template', new Map(templateIds.map((id) => [id, id])), { images: fileMap, id: nextId, tags: blockTag, categories: category });
   await insertTasks(db, tasks);
   await insertRows(db, 'task_links', taskLinks, true);
 

@@ -9,7 +9,9 @@ import type { BlockInstance } from './types';
  * cleanup and the tags a block gives its entry all read. Rewritten whenever
  * the block is saved (`blockStore.ts`). Each type reports its own
  * (`BlockTypeDef.refs`), the tags from its properties (`properties.tags`);
- * this file only asks, and knows no block type or field kind.
+ * this file only asks, and knows no block type or field kind. The categories
+ * a block's settings name are reported too, for the import, but not kept in
+ * `block_refs` (`STORED_REF_KINDS`).
  *
  * Pure: the database path and `scripts/check-blocks.mjs` run it under Node.
  */
@@ -33,6 +35,15 @@ export function blockTagsOf(blocks: readonly BlockInstance[]): string[] {
     for (const ref of blockRefs(block)) if (ref.kind === 'tag') tags.add(ref.target);
   }
   return [...tags];
+}
+
+/** The categories the blocks of a content name in their settings (a link field's filter), each once. */
+export function blockCategoriesOf(blocks: readonly BlockInstance[]): string[] {
+  const ids = new Set<string>();
+  for (const block of blocks) {
+    for (const ref of blockRefs(block)) if (ref.kind === 'category') ids.add(ref.target);
+  }
+  return [...ids];
 }
 
 /** Is the reference a link the block shows (a chip, a link field) — not a prefill or a picture? */

@@ -2,11 +2,12 @@ import { generateId, isRecord } from '../helpers';
 import { fieldKindOf } from './fieldKinds';
 import type { PrefillRemap } from './fieldKinds/fieldKind';
 import {
-  DEFAULT_DISPLAY, FIELDS_BLOCK_TYPE, isReadableElement, parseDisplay, parseElements, parseFields, prefillStored, reportPrefillRefs,
+  DEFAULT_DISPLAY, FIELDS_BLOCK_TYPE, isReadableElement, parseDisplay, parseElements, parseFields, prefillStored, reportElementRefs,
   serializeFields, upgradedElement, withFieldStored,
   type DisplayRules, type ElementDef, type FallbackText, type FieldsModel,
 } from './fields';
-import { RefReporter } from './toolkit';
+import { remapIdsDeep } from './blockJson';
+import { RefReporter, type BlockRefKind } from './toolkit';
 import { BLOCK_ATTR, type BlockInstance } from './types';
 
 /**
@@ -97,9 +98,48 @@ export function parseDefinitionDisplay(raw: unknown): DefinitionDisplay {
  * points at.
  */
 export function definitionImageRefs(elements: readonly ElementDef[]): string[] {
+  return definitionRefs(elements, 'image');
+}
+
+/**
+ * The categories a definition's elements name in their settings (a link
+ * field's filter) — what an import brings along and points at the categories
+ * there (`remapDefinitionCategories`), as for a copy in the content.
+ */
+export function definitionCategoryRefs(elements: readonly ElementDef[]): string[] {
+  return definitionRefs(elements, 'category');
+}
+
+function definitionRefs(elements: readonly ElementDef[], kind: BlockRefKind): string[] {
   const report = new RefReporter();
-  for (const element of elements) reportPrefillRefs(element, report);
-  return report.refs.filter((ref) => ref.kind === 'image').map((ref) => ref.target);
+  for (const element of elements) reportElementRefs(element, report);
+  return report.refs.filter((ref) => ref.kind === kind).map((ref) => ref.target);
+}
+
+/**
+ * The `elements` of a definition row from a foreign source with the
+ * categories its elements name (`definitionCategoryRefs`) pointed at the ones
+ * here (`category`; `undefined` keeps an ID) — only those IDs, in an
+ * element's settings, as `remapBlock` does for a copy's config; its prefill
+ * (`defaultValue`) is a value and stays. Unreadable input comes back unchanged.
+ */
+export function remapDefinitionCategories(rawElements: unknown, category: (id: string) => string | undefined): unknown {
+  const given = new Set(definitionCategoryRefs(parseDefinitionElements(rawElements)));
+  if (!given.size) return rawElements;
+  const parsed = parseJsonText(rawElements);
+  if (!Array.isArray(parsed)) return rawElements;
+  const id = (value: string) => (given.has(value) ? category(value) : undefined);
+  let changed = false;
+  const remapped = parsed.map((el: unknown) => {
+    if (!isRecord(el)) return el;
+    const { defaultValue, ...settings } = el;
+    const r = remapIdsDeep(settings, id);
+    if (!r.changed) return el;
+    changed = true;
+    return defaultValue === undefined ? r.value : { ...(r.value as Record<string, unknown>), defaultValue };
+  });
+  if (!changed) return rawElements;
+  return typeof rawElements === 'string' ? JSON.stringify(remapped) : remapped;
 }
 
 /** A link target as the import resolves it — `null` means: does not exist here. */

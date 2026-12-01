@@ -27,7 +27,7 @@ writeFileSync(
    export { TEXT_BLOCK_TYPE, BLOCK_ATTR } from '${root}/src/lib/blocks/types';
    export { parseFields, serializeFields, createFieldsBlock, isElementEmpty, isHiddenInRead } from '${root}/src/lib/blocks/fields';
    export { fieldKinds, fieldKindOf, registerFieldKind } from '${root}/src/lib/blocks/fieldKinds';
-   export { instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, remapDefinitionDefaults, definitionImageRefs } from '${root}/src/lib/blocks/definitions';
+   export { instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, remapDefinitionDefaults, definitionImageRefs, definitionCategoryRefs, remapDefinitionCategories } from '${root}/src/lib/blocks/definitions';
    export { entryBlockSummary, entryBlockValue } from '${root}/src/lib/blocks/entrySummary';
    export { createSigilBlock, parseSigilCharge, serializeSigilCharge, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS, sigilBackground, withSigilBackground } from '${root}/src/lib/blocks/sigil';
    export { extractUniqueLetters, parseSigilCalc, serializeSigilCalc, letterList } from '${root}/src/lib/blocks/sigilCalc';
@@ -48,12 +48,12 @@ writeFileSync(
    export { extractInternalLinks, withCurrentLinkTitles } from '${root}/src/lib/internalLinkHtml';
    export { toBlockRow, fromBlockRow } from '${root}/src/lib/blocks/blockRows';
    export { htmlPlainText } from '${root}/src/lib/blocks/plainText';
-   export { blockRefs, blockTagsOf, linkedIdsOf, blockWithoutImage } from '${root}/src/lib/blocks/blockRefs';
+   export { blockRefs, blockTagsOf, blockCategoriesOf, linkedIdsOf, blockWithoutImage } from '${root}/src/lib/blocks/blockRefs';
    export { withoutImage } from '${root}/src/lib/imageUsage';
    export { keyBetween, evenKeys, positionsFor, isPositionKey } from '${root}/src/lib/blocks/position';
    export { blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf } from '${root}/src/lib/blockStore';
-   export { contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem, manifestBlockTags, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
-   export { remapBlock, retagContent } from '${root}/src/lib/blocks/blockRemap';
+   export { contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem, manifestBlockTags, categoryRowsOf, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
+   export { remapBlock, retagContent, remapContentRefs } from '${root}/src/lib/blocks/blockRemap';
    export { createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE } from '${root}/src/lib/blocks/moon';
    export { moonPhaseOfDay, moonPhaseAt } from '${root}/src/lib/moonPhase';
    export { createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, bindruneBackground, withBindruneBackground, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT } from '${root}/src/lib/blocks/bindrune';
@@ -95,7 +95,7 @@ const {
   paintDocFromJson, paintDocToJson, emptyPaintDoc, isPaintDocEmpty, thinPoints, transformStroke, mergeDown, canMergeDown, strokeSamples, inPolygon, symmetricCopies, mirrorStroke, splitStroke,
   group, ungroup, withGroups, moveInStack, copiesOf, align,
   symbolFromDrawing, readUserSymbol,
-  remapDefinitionDefaults, definitionImageRefs,
+  remapDefinitionDefaults, definitionImageRefs, definitionCategoryRefs, remapDefinitionCategories,
   resolveStartTemplate, instantiateTemplateBlocks,
   templateStart, mergeTemplateTags, areBlocksEmpty,
   fieldsWithTemplate, fieldsWithoutTemplate,
@@ -110,7 +110,7 @@ const {
   toBlockRow, fromBlockRow, htmlPlainText, blockRefs, withoutImage, keyBetween, evenKeys, positionsFor, isPositionKey,
   blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf,
   contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem,
-  EMERALD_FORMAT_VERSION, manifestBlockTags, remapBlock, retagContent,
+  EMERALD_FORMAT_VERSION, manifestBlockTags, remapBlock, retagContent, remapContentRefs, blockCategoriesOf, categoryRowsOf,
 } = bundle;
 
 const failures = [];
@@ -1623,6 +1623,58 @@ console.log('\n7e. Tags a block gives travel by name (#186)\n');
     blockTagsOf(back).join() === 't-here' && JSON.parse(back[1].attrs[BLOCK_ATTR.data]).note === 't-other' && back[0].html.includes('t-file'), imported);
   check('import: a content whose blocks give no mapped tag stays the same string', retagContent(content, () => undefined) === content);
   check('remapBlock leaves a type without tags alone', remapBlock(createTextBlock('<p>t-file</p>'), { tags: () => 'x' }).html === '<p>t-file</p>');
+}
+
+console.log("\n7f. A link field's category filter follows the categories on import (#179)\n");
+{
+  const filter = (ids) => ({ categoryIds: ids, includeUncategorized: false });
+  const linkEl = (ids) => ({ id: 'ln', kind: 'link', label: '', linkCategories: filter(ids) });
+  const block = {
+    id: 'lf', type: 'core.fields', html: '',
+    attrs: {
+      [BLOCK_ATTR.config]: JSON.stringify({ elements: [linkEl(['c-file', 'dreams']), { id: 'tx', kind: 'shorttext', label: 'c-other' }] }),
+      // A value the block holds that equals a category its filter names: no setting, so it stays.
+      [BLOCK_ATTR.data]: JSON.stringify({ tx: 'c-file' }),
+    },
+  };
+  const content = serializeBlocks([createTextBlock('<p>c-file</p>'), block]);
+  check('the link field reports its filter as categories, not kept in block_refs',
+    blockCategoriesOf(parseBlocks(content)).join() === 'c-file,dreams'
+      && blockRefs(block).filter((r) => r.kind === 'category').every((r) => r.role === 'filter'), blockRefs(block));
+
+  // Export: the file names them like an entry's category; reading drops foreign values and repeats.
+  const named = [{ id: 'c-file', name: 'Plants', icon: '🌿', builtin: false }, { id: 'dreams', name: 'Dreams', icon: '🌙', builtin: false }];
+  const file = {
+    format: 'emerald', version: EMERALD_FORMAT_VERSION, kind: 'items', exportedAt: '', links: [], omittedImages: [], blockDefinitions: [], images: [], blockTags: [],
+    items: [{ kind: 'template', id: 'tp', name: 'T', title: '', createdAt: '', updatedAt: '', icon: '', tags: [], blocks: contentToBlocks(content) }],
+    blockCategories: [...named, { id: 'bad id', name: 'x' }, { id: 'c-empty', name: ' ' }, { id: 'c-file', name: 'twice' }, 'nope'],
+  };
+  const read = parseManifest(JSON.stringify(file));
+  check('the manifest reads the categories the blocks name, foreign values dropped, each ID once',
+    JSON.stringify(read.blockCategories) === JSON.stringify(named), read.blockCategories);
+  const rows = categoryRowsOf(read.items, (icon) => icon, read.blockCategories);
+  check('they become category rows for the import beside the entries\' own', rows.map((r) => `${r.id}:${r.name}`).join() === 'c-file:Plants,dreams:Dreams', rows);
+  check('a manifest without them reads as none', parseManifest(JSON.stringify({ ...file, blockCategories: undefined })).blockCategories.length === 0);
+
+  // Import: the filter points at the categories here; a label equal to an ID the blocks do not name, and the text, stay.
+  const here = new Map([['c-file', 'c-here'], ['c-other', 'c-wrong']]);
+  const imported = remapContentRefs(blocksToContent(read.items[0].blocks), { categories: (id) => here.get(id) });
+  const back = parseBlocks(imported);
+  const model = parseFields(back[1]);
+  check('import: the copy\'s filter points at the category here, an unmapped one stays, a held value equal to the ID stays',
+    JSON.stringify(model.elements[0].linkCategories) === JSON.stringify(filter(['c-here', 'dreams']))
+      && model.elements[1].label === 'c-other' && back[0].html.includes('c-file')
+      && JSON.parse(back[1].attrs[BLOCK_ATTR.data]).tx === 'c-file', { elements: model.elements, data: back[1].attrs[BLOCK_ATTR.data] });
+  check('import: a content whose blocks name no mapped category stays the same string', remapContentRefs(content, { categories: () => undefined }) === content);
+
+  // A custom block's definition: the same, in its elements' JSON.
+  const elements = JSON.stringify([linkEl(['c-file']), { id: 'tx', kind: 'shorttext', label: 'c-other', defaultValue: 'c-file' }]);
+  check('a definition reports the categories its elements name', definitionCategoryRefs(parseDefinitionElements(elements)).join() === 'c-file');
+  const remapped = JSON.parse(remapDefinitionCategories(elements, (id) => here.get(id)));
+  check("import: the definition's filter points at the category here, the label and a prefill equal to the ID stay",
+    JSON.stringify(remapped[0].linkCategories) === JSON.stringify(filter(['c-here'])) && remapped[1].label === 'c-other'
+      && remapped[1].defaultValue === 'c-file', remapped);
+  check('import: a definition without a filter comes back as it was', remapDefinitionCategories('[]', () => 'x') === '[]');
 }
 
 console.log('\n8. .emerald manifest (lib/emerald/manifest.ts)\n');

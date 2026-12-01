@@ -4,6 +4,7 @@ import { blockRefs, blockTagsOf } from './blocks/blockRefs';
 import { fromBlockRow, toBlockRow, type StoredBlockRow } from './blocks/blockRows';
 import { remapBlock } from './blocks/blockRemap';
 import { isPositionKey, positionsFor } from './blocks/position';
+import { STORED_REF_KINDS } from './blocks/toolkit';
 import type { BlockInstance } from './blocks/types';
 
 /**
@@ -214,7 +215,7 @@ function blockStatements(owner: BlockOwner, block: BlockInstance, position: stri
     `DELETE FROM block_refs WHERE block_row = (SELECT row_id FROM blocks WHERE ${column} = $1 AND id = $2)`,
     [owner.id, block.id],
   ]];
-  const refs = blockRefs(block);
+  const refs = blockRefs(block).filter((ref) => STORED_REF_KINDS.has(ref.kind));
   for (let i = 0; i < refs.length; i += REF_CHUNK) {
     const chunk = refs.slice(i, i + REF_CHUNK);
     const values = chunk.map((_, j) => `($${3 * j + 1}, $${3 * j + 2}, $${3 * j + 3})`).join(', ');

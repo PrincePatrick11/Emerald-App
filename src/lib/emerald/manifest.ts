@@ -104,7 +104,7 @@ export type ManifestItem = ManifestEntry | ManifestTemplate;
 /**
  * A tag the items' blocks give (`block_refs` kind `tag`): its ID as the blocks
  * name it, and its name — what the import finds or makes the tag here by, as
- * it does an item's own tags; the blocks are then pointed at it (`retagContent`).
+ * it does an item's own tags; the blocks are then pointed at it (`remapContentRefs`).
  */
 export interface ManifestBlockTag {
   id: string;
@@ -145,6 +145,12 @@ export interface EmeraldManifest {
   images: ManifestImage[];
   /** The tags the items' blocks give, by ID and name. */
   blockTags: ManifestBlockTag[];
+  /**
+   * The categories the items' blocks and the custom blocks name in their
+   * settings (a link field's filter), as an entry's category travels: the
+   * import finds or makes them here and points the blocks at them.
+   */
+  blockCategories: ManifestCategory[];
 }
 
 /**
@@ -194,12 +200,17 @@ export interface CategoryImportRow {
   deleted_at: null;
 }
 
-/** The categories of a file's entries, once each, as rows for `resolveImportedCategories`. */
-export function categoryRowsOf(items: readonly ManifestItem[], emojiOf: (icon: string) => string): CategoryImportRow[] {
+/**
+ * The categories of a file's entries, and those its blocks name (`named`,
+ * from `blockCategories`), once each, as rows for `resolveImportedCategories`.
+ */
+export function categoryRowsOf(
+  items: readonly ManifestItem[], emojiOf: (icon: string) => string, named: readonly ManifestCategory[] = [],
+): CategoryImportRow[] {
   const rows = new Map<string, CategoryImportRow>();
-  for (const item of items) {
-    if (item.kind !== 'entry' || !item.category || rows.has(item.category.id)) continue;
-    const { id, name, icon, builtin } = item.category;
+  const own = items.flatMap((item) => (item.kind === 'entry' && item.category ? [item.category] : []));
+  for (const { id, name, icon, builtin } of [...own, ...named]) {
+    if (rows.has(id)) continue;
     rows.set(id, { id, name: name.trim(), emoji: emojiOf(icon), is_builtin: builtin ? 1 : 0, deleted_at: null });
   }
   return [...rows.values()];
@@ -244,7 +255,7 @@ export type ManifestProblem = 'oldVersion' | 'newVersion' | 'unsupported' | 'too
 // `images`, `imageTags`, `imageTagName`: a picture's details — how many, how
 // many tags each, how long a tag name (as the backup's `TAG_NAME_MAX`, but a
 // longer one is dropped, not cut). `items` is mirrored in Rust (`check:schema`).
-export const MANIFEST_LIMITS = { items: 1000, blocks: 50_000, links: 50_000, images: 50_000, imageTags: 100, imageTagName: 100, blockTags: 1000 } as const;
+export const MANIFEST_LIMITS = { items: 1000, blocks: 50_000, links: 50_000, images: 50_000, imageTags: 100, imageTagName: 100, blockTags: 1000, blockCategories: 1000 } as const;
 
 /**
  * An entry's ID in a file must be a UUID, perhaps with the prefix an older
@@ -284,6 +295,13 @@ function readBlocks(raw: unknown): ManifestBlock[] {
   return Array.isArray(raw) ? raw.map(readBlock).filter((b): b is ManifestBlock => b !== null) : [];
 }
 
+/** A category from the file — `null` without a harmless ID or a name. */
+function readCategory(raw: unknown): ManifestCategory | null {
+  return isRecord(raw) && typeof raw.name === 'string' && raw.name.trim() && isRowId(raw.id)
+    ? { id: raw.id, name: raw.name, icon: text(raw.icon), builtin: raw.builtin === true }
+    : null;
+}
+
 function readItem(raw: unknown): ManifestItem | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   const common = {
@@ -298,10 +316,7 @@ function readItem(raw: unknown): ManifestItem | null {
     return { kind: 'template', ...common, name: text(raw.name), title: text(raw.title) };
   }
   if (raw.kind !== 'entry' || !isEntryId(raw.id)) return null;
-  const category = isRecord(raw.category) && typeof raw.category.name === 'string' && raw.category.name.trim()
-    && isRowId(raw.category.id)
-    ? { id: raw.category.id, name: raw.category.name, icon: text(raw.category.icon), builtin: raw.category.builtin === true }
-    : null;
+  const category = readCategory(raw.category);
   return {
     kind: 'entry',
     ...common,
@@ -380,6 +395,15 @@ export function parseManifest(json: string): EmeraldManifest | ManifestProblem {
     tagIds.add(t.id);
     return [{ id: t.id, name }];
   });
+  // Each ID once; every one may become a category.
+  const categoryIds = new Set<string>();
+  const blockCategories = (Array.isArray(raw.blockCategories) ? raw.blockCategories : []).slice(0, MANIFEST_LIMITS.blockCategories)
+    .flatMap((c): ManifestCategory[] => {
+      const category = readCategory(c);
+      if (!category || categoryIds.has(category.id)) return [];
+      categoryIds.add(category.id);
+      return [category];
+    });
   return {
     format: 'emerald',
     version: EMERALD_FORMAT_VERSION,
@@ -391,6 +415,7 @@ export function parseManifest(json: string): EmeraldManifest | ManifestProblem {
     blockDefinitions,
     images,
     blockTags,
+    blockCategories,
   };
 }
 

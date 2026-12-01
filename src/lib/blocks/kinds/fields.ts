@@ -6,7 +6,7 @@ import type {
 import { fieldKinds } from '../fieldKinds';
 import {
   createFieldsBlock, elementKind, elementUses, fieldFallbackText, fieldLabel, fieldRead, FIELDS_BLOCK_TYPE, isElementEmpty, isHiddenInRead,
-  parseFields, reportPrefillRefs, serializeFields, withFieldStored, withoutElementContent,
+  parseFields, reportElementRefs, serializeFields, withFieldStored, withoutElementContent,
   type ElementDef, type FieldUse, type FieldsModel,
 } from '../fields';
 import type { ListInfoPart } from '../listInfo';
@@ -19,12 +19,12 @@ import type { BlockInstance } from '../types';
  * (`FieldKindDef`, `fieldKinds.ts`) and names none of them.
  */
 
-/** Every slot reports the link chips and pictures of its markup; each prefill what its kind says it points at. */
+/** Every slot reports the link chips and pictures of its markup; each element what its kind says its prefill and settings point at. */
 function fieldsRefs(block: BlockInstance, report: RefReporter): void {
   const model = parseFields(block);
   for (const html of Object.values(model.slots)) report.markup(html);
   report.icon(model.icon);
-  for (const element of model.elements) reportPrefillRefs(element, report);
+  for (const element of model.elements) reportElementRefs(element, report);
 }
 
 /**

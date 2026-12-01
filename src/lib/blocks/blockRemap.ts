@@ -1,6 +1,8 @@
 import { rewriteInternalLinkIds } from '../internalLinkHtml';
 import { parseBlocks, serializeBlocks } from './blockHtml';
-import { blockTagsOf } from './blockRefs';
+import { remapIdsDeep } from './blockJson';
+import { blockRefs } from './blockRefs';
+import { resolveBlockType } from './blockTypes';
 import { BLOCK_ATTR, type BlockInstance } from './types';
 
 /**
@@ -19,8 +21,10 @@ import { BLOCK_ATTR, type BlockInstance } from './types';
  * merely contains one stays.
  *
  * Tags a block gives its entry (`properties.tags`) are named by ID in its
- * JSON; `tags` points them at the tags here — only the IDs the block's type
- * says it gives, so no other value that happens to look like one changes.
+ * JSON, categories its settings name (a link field's filter) in its config;
+ * `tags` and `categories` point them at the ones here — only the IDs the
+ * block's type reports (`blockRefs`, kinds `tag` and `category`), so no other
+ * value that happens to look like one changes.
  *
  * Pure and DOM-free: the schema harness runs the import under Node.
  */
@@ -32,6 +36,8 @@ export interface BlockRemap {
   id?: (id: string) => string | undefined;
   /** Tag ID in the file → the tag here, for the tags the block gives; `undefined` keeps it. */
   tags?: (id: string) => string | undefined;
+  /** Category ID in the file → the category here, for the categories the block names; `undefined` keeps it. */
+  categories?: (id: string) => string | undefined;
 }
 
 const patterns = new WeakMap<ReadonlyMap<string, string>, RegExp | null>();
@@ -56,33 +62,6 @@ export function renameAll(text: string, names: ReadonlyMap<string, string>): str
   return re ? text.replace(re, (match) => names.get(match) ?? match) : text;
 }
 
-function remapIdsDeep(value: unknown, id: (id: string) => string | undefined): { value: unknown; changed: boolean } {
-  if (typeof value === 'string') {
-    const next = id(value);
-    return next === undefined || next === value ? { value, changed: false } : { value: next, changed: true };
-  }
-  if (Array.isArray(value)) {
-    let changed = false;
-    const out = value.map((v) => {
-      const r = remapIdsDeep(v, id);
-      changed ||= r.changed;
-      return r.value;
-    });
-    return { value: changed ? out : value, changed };
-  }
-  if (typeof value === 'object' && value !== null) {
-    let changed = false;
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) {
-      const r = remapIdsDeep(v, id);
-      changed ||= r.changed;
-      out[k] = r.value;
-    }
-    return { value: changed ? out : value, changed };
-  }
-  return { value, changed: false };
-}
-
 /** The IDs in a JSON attribute; unreadable JSON stays as it is. */
 function remapJsonAttr(raw: string, id: (id: string) => string | undefined): string {
   let parsed: unknown;
@@ -97,9 +76,23 @@ function remapJsonAttr(raw: string, id: (id: string) => string | undefined): str
 
 const JSON_ATTRS: readonly string[] = [BLOCK_ATTR.config, BLOCK_ATTR.data];
 
-export function remapBlock(block: BlockInstance, { images, id, tags }: BlockRemap): BlockInstance {
-  // Read before anything changes: the type names its tags in the block as it came.
-  const given = tags ? new Set(blockTagsOf([block])) : null;
+/** The tags and categories the block reports, read before anything changes. */
+function reportedIds(block: BlockInstance, { tags, categories }: BlockRemap): { tags: Set<string>; categories: Set<string> } {
+  const out = { tags: new Set<string>(), categories: new Set<string>() };
+  const readsTags = !!tags && !!resolveBlockType(block)?.properties?.tags;
+  // A type that gives no tags, with no categories asked about, need not be read at all.
+  if (!readsTags && !categories) return out;
+  for (const ref of blockRefs(block)) {
+    if (ref.kind === 'tag' && readsTags) out.tags.add(ref.target);
+    else if (ref.kind === 'category' && categories) out.categories.add(ref.target);
+  }
+  return out;
+}
+
+export function remapBlock(block: BlockInstance, remap: BlockRemap): BlockInstance {
+  const { images, id, tags, categories } = remap;
+  // Read before anything changes: the type names its tags and categories in the block as it came.
+  const given = reportedIds(block, remap);
   let html = block.html;
   const attrs: Record<string, string> = { ...block.attrs };
   if (images?.size) {
@@ -112,20 +105,36 @@ export function remapBlock(block: BlockInstance, { images, id, tags }: BlockRema
       if (attrs[name] !== undefined) attrs[name] = remapJsonAttr(attrs[name], id);
     }
   }
-  if (tags && given?.size) {
-    const tag = (value: string) => (given.has(value) ? tags(value) : undefined);
+  if (given.tags.size && tags) {
+    const tag = (value: string) => (given.tags.has(value) ? tags(value) : undefined);
     for (const name of JSON_ATTRS) {
       if (attrs[name] !== undefined) attrs[name] = remapJsonAttr(attrs[name], tag);
     }
   }
+  // Categories are named by a block's settings, never by what it holds: only its
+  // config is rewritten, so a value that happens to equal a starter's ID
+  // (`ritual`) stays.
+  const config = attrs[BLOCK_ATTR.config];
+  if (given.categories.size && categories && config !== undefined) {
+    attrs[BLOCK_ATTR.config] = remapJsonAttr(config, (value) => (given.categories.has(value) ? categories(value) : undefined));
+  }
   return { ...block, html, attrs };
 }
 
-/** A block stack with the tags its blocks give pointed at other tags (`remapBlock`'s `tags`); the same string if none changes. */
-export function retagContent(content: string, tags: (id: string) => string | undefined): string {
+/**
+ * A block stack with the tags its blocks give and the categories they name
+ * pointed at others (`remapBlock`'s `tags` and `categories`); the same string
+ * if none changes.
+ */
+export function remapContentRefs(content: string, remap: Pick<BlockRemap, 'tags' | 'categories'>): string {
   if (!content) return content;
   const blocks = parseBlocks(content);
-  const next = blocks.map((block) => remapBlock(block, { tags }));
+  const next = blocks.map((block) => remapBlock(block, remap));
   const changed = next.some((block, i) => JSON.stringify(block.attrs) !== JSON.stringify(blocks[i].attrs));
   return changed ? serializeBlocks(next) : content;
+}
+
+/** `remapContentRefs` for the tags alone. */
+export function retagContent(content: string, tags: (id: string) => string | undefined): string {
+  return remapContentRefs(content, { tags });
 }

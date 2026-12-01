@@ -30,6 +30,38 @@ export function isBlockDataBroken(block: BlockInstance): boolean {
   return readBlockData(block).broken;
 }
 
+/**
+ * A JSON value with every string `id` maps replaced — walked through arrays
+ * and objects, the keys left alone; only a string that IS a known ID changes,
+ * so text that merely contains one stays. `changed` false: the same value.
+ */
+export function remapIdsDeep(value: unknown, id: (id: string) => string | undefined): { value: unknown; changed: boolean } {
+  if (typeof value === 'string') {
+    const next = id(value);
+    return next === undefined || next === value ? { value, changed: false } : { value: next, changed: true };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const out = value.map((v) => {
+      const r = remapIdsDeep(v, id);
+      changed ||= r.changed;
+      return r.value;
+    });
+    return { value: changed ? out : value, changed };
+  }
+  if (typeof value === 'object' && value !== null) {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      const r = remapIdsDeep(v, id);
+      changed ||= r.changed;
+      out[k] = r.value;
+    }
+    return { value: changed ? out : value, changed };
+  }
+  return { value, changed: false };
+}
+
 /** The block with this data JSON and inner HTML. */
 export function withBlockData(block: BlockInstance, data: Record<string, unknown>, html: string): BlockInstance {
   return { ...block, html, attrs: { ...block.attrs, [BLOCK_ATTR.data]: JSON.stringify(data) } };

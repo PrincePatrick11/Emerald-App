@@ -4,7 +4,7 @@ import { isIconFile, plausibleEmoji } from './icons';
 import { isSymbolIconValue } from './dashboardSymbols';
 import { storedImageName, storedImageNamesIn } from './schema';
 import { parseBlocks } from './blocks/blockHtml';
-import { blockRefs, blockTagsOf } from './blocks/blockRefs';
+import { blockCategoriesOf, blockRefs, blockTagsOf } from './blocks/blockRefs';
 import { typesLinkingWhenHidden } from './blocks/blockTypes';
 import { save, message } from '@tauri-apps/plugin-dialog';
 import { exportFilename } from './helpers';
@@ -33,15 +33,15 @@ import { compressDataUrl } from './imageCompression';
 import { exportDefaultPath } from './vaultManager';
 import { imageDetailsOf, importImageDetails } from './emerald/imageDetails';
 import {
-  definitionImageRefs, parseDefinitionElements, remapDefinitionDefaults, type LinkDefaultResolver,
+  definitionCategoryRefs, definitionImageRefs, parseDefinitionElements, remapDefinitionDefaults, type LinkDefaultResolver,
 } from './blocks/definitions';
 import { nextDefinitionSortOrder } from './blockDefinitionRows';
-import { retagContent } from './blocks/blockRemap';
+import { remapContentRefs } from './blocks/blockRemap';
 import {
   blocksToContent, categoryRowsOf, contentToBlocks, EMERALD_FORMAT_VERSION, gentlestImageMode, manifestBlockTags, manifestCategoryOf,
   parseManifest, relinkWithinFile, usedDefinitionIds,
   renameStoredFiles, storedNameStem,
-  type EmeraldManifest, type ImageMode, type ManifestBlockDefinition, type ManifestEntry, type ManifestItem,
+  type EmeraldManifest, type ImageMode, type ManifestBlockDefinition, type ManifestCategory, type ManifestEntry, type ManifestItem,
   type ManifestLink, type ManifestTemplate,
 } from './emerald/manifest';
 import {
@@ -280,8 +280,31 @@ export async function writeEmeraldFile(path: string, options: EmeraldExportOptio
     images: await imageDetailsOf(await getDb(), images.map((image) => image.name)),
     // The tags the blocks give go by name, as the items' own do.
     blockTags: manifestBlockTags(contents, (id) => liveTagNames([id])[0]),
+    blockCategories: namedCategories(contents, blockDefinitions),
   };
   await writeArchive(path, 'items', JSON.stringify(manifest), images, [...icons], options.protection ?? { type: 'none' });
+}
+
+/** The category IDs the blocks of the contents and the definitions name in their settings — the one rule for export and import. */
+function categoryIdsNamedBy(contents: readonly string[], definitions: readonly ManifestBlockDefinition[]): Set<string> {
+  return new Set([
+    ...contents.flatMap((content) => blockCategoriesOf(parseBlocks(content))),
+    ...definitions.flatMap((row) => definitionCategoryRefs(parseDefinitionElements(row.elements))),
+  ]);
+}
+
+/**
+ * The categories the blocks of the contents and the definitions along name in
+ * their settings (a link field's filter), as an entry's category travels — one
+ * not here (in the trash, deleted) stays out: the import could not place it.
+ */
+function namedCategories(contents: readonly string[], definitions: readonly ManifestBlockDefinition[]): ManifestCategory[] {
+  const ids = categoryIdsNamedBy(contents, definitions);
+  const categories = useCategoryStore.getState().categories;
+  return [...ids].flatMap((id) => {
+    const category = categories.find((c) => c.id === id);
+    return category ? [manifestCategoryOf(category, categoryLabel(i18n.t, category))] : [];
+  });
 }
 
 /**
@@ -511,10 +534,11 @@ export async function importItems(
  * backup import (`resolveImportedCategories`): a built-in or starter category
  * by its ID, renamed or in another language as it may be; every other one by
  * the name it had at export, created when there is none of that name (one in
- * the trash comes back). Returns: ID in the file → ID here.
+ * the trash comes back). `named`: the categories the blocks along name
+ * (`blockCategories`), resolved alike. Returns: ID in the file → ID here.
  */
-async function resolveFileCategories(items: readonly ManifestItem[]): Promise<Map<string, string>> {
-  const rows = categoryRowsOf(items, (icon) => plausibleEmoji(icon) || '📁');
+async function resolveFileCategories(items: readonly ManifestItem[], named: readonly ManifestCategory[]): Promise<Map<string, string>> {
+  const rows = categoryRowsOf(items, (icon) => plausibleEmoji(icon) || '📁', named);
   if (rows.length === 0) return new Map();
   const { resolveImportedCategories } = await import('./dbBackup');
   const { map } = await resolveImportedCategories(await getDb(), rows);
@@ -527,7 +551,9 @@ async function resolveFileCategories(items: readonly ManifestItem[]): Promise<Ma
  * (also in the trash) stays as it is — the rule of the backup import. A new
  * one is usable at once, at the end of the Blocks view. Its prefilled pictures
  * and its icon point at the files stored here; a prefilled link only at an
- * entry of the same file (the export keeps no other), else it is dropped.
+ * entry of the same file (the export keeps no other), else it is dropped; the
+ * categories it names at the ones here (`categories`: ID in the file → ID here).
+ * `known`: the definitions this vault has, read before the import began.
  * Returns the rows it added — not those this vault had already.
  */
 async function importBlockDefinitions(
@@ -535,10 +561,11 @@ async function importBlockDefinitions(
   imageNames: ReadonlyMap<string, string>,
   iconNames: ReadonlyMap<string, string>,
   idMap: ReadonlyMap<string, string>,
+  categories: ReadonlyMap<string, string>,
+  known: ReadonlySet<string>,
 ): Promise<ManifestBlockDefinition[]> {
   if (rows.length === 0) return [];
   const db = await getDb();
-  const known = new Set((await db.select<{ id: string }[]>('SELECT id FROM block_definitions')).map((r) => r.id));
   const pictures = new Map<string, string>();
   for (const row of rows) {
     for (const name of definitionPictures(row)) {
@@ -555,9 +582,12 @@ async function importBlockDefinitions(
     deleted_at: null,
   }));
   const { insertBlockDefinitions, remapDefinitionRows } = await import('./dbBackup');
-  await insertBlockDefinitions(db, remapDefinitionRows(fresh, pictures, (t) => {
-    const id = idMap.get(t.id);
-    return id ? { id, label: t.label } : null;
+  await insertBlockDefinitions(db, remapDefinitionRows(fresh, pictures, {
+    link: (t) => {
+      const id = idMap.get(t.id);
+      return id ? { id, label: t.label } : null;
+    },
+    category: (id) => categories.get(id),
   }));
   return rows.filter((row) => !known.has(row.id));
 }
@@ -610,7 +640,16 @@ async function importManifest(
         if (!imageNames.has(stem)) imageNames.set(stem, placeholder);
       }
     }
-    const categories = await resolveFileCategories(items);
+    // Only the definitions the imported items' copies came from.
+    const contents = items.map((item) => blocksToContent(item.blocks));
+    const used = new Set(usedDefinitionIds(contents));
+    const definitions = manifest.blockDefinitions.filter((row) => used.has(row.id));
+    // The categories the blocks and the definitions coming in name — not those
+    // only left-out items name, nor those of a definition this vault keeps its own of.
+    const db = await getDb();
+    const knownDefinitions = new Set((await db.select<{ id: string }[]>('SELECT id FROM block_definitions')).map((r) => r.id));
+    const named = categoryIdsNamedBy(contents, definitions.filter((row) => !knownDefinitions.has(row.id)));
+    const categories = await resolveFileCategories(items, manifest.blockCategories.filter((c) => named.has(c.id)));
     // Created blank, so that the IDs are there before any content refers to them.
     // The link targets of this vault as they were before the import: a blank
     // entry it creates must not be found by title ("Untitled …") for a link
@@ -633,7 +672,7 @@ async function importManifest(
 
     // The tags the blocks of the items imported give, found or made here by
     // name as the items' own tags are — not those only left-out items give.
-    const given = new Set(items.flatMap((item) => blockTagsOf(parseBlocks(blocksToContent(item.blocks)))));
+    const given = new Set(contents.flatMap((content) => blockTagsOf(parseBlocks(content))));
     const blockTagIds = new Map<string, string>();
     for (const tag of manifest.blockTags.filter((t) => given.has(t.id))) {
       const [id] = await ensureTagIds([tag.name]);
@@ -643,11 +682,13 @@ async function importManifest(
     const ownIds = new Set(idMap.values());
     // A link to an item left out as already here points at the one here.
     const relinkMap = new Map([...skip, ...idMap]); // later pairs win: a created item over a skipped one
-    const contentOf = (item: ManifestItem): string => {
-      const raw = blocksToContent(item.blocks);
+    const contentOf = (raw: string): string => {
       const renamed = renameStoredFiles(renameStoredFiles(raw, iconNames), imageNames);
       const relinked = remapImportedLinks(relinkWithinFile(renamed, relinkMap), manifest.links, linkItems, ownIds);
-      return sanitizeImportedHtml(retagContent(relinked, (id) => blockTagIds.get(id)));
+      return sanitizeImportedHtml(remapContentRefs(relinked, {
+        tags: (id) => blockTagIds.get(id),
+        categories: (id) => categories.get(id),
+      }));
     };
     const iconOf = (icon: string): string | undefined => {
       if (!icon) return undefined;
@@ -657,8 +698,8 @@ async function importManifest(
       return plausibleEmoji(icon) || undefined;
     };
 
-    for (const item of items) {
-      const content = contentOf(item);
+    for (const [i, item] of items.entries()) {
+      const content = contentOf(contents[i]);
       const own = await ensureTagIds(item.tags);
       // An entry placed by the target gets the dashboard's start tag, so it shows there.
       const tags = placed.has(item.id)
@@ -683,11 +724,8 @@ async function importManifest(
     }
     // Last: a prefilled link points at an entry of this import, which a failure
     // before here would have removed again. The copies need no definition.
-    // Only the definitions the imported items' copies came from.
-    const used = new Set(usedDefinitionIds(items.map((item) => blocksToContent(item.blocks))));
-    const definitions = manifest.blockDefinitions.filter((row) => used.has(row.id));
     // One this vault has already (also in the trash) stays as it is — its prefills bring no details either.
-    const added = await importBlockDefinitions(definitions, imageNames, iconNames, relinkMap);
+    const added = await importBlockDefinitions(definitions, imageNames, iconNames, relinkMap, categories, knownDefinitions);
     // The pictures of what came in, with their name, note and tags — not those
     // only items left out use. `storedImages`, not `imageNames`: there a
     // left-out picture is the placeholder, which must not take its details.
