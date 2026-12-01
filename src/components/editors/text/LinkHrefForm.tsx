@@ -23,7 +23,8 @@ export default function LinkHrefForm({ initial, onConfirm, onCancel }: {
         onChange={(e) => setHref(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') { e.preventDefault(); onConfirm(href); }
-          if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
+          // stopPropagation: Escape closes this only, not a `Modal` around the editor.
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); }
         }}
         className="editor-inline-input w-56"
         // A URL scheme, the same in every language.

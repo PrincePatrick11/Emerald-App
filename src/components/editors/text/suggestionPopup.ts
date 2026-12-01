@@ -58,7 +58,12 @@ export function suggestionPopup<I>(
         unmount = props.mount(element);
       },
       onUpdate: (props) => component?.updateProps(props),
-      onKeyDown: ({ event }) => component?.ref?.onKeyDown(event) ?? false,
+      onKeyDown: ({ event }) => {
+        // Escape closes the list only, not a `Modal` around the editor (the task
+        // dialog), whose handler listens on the document.
+        if (event.key === 'Escape') event.stopPropagation();
+        return component?.ref?.onKeyDown(event) ?? false;
+      },
       onExit: () => {
         unmount?.();
         component?.destroy();

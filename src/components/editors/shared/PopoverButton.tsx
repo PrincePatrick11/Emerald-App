@@ -21,7 +21,8 @@ export default function PopoverButton({ icon, title, active, onDismiss, children
   const ref = useRef<HTMLDivElement>(null);
 
   const close = () => setOpen(false);
-  useOutsideClick(open, () => { close(); onDismiss?.(); }, { refs: [ref], escape: true });
+  // Escape in the capture phase: it closes the popover only, not a `Modal` around the editor.
+  useOutsideClick(open, () => { close(); onDismiss?.(); }, { refs: [ref], escape: 'capture' });
 
   const toggle = () => {
     if (!open) {

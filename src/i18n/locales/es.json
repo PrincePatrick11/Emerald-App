@@ -1414,6 +1414,23 @@
       "later": "Más adelante",
       "none": "Sin fecha",
       "done": "Completadas"
+    },
+    "dialog": {
+      "title": "Tarea",
+      "create": "Crear",
+      "taskTitle": "Título de la tarea",
+      "description": "Descripción",
+      "descriptionPlaceholder": "¿Qué hay que hacer? Con [[ enlazas entradas y tareas …",
+      "subtasks": "Subtareas",
+      "subtaskCount_one": "{{count}} subtarea",
+      "subtaskCount_other": "{{count}} subtareas",
+      "addSubtask": "Añadir subtarea …",
+      "parent": "Tarea principal",
+      "parentPlaceholder": "Buscar tareas …",
+      "removeParent": "Dejar de subordinar",
+      "fromDescription": "Está en la descripción – se va con el texto",
+      "created": "Creada el {{date}}",
+      "autosave": "Los cambios se guardan al instante"
     }
   },
   "tabBar": {

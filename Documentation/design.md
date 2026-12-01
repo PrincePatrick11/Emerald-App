@@ -123,7 +123,7 @@ Size tokens in both theme files: `--tab-pill-h` (30px, `TabBar`) and `--control-
 
 The exceptions, each for a reason:
 
-- **Tasks** have no layout choice, since subtasks and inline editing have no card to live on; the view section holds only "Show completed". The checkbox and the subtask chevron come before the name. Add subtask, category and link appear on hover, because a task is worked on from its row — placed before the link chips, so appearing they make the tags give way to "+N" (the title keeps its room) rather than move a chip from under the pointer; the priority flag stays visible. Rename and delete stay in the menu.
+- **Tasks** have no layout choice, since subtasks and inline editing have no card to live on; the view section holds only "Show completed". The checkbox and the subtask chevron come before the name. Add subtask, category and link appear on hover, because a task is worked on from its row — placed after the line of tags and links, so appearing they make that line give way to "+N" — down to "+N" alone — while the title keeps its full room; the priority flag stays visible. Rename and delete stay in the menu.
 - **Categories** have a drag handle under the sort "Custom order", because that order is the hand-dragged one; with a search or a filter on, the handle stays away. **Tags** have a chevron and a colour dot in the list, because a tag opens in place and its colour is its value.
 - **Trash** rows carry a checkbox and select on click, and a jade Restore button, since restoring is what the page is for. Deleting for good stays in the menu.
 - **Built-in blocks** are rows without hover, since nothing opens from them.

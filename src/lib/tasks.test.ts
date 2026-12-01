@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Task, TaskLink } from '../types';
 import { isoDayOrNull } from './helpers';
-import { dueFrame, dueGroupOf, groupByDue, subtasksOf, subtreeIds, tasksLinkingTo, wouldLeaveTree } from './tasks';
+import {
+  descriptionLinks, dueFrame, dueGroupOf, groupByDue, linksOfTask, subtasksOf, subtreeIds, tasksLinkingTo, wouldLeaveTree,
+} from './tasks';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -98,5 +100,31 @@ describe('tasks linking to an entry', () => {
     ];
     expect(tasksLinkingTo(tasks, links, 'e1').map((t) => t.id)).toEqual(['t2']);
     expect(tasksLinkingTo(tasks, links, 'none')).toEqual([]);
+  });
+});
+
+describe('links in the description (#222)', () => {
+  const E1 = '11111111-1111-4111-8111-111111111111';
+  const E2 = '22222222-2222-4222-8222-222222222222';
+  const T1 = '33333333-3333-4333-8333-333333333333';
+  const chip = (id: string, kind = 'entry', label = 'X') =>
+    `<span data-type="internalLink" data-id="${id}" data-target-kind="${kind}" data-label="${label}">${label}</span>`;
+
+  it('are the chips of the text, each target once, without invalid ones', () => {
+    const html = `<p>${chip(E1)} and ${chip(E1)} and ${chip(T1, 'task')} ${chip('not-an-id')}</p>`;
+    expect(descriptionLinks(html).map((l) => [l.target_type, l.target_id])).toEqual([['entry', E1], ['task', T1]]);
+    expect(descriptionLinks('')).toEqual([]);
+  });
+
+  it('follow the hand-set links; a target that is both counts as set by hand', () => {
+    const own = task(T1, { description: `<p>${chip(E1)} ${chip(E2)} ${chip(T1, 'task')}</p>` });
+    const links: TaskLink[] = [{ id: 'l1', task_id: T1, target_id: E1, target_type: 'entry' }];
+    const shown = linksOfTask(own, links);
+    expect(shown.map((l) => [l.target_id, !!l.link])).toEqual([[E1, true], [E2, false]]);
+  });
+
+  it('make the task one linking to the entry', () => {
+    const tasks = [task('t1', { description: `<p>${chip(E2)}</p>` }), task('t2')];
+    expect(tasksLinkingTo(tasks, [], E2).map((t) => t.id)).toEqual(['t1']);
   });
 });

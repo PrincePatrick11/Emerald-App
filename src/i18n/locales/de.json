@@ -1414,6 +1414,23 @@
       "later": "Später",
       "none": "Ohne Datum",
       "done": "Erledigt"
+    },
+    "dialog": {
+      "title": "Aufgabe",
+      "create": "Erstellen",
+      "taskTitle": "Titel der Aufgabe",
+      "description": "Beschreibung",
+      "descriptionPlaceholder": "Was ist zu tun? Mit [[ verlinkst du Einträge und Aufgaben …",
+      "subtasks": "Unteraufgaben",
+      "subtaskCount_one": "{{count}} Unteraufgabe",
+      "subtaskCount_other": "{{count}} Unteraufgaben",
+      "addSubtask": "Unteraufgabe hinzufügen …",
+      "parent": "Übergeordnete Aufgabe",
+      "parentPlaceholder": "Aufgabe suchen …",
+      "removeParent": "Nicht mehr unterordnen",
+      "fromDescription": "Steht in der Beschreibung – verschwindet mit dem Text",
+      "created": "Erstellt am {{date}}",
+      "autosave": "Änderungen werden sofort gespeichert"
     }
   },
   "tabBar": {

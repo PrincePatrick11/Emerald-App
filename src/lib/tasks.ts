@@ -1,5 +1,7 @@
-import { TASK_PRIORITIES, type Task, type TaskLink, type TaskPriority } from '../types';
+import { TASK_PRIORITIES, type LinkTargetKind, type Task, type TaskLink, type TaskPriority } from '../types';
 import { localIsoDay } from './helpers';
+import { extractInternalLinks, isValidLinkTarget, linkTargetKindOf } from './internalLinkHtml';
+import { linkItemKey } from './linkItems';
 
 /**
  * The rules of the Tasks module that need no database: the branch of a task,
@@ -95,11 +97,79 @@ export function groupByDue(tasks: readonly Task[], frame: DueFrame): Record<DueG
 }
 
 /**
+ * One link of a task as the app shows and counts it. A task has two kinds:
+ * those set by hand (`task_links`, `link` is the row) and those that stand in
+ * its description as link chips (#222, `link` absent). A target that is both
+ * counts as set by hand — removing the chip from the text leaves it.
+ */
+export interface TaskLinkTarget {
+  target_id: string;
+  target_type: LinkTargetKind;
+  /** The hand-set row; absent for a link that stands only in the description. */
+  link?: TaskLink;
+  /** The title the chip stored, for a target that is gone. */
+  label?: string;
+}
+
+/** A link's target as the key link items and chips are looked up by (`linkItemKey`): `entry:id` or `task:id`. */
+export function taskLinkKey(link: Pick<TaskLinkTarget, 'target_id' | 'target_type'>): string {
+  return linkItemKey({ id: link.target_id, targetKind: link.target_type });
+}
+
+/**
+ * A link as a chip's target: a target in the trash or gone for good reads the
+ * title its chip stored, else `goneLabel` ("Deleted") — a hand-set row stores none.
+ */
+export function taskLinkTarget(link: TaskLinkTarget, goneLabel: string): { id: string; targetKind: LinkTargetKind; label: string } {
+  return { id: link.target_id, targetKind: link.target_type, label: link.label || goneLabel };
+}
+
+/** How many descriptions `descriptionLinks` remembers before it starts over: they change while typing. */
+const TEXT_LINK_CACHE_LIMIT = 500;
+const textLinkCache = new Map<string, TaskLinkTarget[]>();
+
+/** The link chips of a description, each target once, in text order. Cached per text. */
+export function descriptionLinks(description: string): TaskLinkTarget[] {
+  if (!description) return [];
+  let found = textLinkCache.get(description);
+  if (!found) {
+    const seen = new Set<string>();
+    found = [];
+    for (const chip of extractInternalLinks(description)) {
+      if (!isValidLinkTarget(chip)) continue;
+      const link: TaskLinkTarget = { target_id: chip.id, target_type: linkTargetKindOf(chip.targetKind), label: chip.label };
+      const key = taskLinkKey(link);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      found.push(link);
+    }
+    if (textLinkCache.size > TEXT_LINK_CACHE_LIMIT) textLinkCache.clear();
+    textLinkCache.set(description, found);
+  }
+  return found;
+}
+
+/**
+ * The links of `task`: the hand-set ones first, then those only its
+ * description holds. A chip pointing at the task itself is left out.
+ */
+export function linksOfTask(task: Pick<Task, 'id' | 'description'>, links: readonly TaskLink[]): TaskLinkTarget[] {
+  const own = links.filter((l) => l.task_id === task.id);
+  const hand = new Set(own.map(taskLinkKey));
+  return [
+    ...own.map((link) => ({ target_id: link.target_id, target_type: link.target_type, link })),
+    ...descriptionLinks(task.description).filter((l) =>
+      !hand.has(taskLinkKey(l)) && !(l.target_type === 'task' && l.target_id === task.id)),
+  ];
+}
+
+/**
  * The tasks that link to entry `entryId` (#42: the "Tasks" section of an
- * entry's sidebar), in the order of `tasks`. Only those in `tasks` — the
- * store holds the active ones and their links.
+ * entry's sidebar), by hand or in their description, in the order of
+ * `tasks`. Only those in `tasks` — the store holds the active ones and their links.
  */
 export function tasksLinkingTo(tasks: readonly Task[], links: readonly TaskLink[], entryId: string): Task[] {
   const linking = new Set(links.filter((l) => l.target_type === 'entry' && l.target_id === entryId).map((l) => l.task_id));
-  return linking.size ? tasks.filter((t) => linking.has(t.id)) : [];
+  return tasks.filter((t) => linking.has(t.id)
+    || descriptionLinks(t.description).some((l) => l.target_type === 'entry' && l.target_id === entryId));
 }

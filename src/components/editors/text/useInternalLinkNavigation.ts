@@ -12,11 +12,12 @@ import { viewOfLinkTarget } from '../../../store/entryViews';
  * text block navigates once and the history list gets duplicates. That is why it hangs on the
  * `BlockStack`, not on the individual editor.
  */
-export function useInternalLinkNavigation(isEditing: boolean): void {
+export function useInternalLinkNavigation(isEditing: boolean, enabled = true): void {
   const setActiveView = useUIStore((s) => s.setActiveView);
   const openViewInNewTab = useUIStore((s) => s.openViewInNewTab);
 
   useEffect(() => {
+    if (!enabled) return;
     const handler = (e: Event) => {
       const { id, targetKind: rawTargetKind, newTab } = (e as CustomEvent<{ id: string; targetKind: string; newTab?: boolean }>).detail;
       const targetKind = rawTargetKind?.trim();
@@ -31,5 +32,5 @@ export function useInternalLinkNavigation(isEditing: boolean): void {
     };
     document.addEventListener('internal-link-navigate', handler);
     return () => document.removeEventListener('internal-link-navigate', handler);
-  }, [isEditing, setActiveView, openViewInNewTab]);
+  }, [isEditing, enabled, setActiveView, openViewInNewTab]);
 }

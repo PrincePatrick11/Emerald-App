@@ -1414,6 +1414,23 @@
       "later": "Later",
       "none": "No date",
       "done": "Completed"
+    },
+    "dialog": {
+      "title": "Task",
+      "create": "Create",
+      "taskTitle": "Task title",
+      "description": "Description",
+      "descriptionPlaceholder": "What needs doing? Type [[ to link entries and tasks …",
+      "subtasks": "Subtasks",
+      "subtaskCount_one": "{{count}} subtask",
+      "subtaskCount_other": "{{count}} subtasks",
+      "addSubtask": "Add subtask …",
+      "parent": "Parent task",
+      "parentPlaceholder": "Search tasks …",
+      "removeParent": "Make it a top-level task",
+      "fromDescription": "In the description – goes with the text",
+      "created": "Created {{date}}",
+      "autosave": "Changes are saved right away"
     }
   },
   "tabBar": {

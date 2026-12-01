@@ -21,6 +21,9 @@ interface TextEditorHostOptions {
   getOrder: () => string[];
   /** The area in which a pointer drop counts, also between the editors. */
   getContainer: () => HTMLElement | null;
+  /** Whether a chip click may navigate (default yes). Off where leaving would drop
+   *  unsaved work — the new-task dialog: a middle click would open a tab over it. */
+  navigate?: boolean;
 }
 
 /**
@@ -40,11 +43,11 @@ interface TextEditorHostOptions {
  * requests in an entry, stay with the host; `orderedEditors` and
  * `targetEditor` tell it where they go.
  */
-export function useTextEditorHost({ isEditing, getOrder, getContainer }: TextEditorHostOptions) {
+export function useTextEditorHost({ isEditing, getOrder, getContainer, navigate = true }: TextEditorHostOptions) {
   const { registerTextEditor, orderedEditors, targetEditor, toolbarEditor, focusOnMount } =
     useTextEditorRegistry(getOrder);
 
-  useInternalLinkNavigation(isEditing);
+  useInternalLinkNavigation(isEditing, navigate);
   // Both drops only reach editors that have the feature (image, link chip).
   const [spots] = useState(() => createDragChannel<DropSpot>());
   const fileDrop = useEditorFileDrop({

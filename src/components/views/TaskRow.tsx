@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, CheckSquare, Flag, Link2, Plus, Square } from 'lucide-react';
+import { CalendarDays, Flag, Link2, Plus } from 'lucide-react';
 import { useTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useUIStore } from '../../store/uiStore';
@@ -7,16 +7,21 @@ import { useTagMap, visibleTags } from '../../store/tagStore';
 import { displayTitle } from '../../lib/entryTitle';
 import { categoryLabel } from '../../lib/categories';
 import { formatIsoDateShort } from '../../lib/formatDate';
-import { dueGroupOf, PRIORITIES_HIGH_FIRST, subtasksOf, TASK_PRIORITY_COLORS, type DueFrame } from '../../lib/tasks';
+import { linkItemsByKey } from '../../lib/linkItems';
+import { useLinkItems } from '../../hooks/useLinkItems';
+import {
+  dueGroupOf, linksOfTask, PRIORITIES_HIGH_FIRST, subtasksOf, TASK_PRIORITY_COLORS, taskLinkTarget, type DueFrame,
+} from '../../lib/tasks';
 import type { Task, TaskPriority } from '../../types';
 import { DashboardRow, RENAME_INPUT_CLASS } from '../ui/DashboardItem';
 import Button from '../ui/Button';
-import CardTags from '../ui/CardTags';
+import ChipLine, { tagLineChip } from '../ui/ChipLine';
 import CategorySelect from '../ui/CategorySelect';
 import CollapseChevron from '../ui/CollapseChevron';
 import Dropdown from '../ui/Dropdown';
 import RenameField from '../ui/RenameField';
-import { LinkTarget } from '../sidebar/fields/LinkedEntryPicker';
+import { linkLineChip } from '../sidebar/fields/LinkedEntryPicker';
+import TaskCheck from './TaskCheck';
 
 /** What every row of the list shares — the list's state, handed down the tree. */
 export interface TaskRowContext {
@@ -30,6 +35,8 @@ export interface TaskRowContext {
   commitRename: () => void;
   cancelRename: () => void;
   startRename: (task: Task) => void;
+  /** Opens the task's detail dialog. */
+  openTask: (task: Task) => void;
   addSubtask: (task: Task) => void;
   pickLink: (task: Task) => void;
   openMenu: (task: Task, event: React.MouseEvent) => void;
@@ -41,7 +48,7 @@ export interface TaskRowContext {
  * One task of the list with its subtasks below it, at any depth: the tick,
  * the title, its tags, its links (a click opens the target), the due date
  * (overdue in red) and the priority. Subtask, category and link sit on hover;
- * the rest is in the context menu.
+ * the rest is in the context menu. A click on the row opens the detail dialog.
  */
 export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext }) {
   const { t } = useTranslation();
@@ -51,15 +58,20 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
   const allTasks = useTaskStore((s) => s.tasks);
   const links = useTaskStore((s) => s.links);
   const updateTask = useTaskStore((s) => s.updateTask);
-  const toggleComplete = useTaskStore((s) => s.toggleComplete);
   const categories = useCategoryStore((s) => s.categories);
   const tagMap = useTagMap();
 
   // "Show completed" applies at every level.
   const subtasks = ctx.sortTasks(subtasksOf(allTasks, task.id).filter((sub) => ctx.showCompleted || !sub.completed));
   const isExpanded = ctx.expanded.has(task.id);
-  const taskLinks = links.filter((l) => l.task_id === task.id);
+  // Set by hand and those in the description (#222).
+  const taskLinks = linksOfTask(task, links);
   const tags = visibleTags(task.tags, tagMap);
+  const linkItems = linkItemsByKey(useLinkItems());
+  const chips = [
+    ...tags.map(tagLineChip),
+    ...taskLinks.map((link) => linkLineChip(taskLinkTarget(link, t('properties.linkGone')), linkItems, t)),
+  ];
   const due = task.due_date ? dueGroupOf(task, ctx.frame) : null;
 
   return (
@@ -68,14 +80,14 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
         data-task-id={task.id}
         className={`${task.completed ? 'opacity-50' : ''} ${isTarget ? 'row-target' : ''}`}
         onContextMenu={(e) => ctx.openMenu(task, e)}
+        // A click on the row opens the task; its own controls (tick, chevron,
+        // hover buttons, links, priority, their menus) and the rename field keep theirs.
+        onClick={(e) => {
+          if (ctx.renaming?.id === task.id || (e.target as HTMLElement).closest('button, input, .list-toolbar-menu')) return;
+          ctx.openTask(task);
+        }}
       >
-        <button
-          onClick={() => toggleComplete(task.id)}
-          className="text-muted hover:text-accent-raise flex-shrink-0"
-          aria-label={task.completed ? t('tasks.markActive') : t('tasks.markCompleted')}
-        >
-          {task.completed ? <CheckSquare size={16} className="text-accent" /> : <Square size={16} />}
-        </button>
+        <TaskCheck task={task} />
 
         {subtasks.length > 0
           ? <CollapseChevron collapsed={!isExpanded} onToggle={() => ctx.toggleExpand(task.id)} />
@@ -93,19 +105,19 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
           ) : (
             <>
               <span
-                className={`min-w-0 max-w-[60%] flex-shrink-0 text-sm truncate cursor-default ${task.completed ? 'line-through text-subtle' : 'text-soft'}`}
-                onDoubleClick={() => ctx.startRename(task)}
+                className={`min-w-0 shrink text-sm truncate ${task.completed ? 'line-through text-subtle' : 'text-soft'}`}
               >
                 {displayTitle(t, 'task', task.title)}
               </span>
-              {/* The title keeps up to 60 % of the room; the tags give way first ("+N") when the hover buttons appear. */}
-              {tags.length > 0 && <CardTags tags={tags} className="flex-1 min-w-0" />}
+              {/* The title takes its room first; tags and links share the rest and give way
+                  ("+N", at the least "+N" alone, in a very narrow row nothing) — also when the hover buttons appear. */}
+              {chips.length > 0 && <ChipLine chips={chips} className="flex-1 min-w-0" plusOnly />}
             </>
           )}
         </div>
 
-        {/* The everyday controls on hover: subtask, category, link. Before the
-            links, so that appearing they take room from the tags (+N), not move the chips. */}
+        {/* The everyday controls on hover: subtask, category, link. Appearing,
+            they take room from the tags and links (+N), never from the title. */}
         <div className="row-hover-controls items-center gap-1.5 flex-shrink-0">
           <Button tone="neutral" compact small onClick={() => ctx.addSubtask(task)} title={t('tasks.addSubtask')} aria-label={t('tasks.addSubtask')}>
             <Plus size={12} />
@@ -122,18 +134,6 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
             <Link2 size={12} />
           </Button>
         </div>
-
-        {taskLinks.length > 0 && (
-          <div className="flex items-center gap-1 flex-shrink-0">
-            {taskLinks.map((link) => (
-              <LinkTarget
-                key={link.id}
-                // A target in the trash or gone for good reads "Deleted".
-                target={{ id: link.target_id, targetKind: link.target_type, label: t('properties.linkGone') }}
-              />
-            ))}
-          </div>
-        )}
 
         {task.due_date && (
           <span

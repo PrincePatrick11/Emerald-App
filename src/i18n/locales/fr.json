@@ -1414,6 +1414,23 @@
       "later": "Plus tard",
       "none": "Sans date",
       "done": "Terminées"
+    },
+    "dialog": {
+      "title": "Tâche",
+      "create": "Créer",
+      "taskTitle": "Titre de la tâche",
+      "description": "Description",
+      "descriptionPlaceholder": "Que faut-il faire ? Avec [[ tu lies des entrées et des tâches …",
+      "subtasks": "Sous-tâches",
+      "subtaskCount_one": "{{count}} sous-tâche",
+      "subtaskCount_other": "{{count}} sous-tâches",
+      "addSubtask": "Ajouter une sous-tâche …",
+      "parent": "Tâche parente",
+      "parentPlaceholder": "Rechercher une tâche …",
+      "removeParent": "Ne plus subordonner",
+      "fromDescription": "Dans la description – disparaît avec le texte",
+      "created": "Créée le {{date}}",
+      "autosave": "Les modifications sont enregistrées aussitôt"
     }
   },
   "tabBar": {

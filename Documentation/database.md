@@ -339,6 +339,8 @@ A creation call site that omits `category_id` leaves the row without a category 
 
 Links a task to an entry or another task. `target_id` is polymorphic — no foreign key possible (see [What foreign keys cannot cover](#what-foreign-keys-cannot-cover)).
 
+Only the links set by hand are rows here; the link chips in a task's description count as its links too but are read from the text (`linksOfTask` in `lib/tasks.ts`), so the sweep and the integrity check never see them — a chip to a gone target keeps its stored title, struck through, like any chip.
+
 A task in the Trash keeps its rows, so restoring it brings its links back; `taskStore` loads only the links of tasks outside the Trash. They go when the task is deleted for good (`ON DELETE CASCADE`).
 
 | Column | Type | Notes |

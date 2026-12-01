@@ -11,7 +11,6 @@ import { deleteTaskWithUndo } from '../../store/entryActions';
 import { useSessionState } from '../../store/sessionStore';
 import type { GroupingMode, SortMode } from '../../store/uiStore';
 import type { DashboardGroup } from '../ui/Dashboard';
-import { takeTaskToName } from '../../lib/createItem';
 import { hasOwnTitle } from '../../lib/entryTitle';
 import { TASKS_VIEW } from '../../lib/modules';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
@@ -25,10 +24,12 @@ import {
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useDeepLink } from '../../hooks/useDeepLink';
+import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import { LinkPickerModal } from '../editors/text';
 import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
 import TaskRow, { type TaskRowContext } from './TaskRow';
+import TaskDialog, { type TaskDialogTarget } from './TaskDialog';
 import type { Task } from '../../types';
 
 const SHOW_COMPLETED_FLAG = 'tasks-show-completed';
@@ -82,6 +83,8 @@ export default function TasksView() {
   const { isCollapsed, toggle: toggleCollapsed, expand: expandGroups } = useCollapsedSet('tasks');
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [linkFor, setLinkFor] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<TaskDialogTarget | null>(null);
+  const openTask = (id: string) => setDialog({ mode: 'edit', id });
 
   // No refetch on mount: AppShell loads the tasks at startup and on vault
   // switch; after that the store keeps itself up to date.
@@ -106,9 +109,11 @@ export default function TasksView() {
 
   const commitRename = () => {
     if (!renaming) return;
-    freshTaskIds.delete(renaming.id);
     const title = renaming.value.trim();
-    if (title) void updateTask(renaming.id, { title });
+    // A new subtask left without a name (a click elsewhere) goes again, as on Escape.
+    if (!title) { cancelRename(); return; }
+    freshTaskIds.delete(renaming.id);
+    void updateTask(renaming.id, { title });
     setRenaming(null);
   };
 
@@ -119,19 +124,50 @@ export default function TasksView() {
     setRenaming(null);
   };
 
-  /** "New task": in the one category the filter shows, if it shows exactly one; everything else that could hide it is cleared. */
-  const createAndName = async () => {
+  /** "New task": the dialog, in the one category the filter shows, if it shows exactly one. */
+  const openNew = () => {
     // Only a chip the sidebar shows counts: a selection whose chip went away (its
     // last task ticked or moved) filters nothing and must not pick the category.
     const shownChips = new Set(filter[0].chips.map((chip) => chip.value));
     const chosen = state.filter.filter((v) => v.startsWith(CATEGORY) && shownChips.has(v));
     const categoryId = chosen.length === 1 && chosen[0] !== CATEGORY + UNCATEGORIZED_KEY ? chosen[0].slice(CATEGORY.length) : null;
-    state.setSearch('');
-    state.setFilter(categoryId ? [CATEGORY + categoryId] : []);
-    const task = await createTask({ category_id: categoryId });
-    expandGroups(categoryId ?? UNCATEGORIZED_KEY, dueKey('none'));
-    startNaming(task);
+    setDialog({ mode: 'new', init: { category_id: categoryId } });
   };
+
+  /**
+   * Opens what hides `task` below the filters: the groups of its top-level
+   * task (the list groups only those), every parent row on the way, and the
+   * completed tasks if one on the way is completed. Returns the top-level task.
+   */
+  const reveal = (task: Task): Task => {
+    const ancestors: string[] = [];
+    let root = task;
+    // A completed task on the way up hides the target as much as its own state.
+    let hiddenByCompleted = task.completed;
+    for (let parentId = task.parent_task_id; parentId; ) {
+      ancestors.push(parentId);
+      const parent = tasks.find((t) => t.id === parentId);
+      if (!parent) break;
+      root = parent;
+      hiddenByCompleted ||= parent.completed;
+      parentId = parent.parent_task_id;
+    }
+    if (hiddenByCompleted) setShowCompleted(true);
+    expandGroups(categoryKey(root), dueKey(dueGroupOf(root, frame)));
+    if (ancestors.length) setExpanded((prev) => new Set([...prev, ...ancestors]));
+    return root;
+  };
+
+  /** A created task is brought into sight: the search goes, the filter shows its top-level task's category. */
+  const showCreated = (task: Task) => {
+    state.setSearch('');
+    const root = reveal(task);
+    const key = categoryKey(root);
+    state.setFilter(key === UNCATEGORIZED_KEY ? [] : [CATEGORY + key]);
+  };
+
+  // The rail's plus opened this view to create a task.
+  useNewFormRequest(openNew);
 
   const addSubtask = async (parent: Task) => {
     const subtask = await createTask({ category_id: parent.category_id, parent_task_id: parent.id });
@@ -163,23 +199,8 @@ export default function TasksView() {
     block: 'center',
     onOpen: (target) => {
       state.reset();
-      const ancestors: string[] = [];
-      let root = target;
-      // A completed task on the way up hides the target as much as its own state.
-      let hiddenByCompleted = target.completed;
-      for (let parentId = target.parent_task_id; parentId; ) {
-        ancestors.push(parentId);
-        const parent = tasks.find((task) => task.id === parentId);
-        if (!parent) break;
-        root = parent;
-        hiddenByCompleted ||= parent.completed;
-        parentId = parent.parent_task_id;
-      }
-      if (hiddenByCompleted) setShowCompleted(true);
-      expandGroups(categoryKey(root), dueKey(dueGroupOf(root, frame)));
-      if (ancestors.length) setExpanded((prev) => new Set([...prev, ...ancestors]));
-      // Created by the rail's plus: name it, as after this view's own button.
-      if (takeTaskToName(target.id)) startNaming(target);
+      reveal(target);
+      openTask(target.id);
     },
   });
 
@@ -253,6 +274,7 @@ export default function TasksView() {
     renaming,
     setRenameValue: (value) => setRenaming((prev) => prev && { ...prev, value }),
     commitRename, cancelRename, startRename,
+    openTask: (task) => openTask(task.id),
     addSubtask: (task) => void addSubtask(task),
     pickLink: (task) => setLinkFor(task.id),
     openMenu,
@@ -279,7 +301,7 @@ export default function TasksView() {
       <CollectionDashboard<Task>
         state={state}
         title={t('nav.tasks')}
-        primaryAction={{ label: t('tasks.newTask'), onClick: () => void createAndName() }}
+        primaryAction={{ label: t('tasks.newTask'), onClick: openNew }}
         items={roots}
         itemKey={(task) => task.id}
         itemTitle={(task) => task.title}
@@ -295,7 +317,7 @@ export default function TasksView() {
         ]}
         filter={filter}
         // Rows draw themselves (`renderItem`); `describe` is only the fallback the frame asks for.
-        describe={(task) => ({ title: task.title, onOpen: () => startRename(task) })}
+        describe={(task) => ({ title: task.title, onOpen: () => openTask(task.id) })}
         renderItem={(task, _layout, openMenu, sort) => <TaskRow task={task} ctx={rowContext(openMenu, sort)} />}
         groupItems={groupItems}
         renderGroupHeader={(group) => (
@@ -314,9 +336,18 @@ export default function TasksView() {
           title: t('emptyState.tasks.title'),
           description: t('emptyState.tasks.description'),
           actionLabel: t('tasks.newTask'),
-          onAction: () => void createAndName(),
+          onAction: openNew,
         }}
       />
+
+      {dialog && (
+        <TaskDialog
+          target={dialog}
+          onClose={() => setDialog(null)}
+          onOpenTask={openTask}
+          onCreated={showCreated}
+        />
+      )}
 
       {linkFor && (
         <LinkPickerModal

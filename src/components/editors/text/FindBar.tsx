@@ -127,7 +127,8 @@ export default function FindBar({ getEditors, isEditing, initialQuery, onClose }
             onChange={(e) => { setQuery(e.target.value); setIndex(0); }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
-              if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+              // stopPropagation: Escape closes this only, not a `Modal` around the editor.
+              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
             }}
             placeholder={t('editor.find.placeholder')}
           />
@@ -162,7 +163,7 @@ export default function FindBar({ getEditors, isEditing, initialQuery, onClose }
               onChange={(e) => setReplacement(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') { e.preventDefault(); replaceCurrent(); }
-                if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+                if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
               }}
               placeholder={t('editor.find.replacePlaceholder')}
             />

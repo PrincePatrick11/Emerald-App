@@ -1,6 +1,6 @@
 /**
  * A tag chip's colours from the tag's own colour — the one rule for the
- * app's chips (`chipStyle` in `CardTags.tsx`) and the export's
+ * app's chips (`chipStyle` in `ChipLine.tsx`) and the export's
  * (`tagStyle` in `exportStyle.ts`): the colour as text, a tint behind, a
  * fainter edge (a stronger, dashed one for a tag a block gives). `null` for
  * anything but `#rrggbb`, which then gets the neutral chip.

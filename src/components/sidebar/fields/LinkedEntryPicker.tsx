@@ -2,14 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { PenLine, X } from 'lucide-react';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { OP_PROP_SELECT_CLASSES } from '../../../lib/styleClasses';
 import { isImageIcon } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
 import { defaultLinkIcon } from '../../../lib/entryIcon';
 import { isValidLinkTarget } from '../../../lib/links';
-import type { SuggestionItem } from '../../../lib/linkItems';
+import { linkItemKey, resolveLink, type SuggestionItem } from '../../../lib/linkItems';
+import type { LineChip } from '../../ui/ChipLine';
+import type { TFunction } from 'i18next';
 import { useLinkTarget } from '../../../hooks/useLinkItems';
 import { useUIStore } from '../../../store/uiStore';
 import { viewOfLinkTarget } from '../../../store/entryViews';
@@ -50,7 +52,7 @@ const MENU_MAX_HEIGHT = 160;
  * is in the trash or deleted for good: struck through, with the hint as tooltip.
  */
 export function LinkedEntryChip({
-  icon, label, labelMaxWidth = 'max-w-[110px]', onClick, onRemove, removeTitle, gone = false,
+  icon, label, labelMaxWidth = 'max-w-[110px]', onClick, onRemove, removeTitle, gone = false, fromText,
 }: {
   icon: ReactNode;
   label: string;
@@ -59,6 +61,8 @@ export function LinkedEntryChip({
   onRemove?: () => void;
   removeTitle?: string;
   gone?: boolean;
+  /** A link that stands in a text (a task's description): dashed, with a pen mark instead of the "×"; the value is the mark's tooltip. */
+  fromText?: string;
 }) {
   const { t } = useTranslation();
   const body = (
@@ -73,7 +77,7 @@ export function LinkedEntryChip({
     </>
   );
   return (
-    <span className="linked-entry-chip flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-well-strong border border-edge text-soft transition-colors">
+    <span className={`linked-entry-chip${fromText ? ' linked-entry-chip--from-text' : ''} flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-well-strong border border-edge text-soft transition-colors`}>
       {onClick ? (
         <button
           onClick={onClick}
@@ -92,6 +96,11 @@ export function LinkedEntryChip({
         >
           <X size={12} />
         </button>
+      )}
+      {fromText && (
+        <span className="text-subtle ml-0.5 flex-shrink-0" title={fromText} aria-label={fromText}>
+          <PenLine size={12} />
+        </span>
       )}
     </span>
   );
@@ -122,7 +131,8 @@ export default function LinkedEntryPicker<T>({
   const [menuPos, setMenuPos] = useState<CSSProperties | null>(null);
 
   // menuRef as well: in the portal the menu is not a descendant of the wrapper.
-  useOutsideClick(open, () => setOpen(false), { refs: [wrapRef, menuRef], escape: true });
+  // Escape in the capture phase: it closes the menu only, not a surrounding `Modal` (the task dialog).
+  useOutsideClick(open, () => setOpen(false), { refs: [wrapRef, menuRef], escape: 'capture' });
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -238,8 +248,18 @@ export default function LinkedEntryPicker<T>({
   );
 }
 
-/** A linked entry, with current title and icon as long as it exists; a click opens it. Blocks' link fields and a task's row. */
-export function LinkTarget({ target, onRemove }: { target: { id: string; targetKind: string; label: string }; onRemove?: () => void }) {
+/** A linked entry, with current title and icon as long as it exists; a click opens it. Blocks' link fields, a task's row and the task dialog. */
+export function LinkTarget({ target, onRemove, openable = !onRemove, onOpen, fromText }: {
+  target: { id: string; targetKind: string; label: string };
+  onRemove?: () => void;
+  /** Whether a click opens the target. By default only a chip without "×" does
+   *  (a link field being edited); a task's links offer both (#133). */
+  openable?: boolean;
+  /** Runs after the target was opened — the task dialog closes. */
+  onOpen?: () => void;
+  /** See `LinkedEntryChip`. */
+  fromText?: string;
+}) {
   const { t } = useTranslation();
   const setActiveView = useUIStore((s) => s.setActiveView);
   // In the trash or deleted for good: the stored title, struck through, no jump.
@@ -247,6 +267,7 @@ export function LinkTarget({ target, onRemove }: { target: { id: string; targetK
   const open = () => {
     if (!isValidLinkTarget(target)) return;
     setActiveView(viewOfLinkTarget(target.targetKind, target.id));
+    onOpen?.();
   };
   return (
     <span className="inline-flex">
@@ -254,11 +275,29 @@ export function LinkTarget({ target, onRemove }: { target: { id: string; targetK
         icon={<LinkItemIcon item={item} />}
         label={item.label}
         labelMaxWidth="max-w-[240px]"
-        onClick={onRemove || gone ? undefined : open}
+        onClick={openable && !gone ? open : undefined}
         onRemove={onRemove}
         removeTitle={t('properties.removeLink')}
         gone={gone}
+        fromText={fromText}
       />
     </span>
   );
+}
+
+/**
+ * A link chip in a `ChipLine` (a task row's links): `LinkTarget`, named in the
+ * "+N" tooltip by its current title. It is never shortened, so it belongs in a
+ * `plusOnly` line. `byKey` is `linkItemsByKey(useLinkItems())`, read once by the caller.
+ */
+export function linkLineChip(
+  target: { id: string; targetKind: string; label: string },
+  byKey: ReadonlyMap<string, SuggestionItem>,
+  t: TFunction,
+): LineChip {
+  return {
+    key: linkItemKey(target),
+    name: resolveLink(byKey, target, t).item.label,
+    render: () => <LinkTarget target={target} />,
+  };
 }
