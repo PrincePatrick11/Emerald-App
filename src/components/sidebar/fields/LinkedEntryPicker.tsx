@@ -8,7 +8,11 @@ import { OP_PROP_SELECT_CLASSES } from '../../../lib/styleClasses';
 import { isImageIcon } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
 import { defaultLinkIcon } from '../../../lib/entryIcon';
+import { isValidLinkTarget } from '../../../lib/links';
 import type { SuggestionItem } from '../../../lib/linkItems';
+import { useLinkTarget } from '../../../hooks/useLinkItems';
+import { useUIStore } from '../../../store/uiStore';
+import { viewOfLinkTarget } from '../../../store/entryViews';
 
 /** The icon of a link target in chips and hit rows: image, emoji, or the entry/task default. */
 export function LinkItemIcon({ item }: { item: SuggestionItem }) {
@@ -231,5 +235,30 @@ export default function LinkedEntryPicker<T>({
         )}
       </div>
     </div>
+  );
+}
+
+/** A linked entry, with current title and icon as long as it exists; a click opens it. Blocks' link fields and a task's row. */
+export function LinkTarget({ target, onRemove }: { target: { id: string; targetKind: string; label: string }; onRemove?: () => void }) {
+  const { t } = useTranslation();
+  const setActiveView = useUIStore((s) => s.setActiveView);
+  // In the trash or deleted for good: the stored title, struck through, no jump.
+  const { item, gone } = useLinkTarget(target);
+  const open = () => {
+    if (!isValidLinkTarget(target)) return;
+    setActiveView(viewOfLinkTarget(target.targetKind, target.id));
+  };
+  return (
+    <span className="inline-flex">
+      <LinkedEntryChip
+        icon={<LinkItemIcon item={item} />}
+        label={item.label}
+        labelMaxWidth="max-w-[240px]"
+        onClick={onRemove || gone ? undefined : open}
+        onRemove={onRemove}
+        removeTitle={t('properties.removeLink')}
+        gone={gone}
+      />
+    </span>
   );
 }

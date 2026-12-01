@@ -72,6 +72,7 @@
     "sortAlphaDesc": "Nombre · Z → A",
     "sortCountDesc": "Uso · más usado",
     "sortManual": "Orden propio",
+    "sortDueAsc": "Vencimiento · más próximo",
     "category": "Categoría",
     "grouping": "Agrupación",
     "groupBy": "Agrupar por {{label, lowercase}}",
@@ -1013,7 +1014,7 @@
   "filters": {
     "all": "Todas",
     "category": "Categoría",
-    "status": "Estado"
+    "tags": "Etiquetas"
   },
   "vault": {
     "title": "Vaults",
@@ -1399,7 +1400,21 @@
     "addSubtask": "Añadir subtarea",
     "linkEntry": "Enlazar entrada",
     "showCompleted": "Mostrar completadas",
-    "untitled": "Tarea sin título"
+    "untitled": "Tarea sin título",
+    "dueDate": "Vencimiento",
+    "grouping": {
+      "none": "Ninguna",
+      "category": "Categoría",
+      "due": "Vencimiento"
+    },
+    "due": {
+      "overdue": "Vencidas",
+      "today": "Hoy",
+      "thisWeek": "Esta semana",
+      "later": "Más adelante",
+      "none": "Sin fecha",
+      "done": "Completadas"
+    }
   },
   "tabBar": {
     "editing": "Editando",

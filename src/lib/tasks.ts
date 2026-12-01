@@ -1,4 +1,4 @@
-import type { Task, TaskLink } from '../types';
+import { TASK_PRIORITIES, type Task, type TaskLink, type TaskPriority } from '../types';
 import { localIsoDay } from './helpers';
 
 /**
@@ -39,8 +39,18 @@ export function subtasksOf(tasks: readonly Task[], parentId: string): Task[] {
   return tasks.filter((t) => t.parent_task_id === parentId);
 }
 
-/** The groups of the view by due date, in their order. */
-export const DUE_GROUPS = ['overdue', 'today', 'thisWeek', 'later', 'none'] as const;
+/** A priority's colour — on the row's flag, in its menu and in the filter list. */
+export const TASK_PRIORITY_COLORS: Record<TaskPriority, string> = {
+  high: 'text-danger',
+  medium: 'text-warning',
+  low: 'text-success',
+};
+
+/** Highest first, as the row's menu and the filter list show them. */
+export const PRIORITIES_HIGH_FIRST = [...TASK_PRIORITIES].reverse();
+
+/** The groups of the view by due date, in their order: the done ones together at the end. */
+export const DUE_GROUPS = ['overdue', 'today', 'thisWeek', 'later', 'none', 'done'] as const;
 export type DueGroup = (typeof DUE_GROUPS)[number];
 
 /** Where "today" and "this week" stand — local days `YYYY-MM-DD`. */
@@ -62,11 +72,12 @@ export function dueFrame(now: Date, weekStartsOn: number): DueFrame {
 }
 
 /**
- * The group of a task by its due date. Done or not makes no difference: an
- * open task before today is overdue, and a done one stays where its date is —
- * whether it shows at all is the setting "Show completed".
+ * The group of a task by its due date. A done task is never overdue: every
+ * done one goes to "Done" at the end, whatever its date — whether it shows at
+ * all is the setting "Show completed".
  */
-export function dueGroupOf(task: Pick<Task, 'due_date'>, frame: DueFrame): DueGroup {
+export function dueGroupOf(task: Pick<Task, 'due_date' | 'completed'>, frame: DueFrame): DueGroup {
+  if (task.completed) return 'done';
   const due = task.due_date;
   if (!due) return 'none';
   // ISO days compare as strings.

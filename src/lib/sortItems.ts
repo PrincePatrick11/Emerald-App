@@ -7,6 +7,8 @@ interface BaseSortOptions<T> {
   tiebreak?: (a: T, b: T) => number;
   /** For `count_desc` (tags: number of uses). If missing, every item counts as 0. */
   count?: (item: T) => number;
+  /** For `due_asc`: the item's due day (`YYYY-MM-DD`) or `null`; those without one come last. */
+  due?: (item: T) => string | null;
 }
 
 /**
@@ -38,6 +40,14 @@ export function sortItems<T extends object>(
     if (sort === 'alpha_desc') return title(b).localeCompare(title(a));
     if (sort === 'date_asc') return compareIso(opts.date(a), opts.date(b));
     if (sort === 'count_desc') return (opts.count?.(b) ?? 0) - (opts.count?.(a) ?? 0);
+    if (sort === 'due_asc') {
+      const da = opts.due?.(a) ?? null;
+      const db = opts.due?.(b) ?? null;
+      if (da === db) return 0;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return compareIso(da, db);
+    }
     return compareIso(opts.date(b), opts.date(a)); // date_desc
   };
   const { tiebreak } = opts;

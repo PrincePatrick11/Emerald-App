@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
+import { Plus, type LucideIcon } from 'lucide-react';
 import Button from './Button';
 import SidebarPortal from './SidebarPortal';
 import SidebarColumn, { SidebarActionBar } from './SidebarColumn';
@@ -42,6 +42,9 @@ export interface DashboardGroupBy {
   /** What is grouped by, in the view's own words: "Type" in the trash.
    *  Default: "Category". */
   label?: string;
+  /** More than one way to group (tasks: none, category, due date): a select
+   *  like the sort's instead of the switch; `label` is then unused. */
+  options?: { value: GroupingMode; label: string; icon: LucideIcon }[];
 }
 
 /** The sidebar's main action: jade with "+", or red (`danger`) with
@@ -129,7 +132,7 @@ interface DashboardBaseProps<T> {
 /**
  * `grouping: { mode: 'custom' }` hands 100% of content rendering to the
  * caller (used by views whose grouping doesn't fit `category`/`timeline`,
- * e.g. Tasks/Trash) — so it's the only mode where renderItem/isEmpty/
+ * e.g. Trash, and collections drawing their own list) — so it's the only mode where renderItem/isEmpty/
  * emptyState/hasNoResults don't apply. Every other mode requires them.
  */
 type DashboardContentProps<T> =
@@ -245,8 +248,6 @@ export default function Dashboard<T>({
     // in another.
     // If no group remains, the "No results" notice kicks in,
     // which hasNoResults would otherwise supply.
-    // Not the only place: Tasks renders in custom mode and applies
-    // the same rule itself (TasksView, `visibleCategories`).
     const groups = grouping.groups.filter((group) => group.items.length > 0);
     if (groups.length === 0) return noResults;
     return (

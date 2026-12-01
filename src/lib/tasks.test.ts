@@ -48,20 +48,31 @@ describe('due groups', () => {
     expect(dueFrame(new Date(2026, 11, 6), 1).weekEnd).toBe('2026-12-06');
   });
 
-  it('sorts by date: overdue, today, this week, later, none', () => {
+  it('sorts an open task by date: overdue, today, this week, later, none', () => {
     const frame = dueFrame(wednesday, 1);
-    expect(dueGroupOf({ due_date: '2026-12-01' }, frame)).toBe('overdue');
-    expect(dueGroupOf({ due_date: '2026-12-02' }, frame)).toBe('today');
-    expect(dueGroupOf({ due_date: '2026-12-06' }, frame)).toBe('thisWeek');
-    expect(dueGroupOf({ due_date: '2026-12-07' }, frame)).toBe('later');
-    expect(dueGroupOf({ due_date: null }, frame)).toBe('none');
+    const open = (due_date: string | null) => ({ due_date, completed: false });
+    expect(dueGroupOf(open('2026-12-01'), frame)).toBe('overdue');
+    expect(dueGroupOf(open('2026-12-02'), frame)).toBe('today');
+    expect(dueGroupOf(open('2026-12-06'), frame)).toBe('thisWeek');
+    expect(dueGroupOf(open('2026-12-07'), frame)).toBe('later');
+    expect(dueGroupOf(open(null), frame)).toBe('none');
+  });
+
+  it('puts every done task under "Done", never under "Overdue"', () => {
+    const frame = dueFrame(wednesday, 1);
+    for (const due_date of ['2026-11-01', '2026-12-02', '2027-01-01', null]) {
+      expect(dueGroupOf({ due_date, completed: true }, frame)).toBe('done');
+    }
   });
 
   it('groups every task once, every group present', () => {
     const frame = dueFrame(wednesday, 1);
-    const groups = groupByDue([task('a', { due_date: '2026-11-01' }), task('b'), task('c', { due_date: '2026-12-02' })], frame);
+    const groups = groupByDue([
+      task('a', { due_date: '2026-11-01' }), task('b'), task('c', { due_date: '2026-12-02' }),
+      task('d', { due_date: '2026-11-01', completed: true }),
+    ], frame);
     expect(Object.fromEntries(Object.entries(groups).map(([g, list]) => [g, list.map((t) => t.id)]))).toEqual({
-      overdue: ['a'], today: ['c'], thisWeek: [], later: [], none: ['b'],
+      overdue: ['a'], today: ['c'], thisWeek: [], later: [], none: ['b'], done: ['d'],
     });
   });
 });

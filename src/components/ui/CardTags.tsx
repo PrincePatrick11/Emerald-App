@@ -14,13 +14,17 @@ export function chipStyle(color: string, dashed = false) {
 }
 
 /**
- * The tags of a card in one line, so cards of a row stay equally tall: only as many
+ * The tags of a card (or a task row) in one line, so cards of a row stay equally tall: only as many
  * as fit whole, the rest as "+N" (its tooltip names them). Measured on an invisible
  * copy of all chips, re-measured when the card or the copy changes size (width of
  * the card, a font switch, a rename). If not even the first fits beside "+N", it
  * stays, shortened.
  */
-export default function CardTags({ tags }: { tags: Tag[] }) {
+export default function CardTags({ tags, className = 'mt-2' }: {
+  tags: Tag[];
+  /** Placement: under a card's title by default; a task row puts them beside its title. */
+  className?: string;
+}) {
   const boxRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(tags.length);
@@ -62,7 +66,7 @@ export default function CardTags({ tags }: { tags: Tag[] }) {
   const rest = tags.slice(shownCount);
 
   return (
-    <div ref={boxRef} className="relative mt-2 h-6 overflow-hidden">
+    <div ref={boxRef} className={`relative h-6 overflow-hidden ${className}`}>
       <div className="flex gap-1.5 h-6">
         {shown.map((tag) => (
           <span key={tag.id} title={tag.name}

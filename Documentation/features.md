@@ -212,7 +212,7 @@ Each result shows what it is (entry, task, category …) and, for an entry, its 
 
 Keyboard: Up/Down moves the highlight without leaving the field, Enter opens, Ctrl/Cmd+Enter opens in a new tab, Escape closes (the × in the field clears just the text).
 
-Entries open directly, in "All entries". Tasks and tags have no page of their own: opening one goes to the Tasks or Tags list, scrolls the row into view and marks it for as long as it is the row you navigated to. Opening a task also clears any search, filter or collapsed category that would hide it, and expands its parent tasks if it is a subtask.
+Entries open directly, in "All entries". Tasks and tags have no page of their own: opening one goes to the Tasks or Tags list, scrolls the row into view and marks it for as long as it is the row you navigated to. Opening a task also clears any search, filter or collapsed group (category or due date) that would hide it, expands its parent tasks if it is a subtask, and turns on "Show completed" when the task or one of its parents is completed.
 
 There is no keyboard shortcut to open the search. Templates and your own blocks are not searched — they are libraries you insert from, not entries you open.
 
@@ -256,9 +256,11 @@ Clicking one opens its page — name as the title, the title new entries get, an
 
 ## Tasks
 
-The Tasks module is a hierarchical task manager with categories, priorities, and links to any entry or task.
+The Tasks module is a hierarchical task manager with categories, priorities, due dates, tags and links to any entry or task. Its list is a [collection](#collections): search beside the title; "New task", view, sort, grouping and the filters in the right sidebar, laid out like every other collection. Tasks stay selectable in the left entry list and keep their button in the rail.
 
-**Description, due date, tags.** Besides title, priority and category, a task holds a description (formatted text, pictures included), a due date (a day, no time) and tags from the shared tag list. They travel with every backup and `.vault.emerald` file, a merge maps their tags onto the vault's own, and pictures in a description are never cleaned up as unused; "Images" names the task among the places a picture is used. The Tasks view does not show or edit them yet.
+**Description, due date, tags.** Besides title, priority and category, a task holds a description (formatted text, pictures included), a due date (a day, no time) and tags from the shared tag list. They travel with every backup and `.vault.emerald` file, a merge maps their tags onto the vault's own, and pictures in a description are never cleaned up as unused; "Images" names the task among the places a picture is used. The row shows the tags and the due date; the description and editing the due date and tags come with the task's dialog.
+
+**Row.** Tick box, the subtask chevron, the title, the task's tags (as many as fit, the rest as "+N"), on hover Add subtask, category and link, then the links as chips, the due date ("Today" in green, an open task past its date in red) and the priority flag.
 
 **Categories.** Tasks use the shared category list — see [Categories](#categories). None is built in on the Tasks side. Category headers show the emoji, name and a task count.
 
@@ -268,13 +270,15 @@ The Tasks module is a hierarchical task manager with categories, priorities, and
 
 **Links.** A task can link to entries (altars included) and other tasks — the same link picker the editor uses. Linked entries show as clickable chips on the row. A link whose target is in the Trash reads "Deleted", struck through and not clickable; deleting the target for good removes the link (for an entry, the next time the vault is opened).
 
-**Toolbar.** Search, a sort ("Created · newest/oldest", "Name · A → Z/Z → A") and a separate Grouping switch (by category, or ungrouped). Only the List view is available.
+**Sort and grouping.** Sorted by "Created · newest/oldest", "Name · A → Z/Z → A" or "Due · soonest" (tasks without a date last); subtasks follow the same order. Grouping is a choice of None, Category or Due date. Only the List view is available.
 
-**Sidebar.** The "View" section holds "Show completed" — a display preference, not a filter: off, it hides completed tasks and subtasks, it doesn't count toward the active-filter badge, and resetting filters leaves it alone. The filters are the category filter (see [Categories](#categories); for tasks the "Uncategorized" row looks at top-level tasks only, since that group lists only those) and a priority filter ("All" plus High/Medium/Low with a count each). Both are multi-select; "All" clears a list, and a "Reset filters" button appears once search and filters leave nothing to show.
+**Sidebar.** The "View" section holds "Show completed" — a display preference, not a filter: off, it hides completed tasks and subtasks, it doesn't count toward the active-filter badge, and resetting filters leaves it alone. The filters are lists for category (see [Categories](#categories)), priority, tags and due date (the same groups as the grouping below), each with "All" and a count per row. They look at top-level tasks; subtasks come along under them. Within a list a task matches any selected row, across lists it has to match each list that has one; "All" clears a list, and a "Reset filters" button appears once search and filters leave nothing to show.
 
-**Grouped view.** Tasks sit under collapsible category headers; an "Uncategorized" section collects tasks without a category (including those whose category is in the Trash). It is not a category and can't be deleted. Empty groups are left out.
+**Grouped by category.** Tasks sit under collapsible category headers; an "Uncategorized" section collects tasks without a category (including those whose category is in the Trash). It is not a category and can't be deleted. Empty groups are left out.
 
-**Inline editing.** Double-click a title to rename it, starting from the stored title. Enter saves, Escape cancels — on a task just created and never named, Escape puts it in the Trash with Undo.
+**Grouped by due date.** Overdue, Today, This week (to the last day of the week in the app's language), Later and No date; with "Show completed" on, every completed task sits under "Completed" at the end, whatever its date — a completed task is never overdue. Empty groups are left out.
+
+**Creating and renaming.** "New task" creates a task and names it in its row — in the category the filter shows, if it shows exactly one; search and other filters that would hide it are cleared. Double-click a title (or "Rename" in the menu) to rename it, starting from the stored title. Enter saves, Escape cancels — on a task just created and never named, Escape puts it in the Trash with Undo.
 
 **Context menu.** Right-click a task to Mark as Completed/Active, Add Subtask, Link Entry, Rename or Delete.
 
@@ -290,7 +294,7 @@ The Tasks module is a hierarchical task manager with categories, priorities, and
 
 ## Collections
 
-Everything that is neither an entry nor a task is a **collection**: Tags, Categories, Images, Templates, Blocks, the Lexicon's languages and Symbols, each with its own button in the rail. They all look and work alike: a search beside the title, and in the right sidebar the view (list or cards, plus a timeline for templates, blocks, languages and symbols), the sort (name, date, "most used" where there is something to count, "Custom order" for categories) and, where it fits, a filter — tags for Images and Templates, where a tag is used for Tags, the dashboards for Categories. View and sort are kept per vault across a restart; search and filter last for the session, as on a dashboard. A click opens an item's editor — a page for templates, blocks and languages, a dialog for categories, pictures and symbols — and a right-click offers the rest. The rail's plus creates in every collection except Symbols: for Categories, Tags and Images it opens the view with its own dialog or row for a new one.
+Everything that is not an entry is a **collection**: Tasks (see [Tasks](#tasks)), Tags, Categories, Images, Templates, Blocks, the Lexicon's languages and Symbols, each with its own button in the rail. They all look and work alike: a search beside the title, and in the right sidebar the view (list or cards, plus a timeline for templates, blocks, languages and symbols), the sort (name, date, "most used" where there is something to count, "Custom order" for categories) and, where it fits, a filter — tags for Images and Templates, where a tag is used for Tags, the dashboards for Categories. View and sort are kept per vault across a restart; search and filter last for the session, as on a dashboard. A click opens an item's editor — a page for templates, blocks and languages, a dialog for categories, pictures and symbols — and a right-click offers the rest. The rail's plus creates in every collection except Symbols: for Categories, Tags and Images it opens the view with its own dialog or row for a new one.
 
 ## Symbols
 

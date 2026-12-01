@@ -1,5 +1,15 @@
-import { useTranslation } from 'react-i18next';
 import FilterList, { type FilterChip } from './FilterList';
+
+/** One more filter list below the primary one, with its own heading. */
+export interface FilterGroup {
+  label: string;
+  chips: FilterChip[];
+  selected: string[];
+  onToggle: (value: string) => void;
+  /** Renders an "All" row before the values, as `onAllChips` does. */
+  onAll?: () => void;
+  allCount?: number;
+}
 
 export interface FilterPanelProps {
   chipLabel?: string;
@@ -12,14 +22,9 @@ export interface FilterPanelProps {
   /** Count next to "All": the list after the search, without this filter. */
   allChipsCount?: number;
 
-  /** Second filter group with its own heading; tasks: priorities. */
-  statusChips?: FilterChip[];
-  selectedStatus?: string[];
-  onStatusToggle?: (value: string) => void;
-  onAllStatus?: () => void;
-  allStatusCount?: number;
-  /** Heading of the statusChips group; default t('filters.status'). */
-  statusLabel?: string;
+  /** Further filter lists, each under its own heading, in this order (tasks:
+   *  category, priority, tags, due date). A list without chips is left out. */
+  groups?: FilterGroup[];
 }
 
 export default function FilterPanel({
@@ -29,15 +34,8 @@ export default function FilterPanel({
   onChipToggle,
   onAllChips,
   allChipsCount,
-  statusChips,
-  selectedStatus = [],
-  onStatusToggle,
-  onAllStatus,
-  allStatusCount,
-  statusLabel,
+  groups = [],
 }: FilterPanelProps) {
-  const { t } = useTranslation();
-
   return (
     // Groups stacked, without their own px/bg: the right sidebar's
     // column (dashboard portal) provides the indentation.
@@ -54,16 +52,17 @@ export default function FilterPanel({
         />
       )}
 
-      {statusChips && statusChips.length > 0 && onStatusToggle && (
+      {groups.filter((group) => group.chips.length > 0).map((group) => (
         <FilterList
-          label={statusLabel ?? t('filters.status')}
-          chips={statusChips}
-          selected={selectedStatus}
-          onToggle={onStatusToggle}
-          onAll={onAllStatus}
-          allCount={allStatusCount}
+          key={group.label}
+          label={group.label}
+          chips={group.chips}
+          selected={group.selected}
+          onToggle={group.onToggle}
+          onAll={group.onAll}
+          allCount={group.allCount}
         />
-      )}
+      ))}
     </div>
   );
 }

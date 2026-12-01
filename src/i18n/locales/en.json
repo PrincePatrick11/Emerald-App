@@ -72,6 +72,7 @@
     "sortAlphaDesc": "Name · Z → A",
     "sortCountDesc": "Usage · most used",
     "sortManual": "Custom order",
+    "sortDueAsc": "Due · soonest",
     "category": "Category",
     "grouping": "Grouping",
     "groupBy": "Group by {{label, lowercase}}",
@@ -1013,7 +1014,7 @@
   "filters": {
     "all": "All",
     "category": "Category",
-    "status": "Status"
+    "tags": "Tags"
   },
   "vault": {
     "title": "Vaults",
@@ -1399,7 +1400,21 @@
     "addSubtask": "Add subtask",
     "linkEntry": "Link entry",
     "showCompleted": "Show completed",
-    "untitled": "Untitled Task"
+    "untitled": "Untitled Task",
+    "dueDate": "Due date",
+    "grouping": {
+      "none": "None",
+      "category": "Category",
+      "due": "Due date"
+    },
+    "due": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "thisWeek": "This week",
+      "later": "Later",
+      "none": "No date",
+      "done": "Completed"
+    }
   },
   "tabBar": {
     "editing": "Editing",
