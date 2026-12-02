@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Flag, Plus, Search, Square } from 'lucide-react';
+import { CalendarDays, Flag, Search, Square } from 'lucide-react';
 import { useTaskStore, type TaskFields } from '../../store/taskStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
 import { useLinkItems } from '../../hooks/useLinkItems';
 import { displayTitle } from '../../lib/entryTitle';
-import { formatEntryDateLong, formatIsoDateShort } from '../../lib/formatDate';
+import { isImeComposing } from '../../lib/helpers';
+import { formatEntryDateLong } from '../../lib/formatDate';
 import { linkItemKey } from '../../lib/linkItems';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
 import {
-  linksOfTask, PRIORITIES_HIGH_FIRST, subtasksOf, subtreeIds, TASK_PRIORITY_COLORS, taskLinkKey, taskLinkTarget, type TaskLinkTarget,
+  currentDueFrame, linksOfTask, PRIORITIES_HIGH_FIRST, subtasksOf, subtreeIds, TASK_PRIORITY_COLORS, taskLinkKey, taskLinkTarget, type TaskLinkTarget,
 } from '../../lib/tasks';
 import type { LinkTargetKind, Task, TaskPriority } from '../../types';
 import Modal from '../ui/Modal';
+import AddField from '../ui/AddField';
 import { ENTRY_TITLE_INPUT_CLASSES } from '../ui/EntryDetailFrame';
 import EditDialogFooter from '../ui/EditDialogFooter';
 import TagInput, { commitDraftTags, type DraftTag } from '../ui/TagInput';
@@ -21,6 +23,7 @@ import { DashboardRow } from '../ui/DashboardItem';
 import { EditPropertyRow, PropertySelect } from '../sidebar/fields/EditProperties';
 import { CategoryEditRow } from '../sidebar/fields/CategoryIconCoverRows';
 import TaskCheck from './TaskCheck';
+import TaskDueDate from './TaskDueDate';
 import LinkedEntryPicker, { LinkedEntryChip, LinkItemIcon, LinkTarget } from '../sidebar/fields/LinkedEntryPicker';
 import { TARGET_KIND_ICONS, TARGET_KIND_LABEL_KEYS, type SuggestionItem } from '../editors/text/SuggestionList';
 import { TextEditor, TextEditorHostContext, useTextEditorHost } from '../editors/text';
@@ -285,7 +288,7 @@ function TitleRow({ value, onChange, onEnter, autoFocus, task }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key !== 'Enter' || e.nativeEvent.isComposing || !onEnter) return;
+          if (e.key !== 'Enter' || isImeComposing(e) || !onEnter) return;
           e.preventDefault();
           onEnter();
         }}
@@ -338,17 +341,10 @@ function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => vo
   const { t } = useTranslation();
   const tasks = useTaskStore((s) => s.tasks);
   const createTask = useTaskStore((s) => s.createTask);
-  const [draft, setDraft] = useState('');
   // Oldest first: the order they were added in.
   const subtasks = subtasksOf(tasks, parent.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const done = subtasks.filter((s) => s.completed).length;
-
-  const add = () => {
-    const title = draft.trim();
-    if (!title) return;
-    setDraft('');
-    void createTask({ title, parent_task_id: parent.id, category_id: parent.category_id });
-  };
+  const frame = currentDueFrame();
 
   return (
     <SidebarGroup label={subtasks.length ? `${t('tasks.dialog.subtasks')} · ${done}/${subtasks.length}` : t('tasks.dialog.subtasks')}>
@@ -369,25 +365,15 @@ function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => vo
             {children > 0 && (
               <span className="text-xs text-subtle flex-shrink-0">{t('tasks.dialog.subtaskCount', { count: children })}</span>
             )}
-            {sub.due_date && <span className="text-xs text-muted flex-shrink-0">{formatIsoDateShort(sub.due_date)}</span>}
+            <TaskDueDate task={sub} frame={frame} className="text-xs flex-shrink-0" quietClassName="text-muted" />
           </DashboardRow>
         );
       })}
-      <div className="sidebar-add-field">
-        <Plus size={14} />
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            add();
-          }}
-          placeholder={t('tasks.dialog.addSubtask')}
-          aria-label={t('tasks.dialog.addSubtask')}
-          className="selectable"
-        />
-      </div>
+      <AddField
+        placeholder={t('tasks.dialog.addSubtask')}
+        onAdd={(title) => void createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
+          .catch((e: unknown) => console.error('[TaskDialog] creating the subtask failed:', e))}
+      />
     </SidebarGroup>
   );
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Task, TaskLink } from '../types';
 import { isoDayOrNull } from './helpers';
 import {
-  descriptionLinks, dueFrame, dueGroupOf, groupByDue, linksOfTask, subtasksOf, subtreeIds, tasksLinkingTo, wouldLeaveTree,
+  descriptionLinks, dueFrame, dueGroupOf, groupByDue, linksOfTask, sortLinkedTasks, subtasksOf, subtreeIds, tasksLinkingTo,
+  wouldLeaveTree,
 } from './tasks';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
@@ -126,5 +127,28 @@ describe('links in the description (#222)', () => {
   it('make the task one linking to the entry', () => {
     const tasks = [task('t1', { description: `<p>${chip(E2)}</p>` }), task('t2')];
     expect(tasksLinkingTo(tasks, [], E2).map((t) => t.id)).toEqual(['t1']);
+  });
+});
+
+describe('the order of an entry\'s tasks', () => {
+  it('puts the open ones first, soonest due on top, then by priority, the done ones last', () => {
+    const list = [
+      task('done', { completed: true, due_date: '2026-01-01', priority: 'high' }),
+      task('none-low', { priority: 'low' }),
+      task('late', { due_date: '2026-12-31' }),
+      task('none-high', { priority: 'high' }),
+      task('soon-low', { due_date: '2026-11-28', priority: 'low' }),
+      task('soon-high', { due_date: '2026-11-28', priority: 'high' }),
+      task('done-2', { completed: true }),
+    ];
+    expect(sortLinkedTasks(list).map((t) => t.id)).toEqual([
+      'soon-high', 'soon-low', 'late', 'none-high', 'none-low', 'done', 'done-2',
+    ]);
+  });
+
+  it('leaves the list it was given alone', () => {
+    const list = [task('b', { completed: true }), task('a')];
+    sortLinkedTasks(list);
+    expect(list.map((t) => t.id)).toEqual(['b', 'a']);
   });
 });

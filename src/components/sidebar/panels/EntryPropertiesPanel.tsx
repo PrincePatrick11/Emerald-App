@@ -3,6 +3,7 @@ import { useUIStore } from '../../../store/uiStore';
 import { findEntry, useEntryStore } from '../../../store/entryStore';
 import TagsField from '../fields/TagsField';
 import LinkedEntriesField from '../fields/LinkedEntriesField';
+import LinkedTasksSection from '../fields/LinkedTasksSection';
 import EntryReadSections, { CategoryPropertyRow, PropertiesSection } from '../fields/EntryReadSections';
 import CategoryIconCoverRows from '../fields/CategoryIconCoverRows';
 import { BlockPropertyRows, useEntryBlockSources } from '../fields/BlockSourced';
@@ -11,7 +12,7 @@ import type { Entry } from '../../../types';
 /**
  * The properties of every entry: category, icon and cover image, the rows
  * the entry's blocks add (the moon phase of its day, a sigil's target date),
- * links and tags.
+ * links, the tasks linking here and tags.
  * What a block suggests or gives (icon, cover, rows, tags) is marked as the
  * block's (`useEntryBlockSources`). Everything else (status, sigil, charge
  * …) is blocks in the content and brings its own settings. What an entry is
@@ -44,6 +45,7 @@ function EntryProperties({ entry, isEditing }: { entry: Entry; isEditing: boolea
         content={entry.content}
         tags={entry.tags ?? []}
         blockTags={blocks.blockTags}
+        tasks={<LinkedTasksSection key={entry.id} entryId={entry.id} editing={false} />}
       />
     );
   }
@@ -55,6 +57,7 @@ function EntryProperties({ entry, isEditing }: { entry: Entry; isEditing: boolea
         <BlockPropertyRows sources={blocks} />
       </PropertiesSection>
       <LinkedEntriesField content={entry.content} />
+      <LinkedTasksSection key={entry.id} entryId={entry.id} editing />
       <TagsField tags={entry.tags ?? []} onChange={(tags) => updateEntry(entry.id, { tags })} blockTags={blocks.blockTags} />
     </>
   );

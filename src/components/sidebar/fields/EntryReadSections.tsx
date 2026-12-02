@@ -10,14 +10,16 @@ import type { BlockTagChip } from '../../ui/TagInput';
 import { BlockReadActions } from '../../blocks/BlockSidebarArea';
 
 /**
- * The read view of an entry in the right sidebar: properties, links, tags,
+ * The read view of an entry in the right sidebar: properties, links, tasks, tags,
  * and the actions its blocks offer while reading. A fragment, so that
  * the blocks below (`BlockSidebarArea`) follow at the same spacing.
  * Without `properties` the properties section is omitted.
  */
-export default function EntryReadSections({ properties, content, tags, blockTags }: {
+export default function EntryReadSections({ properties, content, tasks, tags, blockTags }: {
   properties?: ReactNode;
   content: string;
+  /** Between links and tags: an entry's tasks (`LinkedTasksSection`). */
+  tasks?: ReactNode;
   tags: string[];
   /** The tags the entry's blocks give, marked as theirs. */
   blockTags?: readonly BlockTagChip[];
@@ -26,6 +28,7 @@ export default function EntryReadSections({ properties, content, tags, blockTags
     <>
       {properties && <PropertiesSection>{properties}</PropertiesSection>}
       <LinkedEntriesSection content={content} />
+      {tasks}
       <TagsSection tags={tags} blockTags={blockTags} />
       <BlockReadActions />
     </>

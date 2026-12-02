@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PenLine, X } from 'lucide-react';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { OP_PROP_SELECT_CLASSES } from '../../../lib/styleClasses';
-import { isImageIcon } from '../../../lib/helpers';
+import { isImageIcon, isImeComposing } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
 import { defaultLinkIcon } from '../../../lib/entryIcon';
 import { isValidLinkTarget } from '../../../lib/links';
@@ -188,8 +188,7 @@ export default function LinkedEntryPicker<T>({
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     // Enter while an IME is composing confirms the composition, not a hit.
-    // WebKit reports that Enter with `isComposing` false but key code 229.
-    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (results.length === 0) return;
     const count = results.length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

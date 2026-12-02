@@ -21,6 +21,15 @@ export function iconTitle(icon: string, name: string): string {
   return isImageIcon(icon) || isSymbolIconValue(icon) ? name : `${icon} ${name}`;
 }
 
+/**
+ * Whether a key event belongs to an input method still composing a word: its
+ * Enter confirms the composition, not the field. WebKit reports that Enter
+ * with `isComposing` false but key code 229.
+ */
+export function isImeComposing(e: { nativeEvent: KeyboardEvent }): boolean {
+  return e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229;
+}
+
 export function generateId(): string {
   return crypto.randomUUID();
 }

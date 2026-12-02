@@ -1,16 +1,15 @@
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Flag, Link2, Plus } from 'lucide-react';
+import { Flag, Link2, Plus } from 'lucide-react';
 import { useTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useUIStore } from '../../store/uiStore';
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { displayTitle } from '../../lib/entryTitle';
 import { categoryLabel } from '../../lib/categories';
-import { formatIsoDateShort } from '../../lib/formatDate';
 import { linkItemsByKey } from '../../lib/linkItems';
 import { useLinkItems } from '../../hooks/useLinkItems';
 import {
-  dueGroupOf, linksOfTask, PRIORITIES_HIGH_FIRST, subtasksOf, TASK_PRIORITY_COLORS, taskLinkTarget, type DueFrame,
+  linksOfTask, priorityLabel, PRIORITIES_HIGH_FIRST, subtasksOf, TASK_PRIORITY_COLORS, taskLinkTarget, type DueFrame,
 } from '../../lib/tasks';
 import type { Task, TaskPriority } from '../../types';
 import { DashboardRow, RENAME_INPUT_CLASS } from '../ui/DashboardItem';
@@ -22,6 +21,7 @@ import Dropdown from '../ui/Dropdown';
 import RenameField from '../ui/RenameField';
 import { linkLineChip } from '../sidebar/fields/LinkedEntryPicker';
 import TaskCheck from './TaskCheck';
+import TaskDueDate from './TaskDueDate';
 
 /** What every row of the list shares — the list's state, handed down the tree. */
 export interface TaskRowContext {
@@ -72,7 +72,6 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
     ...tags.map(tagLineChip),
     ...taskLinks.map((link) => linkLineChip(taskLinkTarget(link, t('properties.linkGone')), linkItems, t)),
   ];
-  const due = task.due_date ? dueGroupOf(task, ctx.frame) : null;
 
   return (
     <div>
@@ -135,16 +134,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
           </Button>
         </div>
 
-        {task.due_date && (
-          <span
-            className={`flex items-center gap-1 text-xs flex-shrink-0 whitespace-nowrap ${
-              due === 'overdue' ? 'text-danger font-semibold' : due === 'today' ? 'text-accent' : 'text-muted'}`}
-            title={t('tasks.dueDate')}
-          >
-            <CalendarDays size={12} />
-            {due === 'today' ? t('tasks.due.today') : formatIsoDateShort(task.due_date)}
-          </span>
-        )}
+        <TaskDueDate task={task} frame={ctx.frame} className="text-xs flex-shrink-0" quietClassName="text-muted" />
 
         <Dropdown<TaskPriority>
           value={task.priority}
@@ -162,7 +152,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
               aria-haspopup="listbox"
               aria-expanded={open}
               className={`flex items-center px-1.5 py-0.5 rounded-md text-xs flex-shrink-0 task-priority-pill task-priority-pill-${task.priority}`}
-              title={`${t('tasks.filter.priority')}: ${t('tasks.priority.' + task.priority)}`}
+              title={priorityLabel(t, task.priority)}
             >
               <Flag size={12} />
             </button>

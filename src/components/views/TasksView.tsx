@@ -17,9 +17,8 @@ import { linkTargetKindOf } from '../../lib/internalLinkHtml';
 import { categoriesUsedBy, categoryLabel, hasUncategorized } from '../../lib/categories';
 import { groupByCategory, UNCATEGORIZED_KEY } from '../../lib/groupBy';
 import { sortItems } from '../../lib/sortItems';
-import { weekdaysInLocaleOrder } from '../../lib/formatDate';
 import {
-  DUE_GROUPS, dueFrame, dueGroupOf, groupByDue, PRIORITIES_HIGH_FIRST, TASK_PRIORITY_COLORS, type DueGroup,
+  DUE_GROUPS, currentDueFrame, dueGroupOf, groupByDue, PRIORITIES_HIGH_FIRST, TASK_PRIORITY_COLORS, type DueGroup,
 } from '../../lib/tasks';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
@@ -89,7 +88,7 @@ export default function TasksView() {
   // No refetch on mount: AppShell loads the tasks at startup and on vault
   // switch; after that the store keeps itself up to date.
   const roots = tasks.filter((task) => task.parent_task_id === null && (showCompleted || !task.completed));
-  const frame = dueFrame(new Date(), weekdaysInLocaleOrder()[0]);
+  const frame = currentDueFrame();
   /** A task's category, or the bucket of those without one — no category and one in the trash read alike. */
   const categoryKey = (task: Task) => (task.category_id && getCategory(task.category_id) ? task.category_id : UNCATEGORIZED_KEY);
 

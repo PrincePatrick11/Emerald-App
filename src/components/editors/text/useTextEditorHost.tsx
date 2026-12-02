@@ -47,7 +47,7 @@ export function useTextEditorHost({ isEditing, getOrder, getContainer, navigate 
   const { registerTextEditor, orderedEditors, targetEditor, toolbarEditor, focusOnMount } =
     useTextEditorRegistry(getOrder);
 
-  useInternalLinkNavigation(isEditing, navigate);
+  useInternalLinkNavigation(isEditing, navigate, getContainer);
   // Both drops only reach editors that have the feature (image, link chip).
   const [spots] = useState(() => createDragChannel<DropSpot>());
   const fileDrop = useEditorFileDrop({

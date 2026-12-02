@@ -1,5 +1,7 @@
 import { TASK_PRIORITIES, type LinkTargetKind, type Task, type TaskLink, type TaskPriority } from '../types';
 import { localIsoDay } from './helpers';
+import { sortItems } from './sortItems';
+import { weekdaysInLocaleOrder } from './formatDate';
 import { extractInternalLinks, isValidLinkTarget, linkTargetKindOf } from './internalLinkHtml';
 import { linkItemKey } from './linkItems';
 
@@ -41,6 +43,11 @@ export function subtasksOf(tasks: readonly Task[], parentId: string): Task[] {
   return tasks.filter((t) => t.parent_task_id === parentId);
 }
 
+/** "Priority: High" — the tooltip of a priority's flag. */
+export function priorityLabel(t: (key: string) => string, priority: TaskPriority): string {
+  return `${t('tasks.filter.priority')}: ${t('tasks.priority.' + priority)}`;
+}
+
 /** A priority's colour — on the row's flag, in its menu and in the filter list. */
 export const TASK_PRIORITY_COLORS: Record<TaskPriority, string> = {
   high: 'text-danger',
@@ -71,6 +78,11 @@ export function dueFrame(now: Date, weekStartsOn: number): DueFrame {
   const daysLeft = (weekStartsOn + 6 - now.getDay()) % 7;
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysLeft);
   return { today: localIsoDay(now), weekEnd: localIsoDay(end) };
+}
+
+/** The frame for now, the week starting as the app's language has it. */
+export function currentDueFrame(): DueFrame {
+  return dueFrame(new Date(), weekdaysInLocaleOrder()[0]);
 }
 
 /**
@@ -172,4 +184,18 @@ export function tasksLinkingTo(tasks: readonly Task[], links: readonly TaskLink[
   const linking = new Set(links.filter((l) => l.target_type === 'entry' && l.target_id === entryId).map((l) => l.task_id));
   return tasks.filter((t) => linking.has(t.id)
     || descriptionLinks(t.description).some((l) => l.target_type === 'entry' && l.target_id === entryId));
+}
+
+/**
+ * The order of an entry's "Tasks" section: the open ones first, the soonest
+ * due on top (those without a date after them), then by priority, high
+ * first; the done ones at the end. Otherwise the order of `tasks` stays.
+ */
+export function sortLinkedTasks(tasks: readonly Task[]): Task[] {
+  const open = sortItems(tasks.filter((t) => !t.completed), 'due_asc', {
+    date: (t) => t.created_at,
+    due: (t) => t.due_date,
+    tiebreak: (a, b) => PRIORITIES_HIGH_FIRST.indexOf(a.priority) - PRIORITIES_HIGH_FIRST.indexOf(b.priority),
+  });
+  return [...open, ...tasks.filter((t) => t.completed)];
 }

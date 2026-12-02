@@ -2067,6 +2067,12 @@ html[data-theme] .sidebar-add-field input,
   padding: 0;
 }
 
+/* The frame draws the focus (`:focus-within` above); Parchment's `input:focus`
+   would put a second ring inside it. */
+html[data-theme] .sidebar-add-field input:focus {
+  box-shadow: none;
+}
+
 html[data-theme] .sidebar-add-field input::placeholder,
 .sidebar-add-field input::placeholder {
   color: var(--text-subtle);
