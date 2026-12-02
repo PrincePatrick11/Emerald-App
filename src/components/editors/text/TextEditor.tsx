@@ -25,6 +25,7 @@ import { ToolbarBtn } from '../shared/toolbarParts';
 import { FULL_TEXT_FEATURES, type TextFeatures } from './features';
 import { TextEditorHostContext, editorHas } from './hostContext';
 import SelectionMenus from './SelectionMenus';
+import { hasLiveView } from './liveEditor';
 import { createSlashCommands } from './slashCommands';
 import i18n from '../../../i18n';
 import { createInternalLinkExtension } from './InternalLinkExtension';
@@ -232,7 +233,8 @@ export default function TextEditor({
 
   const host = useContext(TextEditorHostContext);
   useEffect(() => {
-    if (!editor || !host || hostKey === undefined) return;
+    // A discarded editor (`hasLiveView`) would be focused there and throw; its replacement registers instead.
+    if (!editor || !hasLiveView(editor) || !host || hostKey === undefined) return;
     host.register(hostKey, editor);
     return () => host.register(hostKey, null);
   }, [editor, host, hostKey]);
@@ -291,12 +293,12 @@ export default function TextEditor({
   // Old percentage widths become pixels once editing starts (see
   // `pinPercentImageWidths`); they are saved with the first real change.
   useEffect(() => {
-    if (editor && editable && features.images) pinPercentImageWidths(editor);
+    if (editor && hasLiveView(editor) && editable && features.images) pinPercentImageWidths(editor);
   }, [editable, editor, features.images]);
 
   // Open external links in browser (read mode only)
   useEffect(() => {
-    if (editable || !editor) return;
+    if (editable || !editor || !hasLiveView(editor)) return;
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       const anchor = target.closest('a.external-link') as HTMLAnchorElement | null;

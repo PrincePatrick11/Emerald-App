@@ -16,17 +16,7 @@ import { applyLinkHref, applyTextColor, currentTextColor, removeLink } from './e
 import LinkHrefForm from './LinkHrefForm';
 import type { TextColor } from '../../../lib/textColors';
 import TextColorSwatches, { TextColorIcon } from './TextColorSwatches';
-
-/**
- * The widths the image menu offers, in percent of the editor's width. Stored
- * like a resize: in pixels at the width of the moment, full width as `100%`.
- */
-const IMAGE_WIDTHS = [25, 50, 100] as const;
-
-function presetWidth(editor: Editor, percent: number): string {
-  if (percent === 100) return '100%';
-  return `${Math.round((editor.view.dom.getBoundingClientRect().width * percent) / 100)}px`;
-}
+import { IMAGE_WIDTHS, isPresetWidth, presetWidth } from './imageWidths';
 
 /**
  * The small menus at a selection, beside the toolbar: one over selected text
@@ -196,13 +186,11 @@ function ImageMenu({ editor }: { editor: Editor }) {
     },
   });
 
-  const setWidth = (percent: number) => editor.chain().focus().updateAttributes('image', { width: presetWidth(editor, percent) }).run();
-  // A preset counts as set while the stored width matches it at the current width, to the pixel.
-  const isWidth = (percent: number) => {
-    const preset = presetWidth(editor, percent);
-    if (!state?.width || !preset.endsWith('px') || !state.width.endsWith('px')) return state?.width === preset;
-    return Math.abs(parseFloat(state.width) - parseFloat(preset)) <= 1;
+  const setWidth = (percent: number) => {
+    const width = presetWidth(editor, percent);
+    if (width !== null) editor.chain().focus().updateAttributes('image', { width }).run();
   };
+  const isWidth = (percent: number) => isPresetWidth(editor, percent, state?.width);
 
   return (
     <BubbleMenu

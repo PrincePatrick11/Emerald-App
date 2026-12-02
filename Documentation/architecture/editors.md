@@ -70,6 +70,10 @@ The drop line skips blocks that are folded away, which have no box.
 
 `TableKit` from `@tiptap/extension-table`, with resizable columns. A table looks like the app's other surfaces: a rounded frame with an edge, quiet inner lines and the header row on the panel colour; it uses `border-collapse: separate`, since collapsed borders cannot round their outer corners. A new table has three rows and three columns, the first a header row (`NEW_TABLE`, shared by toolbar and `/` menu). Column widths are stored as `colwidth` on the cells and again as `<col style>` widths, which the import and the PDF export's sanitiser let through; the PDF holds every table to the text column, since a resized table carries a pixel width that could be wider than the page. The Markdown export (`createMarkdownConverter` in `lib/export.ts`) writes a GFM pipe table: the first row is the header, as GFM requires one, a cell's paragraphs are joined with `<br>` and pipes escaped. Markdown import reads GFM tables through `marked`.
 
+### Discarded editors
+
+On a slow render, TipTap's `useEditor` destroys the editor it just handed out and builds a replacement. Code that reads `editor.view` during render or in an effect, or hands the editor to the host, checks `hasLiveView` (`liveEditor.ts`, the same as `!editor.isDestroyed`) first and skips an editor without a view; the replacement changes the `editor` dependency, so the effect runs again with it. The image menu's width presets do the same (`presetWidth` returns null).
+
 ### Image sizes
 
 An image is decoded asynchronously and loaded lazily (`decoding`, `loading` on the `img`): it is stored at the size it came in unless the vault has [image limits](storage.md#vault-settings), and a phone photo decoded at full size on the main thread would stall typing and scrolling.
