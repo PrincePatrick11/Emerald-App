@@ -35,7 +35,7 @@ import {
   newVaultRecord,
   discardNewVaultDirs,
 } from './vaultManager';
-import { imageRefsInHtml, isStoredImage } from './images';
+import { isStoredImage } from './images';
 import { clearSearchTextCache } from './searchText';
 import { clearEntrySummaryCache } from './blocks/entrySummary';
 import {
@@ -46,7 +46,7 @@ import { nextTemplateSortOrder } from './templateRows';
 import { nextEntrySortOrder, nextLanguageSortOrder } from './lexiconRows';
 import { alphabetToJson, DEFAULT_LANGUAGE_ICON } from './lexicon';
 import { readUserSymbol, type UserSymbol } from './userSymbols';
-import type { Language } from '../types';
+import { isTaskPriority, type Language } from '../types';
 import {
   BUILTIN_TEMPLATE_IDS, isTemplateId, templateToRow,
 } from './blocks/templates';
@@ -60,7 +60,8 @@ import { randomTagColor } from '../store/tagStore';
 import { categoryKey } from './categories';
 import i18n from '../i18n';
 import { endOfDay, isValid, parseISO, startOfDay } from 'date-fns';
-import { asString, generateId, isRecord, isTagId, isValidHexColor, nowIso } from './helpers';
+import { asString, generateId, isRecord, isTagId, isValidHexColor, isoDayOrNull, nowIso } from './helpers';
+import { rewriteInternalLinkIds } from './internalLinkHtml';
 import { useVaultStore } from '../store/vaultStore';
 import { VAULT_KEY_CANCELLED } from '../store/vaultKeyStore';
 import { keyErrorOf } from './vaultKeys';
@@ -151,8 +152,8 @@ type Row = Record<string, any>;
  * categories with their start template (`template_id`); the dashboards as
  * `data.dashboards`; the blocks of entries and templates as the rows of
  * `blocks` (`data.blocks`); the pictures taken into "Images" as
- * `data.vaultImages`. The rows of entries, templates and pictures carry their
- * tags as an array of IDs in `tags` (the vault keeps them in link tables);
+ * `data.vaultImages`. The rows of entries, templates, tasks and pictures carry
+ * their tags as an array of IDs in `tags` (the vault keeps them in link tables);
  * pictures and icons are stored names, their files members of the archive.
  *
  * Only this version is read (`parseVaultManifest`, and Rust before it): a
@@ -262,6 +263,7 @@ async function importTagsAndRemap(
       tags: [],
       entries: remap(d.entries),
       templates: remap(d.templates),
+      tasks: remap(d.tasks),
       vaultImages: remap(d.vaultImages),
       dashboards,
     },
@@ -352,6 +354,49 @@ function entryRowsForInsert(rows: Row[]): Row[] {
   return out;
 }
 
+/**
+ * The columns of `tasks` a file's row is brought into — all of them on every
+ * row, for the same reason as `ENTRY_COLUMNS`. `tags` is not among them: it
+ * goes to `task_tags` (`insertTagLinks`).
+ */
+const TASK_COLUMNS = [
+  'id', 'title', 'category_id', 'parent_task_id', 'priority', 'completed', 'completed_at', 'sort_order',
+  'description', 'due_date', 'created_at', 'updated_at', 'deleted_at',
+] as const;
+
+/** The image columns of a task row at import. */
+const IMAGE_FIELDS_TASK = imageColumns('tasks');
+
+/**
+ * The file's task rows in the shape of the table: every column, an ID only
+ * once (the first wins), a priority the app knows, a due date that is a day,
+ * the description as text, and `tags` as a clean list of IDs for
+ * `insertTagLinks` (no column: `insertRows` leaves it out). The file is
+ * foreign: a row without an ID is dropped.
+ */
+function taskRowsOf(rows: Row[] | undefined): Row[] {
+  const seen = new Set<string>();
+  const out: Row[] = [];
+  const now = nowIso();
+  for (const row of rows ?? []) {
+    if (typeof row !== 'object' || row === null || typeof row.id !== 'string' || !row.id || seen.has(row.id)) continue;
+    seen.add(row.id);
+    const task: Row = {};
+    for (const column of TASK_COLUMNS) task[column] = row[column] ?? null;
+    task.title = typeof row.title === 'string' ? row.title : '';
+    task.priority = isTaskPriority(row.priority) ? row.priority : 'medium';
+    task.completed = row.completed ? 1 : 0;
+    task.sort_order = Number.isSafeInteger(row.sort_order) ? row.sort_order : 0;
+    task.description = typeof row.description === 'string' ? row.description : '';
+    task.due_date = isoDayOrNull(row.due_date);
+    task.created_at = typeof row.created_at === 'string' && row.created_at ? row.created_at : now;
+    task.updated_at = typeof row.updated_at === 'string' && row.updated_at ? row.updated_at : task.created_at;
+    task.tags = tagIdList(row.tags);
+    out.push(task);
+  }
+  return out;
+}
+
 /** Gives every entry without a number the next free one, in creation order. */
 async function numberUnnumbered(db: Awaited<ReturnType<typeof getDb>>): Promise<void> {
   const rows = await db.select<{ id: string }[]>('SELECT id FROM entries WHERE entry_number IS NULL ORDER BY created_at, id');
@@ -420,7 +465,8 @@ function collectImageRefs(table: string, rows: Row[] | undefined, into: Set<stri
   for (const row of rows) {
     for (const column of fields.html) {
       const value = row[column];
-      if (typeof value === 'string') imageRefsInHtml(value).forEach((ref) => into.add(ref));
+      // Every stored name in the markup, as the image cleanup keeps them (`collectUsedImageFilenames`).
+      if (typeof value === 'string') storedImageNamesIn(value).forEach((ref) => into.add(ref));
     }
     for (const column of fields.plain) {
       const value = row[column];
@@ -650,10 +696,12 @@ export async function collectVaultContent(
 
   // ── Tasks ────────────────────────────────────────────────────────────────
   if (options.includeTasks) {
-    data.tasks = await db.select<Row[]>(
+    data.tasks = await withTagLists(db, 'task', await db.select<Row[]>(
       `SELECT * FROM tasks WHERE 1=1 ${dateClause} ${deletedClause}`,
       dateParams,
-    );
+    ));
+    // The pictures in the descriptions travel with them.
+    collectImageRefs('tasks', data.tasks, allImagePaths);
     data.taskLinks = await selectWhereIn(
       db,
       (ph) => `SELECT * FROM task_links WHERE task_id IN (${ph})`,
@@ -1548,7 +1596,7 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   const { map: catMap, startTemplates } = await resolveImportedCategories(db, await usedCategoryRows(db, d));
 
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r) => remapRow(r, IMAGE_FIELDS_ENTRY, pathMap)), catMap));
-  const tasks = remapCategoryIds(d.tasks ?? [], catMap);
+  const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r) => remapRow(r, IMAGE_FIELDS_TASK, pathMap)), catMap);
 
   // Custom blocks like categories: never deleted, missing ones added by ID,
   // existing ones stay. `db` here is the working copy (`importViaStaging`):
@@ -1564,7 +1612,7 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   await insertVaultImages(db, d.vaultImages, pathMap);
   await insertSymbols(db, d.symbols);
 
-  const hasTasks = (d.tasks?.length ?? 0) > 0;
+  const hasTasks = tasks.length > 0;
   if (hasTasks) {
     await db.execute('DELETE FROM task_links');
     await db.execute('DELETE FROM tasks');
@@ -1597,6 +1645,8 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   await insertImportedBlocks(db, d.blocks, 'entry', same(entries.map((r) => String(r.id))), { images: fileMap, tags: blockTag, categories: category });
   await insertImportedBlocks(db, d.blocks, 'template', same(templateIds), { images: fileMap, tags: blockTag, categories: category });
   await insertTasks(db, tasks);
+  // The rows are exactly the inserted tasks (all of them were deleted above).
+  await insertTagLinks(db, 'task', tasks, (id) => id);
   if (d.taskLinks) await insertRows(db, 'task_links', d.taskLinks);
 
   // A partial replace (e.g. only tasks) can orphan existing links that point to
@@ -1657,9 +1707,12 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r: Row) =>
     remapEntry(r, IMAGE_FIELDS_ENTRY, [], true)
   ), catMap));
-  const tasks = remapCategoryIds((d.tasks ?? []).map((r: Row) =>
-    remapEntry(r, [], ['parent_task_id'])
-  ), catMap);
+  // A description's link chips point at the copies, like the entries' blocks.
+  const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r: Row) => {
+    const out = remapEntry(r, IMAGE_FIELDS_TASK, ['parent_task_id']);
+    out.description = rewriteInternalLinkIds(String(out.description), nextId);
+    return out;
+  }), catMap);
   const taskLinks = (d.taskLinks ?? []).map((r: Row) => ({
     ...r,
     id: generateId(),
@@ -1701,6 +1754,8 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   await insertImportedBlocks(db, d.blocks, 'entry', owners, { images: fileMap, id: nextId, tags: blockTag, categories: category });
   await insertImportedBlocks(db, d.blocks, 'template', new Map(templateIds.map((id) => [id, id])), { images: fileMap, id: nextId, tags: blockTag, categories: category });
   await insertTasks(db, tasks);
+  // The rows carry their new IDs already.
+  await insertTagLinks(db, 'task', tasks, (id) => id);
   await insertRows(db, 'task_links', taskLinks, true);
 
   // Imported task_links can point to targets that the type filter

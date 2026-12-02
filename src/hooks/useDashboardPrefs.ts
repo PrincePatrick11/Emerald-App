@@ -20,8 +20,10 @@ export function useDashboardPrefs(
 
   const setPrefs = (patch: Partial<ListPrefs>) => {
     if (!dashboard) return;
+    // A dashboard groups by category or not at all; it never offers `due`.
+    const grouping = patch.grouping === 'grouped' || patch.grouping === 'flat' ? patch.grouping : display.grouping;
     void updateDashboard(dashboard.id, {
-      display: { ...display, view: patch.view ?? display.view, grouping: patch.grouping ?? display.grouping },
+      display: { ...display, view: patch.view ?? display.view, grouping },
       sort: patch.sort ? sortFromMode(patch.sort, sort, dateField) : sort,
     }).catch((e: unknown) => console.error('[useDashboardPrefs] saving failed:', e));
   };

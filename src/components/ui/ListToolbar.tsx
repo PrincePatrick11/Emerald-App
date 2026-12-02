@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowDown10, ArrowDownAZ, ArrowDownZA, CalendarArrowDown, CalendarArrowUp, CalendarRange,
+  ArrowDown10, ArrowDownAZ, ArrowDownZA, CalendarArrowDown, CalendarArrowUp, CalendarClock, CalendarRange,
   GripVertical, Layers, LayoutGrid, List, Search, StretchHorizontal, X, type LucideIcon,
 } from 'lucide-react';
 import type { ViewMode, SortMode } from '../../store/uiStore';
@@ -30,6 +30,7 @@ const SORT_ICONS: Record<SortMode, LucideIcon> = {
   alpha_desc: ArrowDownZA,
   count_desc: ArrowDown10,
   manual: GripVertical,
+  due_asc: CalendarClock,
 };
 
 /** Which date a list's date sort compares; it comes first
@@ -144,6 +145,7 @@ function SortSelect<S extends SortMode>({ label, value, modes, onChange, dateFie
     alpha_desc: t('listView.sortAlphaDesc'),
     count_desc: t('listView.sortCountDesc'),
     manual: t('listView.sortManual'),
+    due_asc: t('listView.sortDueAsc'),
   };
   const options = modes.map((mode) => {
     const Icon: LucideIcon = SORT_ICONS[mode];
@@ -241,7 +243,20 @@ export default function ListToolbar({
       )}
       {/* In the timeline the months group; the toggle has no effect there
           and stays disabled instead of disappearing. */}
-      {groupBy && (
+      {groupBy?.options && (
+        <SidebarGroup label={t('listView.grouping')}>
+          <FieldDropdown
+            value={groupBy.value}
+            options={groupBy.options.map(({ value, label, icon: Icon }) => ({
+              value, label, icon: <Icon size={14} className="flex-shrink-0" />,
+            }))}
+            onChange={groupBy.onChange}
+            variant="sidebar"
+            ariaLabel={`${t('listView.grouping')}: ${groupBy.options.find((o) => o.value === groupBy.value)?.label ?? ''}`}
+          />
+        </SidebarGroup>
+      )}
+      {groupBy && !groupBy.options && (
         <SidebarGroup label={t('listView.grouping')}>
           <SwitchRow
             icon={Layers}

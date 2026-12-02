@@ -29,8 +29,10 @@ function InternalLinkNodeView({ node, editor }: NodeViewRendererProps) {
     // Use editor.isEditable directly (live value) rather than the isEditable React state,
     // which may lag behind if the transaction event hasn't fired yet.
     if (!editor.isEditable) {
-      // Navigation via CustomEvent; no direct store access possible from a NodeView
-      document.dispatchEvent(new CustomEvent('internal-link-navigate', {
+      // Navigation via CustomEvent; no direct store access possible from a NodeView.
+      // Sent from the chip, so it bubbles to the `document` with the chip as its target:
+      // only the host whose container holds the chip handles it.
+      e.currentTarget.dispatchEvent(new CustomEvent('internal-link-navigate', {
         detail: { id, targetKind },
         bubbles: true,
       }));
@@ -46,7 +48,7 @@ function InternalLinkNodeView({ node, editor }: NodeViewRendererProps) {
     if (e.button !== 1) return;
     e.preventDefault();
     if (gone) return;
-    document.dispatchEvent(new CustomEvent('internal-link-navigate', {
+    e.currentTarget.dispatchEvent(new CustomEvent('internal-link-navigate', {
       detail: { id, targetKind, newTab: true },
       bubbles: true,
     }));

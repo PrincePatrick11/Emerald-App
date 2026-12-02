@@ -16,9 +16,11 @@ const LINK_TYPE_ORDER: LinkTargetKind[] = ['entry', 'task'];
 interface Props {
   onSelect: (item: SuggestionItem) => void;
   onClose: () => void;
+  /** Items not to offer — a task's picker leaves out the task itself. */
+  exclude?: (item: SuggestionItem) => boolean;
 }
 
-export default function LinkPickerModal({ onSelect, onClose }: Props) {
+export default function LinkPickerModal({ onSelect, onClose, exclude }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<Tab>('all');
@@ -30,7 +32,8 @@ export default function LinkPickerModal({ onSelect, onClose }: Props) {
   }, []);
 
   // Entries, then tasks — see buildLinkItems.
-  const allItems: SuggestionItem[] = useLinkItems();
+  const linkItems = useLinkItems();
+  const allItems: SuggestionItem[] = exclude ? linkItems.filter((item) => !exclude(item)) : linkItems;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

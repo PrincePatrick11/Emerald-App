@@ -72,6 +72,7 @@
     "sortAlphaDesc": "Nom · Z → A",
     "sortCountDesc": "Utilisation · plus utilisé",
     "sortManual": "Ordre personnalisé",
+    "sortDueAsc": "Échéance · la plus proche",
     "category": "Catégorie",
     "grouping": "Regroupement",
     "groupBy": "Grouper par {{label, lowercase}}",
@@ -963,6 +964,7 @@
     "onlyInHint": "Aucune entrée ne porte cette étiquette ; elle est utilisée dans {{places}}.",
     "placeTemplates": "des modèles",
     "placeImages": "des images",
+    "placeTasks": "des tâches",
     "placeDashboards": "des filtres de tableaux de bord",
     "placeDashboardsNamed": "le filtre de {{names}}",
     "onlyElsewhereFilter": "Seulement ailleurs",
@@ -980,6 +982,9 @@
     "noTags": "Aucun tag",
     "linkedEntries": "Entrées liées",
     "noLinkedEntries": "Aucune entrée liée pour l'instant",
+    "linkedTasks": "Tâches",
+    "noLinkedTasks": "Aucune tâche",
+    "addLinkedTask": "Ajouter une tâche …",
     "removeLink": "Retirer l'entrée liée",
     "linkGone": "Supprimé",
     "linkGoneHint": "Supprimé ou dans la corbeille",
@@ -1012,7 +1017,7 @@
   "filters": {
     "all": "Toutes",
     "category": "Catégorie",
-    "status": "Statut"
+    "tags": "Étiquettes"
   },
   "vault": {
     "title": "Vaults",
@@ -1398,7 +1403,38 @@
     "addSubtask": "Ajouter sous-tâche",
     "linkEntry": "Lier une entrée",
     "showCompleted": "Afficher terminées",
-    "untitled": "Tâche sans titre"
+    "untitled": "Tâche sans titre",
+    "dueDate": "Échéance",
+    "grouping": {
+      "none": "Aucun",
+      "category": "Catégorie",
+      "due": "Échéance"
+    },
+    "due": {
+      "overdue": "En retard",
+      "today": "Aujourd’hui",
+      "thisWeek": "Cette semaine",
+      "later": "Plus tard",
+      "none": "Sans date",
+      "done": "Terminées"
+    },
+    "dialog": {
+      "title": "Tâche",
+      "create": "Créer",
+      "taskTitle": "Titre de la tâche",
+      "description": "Description",
+      "descriptionPlaceholder": "Que faut-il faire ? Avec [[ tu lies des entrées et des tâches …",
+      "subtasks": "Sous-tâches",
+      "subtaskCount_one": "{{count}} sous-tâche",
+      "subtaskCount_other": "{{count}} sous-tâches",
+      "addSubtask": "Ajouter une sous-tâche …",
+      "parent": "Tâche parente",
+      "parentPlaceholder": "Rechercher une tâche …",
+      "removeParent": "Ne plus subordonner",
+      "fromDescription": "Dans la description – disparaît avec le texte",
+      "created": "Créée le {{date}}",
+      "autosave": "Les modifications sont enregistrées aussitôt"
+    }
   },
   "tabBar": {
     "editing": "En cours de modification",

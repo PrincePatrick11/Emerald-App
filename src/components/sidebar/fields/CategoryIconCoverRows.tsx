@@ -28,7 +28,6 @@ export default function CategoryIconCoverRows({ entry, update, blocks }: {
   blocks: EntryBlockSources;
 }) {
   const { t } = useTranslation();
-  const categories = useCategoryStore((s) => s.categories);
   // Shrinking takes a moment: Cancel waits for it (tracked), and the late
   // icon drops itself instead of landing on the restored entry.
   const shrinkIcon = useShrunkIcon(
@@ -36,32 +35,16 @@ export default function CategoryIconCoverRows({ entry, update, blocks }: {
     'CategoryIconCoverRows',
   );
   const setIcon = (icon: string) => trackEntryWrite(entry.id, shrinkIcon(icon));
-  // A category in the trash no longer resolves and counts as "None".
-  const category = categories.find((c) => c.id === entry.category_id);
-
   const suggested = (s: Suggestion | null) => s && { value: s.value, blockName: blocks.blockName(s.blockId), fixed: !s.overridable };
 
-  const changeCategory = (next: string) => {
-    const categoryId = next === NO_CATEGORY ? null : next;
+  const changeCategory = (categoryId: string | null) => {
     void update({ category_id: categoryId })
       .catch((e: unknown) => console.error('[CategoryIconCoverRows] category change failed:', e));
   };
 
   return (
     <>
-      <EditPropertyRow icon={<Folder size={14} />} label={t('properties.category')}>
-        <PropertySelect
-          value={category ? category.id : NO_CATEGORY}
-          options={[
-            { value: NO_CATEGORY, label: t('properties.noCategory') },
-            ...categories.map((c) => ({ value: c.id, label: categoryLabel(t, c), emoji: c.emoji })),
-          ]}
-          onChange={changeCategory}
-          text={category ? `${category.emoji} ${categoryLabel(t, category)}` : t('properties.noCategory')}
-          muted={!category}
-          ariaLabel={t('properties.category')}
-        />
-      </EditPropertyRow>
+      <CategoryEditRow value={entry.category_id} onChange={changeCategory} />
       <MediaPropertyRow
         rowIcon={<Smile size={14} />}
         label={t('properties.icon')}
@@ -81,5 +64,31 @@ export default function CategoryIconCoverRows({ entry, update, blocks }: {
         onRemove={() => void update({ cover_image: undefined })}
       />
     </>
+  );
+}
+
+/**
+ * The category as an edit row: "None" and every category in a menu, the chosen
+ * one's emoji and name on the button. An entry's properties and the task dialog.
+ */
+export function CategoryEditRow({ value, onChange }: { value: string | null; onChange: (categoryId: string | null) => void }) {
+  const { t } = useTranslation();
+  const categories = useCategoryStore((s) => s.categories);
+  // A category in the trash no longer resolves and counts as "None".
+  const category = categories.find((c) => c.id === value);
+  return (
+    <EditPropertyRow icon={<Folder size={14} />} label={t('properties.category')}>
+      <PropertySelect
+        value={category ? category.id : NO_CATEGORY}
+        options={[
+          { value: NO_CATEGORY, label: t('properties.noCategory') },
+          ...categories.map((c) => ({ value: c.id, label: categoryLabel(t, c), emoji: c.emoji })),
+        ]}
+        onChange={(next) => onChange(next === NO_CATEGORY ? null : next)}
+        text={category ? `${category.emoji} ${categoryLabel(t, category)}` : t('properties.noCategory')}
+        muted={!category}
+        ariaLabel={t('properties.category')}
+      />
+    </EditPropertyRow>
   );
 }

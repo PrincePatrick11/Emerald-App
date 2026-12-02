@@ -72,6 +72,7 @@
     "sortAlphaDesc": "Name · Z → A",
     "sortCountDesc": "Usage · most used",
     "sortManual": "Custom order",
+    "sortDueAsc": "Due · soonest",
     "category": "Category",
     "grouping": "Grouping",
     "groupBy": "Group by {{label, lowercase}}",
@@ -963,6 +964,7 @@
     "onlyInHint": "No entry carries this tag; it is used in {{places}}.",
     "placeTemplates": "templates",
     "placeImages": "images",
+    "placeTasks": "tasks",
     "placeDashboards": "dashboard filters",
     "placeDashboardsNamed": "the filter of {{names}}",
     "onlyElsewhereFilter": "Only elsewhere",
@@ -980,6 +982,9 @@
     "noTags": "No tags",
     "linkedEntries": "Linked entries",
     "noLinkedEntries": "No linked entries yet",
+    "linkedTasks": "Tasks",
+    "noLinkedTasks": "No tasks",
+    "addLinkedTask": "Add task …",
     "removeLink": "Remove linked entry",
     "linkGone": "Deleted",
     "linkGoneHint": "Deleted or in the trash",
@@ -1012,7 +1017,7 @@
   "filters": {
     "all": "All",
     "category": "Category",
-    "status": "Status"
+    "tags": "Tags"
   },
   "vault": {
     "title": "Vaults",
@@ -1398,7 +1403,38 @@
     "addSubtask": "Add subtask",
     "linkEntry": "Link entry",
     "showCompleted": "Show completed",
-    "untitled": "Untitled Task"
+    "untitled": "Untitled Task",
+    "dueDate": "Due date",
+    "grouping": {
+      "none": "None",
+      "category": "Category",
+      "due": "Due date"
+    },
+    "due": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "thisWeek": "This week",
+      "later": "Later",
+      "none": "No date",
+      "done": "Completed"
+    },
+    "dialog": {
+      "title": "Task",
+      "create": "Create",
+      "taskTitle": "Task title",
+      "description": "Description",
+      "descriptionPlaceholder": "What needs doing? Type [[ to link entries and tasks …",
+      "subtasks": "Subtasks",
+      "subtaskCount_one": "{{count}} subtask",
+      "subtaskCount_other": "{{count}} subtasks",
+      "addSubtask": "Add subtask …",
+      "parent": "Parent task",
+      "parentPlaceholder": "Search tasks …",
+      "removeParent": "Make it a top-level task",
+      "fromDescription": "In the description – goes with the text",
+      "created": "Created {{date}}",
+      "autosave": "Changes are saved right away"
+    }
   },
   "tabBar": {
     "editing": "Editing",

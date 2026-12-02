@@ -50,7 +50,8 @@ export default function Dropdown<T extends string>({
   const selected = options.find((o) => o.value === value)?.label ?? value;
 
   // menuRef as well: in portal mode the menu is not a descendant of the wrapper.
-  useOutsideClick(open, () => setOpen(false), { refs: [wrapRef, menuRef], escape: true });
+  // Escape in the capture phase: it closes the menu only, not a surrounding `Modal`.
+  useOutsideClick(open, () => setOpen(false), { refs: [wrapRef, menuRef], escape: 'capture' });
 
   useLayoutEffect(() => {
     if (!open || !portal || !wrapRef.current) return;

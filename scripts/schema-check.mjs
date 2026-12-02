@@ -371,6 +371,14 @@ console.log('\n2. Vaults from another version are refused and stay as they were\
     INSERT INTO schema_version VALUES (101, 'baseline', '2026-11-14');
     CREATE TABLE entries (id TEXT PRIMARY KEY, tags TEXT NOT NULL DEFAULT '[]');`);
   check('a vault of v101 (tags as JSON) is refused as outdated, unchanged', await refuses(jsonTags, VAULT_OUTDATED));
+  // v102/v103 kept tasks without description, due date and tags; never released, refused as well.
+  for (const version of [102, 103]) {
+    const plainTasks = await prepare(`plain-tasks-v${version}.db`, `
+      CREATE TABLE schema_version (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL);
+      INSERT INTO schema_version VALUES (${version}, 'baseline', '2026-11-20');
+      CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL);`);
+    check(`a vault of v${version} (tasks without description, due date, tags) is refused as outdated, unchanged`, await refuses(plainTasks, VAULT_OUTDATED));
+  }
 
   // The mechanism for the steps to come: a vault at the baseline runs a
   // step above it once, stamps it, and keeps the schema otherwise.
@@ -384,39 +392,6 @@ console.log('\n2. Vaults from another version are refused and stay as they were\
     ran === 1 && stamped === `${BASELINE_VERSION},${step.version}`, `${ran} / ${stamped}`);
   check('the runner refuses steps that do not end at the baseline',
     await throwsCode(() => runMigrations(db, [step]), 'BASELINE_VERSION'));
-  db.close();
-}
-
-console.log('\n2b. v102 to v103: block_refs takes the tags a block gives its entry\n');
-
-{
-  // A vault as v102 left it: block_refs with the narrower CHECKs, one row in it.
-  const db = await freshVault('v102.db');
-  db.raw.exec(`
-    DROP TABLE block_refs;
-    CREATE TABLE block_refs (
-      block_row INTEGER NOT NULL REFERENCES blocks(row_id) ON DELETE CASCADE,
-      target_kind TEXT NOT NULL CHECK (target_kind IN ('entry', 'image', 'icon')),
-      target TEXT NOT NULL,
-      role TEXT NOT NULL CHECK (role IN ('content', 'render', 'layer', 'background', 'default', 'icon')),
-      PRIMARY KEY (block_row, target_kind, target, role)
-    );
-    CREATE INDEX idx_block_refs_target ON block_refs(target_kind, target);
-    DELETE FROM schema_version;
-    INSERT INTO schema_version VALUES (102, 'baseline', '2026-11-20');
-    INSERT INTO entries (id, title, created_at, updated_at) VALUES ('e1', 'Eins', '${now}', '${now}');
-    INSERT INTO blocks (id, entry_id, position, type, updated_at) VALUES ('b1', 'e1', 'a0', 'core.text', '${now}');
-    INSERT INTO block_refs SELECT row_id, 'entry', 'e2', 'content' FROM blocks WHERE id = 'b1';`); // lang-ok
-  await runMigrations(db);
-  check('the migrated vault has the schema of a fresh one', JSON.stringify(await readSchema(db)) === JSON.stringify(schemaA));
-  const kept = await db.select('SELECT target_kind, target, role FROM block_refs');
-  check('its references stay', JSON.stringify(kept) === JSON.stringify([{ target_kind: 'entry', target: 'e2', role: 'content' }]), JSON.stringify(kept));
-  await db.execute("INSERT INTO block_refs SELECT row_id, 'tag', 't1', 'tag' FROM blocks WHERE id = 'b1'");
-  check('a tag can be referenced now', (await db.select("SELECT COUNT(*) AS n FROM block_refs WHERE target_kind = 'tag'"))[0].n === 1);
-  const stamps = (await db.select('SELECT version FROM schema_version ORDER BY version')).map((r) => r.version).join();
-  check('stamped with the step', stamps === `102,${BASELINE_VERSION}`, stamps);
-  const violations = await db.select('PRAGMA foreign_key_check');
-  check('foreign_key_check empty after the step', violations.length === 0, JSON.stringify(violations));
   db.close();
 }
 
@@ -459,6 +434,14 @@ console.log('\n3. checkIntegrity finds what foreign keys do not cover\n');
     'PRAGMA foreign_key_check sees none of this',
     (await db.select('PRAGMA foreign_key_check')).length === 0
   );
+  // A circle of parent tasks holds every foreign key, yet none of its tasks is ever shown.
+  await db.execute(`INSERT INTO tasks (id,title,created_at,updated_at) VALUES ('ca','A',$1,$1), ('cb','B',$1,$1), ('cc','C',$1,$1)`, [now]);
+  await db.execute("UPDATE tasks SET parent_task_id='cb' WHERE id='ca'");
+  await db.execute("UPDATE tasks SET parent_task_id='ca' WHERE id='cb'");
+  await db.execute("UPDATE tasks SET parent_task_id='ca' WHERE id='cc'");
+  const circle = (await checkIntegrity(db)).filter((o) => o.table === 'tasks').map((o) => o.id).sort().join();
+  check('checkIntegrity reports the tasks of a circle of parent tasks, not the one merely hanging under it', circle === 'ca,cb', circle);
+  await db.execute("UPDATE tasks SET parent_task_id=NULL WHERE id IN ('ca','cb','cc')");
   // A dashboard filtering by a tag that is gone points nowhere.
   await db.execute("INSERT INTO tags (id,name) VALUES ('tg1','Da')");
   await db.execute(
@@ -486,18 +469,26 @@ console.log('\n3b. Tags are links with foreign keys\n');
     ...tagStatements('image', 'im', ['tb']),
     ...tagStatements('template', 'core-sigil', ['ta']),
   ]);
+  await db.execute("INSERT INTO tasks (id,title,created_at,updated_at) VALUES ('k1','Task',$1,$1), ('k2','Task 2',$1,$1)", [now]);
+  await db.batch([...tagStatements('task', 'k1', ['tb', 'ta', 'missing']), ...tagStatements('task', 'k2', ['tc'])]);
   const tags = async (owner, id) => ((await readTagLinks(db, owner, [id])).get(id) ?? []).join();
   check('the tags keep the order they were given in; an unknown ID is skipped', (await tags('entry', 'e1')) === 'tc,ta', await tags('entry', 'e1'));
+  check('a task keeps its tags in their order too; an unknown ID is skipped', (await tags('task', 'k1')) === 'tb,ta', await tags('task', 'k1'));
   let refusedLink = false;
   try { await db.execute("INSERT INTO entry_tags (entry_id, tag_id) VALUES ('e1','nope')"); } catch { refusedLink = true; }
   check('a link to a tag that does not exist is refused (foreign key)', refusedLink);
   await replaceTagId(db, 'ta', 'tb');
   check('merging tags: the links move over, an owner carrying both keeps one',
-    (await tags('entry', 'e1')) === 'tc,tb' && (await tags('entry', 'e2')) === 'tb' && (await tags('template', 'core-sigil')) === 'tb',
+    (await tags('entry', 'e1')) === 'tc,tb' && (await tags('entry', 'e2')) === 'tb' && (await tags('template', 'core-sigil')) === 'tb'
+      && (await tags('task', 'k1')) === 'tb',
     [await tags('entry', 'e1'), await tags('entry', 'e2')]);
   await db.execute("DELETE FROM tags WHERE id='tb'");
   check('deleting a tag for good takes its links with it (CASCADE)',
-    (await tags('entry', 'e1')) === 'tc' && (await tags('entry', 'e2')) === '' && (await tags('image', 'im')) === '');
+    (await tags('entry', 'e1')) === 'tc' && (await tags('entry', 'e2')) === '' && (await tags('image', 'im')) === ''
+      && (await tags('task', 'k1')) === '');
+  await db.execute("DELETE FROM tasks WHERE id='k2'");
+  check('deleting a task for good takes its tag links with it (CASCADE)',
+    (await db.select("SELECT COUNT(*) AS n FROM task_tags WHERE task_id='k2'"))[0].n === 0);
   await db.execute("DELETE FROM entries WHERE id='e1'");
   check('deleting an entry for good takes its links with it (CASCADE)',
     (await db.select("SELECT COUNT(*) AS n FROM entry_tags WHERE entry_id='e1'"))[0].n === 0);
@@ -999,6 +990,13 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   // A symbol only belongs on a dashboard: on an entry a restore drops it.
   await src.execute("UPDATE entries SET icon = 'symbol:moon' WHERE id = $1", [J]);
   await src.execute(`INSERT INTO tasks (id,title,created_at,updated_at) VALUES ($1,'Aufgabe',$2,$2)`, [TASK, now]); // lang-ok
+  // A task with all its fields: a description with a picture and a link chip, a due date, tags, a subtask.
+  const SUB = '7b000000-0000-4000-8000-000000000005';
+  const taskDescription = `<p>Siehe ${chipTo(W)}</p><img src="${pic('9')}">`; // lang-ok
+  await src.execute(
+    `UPDATE tasks SET description=$1, due_date='2026-12-24', priority='high', completed=1 WHERE id=$2`, [taskDescription, TASK]);
+  await src.execute(`INSERT INTO tasks (id,title,parent_task_id,created_at,updated_at) VALUES ($1,'Unteraufgabe',$2,$3,$3)`, [SUB, TASK, now]); // lang-ok
+  await src.batch(tagStatements('task', TASK, ['t-b', 't-a']));
   await src.execute(`INSERT INTO task_links (id,task_id,target_id,target_type) VALUES ('tl1',$1,$2,'entry')`, [TASK, W]);
   // A block written at another time than the others keeps that time.
   await src.execute("UPDATE blocks SET updated_at = '2025-05-05T05:05:05.000Z' WHERE entry_id = $1 AND id = 'p1'", [J]);
@@ -1021,7 +1019,11 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('export: rows carry their tags as arrays of IDs, in their order',
     backup.data.entries.find((r) => r.id === W)?.tags.join() === 't-b,t-a'
       && backup.data.templates.find((r) => r.id === TPL)?.tags.join() === 't-a'
-      && backup.data.vaultImages.find((r) => r.id === 'img1')?.tags.join() === 't-b');
+      && backup.data.vaultImages.find((r) => r.id === 'img1')?.tags.join() === 't-b'
+      && backup.data.tasks.find((r) => r.id === TASK)?.tags.join() === 't-b,t-a');
+  check("export: a task carries description and due date, and the picture in its description travels",
+    backup.data.tasks.find((r) => r.id === TASK)?.description === taskDescription
+      && backup.data.tasks.find((r) => r.id === TASK)?.due_date === '2026-12-24' && collected.images.includes(pic('9')));
 
   // (a) Replace into an empty vault: the same rows, pictures renamed, references rebuilt.
   // The target vault has none of the source's icon files.
@@ -1061,6 +1063,17 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('restore: entries, templates and pictures get their tags back, in their order',
     (await tagsOf(dst, 'entry', W)) === 't-b,t-a' && (await tagsOf(dst, 'template', TPL)) === 't-a' && (await tagsOf(dst, 'image', 'img1')) === 't-b',
     [await tagsOf(dst, 'entry', W), await tagsOf(dst, 'template', TPL), await tagsOf(dst, 'image', 'img1')]);
+  const [restoredTask] = await dst.select('SELECT * FROM tasks WHERE id = $1', [TASK]);
+  check('restore: the task has its fields back — description with the picture stored here, due date, priority, done',
+    restoredTask?.description === taskDescription.replace(pic('9'), names.get(pic('9')))
+      && restoredTask.due_date === '2026-12-24' && restoredTask.priority === 'high' && restoredTask.completed === 1, restoredTask);
+  check('restore: the task gets its tags back, in their order, and its subtask hangs under it',
+    (await tagsOf(dst, 'task', TASK)) === 't-b,t-a'
+      && (await dst.select('SELECT parent_task_id AS p FROM tasks WHERE id = $1', [SUB]))[0]?.p === TASK);
+  check('restore: the picture in the description counts as used',
+    (await collectUsedImageFilenames(dst)).has(names.get(pic('9'))));
+  check('restore: "Images" names the task as a place the picture is used',
+    ((await collectImageUses(dst)).get(names.get(pic('9'))) ?? []).some((u) => u.kind === 'task' && u.id === TASK && u.role === 'content'));
   check("restore: schema identical to the fresh vault", JSON.stringify(await readSchema(dst)) === JSON.stringify(schemaA));
   dst.close();
 
@@ -1086,6 +1099,18 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check("merge: a template that is already there gets no second set of blocks", (await blockRows(src, 'template', TPL)).length === 1);
   check('merge: the copy carries the tags of its original, the template keeps its own',
     !!copyWId && (await readTagLinks(src, 'entry', [copyWId])).get(copyWId)?.join() === 't-b,t-a' && (await readTagLinks(src, 'template', [TPL])).get(TPL)?.join() === 't-a');
+  const [taskCopy] = await src.select("SELECT * FROM tasks WHERE title = 'Aufgabe' AND id <> $1", [TASK]); // lang-ok
+  const [subCopy] = await src.select("SELECT * FROM tasks WHERE title = 'Unteraufgabe' AND id <> $1", [SUB]); // lang-ok
+  check('merge: the task copy has a fresh ID, its due date, its tags, and its subtask copy hangs under it',
+    !!taskCopy && uuidRe.test(taskCopy.id) && taskCopy.due_date === '2026-12-24'
+      && (await readTagLinks(src, 'task', [taskCopy.id])).get(taskCopy.id)?.join() === 't-b,t-a'
+      && subCopy?.parent_task_id === taskCopy.id, { taskCopy, subCopy });
+  check("merge: the chip in the task copy's description points at the copied entry, its picture at the one stored here",
+    !!taskCopy && taskCopy.description.includes(`data-id="${copyWId}"`) && !taskCopy.description.includes(`data-id="${W}"`)
+      && taskCopy.description.includes(again.files.images.get(pic('9'))), taskCopy?.description);
+  check('merge: the original task keeps its tags and its subtask',
+    (await readTagLinks(src, 'task', [TASK])).get(TASK)?.join() === 't-b,t-a'
+      && (await src.select('SELECT parent_task_id AS p FROM tasks WHERE id = $1', [SUB]))[0]?.p === TASK);
   src.close();
 
   // (c) A partial replace — journal and tasks only: no other owner gets blocks, a link to the missing article goes.
@@ -1124,6 +1149,28 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const longest = (await dst3.select('SELECT MAX(LENGTH(html) + LENGTH(COALESCE(data, \'\'))) AS n FROM blocks'))[0].n;
   check('crafted picture keys: the import finishes and the blocks keep their size', longest < 5000, longest);
   dst3.close();
+
+  // Foreign task rows: a priority, due date and description the app does not
+  // know, the same ID twice, a row without the new columns ahead of one with them.
+  const oddTasks = asFile(collected);
+  oddTasks.content.data.tasks = [
+    { id: 'odd-1', title: 'Alt', tags: ['t-a'], created_at: now, updated_at: now }, // lang-ok
+    { id: 'odd-2', title: 'Krumm', priority: 'urgent', due_date: '2026-02-30', description: 42, created_at: now, updated_at: now }, // lang-ok
+    { id: 'odd-1', title: 'Doppelt', tags: ['t-b'], created_at: now, updated_at: now }, // lang-ok
+    { id: 'odd-3', title: 'Voll', description: '<p>x</p>', due_date: '2027-01-02', created_at: now, updated_at: now }, // lang-ok
+  ];
+  oddTasks.content.data.taskLinks = [];
+  const dst4 = await freshVault('backup-odd-tasks.db');
+  clearSavedBlocks();
+  await doReplace(dst4, oddTasks.content, oddTasks.files);
+  const odd = Object.fromEntries((await dst4.select('SELECT id, title, priority, due_date, description FROM tasks')).map((r) => [r.id, r]));
+  check('foreign task rows: one row per ID, an unknown priority becomes medium, an impossible due date and a non-text description none',
+    Object.keys(odd).sort().join() === 'odd-1,odd-2,odd-3' && odd['odd-1'].title === 'Alt'
+      && odd['odd-2'].priority === 'medium' && odd['odd-2'].due_date === null && odd['odd-2'].description === ''
+      && odd['odd-3'].description === '<p>x</p>' && odd['odd-3'].due_date === '2027-01-02', odd);
+  check('foreign task rows: an ID twice gets the tags of its first row only',
+    ((await readTagLinks(dst4, 'task', ['odd-1'])).get('odd-1') ?? []).join() === 't-a');
+  dst4.close();
 
   // A starter category renamed here (or named in another app language there)
   // is still the same category: matched by ID, no duplicate, and the built-in

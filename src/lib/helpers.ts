@@ -21,6 +21,15 @@ export function iconTitle(icon: string, name: string): string {
   return isImageIcon(icon) || isSymbolIconValue(icon) ? name : `${icon} ${name}`;
 }
 
+/**
+ * Whether a key event belongs to an input method still composing a word: its
+ * Enter confirms the composition, not the field. WebKit reports that Enter
+ * with `isComposing` false but key code 229.
+ */
+export function isImeComposing(e: { nativeEvent: KeyboardEvent }): boolean {
+  return e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229;
+}
+
 export function generateId(): string {
   return crypto.randomUUID();
 }
@@ -40,6 +49,19 @@ export function nowIso(): string {
 export function localIsoDay(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * A value as a day `YYYY-MM-DD` that exists in the calendar, or `null` — for
+ * a due date from the database or a foreign file.
+ */
+export function isoDayOrNull(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split('-').map(Number);
+  // UTC with setUTCFullYear: `new Date(y, …)` reads a year below 100 as 19xx.
+  const date = new Date(0);
+  date.setUTCFullYear(y, m - 1, d);
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? value : null;
 }
 
 export function isValidHexColor(s: string): boolean {

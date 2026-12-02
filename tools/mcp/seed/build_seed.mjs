@@ -221,6 +221,7 @@ const BLOCK_OWNERS = { entries: 'entry', templates: 'template' };
 const TAG_LINKS = {
   entries: ['entry_tags', 'entry_id'],
   templates: ['template_tags', 'template_id'],
+  tasks: ['task_tags', 'task_id'],
   images: ['image_tags', 'image_id'],
 };
 

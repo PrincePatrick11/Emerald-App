@@ -72,6 +72,7 @@
     "sortAlphaDesc": "Name · Z → A",
     "sortCountDesc": "Nutzung · häufigste",
     "sortManual": "Eigene Reihenfolge",
+    "sortDueAsc": "Fälligkeit · früheste",
     "category": "Kategorie",
     "grouping": "Gruppierung",
     "groupBy": "Nach {{label}} gruppieren",
@@ -963,6 +964,7 @@
     "onlyInHint": "Kein Eintrag trägt diesen Tag; er wird verwendet in {{places}}.",
     "placeTemplates": "Vorlagen",
     "placeImages": "Bildern",
+    "placeTasks": "Aufgaben",
     "placeDashboards": "Dashboard-Filtern",
     "placeDashboardsNamed": "dem Filter von {{names}}",
     "onlyElsewhereFilter": "Nur anderswo",
@@ -980,6 +982,9 @@
     "noTags": "Keine Tags",
     "linkedEntries": "Verlinkungen",
     "noLinkedEntries": "Noch keine Verlinkungen",
+    "linkedTasks": "Aufgaben",
+    "noLinkedTasks": "Keine Aufgaben",
+    "addLinkedTask": "Aufgabe hinzufügen …",
     "removeLink": "Verlinkung entfernen",
     "linkGone": "Gelöscht",
     "linkGoneHint": "Gelöscht oder im Papierkorb",
@@ -1012,7 +1017,7 @@
   "filters": {
     "all": "Alle",
     "category": "Kategorie",
-    "status": "Status"
+    "tags": "Tags"
   },
   "vault": {
     "title": "Vaults",
@@ -1398,7 +1403,38 @@
     "addSubtask": "Unteraufgabe hinzufügen",
     "linkEntry": "Eintrag verlinken",
     "showCompleted": "Erledigte anzeigen",
-    "untitled": "Unbenannte Aufgabe"
+    "untitled": "Unbenannte Aufgabe",
+    "dueDate": "Fälligkeit",
+    "grouping": {
+      "none": "Keine",
+      "category": "Kategorie",
+      "due": "Fälligkeit"
+    },
+    "due": {
+      "overdue": "Überfällig",
+      "today": "Heute",
+      "thisWeek": "Diese Woche",
+      "later": "Später",
+      "none": "Ohne Datum",
+      "done": "Erledigt"
+    },
+    "dialog": {
+      "title": "Aufgabe",
+      "create": "Erstellen",
+      "taskTitle": "Titel der Aufgabe",
+      "description": "Beschreibung",
+      "descriptionPlaceholder": "Was ist zu tun? Mit [[ verlinkst du Einträge und Aufgaben …",
+      "subtasks": "Unteraufgaben",
+      "subtaskCount_one": "{{count}} Unteraufgabe",
+      "subtaskCount_other": "{{count}} Unteraufgaben",
+      "addSubtask": "Unteraufgabe hinzufügen …",
+      "parent": "Übergeordnete Aufgabe",
+      "parentPlaceholder": "Aufgabe suchen …",
+      "removeParent": "Nicht mehr unterordnen",
+      "fromDescription": "Steht in der Beschreibung – verschwindet mit dem Text",
+      "created": "Erstellt am {{date}}",
+      "autosave": "Änderungen werden sofort gespeichert"
+    }
   },
   "tabBar": {
     "editing": "Wird bearbeitet",

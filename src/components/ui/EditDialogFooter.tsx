@@ -1,18 +1,28 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import Button from './Button';
 
 /**
  * The action row of a dialog that edits one thing (a category, a symbol, a
- * picture, a dashboard's settings): Delete on the far left — only with
- * `onDelete` —, then Cancel and Save. A `Modal`'s `footer`.
+ * picture, a dashboard's settings, a task): Delete on the far left — only with
+ * `onDelete` —, then Cancel and Save. A dialog that saves as it changes (a
+ * task's) has neither: it passes a `note` instead, on the right. A `Modal`'s `footer`.
  */
-export default function EditDialogFooter({ onDelete, onCancel, onSave, saveDisabled }: {
+export default function EditDialogFooter({ onDelete, onCancel, onSave, saveDisabled, saveLabel, note }: {
   onDelete?: () => void;
-  onCancel: () => void;
-  onSave: () => void;
-  saveDisabled?: boolean;
-}) {
+  /** A quiet line on the right, for a dialog without Save (when it was created, that it saves at once). */
+  note?: ReactNode;
+} & (
+  | {
+      onCancel: () => void;
+      onSave: () => void;
+      saveDisabled?: boolean;
+      /** The confirming button's label, "Save" by default ("Create" for a new task). */
+      saveLabel?: string;
+    }
+  | { onCancel?: undefined; onSave?: undefined; saveDisabled?: undefined; saveLabel?: undefined }
+)) {
   const { t } = useTranslation();
   return (
     <>
@@ -21,8 +31,9 @@ export default function EditDialogFooter({ onDelete, onCancel, onSave, saveDisab
           <Trash2 size={14} /> {t('common.delete')}
         </Button>
       )}
-      <Button tone="neutral" onClick={onCancel}>{t('common.cancel')}</Button>
-      <Button tone="jade" onClick={onSave} disabled={saveDisabled}>{t('common.save')}</Button>
+      {note && <span className="text-xs text-subtle">{note}</span>}
+      {onCancel && <Button tone="neutral" onClick={onCancel}>{t('common.cancel')}</Button>}
+      {onSave && <Button tone="jade" onClick={onSave} disabled={saveDisabled}>{saveLabel ?? t('common.save')}</Button>}
     </>
   );
 }

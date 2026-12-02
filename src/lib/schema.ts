@@ -12,17 +12,18 @@ import type Database from './sqlite';
  * The oldest schema this version opens. Everything below came out of the old
  * schema history, which is gone: such a vault is recognised and
  * refused, not changed (`VAULT_OUTDATED` in `db.ts`). So are v100, the first
- * fresh schema, which still told entries apart by a type, and v101, which kept
- * tags as JSON and icons as data URLs in the rows: neither was released.
+ * fresh schema, which still told entries apart by a type, v101, which kept
+ * tags as JSON and icons as data URLs in the rows, and v102/v103, whose tasks
+ * had neither description, due date nor tags: none of them was released.
  */
-export const FRESH_START_VERSION = 102;
+export const FRESH_START_VERSION = 104;
 
 /**
  * What a fresh vault is stamped with. Equals the last step in `MIGRATIONS`
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 103;
+export const BASELINE_VERSION = 104;
 
 /**
  * Tables in dependency order: parents before children.
@@ -47,6 +48,7 @@ export const TABLES = [
   'template_tags',
   'tasks',
   'task_links',
+  'task_tags',
   'languages',
   'lexicon_entries',
   'symbols',
@@ -64,8 +66,8 @@ export const TABLE_DDL: Record<TableName, string> = {
       applied_at TEXT NOT NULL
     )`,
 
-  // Entries, templates and pictures carry tags through `entry_tags`,
-  // `template_tags` and `image_tags` (`lib/tagRefs.ts`). A tag in the trash
+  // Entries, templates, tasks and pictures carry tags through `entry_tags`,
+  // `template_tags`, `task_tags` and `image_tags` (`lib/tagRefs.ts`). A tag in the trash
   // stays linked; deleted for good, its links go with it (CASCADE).
   tags: `
     CREATE TABLE tags (
@@ -242,6 +244,10 @@ export const TABLE_DDL: Record<TableName, string> = {
       PRIMARY KEY (template_id, tag_id)
     )`,
 
+  // A task of the Tasks module (`store/taskStore.ts`). Subtasks to any depth
+  // through `parent_task_id`. `description` is HTML like a text block's
+  // (pictures in it by stored name, `IMAGE_FIELDS`), `due_date` a day as
+  // `YYYY-MM-DD` without a time. Tags in `task_tags`, links in `task_links`.
   tasks: `
     CREATE TABLE tasks (
       id TEXT PRIMARY KEY,
@@ -252,6 +258,8 @@ export const TABLE_DDL: Record<TableName, string> = {
       completed INTEGER NOT NULL DEFAULT 0,
       completed_at TEXT,
       sort_order INTEGER NOT NULL DEFAULT 0,
+      description TEXT NOT NULL DEFAULT '',
+      due_date TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       deleted_at TEXT
@@ -266,6 +274,15 @@ export const TABLE_DDL: Record<TableName, string> = {
       target_id TEXT NOT NULL,
       target_type TEXT NOT NULL CHECK (target_type IN ('entry', 'task')),
       UNIQUE (task_id, target_id, target_type)
+    )`,
+
+  // The tags of a task, like `entry_tags`: one row per tag in the order
+  // given, gone with the task and with the tag (CASCADE).
+  task_tags: `
+    CREATE TABLE task_tags (
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      tag_id TEXT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+      PRIMARY KEY (task_id, tag_id)
     )`,
 
   // The languages of the lexicon: one language each with its alphabet,
@@ -371,6 +388,8 @@ const INDEX_DDL: readonly string[] = [
   'CREATE INDEX idx_task_links_target ON task_links(target_id)',
   'CREATE INDEX idx_tasks_category ON tasks(category_id)',
   'CREATE INDEX idx_tasks_parent ON tasks(parent_task_id)',
+  // The grouping by due date (Overdue, Today, …).
+  'CREATE INDEX idx_tasks_due ON tasks(due_date)',
   'CREATE INDEX idx_categories_template ON categories(template_id)',
   ...(['tags', 'categories', 'dashboards', 'tasks', 'block_definitions', 'templates', 'languages', 'images'] as const)
     .map((t) => `CREATE INDEX idx_${t}_deleted ON ${t}(deleted_at)`),
@@ -384,6 +403,7 @@ const INDEX_DDL: readonly string[] = [
   // dashboard filter by tag, merging tags).
   'CREATE INDEX idx_entry_tags_tag ON entry_tags(tag_id)',
   'CREATE INDEX idx_template_tags_tag ON template_tags(tag_id)',
+  'CREATE INDEX idx_task_tags_tag ON task_tags(tag_id)',
   'CREATE INDEX idx_image_tags_tag ON image_tags(tag_id)',
 ];
 
@@ -559,8 +579,9 @@ interface Orphan {
 
 /**
  * Checks the relationships for which no foreign key can be declared: the
- * polymorphic `task_links` and the category and tag IDs in the dashboards'
- * filters. Foreign keys cover the rest — the tag links too —, which
+ * polymorphic `task_links`, circles of parent tasks, and the category and tag
+ * IDs in the dashboards' filters. Foreign keys cover the rest — the tag links
+ * of entries, templates, tasks and pictures too —, which
  * `PRAGMA foreign_key_check` checks.
  *
  * Intended only for verification and diagnosis, not for the production path —
@@ -585,6 +606,22 @@ export async function checkIntegrity(db: Database): Promise<Orphan[]> {
     for (const r of rows) {
       orphans.push({ table: 'task_links', column: 'target_id', id: r.id, missingTarget: type });
     }
+  }
+
+  // A circle of parent tasks (A under B under A, from a broken backup): the
+  // foreign key holds, but no task of the circle is ever shown — each hangs
+  // under another. Every task that is its own ancestor is reported.
+  const circular = await db.select<{ id: string }[]>(
+    `WITH RECURSIVE up(start, id) AS (
+       SELECT id, parent_task_id FROM tasks WHERE parent_task_id IS NOT NULL
+       UNION
+       SELECT up.start, t.parent_task_id FROM up JOIN tasks t ON t.id = up.id
+        WHERE t.parent_task_id IS NOT NULL AND up.id <> up.start
+     )
+     SELECT DISTINCT start AS id FROM up WHERE id = start`
+  );
+  for (const r of circular) {
+    orphans.push({ table: 'tasks', column: 'parent_task_id', id: r.id, missingTarget: '(circle of parent tasks)' });
   }
 
   const idsOf = async (target: string): Promise<Set<string>> => {
@@ -705,6 +742,7 @@ export const IMAGE_FIELDS: {
   plain: string[];
 }[] = [
   { table: 'entries', html: [], plain: ['cover_image'] },
+  { table: 'tasks', html: ['description'], plain: [] },
 ];
 
 /**

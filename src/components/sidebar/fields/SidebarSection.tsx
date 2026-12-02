@@ -5,8 +5,8 @@ import { usePersistedFlag } from '../../../hooks/usePersistedFlag';
 import SidebarSectionHeader from './SidebarSectionHeader';
 
 /**
- * A collapsible section of the read view in the right sidebar:
- * properties, links, tags, blocks. Header with
+ * A collapsible section of the right sidebar, reading and editing alike:
+ * properties, links, an entry's tasks, tags, blocks. Header with
  * chevron, label and an optional counter on the right; whether it is closed is remembered by
  * `storageKey` across all entries (a preference, not a working gesture).
  *
@@ -74,37 +74,53 @@ export function SidebarPropertyRow({ icon, label, value, muted = false }: {
  * `SidebarRowRemove`). The row is then a frame around two buttons, with the
  * main part carrying icon, name and assignment as the whole row otherwise would.
  *
+ * `lead` puts a control of its own in the icon's place, before the row (a
+ * task's tick): like `action` it makes the row a frame around buttons.
+ * `meta` may be more than a text (a task's due date and priority).
+ * `done` strikes the name through and dims it, without the tooltip of `gone`.
+ *
  * `gone` marks a row whose target no longer exists (a link to an entry in the
  * trash): its name is struck through and dimmed, like the chip in the text,
  * and the tooltip says why.
  */
-export function SidebarItemRow({ icon, label, meta, onClick, active = false, title: ownTitle, action, gone = false }: {
-  icon: ReactNode;
+export function SidebarItemRow({
+  icon, lead, label, meta, onClick, active = false, title: ownTitle, action, gone = false, done = false,
+}: {
+  icon?: ReactNode;
+  lead?: ReactNode;
   label: string;
-  meta?: string;
+  meta?: ReactNode;
   onClick: () => void;
   active?: boolean;
   title?: string;
   action?: ReactNode;
   gone?: boolean;
+  done?: boolean;
 }) {
   const { t } = useTranslation();
   const title = gone ? t('properties.linkGoneHint') : ownTitle;
-  const labelClass = gone ? 'flex-1 min-w-0 truncate link-gone-label' : 'flex-1 min-w-0 truncate';
+  // A done task looks as in the Tasks list; a gone link has a look of its own.
+  const labelClass = `flex-1 min-w-0 truncate${gone ? ' link-gone-label' : done ? ' line-through text-subtle' : ''}`;
   const state = active ? ' sidebar-row--active' : '';
-  if (action !== undefined) {
+  const metaPart = meta === undefined || meta === '' ? null : typeof meta === 'string'
+    ? <span className="sidebar-row-meta flex-shrink-0 max-w-[45%] truncate text-[11px]">{meta}</span>
+    : <span className="sidebar-row-meta flex-shrink-0 flex items-center gap-1.5 text-[11px]">{meta}</span>;
+  if (action !== undefined || lead !== undefined) {
     return (
+      // Without an `action` the main part's `pr-2` and the frame's `pr-1` match a plain row's `pr-3`.
       <div className={`sidebar-row flex items-center gap-1 h-8 pr-1 rounded-md text-[13px] min-w-0${state}`}>
+        {lead !== undefined && <span className="flex items-center pl-[9px]"><RowIcon>{lead}</RowIcon></span>}
         <button
           type="button"
           onClick={onClick}
           title={title}
           aria-pressed={active}
-          className="sidebar-row-main flex flex-1 min-w-0 h-full items-center gap-1.5 pl-[9px] rounded-md text-left"
+          className={`sidebar-row-main flex flex-1 min-w-0 h-full items-center gap-1.5 rounded-md text-left ${
+            lead !== undefined ? 'pl-0.5' : 'pl-[9px]'} ${action !== undefined ? '' : 'pr-2'}`}
         >
-          <RowIcon>{icon}</RowIcon>
+          {lead === undefined && <RowIcon>{icon}</RowIcon>}
           <span className={labelClass}>{label}</span>
-          {meta && <span className="sidebar-row-meta flex-shrink-0 max-w-[45%] truncate text-[11px]">{meta}</span>}
+          {metaPart}
         </button>
         {action}
       </div>
@@ -120,7 +136,7 @@ export function SidebarItemRow({ icon, label, meta, onClick, active = false, tit
     >
       <RowIcon>{icon}</RowIcon>
       <span className={labelClass}>{label}</span>
-      {meta && <span className="sidebar-row-meta flex-shrink-0 max-w-[45%] truncate text-[11px]">{meta}</span>}
+      {metaPart}
     </button>
   );
 }

@@ -52,11 +52,11 @@ const AUX_VIEW_IDS = ['dashboard', 'entry', 'tags', 'categories', 'images', 'sym
 export type AuxViewId = (typeof AUX_VIEW_IDS)[number];
 
 /**
- * The collections — everything that is not an entry, each shown by
- * `CollectionDashboard` with its own view and sorting (`uiStore.collectionPrefs`).
+ * The collections — everything that is not an entry (tasks included), each shown by
+ * `CollectionDashboard` with its own view, sorting and grouping (`uiStore.collectionPrefs`).
  * Each keeps its own table; "collection" is a word of the display only.
  */
-export const COLLECTION_IDS = ['tags', 'categories', 'images', 'templates', 'blocks', 'lexicon', 'symbols'] as const;
+export const COLLECTION_IDS = ['tasks', 'tags', 'categories', 'images', 'templates', 'blocks', 'lexicon', 'symbols'] as const;
 export type CollectionId = (typeof COLLECTION_IDS)[number];
 
 /**

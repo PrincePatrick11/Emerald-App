@@ -34,6 +34,19 @@ export function hasOpenModal(): boolean {
 }
 
 /**
+ * Whether `el` lies under an open `Modal` that does not contain it — an
+ * entry behind the task dialog opened from its sidebar. Window-wide input (a
+ * file drop from the OS, ⌘F) then belongs to the modal, not to what it covers.
+ * Asked of the DOM rather than `openModals`, since it needs `contains`; modals
+ * portal into `body` in opening order, so the last backdrop is the topmost.
+ */
+export function isCoveredByModal(el: Element): boolean {
+  const backdrops = document.querySelectorAll('.modal-backdrop');
+  const top = backdrops[backdrops.length - 1];
+  return !!top && !top.contains(el);
+}
+
+/**
  * Moves a modal by its header, with the window as the limit. Uses `left`/`top`
  * rather than a transform: a transform would become the containing block of any
  * `position: fixed` inside the modal. Written straight to the element: the

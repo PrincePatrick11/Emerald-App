@@ -14,13 +14,15 @@ export const VIEW_MODES = ['list', 'cards', 'cards_wide', 'timeline'] as const;
 export type ViewMode = (typeof VIEW_MODES)[number];
 /** `count_desc` = "most frequent first" — only collections with something to
  *  count offer it (`CollectionDashboard`'s `itemCount`). `manual` = the
- *  hand-dragged order of the categories. */
-export const SORT_MODES = ['date_desc', 'date_asc', 'alpha_asc', 'alpha_desc', 'count_desc', 'manual'] as const;
+ *  hand-dragged order of the categories. `due_asc` = "due soonest first",
+ *  undated last — only collections with a due date (`itemDue`). */
+export const SORT_MODES = ['date_desc', 'date_asc', 'alpha_asc', 'alpha_desc', 'count_desc', 'manual', 'due_asc'] as const;
 export type SortMode = (typeof SORT_MODES)[number];
-/** Grouping as its own axis beside view and sorting. Formerly
- *  "Category" was a SortMode — which put two decisions into one button:
- *  anyone who wanted to group by category lost their sorting in the process. */
-export const GROUPING_MODES = ['grouped', 'flat'] as const;
+/** Grouping as its own axis beside view and sorting (a grouping inside the
+ *  sort would cost the sorting). `grouped` is the view's primary grouping —
+ *  by category, by type in the trash; `due` groups by due date, only in a
+ *  collection that offers it (`groupings`). */
+export const GROUPING_MODES = ['grouped', 'flat', 'due'] as const;
 export type GroupingMode = (typeof GROUPING_MODES)[number];
 export interface ListPrefs { view: ViewMode; sort: SortMode; grouping: GroupingMode; }
 
@@ -34,6 +36,7 @@ const DEFAULT_COLLECTION_PREFS: Record<CollectionId, ListPrefs> = {
   blocks: { view: 'list', sort: 'alpha_asc', grouping: 'flat' },
   lexicon: { view: 'list', sort: 'alpha_asc', grouping: 'flat' },
   symbols: { view: 'cards', sort: 'date_desc', grouping: 'flat' },
+  tasks: { view: 'list', sort: 'date_desc', grouping: 'grouped' },
 };
 
 export interface EditActions {
@@ -80,12 +83,11 @@ interface UIState {
    *  dragged. Persistent (localStorage), like the widths themselves. */
   viewLocked: boolean;
   searchQuery: string;
-  tasksPrefs: ListPrefs;
   trashPrefs: ListPrefs;
   /** The order of the entries under each tag in "Tags" (only `sort` is used). */
   tagEntriesPrefs: ListPrefs;
-  /** View and sorting of each collection (`grouping` is unused there, kept
-   *  for the shared `ListPrefs`). */
+  /** View, sorting and grouping of each collection (`grouping` only where the
+   *  collection offers `groupings` — Tasks). */
   collectionPrefs: Record<CollectionId, ListPrefs>;
   /** The groups per module that deviate from the default (see hooks/useCollapsedSet):
    *  collapsed ones — or, in scopes that start collapsed, expanded ones.
@@ -125,7 +127,6 @@ interface UIState {
   /** Shows rail, left list and right sidebar again — part of "Reset view". */
   showAllPanels: () => void;
   setSearchQuery: (q: string) => void;
-  setTasksPrefs: (p: Partial<ListPrefs>) => void;
   setTrashPrefs: (p: Partial<ListPrefs>) => void;
   setTagEntriesPrefs: (p: Partial<ListPrefs>) => void;
   setCollectionPrefs: (id: CollectionId, p: Partial<ListPrefs>) => void;
@@ -342,7 +343,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   searchQuery: '',
   // Dashboards keep view, sorting and grouping in their
   // dashboard's row (`useDashboardPrefs`), not here.
-  tasksPrefs: { view: 'list', sort: 'date_desc', grouping: 'grouped' },
   trashPrefs: { view: 'list', sort: 'date_desc', grouping: 'flat' },
   tagEntriesPrefs: { view: 'list', sort: 'date_desc', grouping: 'flat' },
   collectionPrefs: DEFAULT_COLLECTION_PREFS,
@@ -516,7 +516,6 @@ export const useUIStore = create<UIState>((set, get) => ({
     set({ railOpen: true, leftListOpen: true, rightSidebarOpen: true });
   },
   setSearchQuery: (q) => set({ searchQuery: q }),
-  setTasksPrefs: (p) => set((s) => ({ tasksPrefs: { ...s.tasksPrefs, ...p } })),
   setTrashPrefs: (p) => set((s) => ({ trashPrefs: { ...s.trashPrefs, ...p } })),
   setTagEntriesPrefs: (p) => set((s) => ({ tagEntriesPrefs: { ...s.tagEntriesPrefs, ...p } })),
   setCollectionPrefs: (id, p) => set((s) => ({

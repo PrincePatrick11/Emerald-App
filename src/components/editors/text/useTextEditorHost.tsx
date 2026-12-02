@@ -14,6 +14,7 @@ import DropIndicator from './DropIndicator';
 import type { DropSpot } from './dropSpot';
 import { createDragChannel } from '../../../lib/dragChannel';
 import { isMacOS } from '../../../lib/platform';
+import { isCoveredByModal } from '../../ui/Modal';
 
 interface TextEditorHostOptions {
   isEditing: boolean;
@@ -21,6 +22,9 @@ interface TextEditorHostOptions {
   getOrder: () => string[];
   /** The area in which a pointer drop counts, also between the editors. */
   getContainer: () => HTMLElement | null;
+  /** Whether a chip click may navigate (default yes). Off where leaving would drop
+   *  unsaved work — the new-task dialog: a middle click would open a tab over it. */
+  navigate?: boolean;
 }
 
 /**
@@ -40,11 +44,11 @@ interface TextEditorHostOptions {
  * requests in an entry, stay with the host; `orderedEditors` and
  * `targetEditor` tell it where they go.
  */
-export function useTextEditorHost({ isEditing, getOrder, getContainer }: TextEditorHostOptions) {
+export function useTextEditorHost({ isEditing, getOrder, getContainer, navigate = true }: TextEditorHostOptions) {
   const { registerTextEditor, orderedEditors, targetEditor, toolbarEditor, focusOnMount } =
     useTextEditorRegistry(getOrder);
 
-  useInternalLinkNavigation(isEditing);
+  useInternalLinkNavigation(isEditing, navigate, getContainer);
   // Both drops only reach editors that have the feature (image, link chip).
   const [spots] = useState(() => createDragChannel<DropSpot>());
   const fileDrop = useEditorFileDrop({
@@ -82,7 +86,8 @@ export function useTextEditorHost({ isEditing, getOrder, getContainer }: TextEdi
       const modifier = isMacOS ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
       if (e.key.toLowerCase() !== 'f' || !modifier || e.shiftKey || e.altKey) return;
       const container = getContainerRef.current();
-      if (!container || container.getClientRects().length === 0) return;
+      // Behind a modal (the task dialog over its entry) the modal's own host takes it.
+      if (!container || container.getClientRects().length === 0 || isCoveredByModal(container)) return;
       e.preventDefault();
       openFind();
     };

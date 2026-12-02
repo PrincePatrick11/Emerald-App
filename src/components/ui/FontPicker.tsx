@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { isImeComposing } from '../../lib/helpers';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -154,8 +155,8 @@ export default function FontPicker({ value, onChange, fallback, triggerClassName
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    // An input method composing a word owns Enter and the arrows; WebKit reports it as key code 229.
-    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+    // An input method composing a word owns Enter and the arrows.
+    if (isImeComposing(e)) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (rows.length === 0) return;

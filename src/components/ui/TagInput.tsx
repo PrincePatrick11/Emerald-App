@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
 import { Tag, X } from 'lucide-react';
-import { chipStyle } from './CardTags';
+import { chipStyle } from './ChipLine';
 import FromBlockMark from './FromBlockMark';
 import { randomTagColor, useTagMap, useTagStore } from '../../store/tagStore';
 import { generateId } from '../../lib/helpers';
@@ -138,7 +138,9 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
       if (input.trim()) addTag(input);
     } else if (e.key === 'Backspace' && !input && shown.length > 0) {
       removeTag(shown[shown.length - 1].id);
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && open) {
+      // Only the suggestions close: a surrounding `Modal` listens on the document.
+      e.stopPropagation();
       setOpen(false);
     }
   };

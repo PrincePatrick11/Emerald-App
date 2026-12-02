@@ -3,8 +3,8 @@ import { jsonArray } from './row';
 import { isTagId } from './helpers';
 
 /**
- * Tags are attached to entries, templates and pictures by **ID**, through the
- * link tables `entry_tags`, `template_tags` and `image_tags` — one row per tag,
+ * Tags are attached to entries, templates, tasks and pictures by **ID**, through
+ * the link tables `entry_tags`, `template_tags`, `task_tags` and `image_tags` — one row per tag,
  * in the order the tags were given (`rowid`). Renaming only changes the tag
  * row; a tag in the trash stays linked and is merely invisible until it comes
  * back. A tag deleted for good takes its links with it (ON DELETE CASCADE);
@@ -17,6 +17,7 @@ import { isTagId } from './helpers';
 export const TAG_LINKS = {
   entry: { table: 'entry_tags', owner: 'entry_id' },
   template: { table: 'template_tags', owner: 'template_id' },
+  task: { table: 'task_tags', owner: 'task_id' },
   image: { table: 'image_tags', owner: 'image_id' },
 } as const;
 

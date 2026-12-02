@@ -4,6 +4,7 @@ import { entryView } from '../store/entryViews';
 import { displayTitle } from './entryTitle';
 import i18n from '../i18n';
 import { localIsoDay } from './helpers';
+import { htmlPlainText } from './blocks/plainText';
 
 /**
  * The global search behind the title bar's field.
@@ -208,8 +209,9 @@ export function searchCorpus(corpus: SearchCorpus, rawQuery: string): SearchHit[
   }
 
   for (const task of corpus.tasks.filter(notDeleted)) {
-    push('task', task.id, displayTitle(i18n.t, 'task', task.title),
-      matchRecord(q, displayTitle(i18n.t, 'task', task.title), null, () => []),
+    const title = displayTitle(i18n.t, 'task', task.title);
+    push('task', task.id, title,
+      matchRecord(q, title, namesOf(task.tags), () => [htmlPlainText(task.description)]),
       { updatedAt: task.updated_at, categoryId: task.category_id });
   }
 

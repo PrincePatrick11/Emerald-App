@@ -9,6 +9,7 @@ import { reportImageError } from '../../../store/imageNoticeStore';
 import { editorAtPoint, lineSpot, type DropSpot } from './dropSpot';
 import { editorHas } from './hostContext';
 import { insertImagesInOrder } from './editorCommands';
+import { isCoveredByModal } from '../../ui/Modal';
 
 interface FileDropOptions {
   enabled: boolean;
@@ -52,6 +53,14 @@ export function useEditorFileDrop({ enabled, getEditors, getContainer, getFallba
     getCurrentWebview()
       .onDragDropEvent(async (event) => {
         const { type } = event.payload;
+        // A modal over this host (the task dialog over its entry) owns the drop;
+        // its own host handles it, so this one shows no spot and takes nothing.
+        const container = optionsRef.current.getContainer();
+        if (container && isCoveredByModal(container) && type !== 'leave') {
+          optionsRef.current.onSpot(null);
+          setFileDragOver(false);
+          return;
+        }
 
         if ((type === 'enter' || type === 'over') && (useImagePickerStore.getState().request || useImportWindowStore.getState().open)) return;
         if (type === 'enter' || type === 'over') {

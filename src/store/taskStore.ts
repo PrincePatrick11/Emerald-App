@@ -1,25 +1,34 @@
 import { create } from 'zustand';
 import type Database from '../lib/sqlite';
 import { getDb } from '../lib/db';
-import { generateId, nowIso } from '../lib/helpers';
+import { generateId, isoDayOrNull, nowIso } from '../lib/helpers';
 import { needsWrite, stampFor, type WriteOptions } from '../lib/stamp';
 import { serialKey, serialized } from '../lib/serialize';
 import { fromRow, toInt, type DbRow } from '../lib/row';
-import type { LinkTargetKind, Task, TaskLink } from '../types';
+import { readTagLinks, tagStatements } from '../lib/tagRefs';
+import { subtreeIds, wouldLeaveTree } from '../lib/tasks';
+import { isTaskPriority, type LinkTargetKind, type Task, type TaskLink } from '../types';
 
-function collectDescendantIds(tasks: Task[], parentId: string): string[] {
-  const ids: string[] = [];
-  const walk = (pid: string) => {
-    for (const t of tasks) {
-      if (t.parent_task_id === pid) {
-        ids.push(t.id);
-        walk(t.id);
-      }
-    }
-  };
-  walk(parentId);
-  ids.unshift(parentId);
-  return ids;
+/**
+ * The Tasks module's store: the tasks outside the trash with their tags, and
+ * their links. The rules that need no database (branch, due groups, the
+ * tasks linking to an entry) are in `lib/tasks.ts`.
+ *
+ * A task's branch is the task and its subtasks at any depth: completing,
+ * deleting and restoring always take the whole branch.
+ */
+
+/** What a task can be given — on creation and on change. */
+export type TaskFields = Pick<Task, 'title' | 'category_id' | 'parent_task_id' | 'priority' | 'description' | 'due_date' | 'tags'>;
+
+/** `fields` brought into the shape the columns take: a valid priority, a due date as a day or none. */
+function normalized<T extends Partial<TaskFields>>(fields: T): T {
+  const out = { ...fields };
+  if ('priority' in out && !isTaskPriority(out.priority)) out.priority = 'medium';
+  if ('due_date' in out) out.due_date = isoDayOrNull(out.due_date);
+  if ('description' in out) out.description ??= '';
+  if ('tags' in out) out.tags = [...new Set(out.tags ?? [])];
+  return out;
 }
 
 interface TaskState {
@@ -27,23 +36,31 @@ interface TaskState {
   links: TaskLink[];
 
   fetchAll: () => Promise<void>;
-  createTask: (categoryId?: string | null, parentTaskId?: string | null) => Promise<Task>;
-  updateTask: (id: string, patch: Partial<Task>, options?: WriteOptions) => Promise<void>;
+  /** A new task: empty title ("Untitled task" is shown, `displayTitle`), medium priority, unless `init` says otherwise. */
+  createTask: (init?: Partial<TaskFields>) => Promise<Task>;
+  updateTask: (id: string, patch: Partial<TaskFields>, options?: WriteOptions) => Promise<void>;
+  /** Sets `id` done or open, and its subtasks with it. */
+  setCompleted: (id: string, completed: boolean) => Promise<void>;
   toggleComplete: (id: string) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
   restoreTask: (id: string) => Promise<void>;
   permanentlyDeleteTask: (id: string) => Promise<void>;
-  getSubtasks: (parentId: string) => Task[];
 
   addLink: (taskId: string, targetId: string, targetType: LinkTargetKind) => Promise<void>;
   removeLink: (id: string) => Promise<void>;
 }
 
-async function selectAllTasks(db: Database): Promise<Task[]> {
+/** The tasks outside the trash, newest first, with their tags. */
+async function selectLiveTasks(db: Database): Promise<Task[]> {
   const rows = await db.select<DbRow[]>(
     'SELECT * FROM tasks WHERE deleted_at IS NULL ORDER BY created_at DESC'
   );
-  return rows.map(fromRow.task);
+  const tags = await readTagLinks(db, 'task');
+  return rows.map((row) => {
+    const task = fromRow.task(row);
+    task.tags = tags.get(task.id) ?? [];
+    return task;
+  });
 }
 
 /** The links of the tasks outside the trash — those in the trash keep theirs for the way back. */
@@ -76,7 +93,7 @@ async function selectTrashedSubtree(db: Database, id: string, trashedWith?: stri
   const rows = await db.select<{ id: string }[]>(
     `WITH RECURSIVE sub(id) AS (
        SELECT $1
-       -- UNION statt UNION ALL: ein Kreis A → B → A (aus einem kaputten Backup) endet so.
+       -- UNION, not UNION ALL: a circle A → B → A (from a broken backup) ends this way.
        UNION
        SELECT t.id FROM tasks t JOIN sub ON t.parent_task_id = sub.id
         WHERE t.deleted_at IS NOT NULL AND ($2 IS NULL OR t.deleted_at = $2)
@@ -87,90 +104,45 @@ async function selectTrashedSubtree(db: Database, id: string, trashedWith?: stri
   return rows.map((r) => r.id);
 }
 
-export const useTaskStore = create<TaskState>((set, get) => ({
-  tasks: [],
-  links: [],
+/** The statement that writes a task's own columns — everything but tags and the trash stamp. */
+function rowStatement(task: Task): [string, unknown[]] {
+  return [
+    `UPDATE tasks SET
+      title=$1, category_id=$2, parent_task_id=$3, priority=$4, completed=$5,
+      description=$6, due_date=$7, updated_at=$8
+     WHERE id=$9`,
+    [
+      task.title, task.category_id, task.parent_task_id, task.priority, toInt(task.completed),
+      task.description, task.due_date, task.updated_at, task.id,
+    ],
+  ];
+}
 
-  fetchAll: async () => {
-    const db = await getDb();
-    set({
-      tasks: await selectAllTasks(db),
-      links: await selectLiveLinks(db),
-    });
-  },
-
-  createTask: async (categoryId: string | null = null, parentTaskId: string | null = null) => {
-    const db = await getDb();
-    const id = generateId();
-    const now = nowIso();
-
-    await db.execute(
-      `INSERT INTO tasks (id, title, category_id, priority, completed, parent_task_id, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [id, '', categoryId, 'medium', 0, parentTaskId, now, now]
-    );
-
-    const newTask: Task = {
-      // Empty — "Unnamed task" is shown (`displayTitle`).
-      id, title: '', category_id: categoryId,
-      priority: 'medium', completed: false,
-      parent_task_id: parentTaskId, created_at: now, updated_at: now,
-      deleted_at: null,
-    };
-
-    set((s) => ({ tasks: [newTask, ...s.tasks] }));
-    return newTask;
-  },
-
-  // serialized: see lib/serialize.ts. Same key as toggleComplete —
-  // updateTask writes the whole row from a snapshot merge, toggleComplete
-  // reads the state before flipping; overlapping, one would overwrite the other.
-  updateTask: (id: string, patch: Partial<Task>, { touch }: WriteOptions = {}) => serialized(serialKey('task', id), async () => {
-    const task = get().tasks.find((t) => t.id === id);
-    if (!task || !needsWrite(task, patch, touch)) return;
-    const db = await getDb();
-
-    const merged = { ...task, ...patch, updated_at: stampFor(task.updated_at, touch) };
-
-    await db.execute(
-      `UPDATE tasks SET
-        title=$1, category_id=$2, priority=$3,
-        completed=$4, parent_task_id=$5, updated_at=$6
-       WHERE id=$7`,
-      [
-        merged.title, merged.category_id, merged.priority,
-        toInt(merged.completed), merged.parent_task_id ?? null,
-        merged.updated_at, id,
-      ]
-    );
-
-    set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? merged : t)) }));
-  }),
-
+export const useTaskStore = create<TaskState>((set, get) => {
   /**
-   * Toggles `id` and brings the subtasks to the same state. "Last
-   * modified" jumps only on the ticked task; on the subtasks it is
-   * a consequence (`lib/stamp.ts`), and any that already had that state are not written.
+   * Sets task `id` to the state `completedFor` gives for it, and its whole branch with
+   * it. "Last modified" jumps only on the ticked task; on the subtasks it is a
+   * consequence (`lib/stamp.ts`), and any that already had that state are
+   * not written.
    */
-  toggleComplete: (id: string) => serialized(serialKey('task', id), async () => {
-    const db = await getDb();
-    const now = nowIso();
+  const completeBranch = (id: string, completedFor: (task: Task) => boolean) => serialized(serialKey('task', id), async () => {
     const task = get().tasks.find((t) => t.id === id);
     if (!task) return;
-
-    const newCompleted = !task.completed;
-    const subtree = new Set(collectDescendantIds(get().tasks, id));
-    const changed = get().tasks.filter((t) => subtree.has(t.id) && (t.id === id || t.completed !== newCompleted));
+    const completed = completedFor(task);
+    const db = await getDb();
+    const now = nowIso();
+    const branch = new Set(subtreeIds(get().tasks, id));
+    const changed = get().tasks.filter((t) => branch.has(t.id) && (t.id === id || t.completed !== completed));
     const stamps = new Map(changed.map((t) => [t.id, t.id === id ? now : t.updated_at]));
 
     for (const t of changed) {
       const write = () => db.execute(
         'UPDATE tasks SET completed=$1, updated_at=$2 WHERE id=$3',
-        [toInt(newCompleted), stamps.get(t.id), t.id]
+        [toInt(completed), stamps.get(t.id), t.id]
       );
-      // Descendants through their own chain, so that a simultaneous updateTask
-      // on a child does not revert its completed column. The root
-      // itself already runs under this key — queueing would wait on itself.
+      // Subtasks through their own chain, so that a simultaneous updateTask
+      // on one does not revert its completed column. The root itself already
+      // runs under this key — queueing would wait on itself.
       if (t.id === id) await write();
       else await serialized(serialKey('task', t.id), write);
     }
@@ -178,77 +150,147 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     set((s) => ({
       tasks: s.tasks.map((t) => {
         const updated_at = stamps.get(t.id);
-        return updated_at ? { ...t, completed: newCompleted, updated_at } : t;
+        return updated_at ? { ...t, completed, updated_at } : t;
       }),
     }));
-  }),
+  });
 
-  deleteTask: async (id: string) => {
-    const db = await getDb();
-    const now = nowIso();
-    const idsToDelete = collectDescendantIds(get().tasks, id);
+  return {
+    tasks: [],
+    links: [],
 
-    // One stamp for all: `restoreTask` uses it to recognise what went together.
-    await db.batch(idsToDelete.map((tid) => ['UPDATE tasks SET deleted_at=$1 WHERE id=$2', [now, tid]] as const));
-    // The links stay in the database, for the way back; they are cleared
-    // permanently by permanentlyDeleteTask, emptying the trash and — via
-    // ON DELETE CASCADE — `runPeriodicCleanup`.
-    set((s) => ({
-      tasks: s.tasks.filter((t) => !idsToDelete.includes(t.id)),
-      links: s.links.filter((l) => !idsToDelete.includes(l.task_id)),
-    }));
-  },
+    fetchAll: async () => {
+      const db = await getDb();
+      set({
+        tasks: await selectLiveTasks(db),
+        links: await selectLiveLinks(db),
+      });
+    },
 
-  restoreTask: async (id: string) => {
-    const db = await getDb();
-    const [row] = await db.select<{ deleted_at: string | null }[]>('SELECT deleted_at FROM tasks WHERE id=$1', [id]);
-    // Already back — via its parent task or a second undo.
-    if (!row?.deleted_at) return;
-    // Along with the subtasks that went with it.
-    const subtree = await selectTrashedSubtree(db, id, row.deleted_at);
-    await db.batch([
-      ...subtree.map((tid) => ['UPDATE tasks SET deleted_at=NULL WHERE id=$1', [tid]] as const),
-      // If the parent task is still in the trash, the task moves up —
-      // under an invisible parent task it would itself stay invisible.
-      ['UPDATE tasks SET parent_task_id=NULL WHERE id=$1 AND parent_task_id IN (SELECT id FROM tasks WHERE deleted_at IS NOT NULL)', [id]],
-    ]);
-    set({ tasks: await selectAllTasks(db), links: await selectLiveLinks(db) });
-  },
+    createTask: async (init = {}) => {
+      const db = await getDb();
+      const now = nowIso();
+      const fields = normalized(init);
+      const task: Task = {
+        id: generateId(),
+        title: fields.title ?? '',
+        category_id: fields.category_id ?? null,
+        parent_task_id: fields.parent_task_id ?? null,
+        priority: fields.priority ?? 'medium',
+        completed: false,
+        description: fields.description ?? '',
+        due_date: fields.due_date ?? null,
+        tags: fields.tags ?? [],
+        created_at: now,
+        updated_at: now,
+        deleted_at: null,
+      };
+      await db.batch([
+        [
+          `INSERT INTO tasks (id, title, category_id, parent_task_id, priority, completed, description, due_date, created_at, updated_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+          [task.id, task.title, task.category_id, task.parent_task_id, task.priority, 0, task.description, task.due_date, now, now],
+        ],
+        ...tagStatements('task', task.id, task.tags),
+      ]);
+      set((s) => ({ tasks: [task, ...s.tasks] }));
+      return task;
+    },
 
-  permanentlyDeleteTask: async (id: string) => {
-    const db = await getDb();
-    // Only from the trash: all subtasks in it go too, including those that
-    // went on their own earlier — without their parent task they would be roots.
-    const idsToDelete = await selectTrashedSubtree(db, id);
+    // serialized: see lib/serialize.ts. Same key as setCompleted — updateTask
+    // writes the whole row from a snapshot merge, setCompleted reads the state
+    // before writing; overlapping, one would overwrite the other.
+    updateTask: (id, patch, { touch }: WriteOptions = {}) => serialized(serialKey('task', id), async () => {
+      const task = get().tasks.find((t) => t.id === id);
+      if (!task) return;
+      const fields = normalized(patch);
+      // A move under the task's own branch is dropped: the branch would leave the tree.
+      if (fields.parent_task_id && wouldLeaveTree(get().tasks, id, fields.parent_task_id)) delete fields.parent_task_id;
+      if (!needsWrite(task, fields, touch)) return;
+      const db = await getDb();
+      const merged: Task = { ...task, ...fields, updated_at: stampFor(task.updated_at, touch) };
+      await db.batch([
+        rowStatement(merged),
+        ...('tags' in fields ? tagStatements('task', id, merged.tags) : []),
+      ]);
+      set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? merged : t)) }));
+    }),
 
-    await db.batch(idsToDelete.flatMap((tid) => [
-      ['DELETE FROM task_links WHERE task_id=$1 OR target_id=$1', [tid]] as const,
-      ['DELETE FROM tasks WHERE id=$1', [tid]] as const,
-    ]));
-    set((s) => ({
-      tasks: s.tasks.filter((t) => !idsToDelete.includes(t.id)),
-      links: s.links.filter((l) => !idsToDelete.includes(l.task_id) && !idsToDelete.includes(l.target_id)),
-    }));
-  },
+    setCompleted: (id, completed) => completeBranch(id, () => completed),
+    // The state is read inside the chain: two quick toggles flip twice instead
+    // of both reading the old state.
+    toggleComplete: (id) => completeBranch(id, (task) => !task.completed),
 
-  getSubtasks: (parentId: string) => get().tasks.filter((t) => t.parent_task_id === parentId),
+    deleteTask: async (id) => {
+      const db = await getDb();
+      const now = nowIso();
+      const branch = subtreeIds(get().tasks, id);
+      const gone = new Set(branch);
 
-  addLink: async (taskId: string, targetId: string, targetType: LinkTargetKind) => {
-    // Already linked: nothing to do (the table holds each link only once).
-    if (get().links.some((l) => l.task_id === taskId && l.target_id === targetId && l.target_type === targetType)) return;
-    const db = await getDb();
-    const id = generateId();
-    await db.execute(
-      'INSERT INTO task_links (id, task_id, target_id, target_type) VALUES ($1,$2,$3,$4)',
-      [id, taskId, targetId, targetType]
-    );
-    const newLink: TaskLink = { id, task_id: taskId, target_id: targetId, target_type: targetType };
-    set((s) => ({ links: [...s.links, newLink] }));
-  },
+      // One stamp for all: `restoreTask` uses it to recognise what went together.
+      await db.batch(branch.map((tid) => ['UPDATE tasks SET deleted_at=$1 WHERE id=$2', [now, tid]] as const));
+      // Links and tags stay in the database, for the way back; links are cleared
+      // by permanentlyDeleteTask, emptying the trash and — via ON DELETE
+      // CASCADE — `runPeriodicCleanup`, tags with the row (CASCADE).
+      set((s) => ({
+        tasks: s.tasks.filter((t) => !gone.has(t.id)),
+        links: s.links.filter((l) => !gone.has(l.task_id)),
+      }));
+    },
 
-  removeLink: async (id: string) => {
-    const db = await getDb();
-    await db.execute('DELETE FROM task_links WHERE id=$1', [id]);
-    set((s) => ({ links: s.links.filter((l) => l.id !== id) }));
-  },
-}));
+    restoreTask: async (id) => {
+      const db = await getDb();
+      const [row] = await db.select<{ deleted_at: string | null }[]>('SELECT deleted_at FROM tasks WHERE id=$1', [id]);
+      // Already back — via its parent task or a second undo.
+      if (!row?.deleted_at) return;
+      // Along with the subtasks that went with it.
+      const branch = await selectTrashedSubtree(db, id, row.deleted_at);
+      await db.batch([
+        ...branch.map((tid) => ['UPDATE tasks SET deleted_at=NULL WHERE id=$1', [tid]] as const),
+        // If the parent task is still in the trash, the task moves up —
+        // under an invisible parent task it would itself stay invisible.
+        ['UPDATE tasks SET parent_task_id=NULL WHERE id=$1 AND parent_task_id IN (SELECT id FROM tasks WHERE deleted_at IS NOT NULL)', [id]],
+      ]);
+      set({ tasks: await selectLiveTasks(db), links: await selectLiveLinks(db) });
+    },
+
+    permanentlyDeleteTask: async (id) => {
+      const db = await getDb();
+      // Only from the trash: all subtasks in it go too, including those that
+      // went on their own earlier — without their parent task they would be roots.
+      const branch = await selectTrashedSubtree(db, id);
+      const gone = new Set(branch);
+
+      // Links pointing at the task have no foreign key (polymorphic); its own
+      // links and tags go with the row (CASCADE).
+      await db.batch(branch.flatMap((tid) => [
+        ['DELETE FROM task_links WHERE task_id=$1 OR (target_type=\'task\' AND target_id=$1)', [tid]] as const,
+        ['DELETE FROM tasks WHERE id=$1', [tid]] as const,
+      ]));
+      set((s) => ({
+        tasks: s.tasks.filter((t) => !gone.has(t.id)),
+        links: s.links.filter((l) => !gone.has(l.task_id) && !(l.target_type === 'task' && gone.has(l.target_id))),
+      }));
+    },
+
+    addLink: async (taskId, targetId, targetType) => {
+      // A task does not link to itself.
+      if (targetType === 'task' && targetId === taskId) return;
+      // Already linked: nothing to do (the table holds each link only once).
+      if (get().links.some((l) => l.task_id === taskId && l.target_id === targetId && l.target_type === targetType)) return;
+      const db = await getDb();
+      const link: TaskLink = { id: generateId(), task_id: taskId, target_id: targetId, target_type: targetType };
+      await db.execute(
+        'INSERT INTO task_links (id, task_id, target_id, target_type) VALUES ($1,$2,$3,$4)',
+        [link.id, link.task_id, link.target_id, link.target_type]
+      );
+      set((s) => ({ links: [...s.links, link] }));
+    },
+
+    removeLink: async (id) => {
+      const db = await getDb();
+      await db.execute('DELETE FROM task_links WHERE id=$1', [id]);
+      set((s) => ({ links: s.links.filter((l) => l.id !== id) }));
+    },
+  };
+});

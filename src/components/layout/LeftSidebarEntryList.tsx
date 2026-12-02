@@ -187,8 +187,8 @@ function useTasksConfig(): EntryListTabProps<Task> {
 
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
 
-  /** Tasks have no page of their own; the id selects the row in `TasksView`,
-   *  which then makes itself visible and highlights it. */
+  /** Tasks have no page of their own; the id makes `TasksView` show and
+   *  highlight the row and open the task in its dialog. */
   const openTask = (id: string) => setActiveView({ type: 'tasks', id });
 
   // One payload for both drag spots (default config for the "All" tab and

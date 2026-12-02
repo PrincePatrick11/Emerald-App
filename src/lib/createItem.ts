@@ -4,7 +4,6 @@ import { useBlockDefinitionStore } from '../store/blockDefinitionStore';
 import { useEntryStore } from '../store/entryStore';
 import { confirmLeave } from '../store/leaveGuardStore';
 import { useLexiconStore } from '../store/lexiconStore';
-import { useTaskStore } from '../store/taskStore';
 import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
 import { useCategoryStore } from '../store/categoryStore';
@@ -16,26 +15,13 @@ import { filterCanMatch, firstCategoryOf, firstTagOf } from './dashboards';
 import { useTagStore } from '../store/tagStore';
 
 /**
- * The task the Tasks view should open for naming. A task has no page of its
- * own: `createItem` jumps to its row, and the view starts the inline rename.
- * One-shot and not on `ActiveView`, because a tab keeps its view: coming back
- * to the tab would start the rename a second time.
- */
-let taskToName: string | null = null;
-
-export function takeTaskToName(id: string): boolean {
-  if (taskToName !== id) return false;
-  taskToName = null;
-  return true;
-}
-
-/**
  * The collection view that should open its own "New" — the category dialog,
- * the tag row, the picture dialog — because the plus asked for it. Those views
+ * the tag row, the picture dialog, the new-task dialog — because the plus asked for it. Those views
  * create in their own form, so the plus only opens the view and the form; the
  * view takes this once, by the very `ActiveView` the plus navigated to —
  * compared by identity, since `setActiveView` stores the object it is given
- * and every navigation makes a new one. One-shot for the same reason as `taskToName`.
+ * and every navigation makes a new one. One-shot and not on `ActiveView`, because
+ * a tab keeps its view: coming back to the tab would open the form a second time.
  */
 let newFormFor: ActiveView | null = null;
 
@@ -45,7 +31,7 @@ export function takeNewForm(view: ActiveView): boolean {
   return true;
 }
 
-function requestNewForm(type: 'categories' | 'tags' | 'images'): () => Promise<ActiveView> {
+function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images'): () => Promise<ActiveView> {
   return async () => {
     newFormFor = { type };
     return newFormFor;
@@ -109,11 +95,7 @@ async function createInDashboard(dashboardId: string, categoryId?: string): Prom
 
 /** Creates the item and returns where it opens. */
 const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveView>> = {
-  tasks: async (categoryId) => {
-    const task = await useTaskStore.getState().createTask(categoryId ?? null);
-    taskToName = task.id;
-    return { type: 'tasks', id: task.id };
-  },
+  tasks: requestNewForm('tasks'),
   lexicon: async () => {
     const language = await useLexiconStore.getState().createLanguage(i18n.t('lexicon.defaultName'));
     return { type: 'lexicon', id: language.id, mode: 'edit', isNew: true };
@@ -133,9 +115,8 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
 
 /**
  * "New …": creates an item of this view and opens it, for the rail's plus and the
- * views' own buttons. Tasks' own button is the exception: it names the row in
- * place and must not clear the search and filters of the page it is on.
- * Categories, tags and images only open their view with its own form (`takeNewForm`).
+ * views' own buttons. Tasks, categories, tags and images only open their view
+ * with its own form (`takeNewForm`): the task dialog, the category dialog, …
  *
  * The question about an open edit comes first. `setActiveView` would ask too, but
  * only after the creating: "Keep editing" would leave an unasked-for item behind.
