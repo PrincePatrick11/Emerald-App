@@ -5,7 +5,7 @@ import { deletePicture, placesShowing } from '../../store/imageActions';
 import { useUndoStore } from '../../store/undoStore';
 import { useUIStore } from '../../store/uiStore';
 import { imageSrc } from '../../lib/images';
-import { imageRoleLabelKey, isRemovableUse, type ImageUse } from '../../lib/imageUsage';
+import { imageRoleLabelKey, type ImageUse } from '../../lib/imageUsage';
 import { displayTitle } from '../../lib/entryTitle';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../lib/modules';
 import { entryView } from '../../store/entryViews';
@@ -37,9 +37,11 @@ function viewOf(use: ImageUse): ActiveView {
 /**
  * Name, tags and note of a picture in "Images", and where it is used, each
  * place a click away. Deleting puts the picture in the trash with Undo; where
- * it is still shown in texts or image fields, it asks first, naming how many
- * places, and takes it out of them too (`deletePicture`). Opened with
- * `confirmDelete`, it starts at that question (the right-click menu).
+ * it is still shown in texts, image fields or task descriptions, or is an
+ * entry's cover, it asks first, naming how many places keep it and show
+ * "Image no longer available" and how many covers it is taken off (`deletePicture`).
+ * Opened with `confirmDelete`, it starts at that question (the right-click
+ * menu).
  */
 export default function ImageEditModal({ file, image, confirmDelete = false, onClose }: {
   file: string;
@@ -51,17 +53,19 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   const pushUndo = useUndoStore((s) => s.push);
   const setActiveView = useUIStore((s) => s.setActiveView);
   const uses = useImageStore((s) => s.uses.get(file)) ?? [];
-  const removable = uses.filter(isRemovableUse);
   const [name, setName] = useState(image?.name ?? '');
   const [tags, setTags] = useState<string[]>(image?.tags ?? []);
   // Tags typed here are created on saving, not before.
   const [draftTags, setDraftTags] = useState<DraftTag[]>([]);
   const [note, setNote] = useState(image?.note ?? '');
   const [asking, setAsking] = useState(confirmDelete);
-  const [showing, setShowing] = useState(removable.length);
+  const [touched, setTouched] = useState({ hints: 0, covers: 0 });
 
-  // Where it is used now, not as of the view's last scan.
-  useEffect(() => { void useImageStore.getState().refreshUses(); }, []);
+  // Where it is used now, not as of the view's last scan; asked straight away, what deleting does there.
+  useEffect(() => {
+    void useImageStore.getState().refreshUses();
+    if (confirmDelete) void placesShowing(file).then(({ hints, covers }) => setTouched({ hints: hints.length, covers: covers.length }));
+  }, [confirmDelete, file]);
 
   const save = async () => {
     const finalTags = await commitDraftTags(tags, draftTags);
@@ -70,14 +74,14 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   };
 
   // The places are read at the click, not taken from a scan that may be old.
-  const askOrRemove = async () => {
-    const places = await placesShowing(file);
-    if (!places.length) { await remove(); return; }
-    setShowing(places.length);
+  const askOrDelete = async () => {
+    const { hints, covers } = await placesShowing(file);
+    if (!hints.length && !covers.length) { await deleteNow(); return; }
+    setTouched({ hints: hints.length, covers: covers.length });
     setAsking(true);
   };
 
-  const remove = async () => {
+  const deleteNow = async () => {
     await deletePicture(file, image, t('undo.imageDeleted'), pushUndo);
     onClose();
   };
@@ -90,12 +94,17 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
       bodyClassName="modal-body space-y-3"
       footer={asking ? (
         <>
-          <p className="mr-auto text-xs text-soft">{t('images.removeFromUses', { count: showing })}</p>
+          <p className="mr-auto text-xs text-soft">
+            {[
+              touched.hints > 0 ? t('images.leavesHint', { count: touched.hints }) : '',
+              touched.covers > 0 ? t('images.coversTaken', { count: touched.covers }) : '',
+            ].filter(Boolean).join(' ')}
+          </p>
           <Button tone="neutral" onClick={() => setAsking(false)}>{t('common.cancel')}</Button>
-          <Button tone="danger" onClick={remove}>{t('images.removeAndDelete')}</Button>
+          <Button tone="danger" onClick={deleteNow}>{t('common.delete')}</Button>
         </>
       ) : (
-        <EditDialogFooter onDelete={() => void askOrRemove()} onCancel={onClose} onSave={() => void save()} />
+        <EditDialogFooter onDelete={() => void askOrDelete()} onCancel={onClose} onSave={() => void save()} />
       )}
     >
       <div className="image-edit-preview">

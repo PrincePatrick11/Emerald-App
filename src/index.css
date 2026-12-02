@@ -4610,6 +4610,34 @@ html[data-theme] .create-item-tile.is-default {
   text-decoration: line-through;
 }
 
+/* A picture deleted from "Images" (or its file missing), where a text or an
+   image field keeps it (VaultPicture.tsx): the gone link's look — a neutral
+   frame, muted — with the picture's symbol instead of its title. Restoring the
+   picture brings it back. */
+.picture-gone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px dashed var(--border-default);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
+  user-select: none;
+  cursor: default;
+}
+
+.picture-gone svg {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.tiptap .editor-image--marked .picture-gone {
+  box-shadow: 0 0 0 2px var(--accent-edge);
+}
+
 /* The attribute selector outranks the utilities on the trigger in CategorySelect. */
 html[data-theme] .tasks-category-trigger {
   color: var(--text-secondary);

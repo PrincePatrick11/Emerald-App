@@ -170,7 +170,7 @@ What needs no database is in `src/lib/tasks.ts`, for the views and the tests ali
 
 `TaskDialog` (`components/views/TaskDialog.tsx`) is the module's one dialog, for a new task (`{ mode: 'new', init }`: a draft, written by `createTask` on Create, tags through `commitDraftTags`, links after it) and an existing one (`{ mode: 'edit', id }`: every change straight to the store, title and description 400 ms after the last keystroke and on closing). The description is a `TextEditor` with a host of its own (`useTextEditorHost`), as a block stack has. `TasksView` holds which dialog is open; a row click, the deep link of the search and the left list (`useDeepLink`) and the rail's plus (`requestNewForm('tasks')`, `useNewFormRequest`) open it. An entry's Tasks section (`LinkedTasksSection`) holds its own, for an existing task only. Its `reveal(task)` opens what hides a task — its top-level task's groups, every parent row, the completed tasks if one on the way is completed — for the deep link and for a task just created.
 
-The global search reads a task's title, its tags' names and the plain text of its description (`htmlPlainText`). "Images" lists a task whose description shows a picture as a place of use (`collectImageUses`, kind `task`); deleting the picture does not take it out of the description.
+The global search reads a task's title, its tags' names and the plain text of its description (`htmlPlainText`). "Images" lists a task whose description shows a picture as a place of use (`collectImageUses`, kind `task`); deleting the picture leaves it in the description, shown as "Image no longer available" as in an entry (see [Deleted pictures](editing.md#deleted-pictures)).
 
 ## Tasks in the Trash
 

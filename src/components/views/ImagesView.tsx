@@ -109,14 +109,14 @@ export default function ImagesView() {
           : undefined)}
         contextActions={(item) => [
           { label: t('images.edit'), icon: <Pencil size={12} />, onClick: () => setEditing(item) },
-          // Still shown in texts: the dialog asks first. Otherwise straight away, with Undo.
+          // Still shown in texts (a hint stays there) or a cover (taken off): the dialog asks first. Otherwise straight away, with Undo.
           {
             label: t('contextMenu.delete'),
             icon: <Trash2 size={12} />,
             danger: true,
             onClick: () => {
-              void placesShowing(item.file).then((places) => {
-                if (places.length) setEditing({ ...item, confirmDelete: true });
+              void placesShowing(item.file).then(({ hints, covers }) => {
+                if (hints.length || covers.length) setEditing({ ...item, confirmDelete: true });
                 else void deletePicture(item.file, item.image, t('undo.imageDeleted'), pushUndo);
               });
             },

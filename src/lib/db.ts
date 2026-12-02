@@ -6,6 +6,7 @@ import { seedBuiltinTemplates } from './templateRows';
 import i18n from '../i18n';
 import { useSettingsStore } from '../store/settingsStore';
 import { clearSavedBlocks, dropBlockTagStatements } from './blockStore';
+import { purgeableFiles } from './imageUsage';
 
 /**
  * A vault from before the fresh start (`FRESH_START_VERSION`): its schema came
@@ -165,7 +166,7 @@ export async function getDb(): Promise<Database> {
   // The purge needs the vault's settings, which are loaded after the gate
   // opened the database — so it runs on the first `getDb()`, not in the gate.
   const promise = openVaultDb(vaultId).then(async (db) => {
-    await runPeriodicCleanup(db, trashRetentionFor(vaultId));
+    await runPeriodicCleanup(db, trashRetentionFor(vaultId), vaultId);
     return db;
   });
   _cleaned.set(vaultId, promise);
@@ -305,7 +306,7 @@ const CLEANUP_TABLES = [
   'templates',
   // ON DELETE CASCADE takes their vocabulary along — it carries no `deleted_at` of its own.
   'languages',
-  // Its file stays until the cleanup in Settings → Storage finds it unused.
+  // Its file goes after it, unless the vault still needs it (`runPeriodicCleanup`).
   'images',
 ] as const;
 
@@ -341,7 +342,7 @@ function trashRetentionFor(vaultId: string): number | null {
   return settingsVaultId === vaultId ? settings.trash.retentionDays : null;
 }
 
-async function runPeriodicCleanup(db: Database, retentionDays: number | null): Promise<void> {
+async function runPeriodicCleanup(db: Database, retentionDays: number | null, vaultId: string): Promise<void> {
   // Permanently delete trash contents older than the configured period — "never" skips this.
   if (retentionDays !== null) {
     const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
@@ -352,6 +353,10 @@ async function runPeriodicCleanup(db: Database, retentionDays: number | null): P
       [cutoff]
     );
     await replaceTagsInDashboards(db, expiredTags.map((t) => t.id));
+    const expiredPictures = (await db.select<{ file: string }[]>(
+      'SELECT file FROM images WHERE deleted_at IS NOT NULL AND deleted_at < $1',
+      [cutoff]
+    )).map((r) => r.file);
     // One transaction instead of one commit per table — this runs on every open.
     await db.batch([
       ...CLEANUP_TABLES.map((table) => [
@@ -360,6 +365,15 @@ async function runPeriodicCleanup(db: Database, retentionDays: number | null): P
       ] as const),
       ...dropBlockTagStatements(expiredTags.map((t) => t.id)),
     ]);
+    // As emptying the trash does (`dropPurgedFiles`): a picture's file goes with
+    // its details unless the vault still needs it; a text that names it shows "Image no longer available".
+    // The command directly, with this vault's id: the vault being opened is not
+    // the active one yet, which `deleteImageFiles` would ask for.
+    const gone = await purgeableFiles(db, expiredPictures);
+    if (gone.length) {
+      await invoke('delete_image_files', { filenames: gone, vaultId })
+        .catch((e) => console.error('[images] removing purged files failed:', e));
+    }
     // Categories last, after their contents are uncategorized. The database
     // is enough here: the stores only load after `getDb()`.
     const expired = await db.select<{ id: string }[]>(

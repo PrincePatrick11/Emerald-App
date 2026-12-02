@@ -3,7 +3,7 @@ import { AltarIcon } from '../../altarIcon';
 import { isRecord } from '../../helpers';
 import type { BlockActionDef, BlockExportPart, BlockTypeDef, ExportContext } from '../blockType';
 import {
-  ALTAR_BLOCK_TYPE, CANVAS_BLOCK_TYPE, canvasElementFile, createCanvasBlock, parseCanvasBlock, withoutCanvasFile,
+  ALTAR_BLOCK_TYPE, CANVAS_BLOCK_TYPE, canvasElementFile, createCanvasBlock, parseCanvasBlock,
 } from '../canvas';
 import { backgroundFile, blockTypeTextKey, type RefReporter } from '../toolkit';
 import type { BlockInstance } from '../types';
@@ -74,7 +74,6 @@ const canvasLike = {
   isBroken: (block: BlockInstance) => parseCanvasBlock(block).broken,
   export: canvasExport,
   refs: canvasRefs,
-  withoutImage: withoutCanvasFile,
   actions: CANVAS_ACTIONS,
 } satisfies Partial<BlockTypeDef>;
 

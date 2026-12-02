@@ -3,7 +3,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { storedString } from '../../../lib/blocks/fieldKinds/fieldKind';
 import { imageSlotHtml } from '../../../lib/blocks/fieldKinds/image';
 import { imageFromSlot } from '../../../lib/blocks/toolkit';
-import { imageSrc } from '../../../lib/images';
+import VaultPicture from '../../images/VaultPicture';
 import { pickPictures } from '../../../store/imagePickerStore';
 import type { FieldKindView } from './fieldKindView';
 
@@ -20,7 +20,7 @@ export const imageFieldView: FieldKindView = {
 
     return (
       <div className="block-image-field">
-        {filename && <img src={imageSrc(filename)} alt="" className="block-field-image" />}
+        {filename && <VaultPicture file={filename} alt="" className="block-field-image" />}
         <div className="flex items-center gap-2">
           {/* "Change"/"Remove" like the other image pickers (Favicon, MediaPropertyRow);
               only the empty state says "Choose image"; "Add cover image"
@@ -41,6 +41,7 @@ export const imageFieldView: FieldKindView = {
   },
   Read: ({ stored }) => {
     const filename = imageFromSlot(storedString(stored));
-    return filename ? <img src={imageSrc(filename)} alt="" className="block-field-image" /> : null;
+    // Gone, it says so where it stood (`VaultPicture`).
+    return filename ? <VaultPicture file={filename} alt="" className="block-field-image" /> : null;
   },
 };

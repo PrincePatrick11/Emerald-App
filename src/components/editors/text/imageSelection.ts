@@ -116,8 +116,8 @@ export function imageSelectionPlugin(): Plugin {
       },
       handleDOMEvents: {
         mousedown(_view, event) {
-          // A press on an image is the image's own (selecting, moving).
-          const onImage = (event.target as Element | null)?.closest?.('img') != null;
+          // A press on an image — or on "Image no longer available" in its place — is the image's own (selecting, moving).
+          const onImage = (event.target as Element | null)?.closest?.('img, .picture-gone') != null;
           dragging = event.button === 0 && !event.shiftKey && !onImage;
           pointer = null;
           pressed = false;

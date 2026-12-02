@@ -5,7 +5,7 @@ import { generateId, nowIso } from '../lib/helpers';
 import { deleteImageFiles, listImageFiles, type StoredImage } from '../lib/images';
 import { collectUsedImageFilenames, storedImageName } from '../lib/schema';
 import type Database from '../lib/sqlite';
-import { collectImageUses, type ImageUse } from '../lib/imageUsage';
+import { collectImageUses, purgeableFiles, type ImageUse } from '../lib/imageUsage';
 import { serialKey, serialized } from '../lib/serialize';
 import { readTagLinks, readTags, tagStatements } from '../lib/tagRefs';
 import type { VaultImage } from '../types';
@@ -26,8 +26,24 @@ interface ImageState {
   /** `uses` has been read once: before, a file without a row cannot be told shown from left over. */
   usesLoaded: boolean;
   refreshUses: () => Promise<void>;
-  /** The files whose details are in the trash: hidden from the grid until restored. */
+  /**
+   * The files whose details are in the trash: hidden from the grid until
+   * restored, and shown as "Image no longer available" wherever a text or a field keeps
+   * them (`VaultPicture`).
+   */
   trashedFiles: ReadonlySet<string>;
+  /**
+   * The files this session removed from the disk with their details
+   * (`dropPurgedFiles`): "Image no longer available" at once, never a picture the WebView
+   * still holds from before. Stored anew, a file leaves it (`storedAnew`).
+   */
+  purgedFiles: ReadonlySet<string>;
+  /**
+   * A file stored again from a paste, a drop or a picker (the same picture is
+   * the same file): its details come back from the trash, as `takeIn` brings
+   * them, and a file removed this session is a picture again.
+   */
+  storedAnew: (file: string) => Promise<void>;
   loaded: boolean;
   fetchImages: () => Promise<void>;
   /** The folder again, after something else stored or removed files. */
@@ -46,10 +62,10 @@ interface ImageState {
    */
   takeIn: (file: string, details: { name: string; tags?: string[] }) => Promise<VaultImage | null>;
   updateImage: (id: string, patch: ImagePatch) => Promise<void>;
-  /** Into the trash; the file stays until the cleanup finds it unused. */
+  /** Into the trash; the file stays until the details are deleted for good (`dropPurgedFiles`, the retention purge). */
   deleteImage: (id: string) => Promise<void>;
   restoreImage: (id: string) => Promise<void>;
-  /** The row for good — the file is left to the cleanup in Settings → Storage. */
+  /** The row for good, and its file where nothing but "Image no longer available" hints still names it (`dropPurgedFiles`). */
   permanentlyDeleteImage: (id: string) => Promise<void>;
 }
 
@@ -57,6 +73,7 @@ export const useImageStore = create<ImageState>((set, get) => ({
   images: [],
   files: [],
   trashedFiles: new Set(),
+  purgedFiles: new Set(),
   uses: new Map(),
   usesLoaded: false,
   loaded: false,
@@ -69,6 +86,9 @@ export const useImageStore = create<ImageState>((set, get) => ({
     const trashedFiles = new Set(rows.filter((r) => r.deleted_at != null).map((r) => String(r.file)));
     set({ images: live, trashedFiles, loaded: true });
     await get().refreshFiles();
+    // After an import or in another vault: a removed file that is in the folder again is a picture again.
+    const present = new Set(get().files.map((f) => f.name));
+    set((s) => ({ purgedFiles: new Set([...s.purgedFiles].filter((f) => !present.has(f))) }));
   },
 
   refreshUses: async () => {
@@ -92,8 +112,7 @@ export const useImageStore = create<ImageState>((set, get) => ({
       const db = await getDb();
       const [row] = await db.select<DbRow[]>('SELECT id FROM images WHERE file=$1', [file]);
       // In the trash: back first, then changed like a live one. Taken in anew,
-      // not restored into its texts: the snapshots of the places it was
-      // taken out of (`detached`) go, or the cleanup would keep their files.
+      // not restored as a cover: the covers it was taken off (`detached`) stay as they are.
       if (row) {
         await db.execute("UPDATE images SET detached='[]' WHERE id=$1", [row.id]);
         await get().restoreImage(String(row.id));
@@ -122,8 +141,16 @@ export const useImageStore = create<ImageState>((set, get) => ({
       ],
       ...tagStatements('image', image.id, image.tags),
     ]);
-    set((s) => ({ images: [...s.images, image].sort(byName) }));
+    // Stored anew after its details went for good (the same picture is the same file): live again.
+    set((s) => ({ images: [...s.images, image].sort(byName), purgedFiles: withoutFile(s.purgedFiles, file) }));
     return image;
+  },
+
+  storedAnew: async (file) => {
+    if (!storedImageName(file)) return;
+    if (get().trashedFiles.has(file)) await get().saveDetails(file);
+    set((s) => ({ purgedFiles: withoutFile(s.purgedFiles, file) }));
+    await get().refreshFiles();
   },
 
   takeIn: async (file, { name, tags = [] }) => {
@@ -173,7 +200,7 @@ export const useImageStore = create<ImageState>((set, get) => ({
     const image = fromRow.image({ ...row, tags: await readTags(db, 'image', id) });
     set((s) => ({
       images: [...s.images.filter((i) => i.id !== id), image].sort(byName),
-      trashedFiles: new Set([...s.trashedFiles].filter((f) => f !== image.file)),
+      trashedFiles: withoutFile(s.trashedFiles, image.file),
     }));
   },
 
@@ -181,18 +208,46 @@ export const useImageStore = create<ImageState>((set, get) => ({
     const db = await getDb();
     const [row] = await db.select<{ file: string }[]>('SELECT file FROM images WHERE id=$1', [id]);
     await db.execute('DELETE FROM images WHERE id=$1', [id]);
-    if (row) await removeUnusedFiles(db, [row.file]);
+    if (row) await dropPurgedFiles(db, [row.file]);
     set((s) => ({ images: s.images.filter((i) => i.id !== id) }));
     await get().refreshFiles();
   },
 }));
 
+function withoutFile(files: ReadonlySet<string>, file: string): ReadonlySet<string> {
+  return files.has(file) ? new Set([...files].filter((f) => f !== file)) : files;
+}
+
 /**
- * After details went for good: their files too, where nothing else in the
- * vault uses them — otherwise a picture deleted from "Images" would come back
- * as an unnamed one. A file still in use (a text, a field) stays.
+ * After pictures' details went for good (deleted from the trash, the trash
+ * emptied): their files too, unless the vault still needs them as pictures
+ * (`purgeableFiles` — a drawing, a canvas, a background, a default, a cover
+ * keep them). A text, an image field or a task's description that still names
+ * one keeps showing "Image no longer available" until it is removed there: the files that
+ * go are `purgedFiles` for the rest of the session. One still needed is a
+ * picture again, unnamed, where it is shown.
  */
-export async function removeUnusedFiles(db: Database, files: string[]): Promise<void> {
+export async function dropPurgedFiles(db: Database, files: string[]): Promise<void> {
+  const gone = await purgeableFiles(db, files);
+  useImageStore.setState((s) => ({
+    trashedFiles: new Set([...s.trashedFiles].filter((f) => !files.includes(f))),
+    purgedFiles: new Set([...s.purgedFiles, ...gone]),
+  }));
+  if (!gone.length) return;
+  try {
+    await deleteImageFiles(gone);
+  } catch (e) {
+    console.error('[images] removing files failed:', e);
+  }
+}
+
+/**
+ * The renders a place made for itself and no longer shows (`discardRenders`):
+ * gone where nothing in the vault names them any more, by the cleanup's own
+ * rule (`collectUsedImageFilenames`, every reference counts), since a render
+ * has no details and no "Image no longer available" to show in its stead.
+ */
+async function removeDiscardedRenders(db: Database, files: string[]): Promise<void> {
   if (!files.length) return;
   const used = await collectUsedImageFilenames(db);
   const unused = files.filter((file) => storedImageName(file) && !used.has(file));
@@ -202,7 +257,6 @@ export async function removeUnusedFiles(db: Database, files: string[]): Promise<
   } catch (e) {
     console.error('[images] removing files failed:', e);
   }
-  useImageStore.setState((s) => ({ trashedFiles: new Set([...s.trashedFiles].filter((f) => !unused.includes(f))) }));
 }
 
 /**
@@ -218,7 +272,7 @@ export function discardRenders(files: Iterable<string>, keep: () => string | nul
   window.setTimeout(() => {
     const shown = keep();
     void getDb()
-      .then((db) => removeUnusedFiles(db, list.filter((f) => f !== shown)))
+      .then((db) => removeDiscardedRenders(db, list.filter((f) => f !== shown)))
       .catch((e) => console.error('[images] discarding renders failed:', e));
   }, delay);
 }

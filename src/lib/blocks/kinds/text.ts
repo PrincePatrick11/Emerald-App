@@ -1,7 +1,7 @@
 import { Type } from 'lucide-react';
 import type { BlockTypeDef } from '../blockType';
 import { htmlPlainText } from '../plainText';
-import { blockTypeTextKey, withoutImageInMarkup } from '../toolkit';
+import { blockTypeTextKey } from '../toolkit';
 import { createTextBlock } from '../blockHtml';
 import { TEXT_BLOCK_TYPE } from '../types';
 
@@ -18,7 +18,6 @@ export const textBlockType: BlockTypeDef = {
   presets: [{ id: 'text', labelKey: blockTypeTextKey(TEXT_BLOCK_TYPE, 'label'), descriptionKey: blockTypeTextKey(TEXT_BLOCK_TYPE, 'description'), icon: Type, group: 'text', create: () => createTextBlock() }],
   searchText: (block) => htmlPlainText(block.html),
   refs: (block, report) => report.markup(block.html),
-  withoutImage: withoutImageInMarkup,
   // The block is one editor itself.
   textEditors: () => [''],
 };

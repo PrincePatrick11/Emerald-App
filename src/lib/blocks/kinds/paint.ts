@@ -7,8 +7,8 @@ import type { BlockInstance } from '../types';
 
 /**
  * A drawing's pictures: the rendered one and each layer's. Neither is a
- * picture of its own ("Images" lists neither, and taking a picture out of an
- * entry never touches a drawing) — shared with the sigil's drawing part.
+ * picture of its own ("Images" lists neither, and a drawing keeps them when a
+ * picture is deleted) — shared with the sigil's drawing part.
  */
 export function reportDrawing(block: BlockInstance, report: RefReporter): void {
   const { render, doc } = parseDrawing(block);

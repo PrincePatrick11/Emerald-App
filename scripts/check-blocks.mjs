@@ -42,14 +42,14 @@ writeFileSync(
    export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext } from '${root}/src/lib/blocks/toolkit';
    export { linkValueTitle, compareBlockValues } from '${root}/src/lib/blocks/blockValue';
    export { blockSuggestions, resolveProperty } from '${root}/src/lib/blocks/entryProperties';
-   export { createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, withoutCanvasFile, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE } from '${root}/src/lib/blocks/canvas';
+   export { createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE } from '${root}/src/lib/blocks/canvas';
    export { resolveStartTemplate, instantiateTemplateBlocks, templateStart, mergeTemplateTags, areBlocksEmpty, fieldsWithTemplate, fieldsWithoutTemplate } from '${root}/src/lib/blocks/templates';
    export { internalLinkChipHtml } from '${root}/src/lib/internalLinkHtml';
    export { extractInternalLinks, withCurrentLinkTitles } from '${root}/src/lib/internalLinkHtml';
    export { toBlockRow, fromBlockRow } from '${root}/src/lib/blocks/blockRows';
    export { htmlPlainText } from '${root}/src/lib/blocks/plainText';
-   export { blockRefs, blockTagsOf, blockCategoriesOf, linkedIdsOf, blockWithoutImage } from '${root}/src/lib/blocks/blockRefs';
-   export { withoutImage } from '${root}/src/lib/imageUsage';
+   export { blockRefs, blockTagsOf, blockCategoriesOf, linkedIdsOf } from '${root}/src/lib/blocks/blockRefs';
+   export { blockKeepsPicture } from '${root}/src/lib/imageUsage';
    export { keyBetween, evenKeys, positionsFor, isPositionKey } from '${root}/src/lib/blocks/position';
    export { blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf } from '${root}/src/lib/blockStore';
    export { contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem, manifestBlockTags, categoryRowsOf, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
@@ -99,15 +99,15 @@ const {
   resolveStartTemplate, instantiateTemplateBlocks,
   templateStart, mergeTemplateTags, areBlocksEmpty,
   fieldsWithTemplate, fieldsWithoutTemplate,
-  createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, withoutCanvasFile, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE,
+  createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE,
   createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE, moonPhaseOfDay, moonPhaseAt,
   createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS, bodyPosition, weekdayPlanet, zodiacOf,
   MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment, blockContext, blockTypePresets,
   createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, bindruneBackground, withBindruneBackground, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT, SYMBOLS_BY_ID,
   createPaintBlock, PAINT_BLOCK_TYPE, resolveBlockType,
   registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, typesLinkingWhenHidden,
-  readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf, blockWithoutImage,
-  toBlockRow, fromBlockRow, htmlPlainText, blockRefs, withoutImage, keyBetween, evenKeys, positionsFor, isPositionKey,
+  readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf,
+  toBlockRow, fromBlockRow, htmlPlainText, blockRefs, blockKeepsPicture, keyBetween, evenKeys, positionsFor, isPositionKey,
   blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf,
   contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem,
   EMERALD_FORMAT_VERSION, manifestBlockTags, remapBlock, retagContent, remapContentRefs, blockCategoriesOf, categoryRowsOf,
@@ -1128,13 +1128,13 @@ console.log('\nCanvas block\n');
   const off = parseCanvasBlock(withCanvasParts(full, { ...parsed.parts, drawing: false, images: true })).parts;
   check('parts are kept', off.drawing === false && off.images === true);
 
-  const without = parseCanvasBlock(withoutCanvasFile(full, pic));
-  check('a picture taken out: its elements go, the render with them', without.scene.elements.length === 0 && without.render === null, without);
-  const noBg = parseCanvasBlock(withoutCanvasFile(full, bg));
-  check('the background picture taken out: the elements stay', noBg.scene.elements.length === 2 && noBg.scene.background.image === null, noBg.scene);
-
   const broken = { ...fresh, attrs: { ...fresh.attrs, [BLOCK_ATTR.data]: '{nope' } };
-  check('unreadable data is broken and never rewritten', parseCanvasBlock(broken).broken && withoutCanvasFile(broken, pic) === broken);
+  check('unreadable data is broken', parseCanvasBlock(broken).broken);
+  // Deleting a picture from "Images": a canvas keeps it as part of its scene, a text shows "Image no longer available" instead.
+  check('a canvas keeps its picture and its background when they are deleted from "Images"',
+    blockKeepsPicture(full, pic) && blockKeepsPicture(full, bg));
+  check('a text block does not keep a picture it shows',
+    !blockKeepsPicture(createTextBlock(`<p>x</p><img src="${pic}" alt="">`), pic));
   const foreign = { ...fresh, attrs: { ...fresh.attrs, [BLOCK_ATTR.data]: JSON.stringify({ width: 1e9, elements: [{ id: 'x y', type: 'image' }, { id: 'ok', type: 'shape', x: 'a' }] }) } };
   const read = parseCanvasBlock(foreign).scene;
   check('foreign data: sizes bounded, bad ids left out, numbers filled in',
@@ -1242,13 +1242,6 @@ console.log('\n7. Blocks as rows (blocks, block_refs)\n');
     check('refs: stay fast on a long run of <span without a >', ms < 500, `${ms} ms`);
   }
 
-  // #107: the pictures of a sigil's drawing part are the drawing — "Images" cannot take them out.
-  const partStack = serializeBlocks([sigilPart, createTextBlock('<p>x</p>')]);
-  check('#107: taking the render or a layer out of "Images" leaves a drawing part whole',
-    withoutImage(partStack, render) === partStack && withoutImage(partStack, layerPic) === partStack);
-  const imageStack = serializeBlocks([withImage, createTextBlock('<p>x</p>')]);
-  check('taking a picture out of "Images" still empties an image field',
-    withoutImage(imageStack, pic) !== imageStack && !withoutImage(imageStack, pic).includes(pic));
 
   const even = evenKeys(5);
   check('positions: evenly spread keys ascend and are valid', even.every((k, i) => isPositionKey(k) && (i === 0 || even[i - 1] < k)), even);
@@ -1489,11 +1482,6 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
       linkValueTitle({ id: target, targetKind: 'entry', label: 'Alter Titel' }, titleOf) === 'Neuer <Titel>'); // lang-ok
   }
 
-  const pic = 'a'.repeat(64) + '.png';
-  const text = createTextBlock(`<p>eins</p><img src="${pic}" alt=""><p>zwei</p>`);
-  const without = blockWithoutImage(text, pic);
-  check('a text block lets a picture go, nothing else',
-    !without.html.includes(pic) && without.html.includes('zwei') && blockWithoutImage(without, pic) === without, without.html);
   const reporter = new RefReporter();
   reporter.image('not-a-picture.txt');
   reporter.icon('🙂');
@@ -1513,10 +1501,9 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
   const tooNew = { ...drawn, attrs: { ...drawn.attrs, 'data-block-v': '9' } };
   const roles = blockRefs(tooNew).map((r) => `${r.kind}:${r.role}`).sort().join(' ');
   check('a known type in a newer format keeps its pictures as its own, not as shown ones', roles === 'image:default image:default', roles);
-  check('"Images" does not take a picture out of a block in a newer format', blockWithoutImage(tooNew, pic) === tooNew);
   const unknownPic = { id: 'u', type: 'x.y', html: `<img src="${pic}" alt="">`, attrs: {} };
-  check('an unknown type is saved as it is: "Images" leaves its pictures in, and they count as its own',
-    blockWithoutImage(unknownPic, pic) === unknownPic && blockRefs(unknownPic).every((r) => r.role === 'default'));
+  check('the pictures of an unknown type count as its own, so deleting one for good keeps its file',
+    blockRefs(unknownPic).every((r) => r.role === 'default'));
 
   // One rule for every block this app cannot read (`blockReadState`), with no knowledge of any type.
   const fresh = createCanvasBlock();

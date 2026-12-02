@@ -7,6 +7,7 @@ import { imageSrc, storedImageName } from '../../../lib/images';
 import { getImageDrag, setImageDrag } from './imageDrag';
 import { besideImage, headOverImage, imageSelectionPlugin } from './imageSelection';
 import { DRAG_THRESHOLD_PX, trackPointerDrag } from '../../../lib/pointerDrag';
+import { PictureGoneHint, usePictureGone } from '../../images/VaultPicture';
 
 /** Applies to text as to images; the toolbar serves both with the same buttons. */
 export type Alignment = 'left' | 'center' | 'right';
@@ -103,8 +104,11 @@ function ResizableImageView({ node, updateAttributes, selected, editor, getPos }
   const [resizeLabel, setResizeLabel] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
   const editable = editor.isEditable;
+  // Deleted from "Images" (or its file missing): "Image no longer available" where it stood,
+  // selected, moved and removed like the picture; restored, the picture is back.
+  const { gone, onError } = usePictureGone(node.attrs.src as string);
   const resizing = resizeLabel !== null;
-  const showHandle = editable && (selected || hovered || resizing);
+  const showHandle = editable && !gone && (selected || hovered || resizing);
 
   // The stored `src` is a filename; `emerald-img://` resolves it. No load step,
   // no cache — the webview handles both, and the URL is content-addressed so it
@@ -208,6 +212,22 @@ function ResizableImageView({ node, updateAttributes, selected, editor, getPos }
     });
   };
 
+  const selectedClasses = `${selected ? ' ring-2 ring-focus ring-offset-1 ring-offset-well-page' : ''}${editable && selected ? ' cursor-grab' : ''}${moving ? ' opacity-40' : ''}`;
+
+  if (gone) {
+    return (
+      <NodeViewWrapper style={{ display: 'block', width: 'fit-content', maxWidth: '100%', ...alignMargins(node.attrs.align) }}>
+        <div className="my-3">
+          <PictureGoneHint
+            onPointerDown={onImagePointerDown}
+            className={selectedClasses.trim()}
+            style={{ touchAction: editable ? 'none' : undefined }}
+          />
+        </div>
+      </NodeViewWrapper>
+    );
+  }
+
   return (
     <NodeViewWrapper
       style={{
@@ -230,7 +250,8 @@ function ResizableImageView({ node, updateAttributes, selected, editor, getPos }
           decoding="async"
           draggable={false}
           onPointerDown={onImagePointerDown}
-          className={`block w-full rounded-lg object-contain${selected ? ' ring-2 ring-focus ring-offset-1 ring-offset-well-page' : ''}${editable && selected ? ' cursor-grab' : ''}${moving ? ' opacity-40' : ''}`}
+          onError={onError}
+          className={`block w-full rounded-lg object-contain${selectedClasses}`}
           // While editing a touch drag moves the image instead of scrolling the page.
           style={{ maxHeight: 600, touchAction: editable ? 'none' : undefined }}
         />

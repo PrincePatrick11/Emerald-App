@@ -23,8 +23,8 @@ function byName(a: PictureItem, b: PictureItem): number {
  * show it: what was taken into "Images" (a row with details), and every
  * other stored file a text, a field, a canvas or a block default shows. Not
  * in the trash, and not a file nothing shows: the rendered pictures a
- * drawing or a canvas leaves behind while it is edited, a picture taken out
- * of its text — those go with the cleanup. Nor a drawing or a background
+ * drawing or a canvas leaves behind while it is edited — those go with the
+ * cleanup. Nor a drawing or a background
  * (the thing itself, not a picture of its own). Reads the folder and the
  * places of use again on mount.
  */

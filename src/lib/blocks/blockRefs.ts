@@ -71,13 +71,3 @@ export function linkedIdsOf(content: string): Set<string> {
   }
   return ids;
 }
-
-/**
- * The block without a picture where it shows it as one of its own — its
- * type's `withoutImage`; a type without one (a drawing) keeps it, as does a
- * block this version cannot read (`blockReadState` newer or broken), which is
- * saved unchanged.
- */
-export function blockWithoutImage(block: BlockInstance, file: string): BlockInstance {
-  return blockInterfaces(block).withoutImage?.(block, file) ?? block;
-}

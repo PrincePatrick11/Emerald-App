@@ -222,22 +222,6 @@ export function withCanvasStripTag(block: BlockInstance, tag: string): BlockInst
   return { ...block, attrs: { ...block.attrs, [BLOCK_ATTR.config]: JSON.stringify({ ...parts, tag }) } };
 }
 
-/**
- * The block without a picture: its elements leave the scene, and the
- * rendered picture goes with them until the canvas is next edited (it would
- * still show it). A broken block stays as it is.
- */
-export function withoutCanvasFile(block: BlockInstance, file: string): BlockInstance {
-  const parsed = parseCanvasBlock(block);
-  if (parsed.broken) return block;
-  const elements = parsed.scene.elements.filter((el) => canvasElementFile(el) !== file);
-  const background = backgroundFile(parsed.scene.background) === file && isRecord(parsed.scene.background)
-    ? { ...parsed.scene.background, image: null }
-    : parsed.scene.background;
-  if (elements.length === parsed.scene.elements.length && background === parsed.scene.background) return block;
-  return withCanvasScene(block, { ...parsed.scene, elements, background }, null);
-}
-
 export function createCanvasBlock(type: typeof CANVAS_BLOCK_TYPE | typeof ALTAR_BLOCK_TYPE = CANVAS_BLOCK_TYPE): BlockInstance {
   const block: BlockInstance = { id: generateId(), type, html: '', attrs: {} };
   return withCanvasParts(withCanvasScene(block, {

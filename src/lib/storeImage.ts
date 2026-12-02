@@ -2,6 +2,7 @@ import { copyImageFile, readImageFile, saveImage } from './images';
 import { hasImageLimits, ImageTooLargeError, needsPreparing, prepareImageDataUrl } from './imageLimits';
 import { isAcceptedImageFile, readFileAsDataUrl } from './helpers';
 import { useImageNoticeStore } from '../store/imageNoticeStore';
+import { useImageStore } from '../store/imageStore';
 import { isImportPath } from './importPaths';
 
 /** The image formats a file from the disk is taken in by its name; the same as `ACCEPTED_IMAGE_MIME`. */
@@ -39,6 +40,10 @@ const TOO_LARGE_TO_READ = /image file too large: (\d+)/;
  * stored at all otherwise. With limits, the read limit becomes the usual notice.
  */
 export async function storeImageFromPath(path: string): Promise<string> {
+  return storedAnew(await storeFromPath(path));
+}
+
+async function storeFromPath(path: string): Promise<string> {
   if (!needsPreparing(path)) return copyImageFile(path);
   let dataUrl: string;
   try {
@@ -54,7 +59,17 @@ export async function storeImageFromPath(path: string): Promise<string> {
 
 /** The stored name of a chosen or pasted file, prepared (limits, photo as JPEG) first. */
 export async function storeImageFile(file: Blob): Promise<string> {
-  return saveImage(await prepareImageDataUrl(await readFileAsDataUrl(file)));
+  return storedAnew(await saveImage(await prepareImageDataUrl(await readFileAsDataUrl(file))));
+}
+
+/**
+ * The same picture is the same file: one deleted from "Images" and stored
+ * again — pasted, dropped, chosen — is a picture again, not "Image no longer available"
+ * (`storedAnew` in `imageStore.ts`).
+ */
+async function storedAnew(file: string): Promise<string> {
+  await useImageStore.getState().storedAnew(file);
+  return file;
 }
 
 /** A file's name without folder and extension — what a new picture is called first. */

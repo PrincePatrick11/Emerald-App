@@ -1,12 +1,11 @@
 import { SlidersHorizontal } from 'lucide-react';
-import { decodeHtmlAttr } from '../../internalLinkHtml';
 import type {
   BlockExportPart, BlockExportValue, BlockFieldValue, BlockPreset, BlockPropertyRow, BlockTypeDef, BlockValue,
 } from '../blockType';
 import { fieldKinds } from '../fieldKinds';
 import {
   createFieldsBlock, elementKind, elementUses, fieldFallbackText, fieldLabel, fieldRead, FIELDS_BLOCK_TYPE, isElementEmpty, isHiddenInRead,
-  parseFields, reportElementRefs, serializeFields, withFieldStored, withoutElementContent,
+  parseFields, reportElementRefs, serializeFields, withFieldStored,
   type ElementDef, type FieldUse, type FieldsModel,
 } from '../fields';
 import type { ListInfoPart } from '../listInfo';
@@ -44,18 +43,6 @@ function fieldsWithoutLink(block: BlockInstance, target: string, t: (key: string
     changed = true;
   }
   return changed ? serializeFields(block, model, fieldFallbackText(t)) : block;
-}
-
-const SLOT_RE = /\bdata-block-slot="el:([^"]{1,200})"[^<>]*>([\s\S]*?)<\/dd>/gi;
-
-/** The block without the picture in its image fields and texts. */
-function fieldsWithoutImage(block: BlockInstance, file: string): BlockInstance {
-  if (!block.html.includes(file)) return block;
-  const slots = new Set<string>();
-  for (const [, id, inner] of block.html.matchAll(SLOT_RE)) {
-    if (inner.includes(file)) slots.add(decodeHtmlAttr(id));
-  }
-  return withoutElementContent(block, slots);
 }
 
 /** A field's value as the info line, the panel and the dashboards take it — `null` for empty or none (its kind's `value`). */
@@ -154,6 +141,5 @@ export const fieldsBlockType: BlockTypeDef = {
   searchText: (block) => htmlPlainText(block.html),
   export: fieldsExport,
   refs: fieldsRefs,
-  withoutImage: fieldsWithoutImage,
   withoutLink: fieldsWithoutLink,
 };

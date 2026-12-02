@@ -1,7 +1,8 @@
 import type Database from './sqlite';
-import { parseBlocks, serializeBlocks } from './blocks/blockHtml';
-import { blockWithoutImage, type BlockRefRole } from './blocks/blockRefs';
-import { storedImageName } from './schema';
+import { blockRefs, type BlockRefRole } from './blocks/blockRefs';
+import { fromBlockRow, type StoredBlockRow } from './blocks/blockRows';
+import { BLOCK_ATTR, type BlockInstance } from './blocks/types';
+import { IMAGE_FIELDS, storedImageName } from './schema';
 
 /**
  * Where the vault's pictures are used — for "Images": which entries show a
@@ -108,20 +109,117 @@ export function imageRoleLabelKey(role: ImageUseRole): string {
   return `images.roles.${role === 'render' || role === 'layer' ? 'drawing' : role}`;
 }
 
-/** Whether a place can take the picture out itself: shown in a text or an image field of an entry or a template, or an entry's cover. */
-export function isRemovableUse(use: ImageUse): boolean {
-  if (use.role === 'cover') return true;
-  return use.role === 'content' && (use.kind === 'entry' || use.kind === 'template');
-}
-
 /** A place that shows the picture as a picture of its own (a text, a field, a canvas, a block default, a cover) — not as a drawing's render or layer, nor as a background. */
 export function isShownUse(use: ImageUse): boolean {
   return use.role === 'content' || use.role === 'default' || use.role === 'cover';
 }
 
-/** A block stack without the picture in its texts and image fields; drawings and defaults stay. */
-export function withoutImage(content: string, file: string): string {
-  const blocks = parseBlocks(content);
-  const next = blocks.map((block) => blockWithoutImage(block, file));
-  return next.every((block, i) => block === blocks[i]) ? content : serializeBlocks(next);
+/* ---------------- Deleted pictures ---------------- */
+
+/**
+ * Whether a block shows `file` as part of itself, so that deleting the picture
+ * from "Images" leaves it showing there: it names it in its data or its own
+ * attributes (a canvas's scene, a drawing, a background, the JSON of a block
+ * this version cannot read) or reports it in a role other than `content` (a
+ * render, a layer, a background). A block that shows it only as a picture in
+ * its markup — a text, an image field, one its prefill filled too — does not:
+ * it shows "Image no longer available" in its stead (`VaultPicture`). Reads the block
+ * itself, not `block_refs`, so no reference an older version wrote decides it.
+ */
+function blockHoldsPicture(block: BlockInstance, file: string): boolean {
+  const { [BLOCK_ATTR.config]: _config, ...own } = block.attrs;
+  return Object.values(own).some((value) => value.includes(file))
+    || blockRefs(block).some((ref) => ref.kind === 'image' && ref.target === file && ref.role !== 'content');
 }
+
+/**
+ * Whether a block needs `file` kept on the disk: it shows it as part of itself
+ * (`blockHoldsPicture`) or prefills it (`config` — a copy of a custom block,
+ * whose next copy starts with it). The purge and the `.emerald` export ask it.
+ */
+export function blockKeepsPicture(block: BlockInstance, file: string): boolean {
+  return blockHoldsPicture(block, file) || (block.attrs[BLOCK_ATTR.config] ?? '').includes(file);
+}
+
+/** The rows of `blocks` that name `file` anywhere, with their owner. A stored name is hex and an ending: nothing in it that `LIKE` reads as a pattern. */
+function blocksNaming(db: Database, file: string): Promise<(StoredBlockRow & { entry_id: string | null; template_id: string | null })[]> {
+  return db.select(
+    'SELECT * FROM blocks WHERE html LIKE $1 OR config LIKE $1 OR data LIKE $1 OR attrs LIKE $1 OR title LIKE $1',
+    [`%${file}%`],
+  );
+}
+
+/**
+ * What deleting a picture does to the places that show it, read at that
+ * moment: the live entries, templates and tasks that will show "Image no longer available"
+ * in its stead (a text, an image field, a task's description — a block that
+ * keeps it as part of itself is not one, `blockHoldsPicture`), and the live
+ * entries whose cover it is, which it is taken off (`deletePicture`).
+ */
+export async function placesTouchedByDeleting(db: Database, file: string): Promise<{ hints: ImageUse[]; covers: ImageUse[] }> {
+  const uses = (await collectImageUses(db)).get(file) ?? [];
+  if (!uses.length) return { hints: [], covers: [] };
+  const hintOwners = new Set<string>();
+  for (const row of await blocksNaming(db, file)) {
+    if (!row.html?.includes(file) || blockHoldsPicture(fromBlockRow(row), file)) continue;
+    if (row.entry_id) hintOwners.add(`entry:${row.entry_id}`);
+    else if (row.template_id) hintOwners.add(`template:${row.template_id}`);
+  }
+  const covers = await db.select<{ id: string; title: string }[]>(
+    'SELECT id, title FROM entries WHERE cover_image = $1 AND deleted_at IS NULL', [file],
+  );
+  // One use per place (`collectImageUses`), named by the role it is listed under.
+  const byPlace = new Map(uses.map((use) => [`${use.kind}:${use.id}`, use]));
+  return {
+    hints: [...byPlace.values()].filter((use) => use.kind === 'task' || hintOwners.has(`${use.kind}:${use.id}`)),
+    covers: covers.map(({ id, title }) => ({ kind: 'entry', id, title, role: 'cover' })),
+  };
+}
+
+/**
+ * Of these files, whose details were deleted for good, the ones the vault
+ * still needs as pictures — the rest may go from the disk. A place that shows
+ * "Image no longer available" in their stead does not hold its file: once the picture is
+ * gone for good, the hint stays and the file goes. What keeps it: a block that
+ * keeps it as part of itself (`blockKeepsPicture`; entries and templates in
+ * the trash too), a custom block's defaults, and a column that is the
+ * reference itself (`IMAGE_FIELDS` `plain` — an entry's cover, one in the
+ * trash too).
+ */
+export async function filesStillNeeded(db: Database, files: readonly string[]): Promise<Set<string>> {
+  const needed = new Set<string>();
+  for (const file of files) {
+    if (!storedImageName(file)) continue;
+    if ((await blocksNaming(db, file)).some((row) => blockKeepsPicture(fromBlockRow(row), file))) {
+      needed.add(file);
+      continue;
+    }
+    const [{ n }] = await db.select<{ n: number }[]>(
+      'SELECT COUNT(*) AS n FROM block_definitions WHERE elements LIKE $1', [`%${file}%`],
+    );
+    if (n > 0) {
+      needed.add(file);
+      continue;
+    }
+    for (const { table, plain } of IMAGE_FIELDS) {
+      for (const column of plain) {
+        const [{ n: held }] = await db.select<{ n: number }[]>(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = $1`, [file]);
+        if (held > 0) needed.add(file);
+      }
+    }
+  }
+  return needed;
+}
+
+/**
+ * After pictures' details went for good: which of their files may go from
+ * the disk (`filesStillNeeded`) — the one rule for emptying the trash
+ * (`dropPurgedFiles`) and the purge after the retention period (`db.ts`).
+ */
+export async function purgeableFiles(db: Database, files: readonly string[]): Promise<string[]> {
+  const stored = files.filter((file) => storedImageName(file));
+  if (!stored.length) return [];
+  const needed = await filesStillNeeded(db, stored);
+  return stored.filter((file) => !needed.has(file));
+}
+

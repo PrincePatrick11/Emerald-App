@@ -1077,8 +1077,12 @@ async function insertVaultImages(
       ...row,
       id,
       file,
-      // The texts it was taken out of are this vault's, not the file's.
+      // The covers it was taken off are this vault's, not the file's.
       detached: '[]',
+      // Live, whatever the file says: a picture arriving in the trash would be
+      // purged on a later open, and its file with it, though this vault's own
+      // texts may show it.
+      deleted_at: null,
       created_at: at,
       updated_at: typeof row.updated_at === 'string' ? row.updated_at : at,
     });

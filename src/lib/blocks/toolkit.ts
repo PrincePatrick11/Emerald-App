@@ -167,23 +167,6 @@ export function textEditorKey(blockId: string, key: string): string {
   return key ? `${blockId}:${key}` : blockId;
 }
 
-/* ---------------- Pictures in markup ---------------- */
-
-// Bounded: it runs over foreign markup.
-const IMG_RE = /<img\b[^<>]{0,2048}>/gi;
-
-/**
- * The block without the `<img>` tags of its markup that show `file` — the
- * same block if there were none. DOM-free, so it runs under Node too.
- */
-export function withoutImageInMarkup(block: BlockInstance, file: string): BlockInstance {
-  const html = block.html.replace(IMG_RE, (tag) => {
-    const src = /\bsrc="([^"]*)"/i.exec(tag)?.[1];
-    return src && storedImageName(decodeHtmlAttr(src)) === file ? '' : tag;
-  });
-  return html === block.html ? block : { ...block, html };
-}
-
 /* ---------------- The entry's date ---------------- */
 
 /** The entry's day (local), from when it was made. */

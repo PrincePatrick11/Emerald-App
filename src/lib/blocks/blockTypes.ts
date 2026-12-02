@@ -109,10 +109,10 @@ export function registeredBlockType(block: BlockInstance): BlockTypeDef | undefi
  * cover every block: it finds nothing in the search (its markup may hold
  * what its type conceals), and its references keep whatever it names —
  * chips as links, every stored picture in its markup or attributes as
- * `default`, so "Images" neither lists a picture as its own nor takes one out
- * of a block that is saved unchanged. Not a type one can register or insert.
+ * `default`, so "Images" does not list a picture as its own, and a picture
+ * deleted for good keeps its file while such a block names it. Not a type one can register or insert.
  */
-type BlockReaders = Pick<BlockTypeDef, 'refs' | 'searchText' | 'withoutImage' | 'properties'>;
+type BlockReaders = Pick<BlockTypeDef, 'refs' | 'searchText' | 'properties'>;
 
 const UNREADABLE_BLOCK: BlockReaders = {
   refs: (block: BlockInstance, report: RefReporter) => {

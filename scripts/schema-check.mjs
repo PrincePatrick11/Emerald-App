@@ -142,7 +142,7 @@ writeFileSync(
    export { parseBlocks } from '${root}/src/lib/blocks/blockHtml';
    export { parseFields } from '${root}/src/lib/blocks/fields';
    export { registerBlockType } from '${root}/src/lib/blocks/blockTypes';
-   export { collectImageUses } from '${root}/src/lib/imageUsage';
+   export { collectImageUses, filesStillNeeded, placesTouchedByDeleting } from '${root}/src/lib/imageUsage';
    export { imageDetailsOf, importImageDetails } from '${root}/src/lib/emerald/imageDetails';`
 );
 
@@ -183,7 +183,7 @@ const {
   assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, insertBlockDefinitions,
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
-  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses,
+  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
   imageDetailsOf, importImageDetails,
 } = await import(pathToFileURL(bundlePath).href);
 
@@ -903,6 +903,40 @@ console.log('\n10. Readers of the block rows: "Images", image cleanup\n');
   check('Images: a cover is a use of its entry, with the role cover',
     ((await collectImageUses(db)).get(name('8')) ?? []).map((u) => `${u.kind}:${u.id}:${u.role}`).join() === 'entry:u1:cover');
   check('image cleanup: a cover is in use', (await collectUsedImageFilenames(db)).has(name('8')));
+
+  // A picture deleted for good: a text, an image field or a task's description shows "Image no longer available"
+  // and does not hold its file; a drawing, a canvas, a block it cannot read and a cover do.
+  await db.execute(
+    `INSERT INTO tasks (id, title, description, created_at, updated_at) VALUES ('tk', 'Task', $1, $2, $2)`,
+    [`<p><img src="${name('9')}"></p>`, now],
+  );
+  const canvasPic = name('c');
+  const canvasData = enc({ width: 100, height: 100, elements: [{ id: 'i1', type: 'image', x: 0, y: 0, width: 10, height: 10, ref: canvasPic, props: {} }], background: null });
+  await insertWithStack(db, 'entries', { id: 'u6', title: 'Canvas', created_at: now, updated_at: now },
+    `<section data-block="core.canvas" data-block-id="cv2" data-block-data="${canvasData}"><img src="${canvasPic}" alt="" data-canvas="image"></section>`);
+  const needed = await filesStillNeeded(db, [shown, tplPic, name('9'), render, layer, name('7'), name('8'), canvasPic, trashed]);
+  check("purged pictures: a text, a template's text and a task's description do not keep the file",
+    ![shown, tplPic, name('9')].some((f) => needed.has(f)), [...needed]);
+  check('purged pictures: a drawing, a canvas, a block it cannot read and a cover keep it',
+    [render, layer, canvasPic, name('7'), name('8')].every((f) => needed.has(f)), [...needed]);
+  check('purged pictures: a text in the trash does not keep it either', !needed.has(trashed));
+  check('Images: the description of a task is a use that shows "Image no longer available"',
+    ((await collectImageUses(db)).get(name('9')) ?? []).map((u) => `${u.kind}:${u.id}:${u.role}`).join() === 'task:tk:content');
+  // What deleting asks about: the places that will show "Image no longer available", and the covers it is taken off.
+  const touched = async (file) => {
+    const { hints, covers } = await placesTouchedByDeleting(db, file);
+    return [hints.map((u) => `${u.kind}:${u.id}`).sort().join(' '), covers.map((u) => u.id).join(' ')];
+  };
+  const [shownHints] = await touched(shown);
+  check('deleting: a picture in a text leaves the hint in its entry', shownHints === 'entry:u1', shownHints);
+  const [canvasHints] = await touched(canvasPic);
+  check('deleting: a canvas keeps its picture, so it shows no hint', canvasHints === '', canvasHints);
+  const [renderHints] = await touched(render);
+  check('deleting: a drawing keeps its render and layers', renderHints === '', renderHints);
+  const [taskHints] = await touched(name('9'));
+  check('deleting: a task’s description shows the hint', taskHints === 'task:tk', taskHints);
+  const [, coverIds] = await touched(name('8'));
+  check('deleting: a cover is named among the places it is taken off', coverIds === 'u1', coverIds);
 
   check('readers: schema identical to the fresh vault', JSON.stringify(await readSchema(db)) === JSON.stringify(schemaA));
   db.close();

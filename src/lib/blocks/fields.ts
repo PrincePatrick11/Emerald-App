@@ -478,34 +478,6 @@ export function serializeFields(block: BlockInstance, model: FieldsModel, text: 
   return { ...block, attrs, html: body ? `<dl>${body}</dl>` : '' };
 }
 
-/* ---------------- Without rewriting ---------------- */
-
-// Label and slot of an element in the fallback — the same bounds as SLOT_RE.
-const SLOT_ROW_RE = /(?:<dt>[^<]*<\/dt>)?<dd\b[^<>]{0,256}?\bdata-block-slot="el:([^"]{1,200})"[^<>]{0,256}>[\s\S]*?<\/dd>/gi;
-
-/** The block's data JSON, or `null` if it is missing or unreadable. */
-function readValuesJson(block: BlockInstance): Record<string, unknown> | null {
-  const parsed = parseJson(block.attrs[BLOCK_ATTR.data]);
-  return parsed.ok && isRecord(parsed.value) && isRecord(parsed.value.values) ? parsed.value.values : null;
-}
-
-/**
- * The block without value and slot of these elements — a picture taken out
- * of its image fields ("Images"). Without `FallbackText`: only the data JSON
- * and the rows in the fallback are dropped, everything else stays byte for byte.
- */
-export function withoutElementContent(block: BlockInstance, ids: ReadonlySet<string>): BlockInstance {
-  if (ids.size === 0) return block;
-  const values = readValuesJson(block);
-  const attrs = { ...block.attrs };
-  if (values) {
-    const kept = Object.fromEntries(Object.entries(values).filter(([id]) => !ids.has(id)));
-    attrs[BLOCK_ATTR.data] = JSON.stringify({ values: kept });
-  }
-  const html = block.html.replace(SLOT_ROW_RE, (row, id: string) => (ids.has(decodeHtmlAttr(id)) ? '' : row));
-  return { ...block, attrs, html };
-}
-
 /** A new element of this kind, with its kind's own start settings. */
 export function newElement(kind: FieldKindDef, uses: FieldUses): ElementDef {
   return { id: generateId(), kind: kind.id, label: '', uses: { ...uses }, ...kind.initialConfig?.() };

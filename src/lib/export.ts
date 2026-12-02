@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { imageRefsInHtml, readImageAsBase64, rewriteImageRefs } from './images';
+import { imageRefsInHtml, listImageFiles, readImageAsBase64, rewriteImageRefs, storedImageName } from './images';
 import { save, message } from '@tauri-apps/plugin-dialog';
 import TurndownService from 'turndown';
 import { format } from 'date-fns';
@@ -11,6 +11,7 @@ import type { ExportData } from './exportData';
 import { exportDefaultPath } from './vaultManager';
 import { useEntryStore } from '../store/entryStore';
 import { useCategoryStore } from '../store/categoryStore';
+import { useImageStore } from '../store/imageStore';
 import { DEFAULT_ENTRY_ICON, entryIcon } from './entryIcon';
 import { linkItemKey, linkItemsByKey } from './linkItems';
 import { linkItemsSnapshot } from './linkItemsSnapshot';
@@ -78,6 +79,35 @@ async function compressDrawnPictures(html: string, mode: Exclude<ImageMode, 'pla
     out = out.split(`src="${src}"`).join(`src="${smaller}"`);
   }
   return out;
+}
+
+/**
+ * A picture that is gone — its details in the trash, or its file removed or
+ * missing — becomes "Image no longer available" where it stood, as
+ * the app shows it (`VaultPicture`), styled `.picture-gone` in the export's
+ * stylesheet. Before the pictures are embedded or stripped, so neither sees it.
+ */
+async function markGonePictures(html: string): Promise<string> {
+  const refs = imageRefsInHtml(html);
+  if (!refs.length) return html;
+  let present: Set<string>;
+  try {
+    present = new Set((await listImageFiles()).map((file) => file.name));
+  } catch {
+    // Without the folder nothing is called gone that only might be.
+    return html;
+  }
+  const { trashedFiles, purgedFiles } = useImageStore.getState();
+  const gone = (ref: string) => {
+    const name = storedImageName(ref);
+    return !!name && (trashedFiles.has(name) || purgedFiles.has(name) || !present.has(name));
+  };
+  if (!refs.some(gone)) return html;
+  const label = htmlEscape(i18n.t('images.gone'));
+  return html.replace(/<img\b[^<>]{0,4096}>/gi, (tag) => {
+    const src = /\bsrc="([^"]*)"/i.exec(tag)?.[1];
+    return src && gone(src) ? `<span class="picture-gone">${label}</span>` : tag;
+  });
 }
 
 /**
@@ -309,7 +339,7 @@ export async function exportArticle(
   opts: { bundleIds?: ReadonlySet<string>; footerHtml?: string; show?: ExportShow } = {},
 ): Promise<string> {
   const show = opts.show ?? SHOW_ALL;
-  const resolvedContent  = await resolveInternalLinkIcons(data.content);
+  const resolvedContent  = await markGonePictures(await resolveInternalLinkIcons(data.content));
   const embeddedContent  = images === 'placeholder' ? stripImages(resolvedContent) : await embedImages(resolvedContent, images);
   // Pre-render the internal-link chips here, so the export document stays
   // script-free (see `transformInternalLinks`).

@@ -191,11 +191,15 @@ const PDF_MARGINS = '2cm 2.5cm';
 
 // ── Built from the values above ─────────────────────────────────────────────
 
-/** Icons as CSS masks, coloured by `background-color` (lucide's lock and chevron). */
+/** Icons as CSS masks, coloured by `background-color` (lucide's lock, chevron and image-off). */
 const svgMask = (path: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>${path}</svg>`)}")`;
 const LOCK_ICON = svgMask("<rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>");
 const CHEVRON_ICON = svgMask("<path d='m6 9 6 6 6-6'/>");
+const IMAGE_OFF_ICON = svgMask(
+  "<line x1='2' x2='22' y1='2' y2='22'/><path d='M10.41 10.41a2 2 0 1 1-2.83-2.83'/><line x1='13.5' x2='6' y1='13.5' y2='21'/>"
+  + "<line x1='18' x2='21' y1='12' y2='15'/><path d='M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59'/><path d='M21 15V5a2 2 0 0 0-2-2H9'/>",
+);
 
 /** A palette and the editor's text colours as the custom properties the stylesheets read. */
 export function paletteVars(palette: ExportPalette, shades: keyof typeof TEXT_COLOR_SHADES): string {
@@ -333,6 +337,16 @@ ${TEXT_COLORS.map((c) => `.entry-content span[data-color="${c}"] { color: var(--
 .entry-content a { color: var(--accent-text); }
 /* Covered content (a concealed sigil part): the cover with a lock and, in HTML, its switch. */
 .export-concealed { margin: 0 0 ${SPACE.block}; }
+/* A picture deleted from "Images" where the text kept it (\`markGonePictures\`): as the app shows it. */
+.entry-content .picture-gone {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0.4em 0; padding: 4px 10px;
+  border: 1px dashed var(--border); border-radius: ${RADIUS.medium};
+  font-family: var(--ui-font); font-size: ${TYPE.meta}; line-height: 1.4; color: var(--muted);
+}
+.entry-content .picture-gone::before {
+  content: ""; width: 14px; height: 14px; flex-shrink: 0; background-color: var(--subtle);
+  -webkit-mask: ${IMAGE_OFF_ICON} center / contain no-repeat; mask: ${IMAGE_OFF_ICON} center / contain no-repeat;
+}
 .export-concealed-cover {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 !important;
   padding: 10px 14px; border: 1px dashed var(--border); border-radius: ${RADIUS.large};

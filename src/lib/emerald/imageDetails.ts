@@ -85,7 +85,7 @@ export async function importImageDetails(
     if (!row.deleted_at && !added.length && name === row.name && note === row.note) continue;
     await db.batch([
       [
-        // Taken in anew, as from the disk: the places it was taken out of are forgotten.
+        // Taken in anew, as from the disk: the covers it was taken off are forgotten.
         `UPDATE images SET name=$1, note=$2, updated_at=$3${row.deleted_at ? ", deleted_at=NULL, detached='[]'" : ''} WHERE id=$4`,
         [name, note, at, row.id],
       ],

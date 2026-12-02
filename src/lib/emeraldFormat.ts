@@ -4,6 +4,7 @@ import { isIconFile, plausibleEmoji } from './icons';
 import { isSymbolIconValue } from './dashboardSymbols';
 import { storedImageName, storedImageNamesIn } from './schema';
 import { parseBlocks } from './blocks/blockHtml';
+import { blockKeepsPicture } from './imageUsage';
 import { blockCategoriesOf, blockRefs, blockTagsOf } from './blocks/blockRefs';
 import { typesLinkingWhenHidden } from './blocks/blockTypes';
 import { save, message } from '@tauri-apps/plugin-dialog';
@@ -253,7 +254,20 @@ export async function writeEmeraldFile(path: string, options: EmeraldExportOptio
 
   const images: ArchiveImage[] = [];
   const omittedImages: string[] = [];
+  // A picture in the trash stays here where only texts and fields show it:
+  // they show "Image no longer available", and so do they after the import, where the
+  // file is missing. One a block keeps as part of itself (a canvas, a drawing,
+  // a background, a prefill — `blockKeepsPicture`) or a definition prefills
+  // goes along, as it still shows here.
+  const trashed = new Set((await (await getDb()).select<{ file: string }[]>(
+    'SELECT file FROM images WHERE deleted_at IS NOT NULL',
+  )).map((r) => r.file));
+  const exportedBlocks = contents.flatMap((content) => parseBlocks(content));
+  const prefilled = new Set(blockDefinitions.flatMap(definitionPictures));
+  const leftHere = (name: string) => trashed.has(name) && !prefilled.has(name)
+    && !exportedBlocks.some((block) => blockKeepsPicture(block, name));
   for (const [name, mode] of imageModes) {
+    if (leftHere(name)) continue;
     if (mode === 'placeholder') {
       omittedImages.push(name);
     } else if (mode === 'none') {

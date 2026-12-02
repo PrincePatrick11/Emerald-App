@@ -4,10 +4,11 @@ import { ChevronDown, ImagePlus, Plus, Smile, X } from 'lucide-react';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import ContextMenu, { type ContextMenuAction } from '../../ui/ContextMenu';
 import EmojiPicker from '../../ui/EmojiPicker';
-import { ACCEPTED_IMAGE_MIME, isAcceptedImageFile, isImageIcon, readFileAsDataUrl } from '../../../lib/helpers';
+import { ACCEPTED_IMAGE_MIME, isAcceptedImageFile, isImageIcon } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
-import { imageSrc, saveImage } from '../../../lib/images';
-import { ImageTooLargeError, imageSizeLabel, prepareImageDataUrl, readIconFile } from '../../../lib/imageLimits';
+import { imageSrc } from '../../../lib/images';
+import { ImageTooLargeError, imageSizeLabel, readIconFile } from '../../../lib/imageLimits';
+import { storeImageFile } from '../../../lib/storeImage';
 import { reportImageError } from '../../../store/imageNoticeStore';
 import { RowIcon } from './SidebarSection';
 import IconCropDialog from './IconCropDialog';
@@ -140,7 +141,7 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
     }
     try {
       // A cover is a picture of the vault (`images/`, "Images"): stored here, its name goes into the row.
-      const next = kind === 'icon' ? await readIconFile(file) : await saveImage(await prepareImageDataUrl(await readFileAsDataUrl(file)));
+      const next = kind === 'icon' ? await readIconFile(file) : await storeImageFile(file);
       // `null`: an icon in a rejected format (SVG too); say so, as with the cover image.
       if (!next) { showNotice(t('common.unsupportedImageFormat')); return; }
       // An icon is cut to a square first; a cover is stored already.

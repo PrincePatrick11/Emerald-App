@@ -338,8 +338,9 @@ export const TABLE_DDL: Record<TableName, string> = {
   // a row gives a stored file (`storedImageName`) a name, tags
   // (`image_tags`) and a note. A file without a row is
   // listed too, unnamed, where something shows it; a row keeps its file from the cleanup.
-  // `detached` (JSON) holds, while the picture is in the trash, the texts it
-  // was taken out of, so that restoring it puts it back there.
+  // `detached` (JSON) holds, while the picture is in the trash, the entries
+  // whose cover it was, so that restoring it puts it back there. Texts and
+  // fields keep the picture and show "Image no longer available" while it is gone.
   images: `
     CREATE TABLE images (
       id TEXT PRIMARY KEY,
@@ -877,9 +878,8 @@ export async function collectUsedImageFilenames(db: Database): Promise<Set<strin
   }
 
   // Images taken into "Images" stay, used anywhere or not. A row in the trash
-  // keeps its file until it is deleted for good. So do the places it was taken
-  // out of (`detached`): a canvas lost its render with it, and a restore writes
-  // them back.
+  // keeps its file until it is deleted for good (`dropPurgedFiles` decides then).
+  // So do the covers it was taken off (`detached`), which a restore puts back.
   const kept = await db.select<{ file: string; detached: string | null }[]>('SELECT file, detached FROM images');
   for (const { file, detached } of kept) {
     if (storedImageName(file)) used.add(file);

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { getDb, sweepDanglingTaskLinks } from '../lib/db';
-import { removeUnusedFiles, useImageStore } from './imageStore';
+import { dropPurgedFiles, useImageStore } from './imageStore';
 import { purgeCategory } from '../lib/schema';
 import { trashWiring } from './moduleWiring';
 import { useTagStore } from './tagStore';
@@ -142,10 +142,10 @@ export const useTrashStore = create<TrashState>((set, get) => ({
     }
     // ON DELETE CASCADE takes the vocabulary along — it has no `deleted_at` of its own.
     await db.execute(`DELETE FROM languages WHERE deleted_at IS NOT NULL`);
-    // The details, then their files where nothing else uses them.
+    // The details, then their files where the vault no longer needs them as pictures.
     const imageFiles = (await db.select<{ file: string }[]>(`SELECT file FROM images WHERE deleted_at IS NOT NULL`)).map((r) => r.file);
     await db.execute(`DELETE FROM images WHERE deleted_at IS NOT NULL`);
-    await removeUnusedFiles(db, imageFiles);
+    await dropPurgedFiles(db, imageFiles);
     await useImageStore.getState().refreshFiles();
 
     // Categories last, and only after their remaining contents have been

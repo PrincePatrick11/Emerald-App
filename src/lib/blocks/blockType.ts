@@ -380,8 +380,6 @@ export interface BlockTypeDef {
    * sets it; it is there for a type whose links matter while it is hidden.
    */
   linksWhenHidden?: boolean;
-  /** 11 — the block without a picture where it shows it as one of its own; a drawing keeps its pictures. */
-  withoutImage?: (block: BlockInstance, file: string) => BlockInstance;
   /**
    * 11 — the block without its link to an entry or task, where no mounted text
    * editor holds it ("Linked entries" removing one): a link field emptied, a
