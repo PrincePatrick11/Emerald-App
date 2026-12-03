@@ -1,6 +1,7 @@
 /**
- * What a click or a drag on a tab pill means — the click rule, the drag
- * geometry and its transition, kept free of the DOM so it can be tested.
+ * What a click, a drag or a key on a tab pill means — the click rule, the keys
+ * that open its menu, the drag geometry and its transition, kept free of the
+ * DOM so it can be tested.
  */
 
 /**
@@ -20,13 +21,19 @@ export const SHIFT_TRANSITION = 'transform 230ms cubic-bezier(0.22, 1, 0.36, 1)'
 
 export type PillAction = 'select' | 'close' | 'none';
 
+/** The keys that open a tab's menu from the keyboard: the context-menu key and Shift+F10. */
+export function opensMenu(key: string, shiftKey: boolean): boolean {
+  return key === 'ContextMenu' || (key === 'F10' && shiftKey);
+}
+
 /**
  * A click on a pill. The whole pill selects its tab — padding and the gap
  * before the close button included, which once swallowed the click — except the
- * close button, which closes. The middle button closes anywhere on the pill.
+ * close button, which closes. The middle button closes anywhere on the pill —
+ * except on a pinned one, which only its menu closes.
  */
-export function pillClickAction(button: number, onCloseButton: boolean): PillAction {
-  if (button === 1) return 'close';
+export function pillClickAction(button: number, onCloseButton: boolean, pinned: boolean): PillAction {
+  if (button === 1) return pinned ? 'none' : 'close';
   if (button !== 0) return 'none';
   return onCloseButton ? 'close' : 'select';
 }

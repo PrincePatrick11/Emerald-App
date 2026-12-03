@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import {
-  ALL_ENTRIES_VIEW, createTabId, freshHistory, freshPage, moveInOrder, pushHistory, stepPage,
-  stripSessionFlags, successorOf, type NavHistory, type Page, type SavedTabs, type Tab,
+  ALL_ENTRIES_VIEW, createTabId, freshHistory, freshPage, moveInOrder, pinnedCount, pinnedFirst, pushHistory,
+  stepPage, stripSessionFlags, successorOf, tabsToClose, type NavHistory, type Page, type SavedTabs, type Tab,
 } from '../lib/tabs';
 import { isContentView, needsRightSidebar } from '../lib/modules';
 import type { ActiveView } from '../types';
@@ -235,29 +235,75 @@ export function endEditInTab(tabId: string | null, id: string): void {
 // Tabs
 
 export interface OpenTabOptions {
-  /** Insert right of this tab; at the end without it (or if it is gone). */
+  /** Insert right of this tab; at the end of its group without it (or if it is gone). */
   after?: string;
   /** Make it the active tab — the default, and always while no tab is active. */
   activate?: boolean;
   /** Start with this history instead of a fresh one (duplicating a tab). */
   history?: NavHistory;
+  /** Open it pinned, among the pinned tabs. */
+  pinned?: boolean;
+}
+
+/**
+ * The insertion slots of a group in `order` — within the pinned tabs, or
+ * within the others —, end inclusive: a new tab may go right after the last
+ * one. A move clamps to `end - 1`.
+ */
+function groupRange(s: TabsState, pinned: boolean): [number, number] {
+  const count = pinnedCount(s.order, s.byId);
+  return pinned ? [0, count] : [count, s.order.length];
+}
+
+const clamp = (value: number, [min, max]: [number, number]) => Math.max(min, Math.min(max, value));
+
+/** `tab` with `pinned` set, or without the field — it is `true` or absent, as it is saved. */
+function withPinned(tab: Tab, pinned: boolean): Tab {
+  const { pinned: _pinned, ...rest } = tab;
+  return pinned ? { ...rest, pinned: true } : rest;
 }
 
 /**
  * Opens `view` in a new tab, with a fresh history unless one is given.
- * Opening is not leaving: the page that was open stays in its tab.
- * Returns the new tab's id.
+ * Opening is not leaving: the page that was open stays in its tab. A tab
+ * stays in its group: a normal one opened after a pinned tab lands first
+ * among the normal ones. Returns the new tab's id.
  */
 export function openTab(view: ActiveView = ALL_ENTRIES_VIEW, options: OpenTabOptions = {}): string {
-  const { after, activate = true, history } = options;
+  const { after, activate = true, history, pinned = false } = options;
   const id = createTabId();
   set((s) => {
     const anchor = after ? s.order.indexOf(after) : -1;
-    const order = anchor < 0 ? [...s.order, id] : [...s.order.slice(0, anchor + 1), id, ...s.order.slice(anchor + 1)];
-    const tab: Tab = { id, view, history: history ?? freshHistory(view) };
+    const range = groupRange(s, pinned);
+    const at = clamp(anchor < 0 ? range[1] : anchor + 1, range);
+    const order = [...s.order.slice(0, at), id, ...s.order.slice(at)];
+    const tab = withPinned({ id, view, history: history ?? freshHistory(view) }, pinned);
     return { order, byId: { ...s.byId, [id]: tab }, ...(activate || !s.activeTabId ? { activeTabId: id } : {}) };
   });
   return id;
+}
+
+/** `view` in read mode if it is the page `of` in edit mode — otherwise `view` itself. */
+function readModeOf(view: ActiveView, of: ActiveView): ActiveView {
+  if (view.mode !== 'edit' || view.type !== of.type || view.id !== of.id) return view;
+  return { ...view, mode: 'view' };
+}
+
+/**
+ * Opens a copy of tab `id` right next to it, active, with the same page and the
+ * same history — shared as is, or a copy if edit visits had to change; a pinned tab's copy is pinned too. A page being edited
+ * opens in read mode in the copy, in its history as well — one edit of an
+ * entry, not two. `isNew` stays behind: Cancel in the copy would delete what
+ * the original still edits. Returns the new tab's id, `null` if `id` is gone.
+ */
+export function duplicateTab(id: string): string | null {
+  const tab = get().byId[id];
+  if (!tab) return null;
+  const page = stripSessionFlags(tab.view);
+  const view = readModeOf(page, page);
+  // Histories are never changed in place, so the copy may share one that needs no change.
+  const history = view === page ? tab.history : { ...tab.history, views: tab.history.views.map((v) => readModeOf(v, page)) };
+  return openTab(view, { after: id, history, pinned: !!tab.pinned });
 }
 
 /** Switching tabs is not a step in the history — it only changes which history applies. */
@@ -267,23 +313,47 @@ export function selectTab(id: string): void {
   set({ activeTabId: id });
 }
 
-/** Moves tab `id` to position `index` (0 = far left). */
+/**
+ * Moves tab `id` to position `index` (0 = far left) — within its group:
+ * a pinned tab stays among the pinned ones, a normal one among the others.
+ */
 export function moveTab(id: string, index: number): void {
   set((s) => {
-    const order = moveInOrder(s.order, id, index);
+    const tab = s.byId[id];
+    if (!tab) return {};
+    const [first, end] = groupRange(s, !!tab.pinned);
+    const order = moveInOrder(s.order, id, clamp(index, [first, end - 1]));
     return order === s.order ? {} : { order };
   });
 }
 
-/** Closes the tabs without asking — `closeTabs` handles the asking. */
-function closeTabsNow(ids: readonly string[]): void {
+/**
+ * Pins or unpins tab `id`. A pinned tab goes to the end of the pinned ones,
+ * an unpinned one to the start of the others.
+ */
+export function setTabPinned(id: string, pinned: boolean): void {
+  set((s) => {
+    const tab = s.byId[id];
+    if (!tab || !!tab.pinned === pinned) return {};
+    const byId = { ...s.byId, [id]: withPinned(tab, pinned) };
+    const others = s.order.filter((other) => other !== id);
+    const at = pinnedCount(others, byId);
+    return { byId, order: [...others.slice(0, at), id, ...others.slice(at)] };
+  });
+}
+
+/**
+ * Closes the tabs without asking — `closeTabs` handles the asking. `land`:
+ * the tab to end up in, if it stays; otherwise the neighbour takes over.
+ */
+function closeTabsNow(ids: readonly string[], land?: string): void {
   set((s) => {
     const closing = new Set(ids.filter((id) => s.byId[id]));
     if (!closing.size) return {};
     const order = s.order.filter((id) => !closing.has(id));
     const byId = { ...s.byId };
     for (const id of closing) delete byId[id];
-    const activeTabId = successorOf(s.order, s.activeTabId, closing);
+    const activeTabId = land && byId[land] ? land : successorOf(s.order, s.activeTabId, closing);
     // The closed tabs' histories go with them; without a tab the tabless one starts fresh.
     const tabless = activeTabId ? s.tabless : freshPage(ALL_ENTRIES_VIEW);
     return { order, byId, activeTabId, tabless };
@@ -294,9 +364,10 @@ function closeTabsNow(ids: readonly string[]): void {
  * Closes the tabs `ids`. The active one asks first if it carries unsaved
  * changes, each background tab with an open edit is shown and asked about in
  * turn (`askInTab`); "Keep editing" anywhere keeps every tab open and leaves
- * one on that page. Afterwards one is back in the tab one closed from.
+ * one on that page. Afterwards one is in `land` if given and still open,
+ * otherwise back in the tab one closed from.
  */
-export function closeTabs(ids: readonly string[]): void {
+export function closeTabs(ids: readonly string[], land?: string): void {
   const { byId, activeTabId: origin } = get();
   const targets = ids.filter((id) => byId[id]);
   if (!targets.length) return;
@@ -306,7 +377,7 @@ export function closeTabs(ids: readonly string[]): void {
   const first = closesActive ? mayLeave(true) : true;
   if (first === false) return;
   if (first === true && !asking.length) {
-    closeTabsNow(targets);
+    closeTabsNow(targets, land);
     return;
   }
   void (async () => {
@@ -314,14 +385,24 @@ export function closeTabs(ids: readonly string[]): void {
     for (const id of asking) {
       if (!(await askInTab(id))) return;
     }
-    closeTabsNow(targets);
-    if (origin && !closesActive && get().byId[origin]) selectTab(origin);
+    closeTabsNow(targets, land ?? (origin && !closesActive ? origin : undefined));
   })();
 }
 
 /** Asks first if the tab is still being edited (`leaveGuardStore`). */
 export function closeTab(id: string): void {
   closeTabs([id]);
+}
+
+/**
+ * "Close others" (`'others'`) and "Close to the right" (`'right'`) of tab
+ * `id`: pinned tabs stay. The edits among them are asked about as when
+ * closing one (`closeTabs`) — the active tab through its own guard, which
+ * also sees typing not yet saved; afterwards one is in tab `id`.
+ */
+export function closeTabsBeside(id: string, which: 'others' | 'right'): void {
+  const { order, byId } = get();
+  closeTabs(tabsToClose(order, byId, id, which), id);
 }
 
 /**
@@ -334,7 +415,8 @@ export function restoreTabs(saved: SavedTabs): void {
   const byId: Record<string, Tab> = {};
   for (const tab of saved.tabs) byId[tab.id] = tab;
   const activeTabId = saved.activeTabId && byId[saved.activeTabId] ? saved.activeTabId : null;
-  set({ order: saved.tabs.map((tab) => tab.id), byId, activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) });
+  // Pinned tabs stand at the front, whatever was saved.
+  set({ order: pinnedFirst(saved.tabs.map((tab) => tab.id), byId), byId, activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) });
   showSidebarFor(getActiveView());
 }
 

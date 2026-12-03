@@ -1442,7 +1442,13 @@
   "tabBar": {
     "editing": "Wird bearbeitet",
     "closeTab": "Tab schließen",
-    "newTab": "Neuer Tab"
+    "newTab": "Neuer Tab",
+    "pin": "Anheften",
+    "unpin": "Loslösen",
+    "duplicate": "Duplizieren",
+    "close": "Schließen",
+    "closeOthers": "Andere schließen",
+    "closeRight": "Rechts schließen"
   },
   "templates": {
     "untitled": "Unbenannte Vorlage",

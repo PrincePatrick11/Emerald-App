@@ -1442,7 +1442,13 @@
   "tabBar": {
     "editing": "Editing",
     "closeTab": "Close tab",
-    "newTab": "New tab"
+    "newTab": "New tab",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "duplicate": "Duplicate",
+    "close": "Close",
+    "closeOthers": "Close others",
+    "closeRight": "Close to the right"
   },
   "templates": {
     "untitled": "Untitled template",

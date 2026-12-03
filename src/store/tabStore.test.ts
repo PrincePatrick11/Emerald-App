@@ -14,8 +14,9 @@ vi.hoisted(() => {
 });
 
 import {
-  closeTab, closeTabs, endEditInTab, getActiveTabId, getActiveView, isInEdit, moveTab, navigateBack,
-  navigateForward, openTab, openTabs, resetTabs, selectActivePage, selectTab, setActiveView, useTabStore,
+  closeTab, closeTabs, closeTabsBeside, duplicateTab, endEditInTab, getActiveTabId, getActiveView, isInEdit,
+  moveTab, navigateBack, navigateForward, openTab, openTabs, resetTabs, restoreTabs, selectActivePage, selectTab,
+  setActiveView, setTabPinned, useTabStore,
 } from './tabStore';
 import { useUIStore } from './uiStore';
 import { guardKey, registerEditProbe, useLeaveGuardStore } from './leaveGuardStore';
@@ -174,5 +175,143 @@ describe('tabs', () => {
     expect(ids()).toEqual(['a']);
     await settle();
     expect(ids()).toEqual([]);
+  });
+});
+
+describe('pinned tabs', () => {
+  const pinned = () => openTabs().filter((tab) => tab.pinned).map((tab) => tab.view.id);
+
+  it('pinning moves a tab to the end of the pinned ones, unpinning to the start of the others', () => {
+    openTab(entry('a'));
+    const b = openTab(entry('b'));
+    const c = openTab(entry('c'));
+    setTabPinned(c, true);
+    setTabPinned(b, true);
+    expect(ids()).toEqual(['c', 'b', 'a']);
+    expect(pinned()).toEqual(['c', 'b']);
+    setTabPinned(c, false);
+    expect(ids()).toEqual(['b', 'c', 'a']);
+    expect(pinned()).toEqual(['b']);
+  });
+
+  it('moves only within its group', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const c = openTab(entry('c'));
+    setTabPinned(a, true);
+    moveTab(a, 2);
+    expect(ids()).toEqual(['a', 'b', 'c']);
+    moveTab(c, 0);
+    expect(ids()).toEqual(['a', 'c', 'b']);
+  });
+
+  it('a normal tab opened after a pinned one lands first among the others', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    setTabPinned(a, true);
+    openTab(entry('c'), { after: a });
+    expect(ids()).toEqual(['a', 'c', 'b']);
+  });
+
+  it('come back in front, whatever order they were saved in', () => {
+    restoreTabs({
+      tabs: [
+        { id: '1', view: entry('a'), history: { views: [entry('a')], index: 0 } },
+        { id: '2', view: entry('b'), history: { views: [entry('b')], index: 0 }, pinned: true },
+      ],
+      activeTabId: '1',
+    });
+    expect(ids()).toEqual(['b', 'a']);
+  });
+});
+
+describe('duplicating', () => {
+  it('opens a copy right of the tab, active, with its history', () => {
+    const a = openTab(entry('a'));
+    setActiveView(entry('a2'));
+    openTab(entry('b'));
+    const copy = duplicateTab(a)!;
+    expect(ids()).toEqual(['a2', 'a2', 'b']);
+    expect(getActiveTabId()).toBe(copy);
+    expect(history()).toEqual(['a', 'a2']);
+    navigateBack();
+    expect(getActiveView().id).toBe('a');
+    // The original's history is untouched by the copy's step.
+    expect(useTabStore.getState().byId[a].history.index).toBe(1);
+  });
+
+  it("a pinned tab's copy is pinned; a page being edited opens in read mode", () => {
+    const a = openTab(entry('a', { mode: 'edit', isNew: true }));
+    openTab(entry('b'));
+    setTabPinned(a, true);
+    const copy = duplicateTab(a)!;
+    const tab = useTabStore.getState().byId[copy];
+    expect(ids()).toEqual(['a', 'a', 'b']);
+    expect(tab.pinned).toBe(true);
+    expect(tab.view).toEqual(entry('a', { mode: 'view' }));
+  });
+
+  it('leaves the edit behind in the copy’s history too, and never takes a new item’s mark', () => {
+    // A new entry enters its history in edit mode: Back and Forward in the copy must not edit it again.
+    const a = openTab(entry('a', { mode: 'edit' }));
+    const copy = duplicateTab(a)!;
+    expect(useTabStore.getState().byId[copy].history.views).toEqual([entry('a', { mode: 'view' })]);
+    // A new template has no mode, only the mark.
+    const t = openTab({ type: 'templates', id: 't', isNew: true });
+    const templateCopy = duplicateTab(t)!;
+    expect(useTabStore.getState().byId[templateCopy].view).toEqual({ type: 'templates', id: 't' });
+  });
+});
+
+describe('closing beside a tab', () => {
+  it('"Close others" and "Close to the right" spare pinned tabs; the tab becomes the active one', () => {
+    const a = openTab(entry('a'));
+    const b = openTab(entry('b'));
+    openTab(entry('c'));
+    openTab(entry('d'));
+    setTabPinned(a, true);
+    closeTabsBeside(b, 'right');
+    expect(ids()).toEqual(['a', 'b']);
+    expect(getActiveTabId()).toBe(b);
+    openTab(entry('e'));
+    closeTabsBeside(b, 'others');
+    expect(ids()).toEqual(['a', 'b']);
+  });
+
+  it('asks the active tab through its own guard, which knows of typing not saved yet', async () => {
+    const a = openTab(entry('a'));
+    // Not in edit mode for the probe: only the open page's guard knows it is dirty.
+    openTab(entry('b'));
+    dirtyEdit(entry('b'), 'stay');
+    closeTabsBeside(a, 'others');
+    await settle();
+    expect(ids()).toEqual(['a', 'b']);
+    expect(getActiveView().id).toBe('b');
+  });
+
+  it('asks about an edit in a background tab among them, and closes nothing on "Keep editing"', async () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b', { mode: 'edit' }));
+    openTab(entry('c'));
+    selectTab(a);
+    dirtyEdit(entry('b'), 'stay');
+    closeTabsBeside(a, 'others');
+    await settle();
+    await settle();
+    expect(ids()).toEqual(['a', 'b', 'c']);
+    expect(getActiveView().id).toBe('b');
+  });
+
+  it('closes them all once the edit is answered', async () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b', { mode: 'edit' }));
+    openTab(entry('c'));
+    selectTab(a);
+    dirtyEdit(entry('b'), 'discard');
+    closeTabsBeside(a, 'others');
+    await settle();
+    await settle();
+    expect(ids()).toEqual(['a']);
+    expect(getActiveTabId()).toBe(a);
   });
 });

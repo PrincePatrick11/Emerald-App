@@ -1442,7 +1442,13 @@
   "tabBar": {
     "editing": "En cours de modification",
     "closeTab": "Fermer l'onglet",
-    "newTab": "Nouvel onglet"
+    "newTab": "Nouvel onglet",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "duplicate": "Dupliquer",
+    "close": "Fermer",
+    "closeOthers": "Fermer les autres onglets",
+    "closeRight": "Fermer les onglets à droite"
   },
   "templates": {
     "untitled": "Modèle sans titre",

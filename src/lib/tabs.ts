@@ -31,6 +31,8 @@ export interface Page {
  */
 export interface Tab extends Page {
   id: string;
+  /** Pinned: kept at the far left, narrow, spared by "Close others" and "Close to the right". */
+  pinned?: true;
 }
 
 /** Where the app starts, and where it lands without a tab: the dashboard "All entries". */
@@ -102,6 +104,35 @@ export function moveInOrder(order: readonly string[], id: string, index: number)
 }
 
 /**
+ * How many tabs at the front of `order` are pinned. The pinned tabs always
+ * stand together at the front; everything that changes the order keeps it so.
+ */
+export function pinnedCount(order: readonly string[], byId: Readonly<Record<string, Tab>>): number {
+  let count = 0;
+  while (count < order.length && byId[order[count]]?.pinned) count++;
+  return count;
+}
+
+/** `order` with the pinned tabs moved to the front, each group keeping its own order. */
+export function pinnedFirst(order: readonly string[], byId: Readonly<Record<string, Tab>>): readonly string[] {
+  const pinned = order.filter((id) => byId[id]?.pinned);
+  if (pinned.length === pinnedCount(order, byId)) return order;
+  return [...pinned, ...order.filter((id) => !byId[id]?.pinned)];
+}
+
+/**
+ * The tabs "Close others" (`'others'`) or "Close to the right" (`'right'`)
+ * of tab `id` closes: never a pinned one.
+ */
+export function tabsToClose(
+  order: readonly string[], byId: Readonly<Record<string, Tab>>, id: string, which: 'others' | 'right',
+): string[] {
+  const index = order.indexOf(id);
+  if (index < 0) return [];
+  return order.filter((other, i) => other !== id && !byId[other]?.pinned && (which === 'others' || i > index));
+}
+
+/**
  * The tab that takes over when `closing` go: the right neighbour of the
  * active tab if it closes, else the left one. `null` when none is left.
  */
@@ -127,10 +158,12 @@ const SAVED_VERSION = 1;
 
 /**
  * The fields of a tab beyond `id`, `view` and `history` that are saved, each
- * with its check — a field that fails is left out. Empty for now; pinning and
- * colour add their line here.
+ * with its check — a field that fails is left out. A new tab property (the
+ * colour) adds its line here.
  */
-const SAVED_TAB_FIELDS: Record<string, (value: unknown) => boolean> = {};
+const SAVED_TAB_FIELDS: Record<string, (value: unknown) => boolean> = {
+  pinned: (value) => value === true,
+};
 
 function savedView(raw: unknown): ActiveView | null {
   // isViewId: a view type a later version dropped falls out cleanly instead of

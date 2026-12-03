@@ -222,7 +222,11 @@ Emerald has browser-like tabs, so you can keep several things open at once — f
 
 - Open entries and any other view in tabs, and switch between them.
 - Close tabs individually, or with a middle-click on the tab.
-- Drag tabs left/right to reorder them.
+- Right-click a tab — or press the context-menu key or Shift+F10 on it — for its menu: Pin/Unpin, Duplicate, Close, Close others, Close to the right. The arrow keys move through the menu, Enter picks, Escape closes it.
+- Pin tabs: a pinned tab sits at the far left, shows only its icon (the title appears on hover), has no close button and is not closed by a middle-click; Close others and Close to the right leave it open. Pinned tabs stay pinned across restarts and vault switches.
+- Duplicate a tab: the copy opens right beside it with the same page and the same Back/Forward history. A pinned tab's copy is pinned too; an entry being edited opens in read mode in the copy.
+- Closing several tabs at once asks about unsaved changes first, as closing one does; "Keep editing" keeps all of them open.
+- Drag tabs left/right to reorder them — pinned tabs among the pinned ones, the others among the others.
 - Scroll the mouse wheel over the tab bar once more tabs are open than fit.
 - Open an entry in a new tab with middle-click.
 - Create a new empty tab from the tab bar.

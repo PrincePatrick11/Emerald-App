@@ -234,7 +234,7 @@ Two things follow that are easy to forget:
 
 **Global search has no outside-click listener of its own.** `SearchModal` is a plain `Modal`, so dismissal is `Modal`'s job; there is no drag region inside the modal for Tauri's `drag.js` to race against, so no capture-phase `mousedown` trick is needed.
 
-**Each title-bar menu button owns its own `MenuDropdown`** (no shared `role="menubar"`): click or Down opens it, Up/Down move within it, Right/Left open and close submenus, Escape or an outside click closes it. Only a menu opened by keyboard pulls focus into the panel — opened by mouse the focus stays put, otherwise the editor would lose its selection and Cut/Copy would have nothing left to act on.
+**Each title-bar menu button owns its own `MenuDropdown`** (no shared `role="menubar"`): click or Down opens it, Up/Down (wrapping), Home and End move within it (`moveMenuFocus`, shared with `ContextMenu`), Right/Left open and close submenus, Escape or an outside click closes it. Only a menu opened by keyboard pulls focus into the panel — opened by mouse the focus stays put, otherwise the editor would lose its selection and Cut/Copy would have nothing left to act on.
 
 **Search field and results list form a combobox pattern** (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`): focus stays in the field, the arrow keys only move the highlight in the list. Keyboard and mouse selection are a single state (`aria-selected`), with no separate `:hover` alongside — otherwise two rows could look selected at once.
 

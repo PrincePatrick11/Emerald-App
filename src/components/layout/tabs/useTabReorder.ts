@@ -7,8 +7,11 @@ interface Drag {
   pointerId: number;
   startX: number;
   startScroll: number;
+  /** The pills of the dragged one's group — pinned or not; a tab moves only among them. */
   items: HTMLElement[];
   slots: Slot[];
+  /** Where the group starts in the row. */
+  offset: number;
   from: number;
   to: number;
   /** Past the threshold: a drag, not a click. */
@@ -47,8 +50,9 @@ function swallowNextClick(): void {
 }
 
 /**
- * Reordering the tab pills by dragging, without a library: the pressed pill
- * follows the pointer once it has moved `TAB_DRAG_THRESHOLD_PX`, the others move
+ * Reordering the tab pills by dragging, without a library, each within its
+ * group (pinned or not, `data-pinned`): the pressed pill follows the pointer
+ * once it has moved `TAB_DRAG_THRESHOLD_PX`, the others move
  * aside by CSS transform, and on release the new order is committed
  * (`moveTab`) and the pill settles into its place. Below the threshold the
  * press stays a click. Nothing renders while dragging — the pills are moved in
@@ -125,7 +129,7 @@ export function useTabReorder(listRef: RefObject<HTMLUListElement | null>, order
       return;
     }
     pendingDrop.current = pending;
-    moveTab(d.id, d.to);
+    moveTab(d.id, d.offset + d.to);
   }, [detach, startGlide]);
 
   const onUp = useCallback((e: PointerEvent) => {
@@ -167,14 +171,18 @@ export function useTabReorder(listRef: RefObject<HTMLUListElement | null>, order
     const list = listRef.current;
     if (!list || e.button !== 0 || !e.isPrimary) return;
     if ((e.target as Element).closest('.tab-close')) return;
-    const items = Array.from(list.children).filter((el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.tabId);
-    const from = items.findIndex((el) => el.dataset.tabId === id);
-    if (from < 0) return;
+    const row = Array.from(list.children).filter((el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.tabId);
+    const pressed = row.find((el) => el.dataset.tabId === id);
+    if (!pressed) return;
+    // Pinned tabs move among the pinned ones, the others among the others.
+    const items = row.filter((el) => (el.dataset.pinned === 'true') === (pressed.dataset.pinned === 'true'));
+    const from = items.indexOf(pressed);
+    const offset = row.indexOf(items[0]);
     abortDrag();
     endGlide();
     drag.current = {
       id, pointerId: e.pointerId, startX: e.clientX, startScroll: list.scrollLeft, items,
-      slots: items.map((el) => ({ left: el.offsetLeft, width: el.offsetWidth })), from, to: from, active: false,
+      slots: items.map((el) => ({ left: el.offsetLeft, width: el.offsetWidth })), offset, from, to: from, active: false,
     };
     listeners.current = { move: onMove, up: onUp };
     window.addEventListener('pointermove', onMove);

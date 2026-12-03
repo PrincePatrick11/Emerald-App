@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
+import { moveMenuFocus } from '../../../lib/menuKeys';
 
 export type MenuNode =
   /** `checked` turns the entry into a checkmark entry: when set (even to
@@ -40,16 +41,9 @@ export default function MenuDropdown({ nodes, positionClass, onClose, autoFocus 
     panelRef.current?.querySelector<HTMLButtonElement>('.menu-item:not(:disabled)')?.focus();
   }, [autoFocus]);
 
-  /** Up/Down move within the panel; Right/Left enter and leave a submenu. */
+  /** Up/Down/Home/End move within this panel (`moveMenuFocus`); Right/Left enter and leave a submenu. */
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const items = [...(panelRef.current?.querySelectorAll<HTMLButtonElement>(':scope > .menu-item:not(:disabled), :scope > div > .menu-item:not(:disabled)') ?? [])];
-    if (items.length === 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const current = items.indexOf(document.activeElement as HTMLButtonElement);
-    const step = e.key === 'ArrowDown' ? 1 : -1;
-    items[(current + step + items.length) % items.length].focus();
+    moveMenuFocus(e, [...(panelRef.current?.querySelectorAll<HTMLButtonElement>(':scope > .menu-item:not(:disabled), :scope > div > .menu-item:not(:disabled)') ?? [])]);
   };
 
   return (

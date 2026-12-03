@@ -4815,14 +4815,24 @@ html[data-theme] .start-brand-link:focus-visible {
   }
 }
 
-.context-menu-item-default:hover {
+/* An entry reached by the arrow keys looks like a hovered one, without a
+   ring: the fill is the marker. The attribute selector keeps it above
+   Parchment's generic button:focus-visible rule. */
+.context-menu-item-default:hover,
+html[data-theme] .context-menu-item-default:focus-visible {
   background-color: var(--menu-item-hover-bg);
   color: var(--menu-item-hover-text);
 }
 
-.context-menu-item-danger:hover {
+.context-menu-item-danger:hover,
+html[data-theme] .context-menu-item-danger:focus-visible {
   background-color: var(--danger-hover-bg);
   color: var(--danger-hover-text);
+}
+
+html[data-theme] .context-menu-item:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .task-priority-pill {
@@ -4971,6 +4981,13 @@ html[data-theme] .tab-icon {
 
 html[data-theme] .tab-edit-dot {
   background: var(--accent);
+}
+
+/* A pinned tab shows only its icon; the edit dot sits on the icon's corner. */
+html[data-theme] .tab-item-pinned .tab-edit-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
 }
 
 html[data-theme] .tab-close {

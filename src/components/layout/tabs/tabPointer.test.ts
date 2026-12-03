@@ -1,18 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { clampDrag, pillClickAction, reorderIndex, shiftOf, type Slot } from './tabPointer';
+import { clampDrag, opensMenu, pillClickAction, reorderIndex, shiftOf, type Slot } from './tabPointer';
 
 describe('a click on a pill', () => {
   // The bug: only the title reacted — the pill's padding and the gap before the
   // close button swallowed the click. The whole pill selects now.
   it('selects anywhere but on the close button', () => {
-    expect(pillClickAction(0, false)).toBe('select');
-    expect(pillClickAction(0, true)).toBe('close');
+    expect(pillClickAction(0, false, false)).toBe('select');
+    expect(pillClickAction(0, true, false)).toBe('close');
   });
 
   it('closes with the middle button, and leaves the right one alone', () => {
-    expect(pillClickAction(1, false)).toBe('close');
-    expect(pillClickAction(1, true)).toBe('close');
-    expect(pillClickAction(2, false)).toBe('none');
+    expect(pillClickAction(1, false, false)).toBe('close');
+    expect(pillClickAction(1, true, false)).toBe('close');
+    expect(pillClickAction(2, false, false)).toBe('none');
+  });
+
+  it('does not close a pinned tab with the middle button', () => {
+    expect(pillClickAction(1, false, true)).toBe('none');
+    expect(pillClickAction(0, false, true)).toBe('select');
+  });
+});
+
+describe("the keys that open a tab's menu", () => {
+  it('are the context-menu key and Shift+F10', () => {
+    expect(opensMenu('ContextMenu', false)).toBe(true);
+    expect(opensMenu('F10', true)).toBe(true);
+    expect(opensMenu('F10', false)).toBe(false);
+    expect(opensMenu('Enter', true)).toBe(false);
   });
 });
 

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ActiveView } from '../types';
 import { isContentView } from './modules';
 import {
-  MAX_HISTORY_LENGTH, freshHistory, moveInOrder, parseSavedTabs, pushHistory, serializeTabs,
-  stepPage, stripSessionFlags, successorOf, type Tab,
+  MAX_HISTORY_LENGTH, freshHistory, moveInOrder, parseSavedTabs, pinnedCount, pinnedFirst, pushHistory,
+  serializeTabs, stepPage, stripSessionFlags, successorOf, tabsToClose, type Tab,
 } from './tabs';
 
 const entry = (id: string, extra: Partial<ActiveView> = {}): ActiveView => ({ type: 'entry', id, ...extra });
@@ -76,13 +76,32 @@ describe('order', () => {
     expect(successorOf(['a', 'b'], 'a', new Set(['b']))).toBe('a');
     expect(successorOf(['a'], 'a', new Set(['a']))).toBeNull();
   });
+
+  const byId: Record<string, Tab> = Object.fromEntries(['a', 'b', 'c', 'd'].map((id) => [
+    id, { id, view: entry(id), history: freshHistory(entry(id)), ...(id === 'a' || id === 'c' ? { pinned: true as const } : {}) },
+  ]));
+
+  it('puts the pinned tabs in front, each group in its own order', () => {
+    expect(pinnedFirst(['b', 'a', 'd', 'c'], byId)).toEqual(['a', 'c', 'b', 'd']);
+    const settled = ['a', 'c', 'b'];
+    expect(pinnedFirst(settled, byId)).toBe(settled);
+    expect(pinnedCount(settled, byId)).toBe(2);
+  });
+
+  it('closes beside a tab without the pinned ones', () => {
+    const order = ['a', 'c', 'b', 'd'];
+    expect(tabsToClose(order, byId, 'b', 'others')).toEqual(['d']);
+    expect(tabsToClose(order, byId, 'a', 'right')).toEqual(['b', 'd']);
+    expect(tabsToClose(order, byId, 'd', 'right')).toEqual([]);
+    expect(tabsToClose(order, byId, 'gone', 'others')).toEqual([]);
+  });
 });
 
 describe('saving', () => {
   const tab = (id: string, view: ActiveView): Tab => ({ id, view, history: freshHistory(view) });
 
   it('reads back what it wrote', () => {
-    const a = tab('a', entry('1'));
+    const a: Tab = { ...tab('a', entry('1')), pinned: true };
     const b = { ...tab('b', entry('3')), history: pushHistory(freshHistory(entry('2')), entry('3')) };
     const saved = parseSavedTabs(serializeTabs([a, b], 'b'));
     expect(saved.activeTabId).toBe('b');
@@ -104,6 +123,11 @@ describe('saving', () => {
     const { history } = parseSavedTabs(raw).tabs[0];
     expect(history.views).toHaveLength(MAX_HISTORY_LENGTH);
     expect(history.views[history.index].id).toBe('55');
+  });
+
+  it('keeps only a valid pinned mark', () => {
+    const raw = JSON.stringify({ v: 1, tabs: [{ ...tab('a', entry('1')), pinned: 'yes' }] });
+    expect(parseSavedTabs(raw).tabs[0]).not.toHaveProperty('pinned');
   });
 
   it('drops what it cannot trust, tab by tab', () => {

@@ -1442,7 +1442,13 @@
   "tabBar": {
     "editing": "Editando",
     "closeTab": "Cerrar pestaña",
-    "newTab": "Nueva pestaña"
+    "newTab": "Nueva pestaña",
+    "pin": "Fijar",
+    "unpin": "Desfijar",
+    "duplicate": "Duplicar",
+    "close": "Cerrar",
+    "closeOthers": "Cerrar otras pestañas",
+    "closeRight": "Cerrar pestañas a la derecha"
   },
   "templates": {
     "untitled": "Plantilla sin título",

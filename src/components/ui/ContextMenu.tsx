@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { moveMenuFocus } from '../../lib/menuKeys';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
@@ -34,6 +35,12 @@ interface Props {
   align?: 'left' | 'right';
   /** Minimum width in px; shorter for the terse menus of the value buttons (120). */
   minWidth?: number;
+  /**
+   * Opened by keyboard (the context-menu key, Shift+F10): the first entry
+   * takes the focus. Not for a right click — focus moving into the menu would
+   * collapse the text selection that Copy works on.
+   */
+  focusFirst?: boolean;
 }
 
 /** Distance the panel keeps from every window edge. */
@@ -51,7 +58,12 @@ function place(cursor: number, size: number, viewport: number): number {
   return Math.min(Math.max(flipped, VIEWPORT_MARGIN), max);
 }
 
-export default function ContextMenu({ x, y, actions, onClose, align = 'left', minWidth = 160 }: Props) {
+/** The entries the arrow keys walk through: the enabled ones. */
+function enabledItems(menu: HTMLElement | null): HTMLButtonElement[] {
+  return [...(menu?.querySelectorAll<HTMLButtonElement>('.context-menu-item:not(:disabled)') ?? [])];
+}
+
+export default function ContextMenu({ x, y, actions, onClose, align = 'left', minWidth = 160, focusFirst = false }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
 
@@ -70,6 +82,10 @@ export default function ContextMenu({ x, y, actions, onClose, align = 'left', mi
   // below, whose handler is likewise attached to the document.
   useOutsideClick(true, onClose, { refs: [ref], escape: 'capture', delay: 50 });
 
+  useEffect(() => {
+    if (focusFirst) enabledItems(ref.current)[0]?.focus();
+  }, [focusFirst]);
+
   // Portal to `document.body`, for the same reason as in `EmojiPicker`:
   // `.app-sidebar` and `.app-main` carry `position: relative;
   // z-index: 1` in both themes and are thus sibling stacking contexts. Rendered
@@ -80,6 +96,8 @@ export default function ContextMenu({ x, y, actions, onClose, align = 'left', mi
       ref={ref}
       // `w-max`: at a click position near the window edge the menu would otherwise
       // shrink while being measured and end up wider than measured after being shifted.
+      role="menu"
+      onKeyDown={(event) => moveMenuFocus(event, enabledItems(event.currentTarget))}
       className="context-menu fixed z-[9999] w-max border rounded-lg shadow-menu py-1"
       style={{ left: pos.left, top: pos.top, minWidth }}
     >
@@ -95,7 +113,7 @@ export default function ContextMenu({ x, y, actions, onClose, align = 'left', mi
           // MenuDropdown and TitleBarMenuButton.
           onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
           onClick={() => { action.onClick(); onClose(); }}
-          role={action.checked === undefined ? undefined : 'menuitemcheckbox'}
+          role={action.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
           aria-checked={action.checked}
           className={`context-menu-item w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 transition-colors ${
             action.danger
