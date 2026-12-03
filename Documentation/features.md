@@ -187,7 +187,7 @@ The rail has no toggle buttons: **View → Entry List** and **View → Propertie
 
 **Cancel.** Cancel restores the entry as it was when editing began — title, body, tags, category, icon and cover image — even if autosave or the Properties panel already wrote in-between changes to disk. That includes a category changed while editing: Cancel gives the entry its category back. Looking into another tab meanwhile doesn't change that. Restarting the app keeps what you typed — and a changed category — and starts a new edit from there.
 
-If the entry was just created and never confirmed with Done, Cancel moves it to the Trash with the same undo toast as Delete. A new template or block behaves the same ("New template"/"New block", then Cancel), and so does a task that was just created and never named (Escape in its title field).
+If the entry was just created and never confirmed with Done, Cancel moves it to the Trash with the same undo toast as Delete. A new template or block behaves the same ("New template"/"New block", then Cancel).
 
 **Leaving an edit.** An edit ends with Done or Cancel. Leaving a changed entry any other way — clicking elsewhere in the same tab, Back/Forward, closing its tab, switching vaults, restoring a backup, installing an update, closing the window — asks what to do with the changes:
 
@@ -262,7 +262,7 @@ The Tasks module is a hierarchical task manager with categories, priorities, due
 
 **Dialogs.** "New task" — the button in the list and the rail's plus — opens a dialog with everything a task holds: title and description (the app's text editor, with its toolbar and `[[` links) on the left; category, priority, due date, parent task, tags and links on the right. It starts in the category the filter shows, if it shows exactly one, and at Medium. Only "Create" makes the task; Cancel and Escape leave nothing behind. A created task is brought into sight: search and filters that would hide it are cleared, its group and its parent open. A click on a task — on its row, on a subtask, in the left list or a search result — opens the same dialog for that task: every field is changed in place and saved at once, as on an entry, with no Save button; the tick, the subtasks (tick, open with a click, add by name) and Delete (into the Trash with Undo) come with it. Escape closes the dialog; while a suggestion list or a search menu inside it is open, Escape closes only that.
 
-**Row.** Tick box, the subtask chevron, the title, then the task's tags and links in one line (as many as fit whole, the rest as "+N" with their names in its tooltip — the title comes first: in a very narrow row even "+N" gives way), on hover Add subtask, category and link, then the due date ("Today" in green, an open task past its date in red) and the priority flag.
+**Row.** Tick box, the subtask chevron, the title, then the task's tags and links in one line (as many as fit whole, the rest as "+N" with their names in its tooltip — the title comes first: in a very narrow row even "+N" gives way), on hover Add subtask and link, then the due date ("Today" in green, an open task past its date in red), the category — always shown at rest; in a tight row it gives way after the tags and links, before the title — and the priority flag.
 
 **Categories.** Tasks use the shared category list — see [Categories](#categories). None is built in on the Tasks side. Category headers show the emoji, name and a task count.
 
@@ -282,7 +282,7 @@ The Tasks module is a hierarchical task manager with categories, priorities, due
 
 **Grouped by due date.** Overdue, Today, This week (to the last day of the week in the app's language), Later and No date; with "Show completed" on, every completed task sits under "Completed" at the end, whatever its date — a completed task is never overdue. Empty groups are left out.
 
-**Renaming and subtasks in the row.** "Rename" in the menu renames a task in its row, starting from the stored title. Enter saves, Escape cancels. The row's "+" (and "Add Subtask" in the menu) creates a subtask and names it in place; Escape, or leaving it without a name, puts it in the Trash with Undo.
+**Renaming and subtasks in the row.** "Rename" in the menu renames a task in its row, starting from the stored title. Enter saves, Escape cancels. The row's "+" (and "Add Subtask" in the menu) shows a name field below the task, as in the dialog: Enter creates the subtask, Escape or leaving the field empty creates nothing. A name typed and left with a click is created.
 
 **Context menu.** Right-click a task to Mark as Completed/Active, Add Subtask, Link Entry, Rename or Delete.
 

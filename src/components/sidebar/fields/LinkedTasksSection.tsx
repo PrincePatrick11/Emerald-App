@@ -74,7 +74,7 @@ export default function LinkedTasksSection({ entryId, editing }: { entryId: stri
           return (
             <SidebarItemRow
               key={task.id}
-              lead={<TaskCheck task={task} size={14} />}
+              lead={<TaskCheck task={task} />}
               label={title}
               title={title}
               done={task.completed}

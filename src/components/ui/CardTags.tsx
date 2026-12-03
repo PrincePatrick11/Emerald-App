@@ -10,5 +10,5 @@ export default function CardTags({ tags, className = 'mt-2' }: {
   /** Placement: under a card's title by default. */
   className?: string;
 }) {
-  return <ChipLine chips={tags.map(tagLineChip)} className={className} />;
+  return <ChipLine chips={tags.map((tag) => tagLineChip(tag))} className={className} />;
 }

@@ -1,6 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import Dropdown from './Dropdown';
 
+/**
+ * The look of a control that sits like a chip in a list row: the category
+ * picker and the row's hover buttons (subtask, link). `.row-chip`
+ * carries the fill, edge and hover in both themes.
+ */
+export const ROW_CHIP_BUTTON_CLASS = 'row-chip flex items-center h-[22px] whitespace-nowrap text-xs px-1.5 rounded-md';
+
 /** The "no category" entry. Not a valid value of the column, only of the menu. */
 const NONE = '__none__';
 
@@ -11,6 +18,8 @@ interface Props<C extends { id: string; emoji: string }> {
   /** How a category is named, e.g. (c) => categoryLabel(t, c). */
   getLabel: (cat: C) => string;
   align?: 'left' | 'right';
+  /** The menu on `body`, for a picker inside something that clips (a `GiveWaySlot`, anything with `overflow: hidden`). */
+  portal?: boolean;
   /** Tooltip of the chip trigger. */
   title?: string;
 }
@@ -26,7 +35,7 @@ interface Props<C extends { id: string; emoji: string }> {
  * also what a new entry starts with.
  */
 export default function CategorySelect<C extends { id: string; emoji: string }>({
-  categories, value, onChange, getLabel, align, title,
+  categories, value, onChange, getLabel, align, portal, title,
 }: Props<C>) {
   const { t } = useTranslation();
   const current = value ? categories.find((c) => c.id === value) : undefined;
@@ -45,12 +54,13 @@ export default function CategorySelect<C extends { id: string; emoji: string }>(
       options={options}
       onChange={select}
       align={align}
+      portal={portal}
       trigger={({ open, toggle }) => (
         <button
           onClick={toggle}
           aria-haspopup="listbox"
           aria-expanded={open}
-          className="tasks-category-trigger text-xs text-subtle hover:text-raise px-1.5 py-0.5 rounded-md hover:bg-well-raise"
+          className={ROW_CHIP_BUTTON_CLASS}
           title={title}
         >
           {triggerText}

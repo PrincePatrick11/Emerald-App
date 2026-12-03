@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarCheck, CalendarClock, CalendarOff, CalendarRange, CalendarX,
@@ -52,13 +52,6 @@ const DUE_ICONS: Record<DueGroup, LucideIcon> = {
 const dueKey = (group: DueGroup) => `${DUE}${group}`;
 
 /**
- * The tasks that were just created and never named. Escape puts such a task
- * away again (into the trash, with undo) — like "Cancel" on a new entry.
- * For the session only.
- */
-const freshTaskIds = new Set<string>();
-
-/**
  * The Tasks module: its top-level tasks as a collection (`CollectionDashboard`)
  * — search, sorting, the filter lists and "Show completed" in the sidebar —
  * drawn as a tree of `TaskRow`s, ungrouped or grouped by category or by due date.
@@ -81,6 +74,9 @@ export default function TasksView() {
   const [expanded, setExpanded] = useSessionState<Set<string>>('tasks.expanded', new Set());
   const { isCollapsed, toggle: toggleCollapsed, expand: expandGroups } = useCollapsedSet('tasks');
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
+  // `token` tells a field reopened for the same parent from the one that is closing.
+  const [addingSubtask, setAddingSubtask] = useState<{ parentId: string; token: number } | null>(null);
+  const subtaskFieldCount = useRef(0);
   const [linkFor, setLinkFor] = useState<string | null>(null);
   const [dialog, setDialog] = useState<TaskDialogTarget | null>(null);
   const openTask = (id: string) => setDialog({ mode: 'edit', id });
@@ -99,29 +95,16 @@ export default function TasksView() {
 
   // ── Creating and naming ─────────────────────────────────────────────
 
-  const startNaming = (task: Task) => {
-    freshTaskIds.add(task.id);
-    setRenaming({ id: task.id, value: '' });
-  };
-
   const startRename = (task: Task) => setRenaming({ id: task.id, value: hasOwnTitle(task.title) ? task.title : '' });
 
   const commitRename = () => {
     if (!renaming) return;
     const title = renaming.value.trim();
-    // A new subtask left without a name (a click elsewhere) goes again, as on Escape.
-    if (!title) { cancelRename(); return; }
-    freshTaskIds.delete(renaming.id);
-    void updateTask(renaming.id, { title });
+    if (title) void updateTask(renaming.id, { title });
     setRenaming(null);
   };
 
-  const cancelRename = () => {
-    if (!renaming) return;
-    // Never named: the new task goes again, with undo.
-    if (freshTaskIds.delete(renaming.id)) void deleteTaskWithUndo(renaming.id);
-    setRenaming(null);
-  };
+  const cancelRename = () => setRenaming(null);
 
   /** "New task": the dialog, in the one category the filter shows, if it shows exactly one. */
   const openNew = () => {
@@ -168,11 +151,16 @@ export default function TasksView() {
   // The rail's plus opened this view to create a task.
   useNewFormRequest(openNew);
 
-  const addSubtask = async (parent: Task) => {
-    const subtask = await createTask({ category_id: parent.category_id, parent_task_id: parent.id });
-    // Only expand: an open parent would otherwise collapse and hide the new row.
+  /** The name field for a new subtask — nothing is created until it has a name. */
+  const startAddingSubtask = (parent: Task) => {
+    // Only expand: an open parent would otherwise collapse and hide the field.
     setExpanded((prev) => new Set([...prev, parent.id]));
-    startNaming(subtask);
+    setAddingSubtask({ parentId: parent.id, token: ++subtaskFieldCount.current });
+  };
+
+  const createSubtask = (parent: Task, title: string) => {
+    void createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
+      .catch((e: unknown) => console.error('[TasksView] creating the subtask failed:', e));
   };
 
   const toggleExpand = (id: string) => {
@@ -263,7 +251,7 @@ export default function TasksView() {
       icon: task.completed ? <Square size={14} /> : <CheckSquare size={14} />,
       onClick: () => void toggleComplete(task.id),
     },
-    { label: t('tasks.addSubtask'), icon: <Plus size={14} />, onClick: () => void addSubtask(task) },
+    { label: t('tasks.addSubtask'), icon: <Plus size={14} />, onClick: () => startAddingSubtask(task) },
     { label: t('tasks.linkEntry'), icon: <Link2 size={14} />, onClick: () => setLinkFor(task.id) },
     { label: t('contextMenu.rename'), icon: <Pencil size={14} />, onClick: () => startRename(task) },
     { label: t('contextMenu.delete'), icon: <Trash2 size={14} />, danger: true, onClick: () => void deleteTaskWithUndo(task.id) },
@@ -275,7 +263,10 @@ export default function TasksView() {
     setRenameValue: (value) => setRenaming((prev) => prev && { ...prev, value }),
     commitRename, cancelRename, startRename,
     openTask: (task) => openTask(task.id),
-    addSubtask: (task) => void addSubtask(task),
+    startAddingSubtask,
+    addingSubtask,
+    createSubtask,
+    stopAddingSubtask: (token) => setAddingSubtask((current) => (current?.token === token ? null : current)),
     pickLink: (task) => setLinkFor(task.id),
     openMenu,
     sortTasks: (list) => sortTasks(list, sort),

@@ -5,11 +5,10 @@ import type { Task } from '../../types';
 
 /**
  * A task's tick: done or open, and its whole branch with it (`toggleComplete`).
- * The task row, the dialog's title and its subtasks.
+ * The task row, the dialog's title and its subtasks, an entry's Tasks section — one size everywhere.
  */
-export default function TaskCheck({ task, size = 16, className = '' }: {
+export default function TaskCheck({ task, className = '' }: {
   task: Pick<Task, 'id' | 'completed'>;
-  size?: number;
   /** Appended — layout and spacing per place. */
   className?: string;
 }) {
@@ -24,7 +23,7 @@ export default function TaskCheck({ task, size = 16, className = '' }: {
       aria-label={label}
       title={label}
     >
-      {task.completed ? <CheckSquare size={size} className="text-accent" /> : <Square size={size} />}
+      {task.completed ? <CheckSquare size={16} className="text-accent" /> : <Square size={16} />}
     </button>
   );
 }

@@ -1255,6 +1255,7 @@
   .settings-nav-item-idle:focus-visible,
   .settings-nav-item-active:focus-visible,
   .sidebar-action-btn:focus-visible,
+  .row-chip:focus-visible,
   .right-sidebar-tab-idle:focus-visible,
   .right-sidebar-tab-active:focus-visible,
   .link-picker-tab-idle:focus-visible,
@@ -2076,6 +2077,23 @@ html[data-theme] .sidebar-add-field input:focus {
 html[data-theme] .sidebar-add-field input::placeholder,
 .sidebar-add-field input::placeholder {
   color: var(--text-subtle);
+}
+
+/* An `AddField` drawn as a row (`asRow`): the row is the frame, so the input
+   inside takes neither the theme's border and background nor its focus ring. */
+html[data-theme] .add-row-input,
+html[data-theme] .add-row-input:focus {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  padding: 0;
+}
+
+/* The row draws the focus instead, exactly as its hover does, in both themes. */
+html[data-theme] .panel-interactive:has(.add-row-input:focus) {
+  background: var(--panel-hover-bg);
+  border-color: var(--panel-hover-border);
 }
 
 /* The "×" at the end of a list row (links) and of a tag chip. */
@@ -4638,14 +4656,15 @@ html[data-theme] .create-item-tile.is-default {
   box-shadow: 0 0 0 2px var(--accent-edge);
 }
 
-/* The attribute selector outranks the utilities on the trigger in CategorySelect. */
-html[data-theme] .tasks-category-trigger {
+/* A control that sits like a chip in a list row (`ROW_CHIP_BUTTON_CLASS`): the category
+   picker and the row's hover buttons. The attribute selector outranks the utilities on them. */
+html[data-theme] .row-chip {
   color: var(--text-secondary);
   background: var(--field-bg);
   border: 1px solid var(--field-border);
 }
 
-html[data-theme] .tasks-category-trigger:hover {
+html[data-theme] .row-chip:hover {
   color: var(--text-primary);
   background: var(--field-bg-hover);
   border-color: var(--field-border-hover);

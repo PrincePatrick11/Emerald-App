@@ -163,7 +163,7 @@ Rules:
 
 - If two variants exist, choose the wording already used in more places unless the user requested a rename campaign.
 
-- New CSS has to work in WebKit 16.2 — that is the macOS 13.0 floor recorded in `Documentation/build.md`. `color-mix()` is fine and already used throughout (only `.search-match` and `.task-row-target` carry an `rgba()` fallback); anything newer needs a fallback, and one dropped declaration inside a shorthand takes the whole shorthand with it. Flag the risk and hand the engine-level verdict to `oscheck`.
+- New CSS has to work in WebKit 16.2 — that is the macOS 13.0 floor recorded in `Documentation/build.md`. `color-mix()` is fine and already used throughout (only `.search-match` and `.row-target` carry an `rgba()` fallback); anything newer needs a fallback, and one dropped declaration inside a shorthand takes the whole shorthand with it. Flag the risk and hand the engine-level verdict to `oscheck`.
 
 - Terminology, microcopy quality, and i18n key reuse are yours; completeness and structure across the four locale files belong to `i18ncheck`. Do not restate its findings.
 

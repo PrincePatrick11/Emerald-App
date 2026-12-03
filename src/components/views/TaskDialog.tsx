@@ -281,8 +281,7 @@ function TitleRow({ value, onChange, onEnter, autoFocus, task }: {
   const completed = task?.completed;
   return (
     <div className="flex items-center gap-3">
-      {/* 18, the largest icon step: the tick stands beside the 24px title. */}
-      {task && <TaskCheck task={task} size={18} />}
+      {task && <TaskCheck task={task} />}
       <input
         autoFocus={autoFocus}
         value={value}
@@ -370,6 +369,7 @@ function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => vo
         );
       })}
       <AddField
+        asRow
         placeholder={t('tasks.dialog.addSubtask')}
         onAdd={(title) => void createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
           .catch((e: unknown) => console.error('[TaskDialog] creating the subtask failed:', e))}

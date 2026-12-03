@@ -2,7 +2,12 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Tag } from '../../types';
 import { tagChipColors } from '../../lib/tagChipColors';
 
-export const CHIP_CLASS = 'h-6 inline-flex items-center px-2.5 rounded-full text-xs font-medium whitespace-nowrap border';
+const CHIP_HEIGHT = 'h-6';
+const COMPACT_CHIP_HEIGHT = 'h-[22px]';
+export const CHIP_CLASS = `${CHIP_HEIGHT} inline-flex items-center px-2.5 rounded-full text-xs font-medium whitespace-nowrap border`;
+
+/** `CHIP_CLASS`, 22px tall in a list row (`ChipLine` with `compact`): the height of the row's other chips and buttons. */
+const chipClass = (compact: boolean) => (compact ? CHIP_CLASS.replace(CHIP_HEIGHT, COMPACT_CHIP_HEIGHT) : CHIP_CLASS);
 
 /** A tag chip's colours, from the tag's own colour; `dashed` for a tag a block gives (`TagInput`). Goes with a `border` class. */
 export function chipStyle(color: string, dashed = false) {
@@ -32,11 +37,13 @@ export interface LineChip {
  * (the room goes to what stands beside it). The tags of a card (`CardTags`),
  * and a task row's tags and links.
  */
-export default function ChipLine({ chips, className, plusOnly = false }: {
+export default function ChipLine({ chips, className, plusOnly = false, compact = false }: {
   chips: LineChip[];
   className: string;
   /** Nothing fits whole: only "+N" rather than the first chip shortened (a task row, whose title comes first). */
   plusOnly?: boolean;
+  /** 22px instead of 24px tall, as the chips and buttons of a task row (`tagLineChip(tag, true)` for the tags). */
+  compact?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -76,40 +83,41 @@ export default function ChipLine({ chips, className, plusOnly = false }: {
   }, [chipsKey]);
 
   if (chips.length === 0) return null;
+  const lineHeight = compact ? COMPACT_CHIP_HEIGHT : CHIP_HEIGHT;
   const shrinkFirst = fit === 0 && !plusOnly;
   const shownCount = Math.max(plusOnly ? 0 : 1, Math.min(fit, chips.length));
   const shown = chips.slice(0, shownCount);
   const rest = chips.slice(shownCount);
 
   return (
-    <div ref={boxRef} className={`relative h-6 overflow-hidden ${className}`}>
-      <div className={`flex items-center gap-1.5 h-6${plusOnly && !plusFits ? ' invisible' : ''}`}>
+    <div ref={boxRef} className={`relative ${lineHeight} overflow-hidden ${className}`}>
+      <div className={`flex items-center gap-1.5 ${lineHeight}${plusOnly && !plusFits ? ' invisible' : ''}`}>
         {shown.map((chip) => (
           <span key={chip.key} className={`flex ${shrinkFirst ? 'min-w-0 shrink overflow-hidden' : 'shrink-0'}`}>
             {chip.render(shrinkFirst)}
           </span>
         ))}
         {rest.length > 0 && (
-          <span title={rest.map((chip) => chip.name).join(', ')} className={`${CHIP_CLASS} shrink-0 text-muted border-edge-default`}>
+          <span title={rest.map((chip) => chip.name).join(', ')} className={`${chipClass(compact)} shrink-0 text-muted border-edge-default`}>
             +{rest.length}
           </span>
         )}
       </div>
       <div ref={measureRef} aria-hidden className="absolute left-0 top-0 flex items-center gap-1.5 invisible pointer-events-none">
         {chips.map((chip) => <span key={chip.key} className="flex shrink-0">{chip.render(false)}</span>)}
-        <span className={CHIP_CLASS}>+{chips.length}</span>
+        <span className={chipClass(compact)}>+{chips.length}</span>
       </div>
     </div>
   );
 }
 
 /** A tag chip in a `ChipLine`. */
-export function tagLineChip(tag: Tag): LineChip {
+export function tagLineChip(tag: Tag, compact = false): LineChip {
   return {
     key: `tag:${tag.id}`,
     name: tag.name,
     render: (shrink) => (
-      <span title={tag.name} className={`${CHIP_CLASS} ${shrink ? 'min-w-0 shrink' : 'shrink-0'}`} style={chipStyle(tag.color)}>
+      <span title={tag.name} className={`${chipClass(compact)} ${shrink ? 'min-w-0 shrink' : 'shrink-0'}`} style={chipStyle(tag.color)}>
         <span className="truncate">{tag.name}</span>
       </span>
     ),
