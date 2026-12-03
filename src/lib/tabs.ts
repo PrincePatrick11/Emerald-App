@@ -1,21 +1,43 @@
 import type { ActiveView } from '../types';
-import { isLibraryView, isViewId } from './modules';
+import { isViewId } from './modules';
+import { isRecord } from './helpers';
+
+/**
+ * The tab model, without React and without a store: what a tab is, its
+ * back/forward history, and how both are saved. `store/tabStore.ts` holds the
+ * state and the actions on it; nothing here knows a particular kind of view —
+ * what differs per kind comes from the module registry (`lib/modules.ts`).
+ */
 
 /** A tab's back/forward history: the pages visited and the position one is at. */
 export interface NavHistory {
-  views: ActiveView[];
+  views: readonly ActiveView[];
   index: number;
 }
 
-export interface OpenTab {
-  id: string;
+/**
+ * What is shown in one place: the page and the way there. A tab is one; the
+ * view while no tab is open (`TabsState.tabless`) is the other.
+ */
+export interface Page {
   view: ActiveView;
-  /** Every tab has its own history — back and forward stay within the tab. */
   history: NavHistory;
 }
 
-/** Upper limit per history: it is saved to localStorage along with the tabs. */
-const MAX_HISTORY_LENGTH = 50;
+/**
+ * An open tab. Further properties of a tab (pinned, colour) are optional
+ * fields here and in `SAVED_TAB_FIELDS`; everything that copies or saves a tab
+ * takes them along without knowing them.
+ */
+export interface Tab extends Page {
+  id: string;
+}
+
+/** Where the app starts, and where it lands without a tab: the dashboard "All entries". */
+export const ALL_ENTRIES_VIEW: ActiveView = { type: 'dashboard', id: 'all' };
+
+/** Upper limit per history: it is saved along with the tabs. */
+export const MAX_HISTORY_LENGTH = 50;
 
 export function createTabId(): string {
   return crypto.randomUUID();
@@ -38,6 +60,10 @@ export function freshHistory(view: ActiveView): NavHistory {
   return { views: [stripSessionFlags(view)], index: 0 };
 }
 
+export function freshPage(view: ActiveView): Page {
+  return { view, history: freshHistory(view) };
+}
+
 /**
  * Appends a page after the current position and cuts off whatever lay ahead of it.
  * The same page (same type, same id) — e.g. switching into
@@ -57,33 +83,113 @@ export function pushHistory(history: NavHistory, view: ActiveView): NavHistory {
   return { views, index: views.length - 1 };
 }
 
-/**
- * Restores a saved history. Tabs from versions without their own
- * history, outdated view types and an index outside the list
- * fall back to a history that ends with the tab's current page.
- */
-export function normalizeSavedHistory(raw: unknown, view: ActiveView): NavHistory {
-  const candidate = raw as Partial<NavHistory> | null | undefined;
-  if (!candidate || !Array.isArray(candidate.views) || typeof candidate.index !== 'number') {
-    return freshHistory(view);
-  }
-  const views = (candidate.views as unknown[])
-    .filter((v): v is ActiveView => !!v && typeof v === 'object' && isViewId((v as ActiveView).type))
-    .map(stripSessionFlags);
-  // Filtering can drop entries before the index — then it no longer
-  // matches, and the history would be a mystery. Better to start fresh.
-  if (views.length !== candidate.views.length || candidate.index < 0 || candidate.index >= views.length) {
-    return freshHistory(view);
-  }
-  return pushHistory({ views, index: Math.floor(candidate.index) }, view);
+/** One step back (-1) or forward (1); `null` past either end. */
+export function stepPage(page: Page, delta: -1 | 1): Page | null {
+  const index = page.history.index + delta;
+  if (index < 0 || index >= page.history.views.length) return null;
+  return { view: page.history.views[index], history: { ...page.history, index } };
+}
+
+/** Moves `id` to `index` in `order`; `order` itself if nothing moves or `id` is unknown. */
+export function moveInOrder(order: readonly string[], id: string, index: number): readonly string[] {
+  const from = order.indexOf(id);
+  const to = Math.max(0, Math.min(order.length - 1, Math.floor(index)));
+  if (from < 0 || from === to) return order;
+  const next = order.slice();
+  next.splice(from, 1);
+  next.splice(to, 0, id);
+  return next;
 }
 
 /**
- * A detail page that gets a tab of its own when no tab is open: an entry
- * or the page of a custom block or a template. Deep links into tags
- * and categories also carry an id, but are only a jump into the list.
+ * The tab that takes over when `closing` go: the right neighbour of the
+ * active tab if it closes, else the left one. `null` when none is left.
  */
-export function isContentView(view: ActiveView): boolean {
-  if (!view.id) return false;
-  return view.type === 'entry' || view.type === 'tasks' || isLibraryView(view.type);
+export function successorOf(order: readonly string[], activeTabId: string | null, closing: ReadonlySet<string>): string | null {
+  if (activeTabId && !closing.has(activeTabId)) return activeTabId;
+  const index = activeTabId ? order.indexOf(activeTabId) : -1;
+  for (let i = index + 1; i < order.length; i++) if (!closing.has(order[i])) return order[i];
+  for (let i = index - 1; i >= 0; i--) if (!closing.has(order[i])) return order[i];
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Saving
+
+/** The tabs of one vault as they are saved and restored. */
+export interface SavedTabs {
+  tabs: Tab[];
+  activeTabId: string | null;
+}
+
+/** Version of the saved shape: anything else is dropped instead of half read. */
+const SAVED_VERSION = 1;
+
+/**
+ * The fields of a tab beyond `id`, `view` and `history` that are saved, each
+ * with its check — a field that fails is left out. Empty for now; pinning and
+ * colour add their line here.
+ */
+const SAVED_TAB_FIELDS: Record<string, (value: unknown) => boolean> = {};
+
+function savedView(raw: unknown): ActiveView | null {
+  // isViewId: a view type a later version dropped falls out cleanly instead of
+  // rendering as a ghost view.
+  if (!isRecord(raw) || !isViewId(raw.type)) return null;
+  // isNew is a session flag, not tab state: if it survived a restart,
+  // Cancel would permanently delete an entry that was long since autosaved.
+  return stripSessionFlags(raw as unknown as ActiveView);
+}
+
+/**
+ * Restores a saved history. A malformed shape, an unknown view type or an
+ * index outside the list fall back to a history that ends with the tab's page.
+ */
+export function normalizeSavedHistory(raw: unknown, view: ActiveView): NavHistory {
+  if (!isRecord(raw) || !Array.isArray(raw.views) || typeof raw.index !== 'number') return freshHistory(view);
+  const views = raw.views.map(savedView).filter((v): v is ActiveView => !!v);
+  // Filtering can drop entries before the index — then it no longer
+  // matches, and the history would be a mystery. Better to start fresh.
+  if (views.length !== raw.views.length || raw.index < 0 || raw.index >= views.length) return freshHistory(view);
+  // Longer than the limit (written elsewhere): the oldest pages go, the position stays on its page.
+  const dropped = Math.max(0, views.length - MAX_HISTORY_LENGTH);
+  return pushHistory({ views: views.slice(dropped), index: Math.max(0, Math.floor(raw.index) - dropped) }, view);
+}
+
+function savedTab(raw: unknown): Tab | null {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const view = savedView(raw.view);
+  if (!view) return null;
+  const tab: Tab = { id: raw.id, view, history: normalizeSavedHistory(raw.history, view) };
+  for (const [field, valid] of Object.entries(SAVED_TAB_FIELDS)) {
+    if (valid(raw[field])) (tab as unknown as Record<string, unknown>)[field] = raw[field];
+  }
+  return tab;
+}
+
+/** The saved tabs, checked rather than trusted; anything unreadable means: no tabs. */
+export function parseSavedTabs(raw: string | null): SavedTabs {
+  const empty: SavedTabs = { tabs: [], activeTabId: null };
+  if (!raw) return empty;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return empty;
+  }
+  if (!isRecord(parsed) || parsed.v !== SAVED_VERSION || !Array.isArray(parsed.tabs)) return empty;
+  const seen = new Set<string>();
+  const tabs: Tab[] = [];
+  for (const candidate of parsed.tabs) {
+    const tab = savedTab(candidate);
+    if (!tab || seen.has(tab.id)) continue;
+    seen.add(tab.id);
+    tabs.push(tab);
+  }
+  const active = typeof parsed.active === 'string' && seen.has(parsed.active) ? parsed.active : tabs[0]?.id ?? null;
+  return { tabs, activeTabId: active };
+}
+
+export function serializeTabs(tabs: readonly Tab[], activeTabId: string | null): string {
+  return JSON.stringify({ v: SAVED_VERSION, tabs, active: activeTabId });
 }

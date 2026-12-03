@@ -107,7 +107,7 @@ The frame beside the sheet has no bar: the entry list's search field and the rai
 
 Size tokens in both theme files: `--tab-pill-h` (30px, `TabBar`) and `--control-h` (30px, the edit bar's buttons). `RailButton` is 32×32 (18px icon, `p-1.5`, a 1px frame holding room for the active accent); in the shorter title bar, `.titlebar .rail-button` is 30×30 with a 16px icon.
 
-**Tab bar** (`TabBar.tsx`), inside the title bar and flush with the sheet's left edge, with no divider — the title bar is part of the frame:
+**Tab bar** (`tabs/TabBar.tsx`, `tabs/TabItem.tsx`), inside the title bar and flush with the sheet's left edge, with no divider — the title bar is part of the frame:
 
 - Tabs are `--tab-pill-h` pills, `rounded-md`, `flex-[0_1_180px]` — 180px until the strip is full, then shrinking together to a 96px floor before the list scrolls. No edges: idle tabs have no surface (`--text-subtle`, `--tab-pill-hover` on hover), the active tab a light one (`--tab-pill-active`, `--text-primary`), no accent edge. The × is always visible on the active tab, on hover for the rest. The "+" is a pill-height square of the same kind.
 - The space before the tabs and the trailing filler stay free to drag the window; the gaps between pills deliberately do not, since a click there right after a tab click would count as a double-click and maximise the window.
@@ -163,7 +163,7 @@ Where the code contradicts the rules above today. No prioritisation — each poi
 
 **2. Per-theme component rules with hex values.** `index.css` still has about 210 `html[data-theme=…]` rules for individual components with literal colours. They keep Noctis and Parchment as they are; a third theme falls back to the token-based base rules, so nothing breaks. *Cost: move them onto tokens when a component is touched.*
 
-**3. The entry actions live exclusively in a collapsible surface.** Edit/Done/Delete/Cancel exist only in the right sidebar. Collapsing it mid-edit leaves no visible way back; there is no keyboard fallback. *Switching* into edit mode expands it automatically (`viewNeedsSidebar` in `uiStore.ts`) — that covers entry, not later collapsing. Mitigated, not fixed: both sidebars can also be reopened from the View menu. *Cost: keyboard shortcuts for Edit/Done/Cancel, or a second home for the actions.*
+**3. The entry actions live exclusively in a collapsible surface.** Edit/Done/Delete/Cancel exist only in the right sidebar. Collapsing it mid-edit leaves no visible way back; there is no keyboard fallback. *Switching* into edit mode expands it automatically (`needsRightSidebar` in `lib/modules.ts`, applied by `tabStore`) — that covers entry, not later collapsing. Mitigated, not fixed: both sidebars can also be reopened from the View menu. *Cost: keyboard shortcuts for Edit/Done/Cancel, or a second home for the actions.*
 
 **4. `LinkPickerModal`'s six tabs are a hand-written button, not `TabIconButton`.** `TabIconButton`'s active state is wired to the stone tone the sidebars use; the picker needs the jade tone the modal is themed in, and the component has no tone variant for that yet. The deviation is commented at the definition (`LinkPickerModal.tsx`). *Cost: add a `tone` prop to `TabIconButton`, then switch the picker over.*
 

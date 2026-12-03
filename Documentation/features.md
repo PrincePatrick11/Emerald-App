@@ -226,7 +226,7 @@ Emerald has browser-like tabs, so you can keep several things open at once — f
 - Scroll the mouse wheel over the tab bar once more tabs are open than fit.
 - Open an entry in a new tab with middle-click.
 - Create a new empty tab from the tab bar.
-- Reopen the app and continue with the same tabs in the same order.
+- Reopen the app and continue with the same tabs in the same order. Every vault keeps its own tabs: switching vaults brings back the tabs you had open there.
 - Use Back/Forward per tab — every tab has its own history. The mouse's back and forward buttons do the same as the two arrows in the title bar, also when mouse software such as Logi Options+ remaps them. So do a keyboard's browser back/forward keys and, on macOS outside text fields, ⌘[ / ⌘]; while a dialog is open, they do nothing. Back or Forward at the end of the history does nothing, and does not ask about unsaved changes.
 
 Opening an item in a new tab (middle-click, "Open in new tab", Ctrl/Cmd+Enter in the search) always makes a new tab, even if the item is open elsewhere.
@@ -236,7 +236,7 @@ Opening an item in a new tab (middle-click, "Open in new tab", Ctrl/Cmd+Enter in
 - **Preferences stay, per vault** — how each list looks (view, sort, grouping — the dashboards, Journal, Practice and Knowledge included, stored with the dashboard), which groups and sections are collapsed, Tasks' "Show completed". A vault opened for the first time starts from the defaults.
 - **Working state lasts for the session** — searches, filters and the Trash selection. Switching to another module and back finds them as you left them; a restart, a vault switch or restoring a backup starts clean.
 
-The window layout — open tabs, which sidebars are open, their widths — belongs to the app rather than to a vault; settings live in the vault (see [Settings](#settings)).
+The window layout — which sidebars are open, their widths — belongs to the app rather than to a vault; the open tabs belong to the vault, kept on this computer (they do not travel with a backup); settings live in the vault (see [Settings](#settings)).
 
 ## Templates
 
@@ -419,13 +419,13 @@ An encrypted vault's entries, images, drafts and backups are unreadable without 
 
 **Remember on this device** (a switch in the password dialog and in Settings → Security) keeps the vault's key in the operating system's keychain, so the vault opens without a password on this computer. The files in the vault folder stay encrypted either way. The switch is missing where the system has no keychain.
 
-**Settings → Security** shows, for an unencrypted vault, only **Encrypt vault**: a new password, entered twice. Everything in the vault is encrypted under a new key, with a progress bar as for a password change, open tabs close, and you get the recovery key. This cannot be undone. Backups the vault made before stay unencrypted, which the page says; delete them if no one should read them.
+**Settings → Security** shows, for an unencrypted vault, only **Encrypt vault**: a new password, entered twice. Everything in the vault is encrypted under a new key, with a progress bar as for a password change, the open tabs come back afterwards, and you get the recovery key. This cannot be undone. Backups the vault made before stay unencrypted, which the page says; delete them if no one should read them.
 
 For an encrypted vault it covers three things:
 
 - **Remember on this device** — on or off.
-- **Lock now** — closes the vault and asks for the password again, even if it is remembered. While the password is asked, no content stays on screen.
-- **Change password** — enter the current password and a new one. The vault is re-encrypted under a new key and you get a new recovery key. Depending on its size this takes a moment; a progress bar shows how far it is, and if the volume does not have enough free space for the copy, Emerald says how much is needed and how much is free before it writes anything. An interruption — a crash, a power cut — leaves the vault usable and finishes or discards the work on the next start. Open tabs close, and the window stays open until the new recovery key is confirmed. Backups made earlier still open with the password they were made with.
+- **Lock now** — closes the vault and asks for the password again, even if it is remembered. While the password is asked, no content stays on screen; once unlocked, the vault's tabs come back.
+- **Change password** — enter the current password and a new one. The vault is re-encrypted under a new key and you get a new recovery key. Depending on its size this takes a moment; a progress bar shows how far it is, and if the volume does not have enough free space for the copy, Emerald says how much is needed and how much is free before it writes anything. An interruption — a crash, a power cut — leaves the vault usable and finishes or discards the work on the next start. The open tabs come back afterwards, and the window stays open until the new recovery key is confirmed. Backups made earlier still open with the password they were made with.
 
 **What encryption does not do.**
 

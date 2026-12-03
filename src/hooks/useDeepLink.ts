@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useUIStore } from '../store/uiStore';
+import { useActiveView } from '../store/tabStore';
 import type { ViewId } from '../lib/modules';
 
 interface DeepLinkOptions<T extends { id: string }> {
@@ -47,7 +47,7 @@ export function useDeepLink<T extends { id: string }>({
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
 
-  const activeView = useUIStore((s) => s.activeView);
+  const activeView = useActiveView();
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
 
   useEffect(() => {

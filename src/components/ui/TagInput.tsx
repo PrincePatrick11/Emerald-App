@@ -9,7 +9,7 @@ import { generateId } from '../../lib/helpers';
 import { tagNameKey } from '../../lib/tagRefs';
 import type { Tag as TagRow } from '../../types';
 import { useSettingsStore } from '../../store/settingsStore';
-import { useUIStore } from '../../store/uiStore';
+import { setActiveView } from '../../store/tabStore';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 
 interface TagInputProps {
@@ -83,7 +83,6 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
     )];
   });
   const createInline = useSettingsStore((s) => s.settings.tags.createInline);
-  const setActiveView = useUIStore((s) => s.setActiveView);
   const [input, setInput] = useState('');
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);

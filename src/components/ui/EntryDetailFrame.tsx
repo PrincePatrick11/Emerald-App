@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
-import { useUIStore } from '../../store/uiStore';
+import { setActiveView } from '../../store/tabStore';
 import { displayTitle } from '../../lib/entryTitle';
 import { dashboardLabel } from '../../lib/dashboards';
 import type { Dashboard } from '../../types';
@@ -79,7 +79,6 @@ export default function EntryDetailFrame({
   title, onTitleChange, aboveTitle, tags, children,
 }: EntryDetailFrameProps) {
   const { t } = useTranslation();
-  const setActiveView = useUIStore((s) => s.setActiveView);
 
   return (
     <div className="h-full flex flex-col">

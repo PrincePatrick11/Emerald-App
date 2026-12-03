@@ -6,6 +6,7 @@ import { confirmLeave } from '../store/leaveGuardStore';
 import { useLexiconStore } from '../store/lexiconStore';
 import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
+import { setActiveView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { dashboardById, useDashboardStore } from '../store/dashboardStore';
 import { entryView } from '../store/entryViews';
@@ -125,12 +126,12 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
 export async function createItem(view: CreatableViewId, options: { categoryId?: string } = {}): Promise<void> {
   if (useUIStore.getState().editLocked || !(await confirmLeave())) return;
   const target = await creators[view](options.categoryId);
-  useUIStore.getState().setActiveView(target);
+  setActiveView(target);
 }
 
 /** "New entry" in a dashboard: the rail's plus, its own button and its category headers' "+". */
 export async function createEntryIn(dashboardId: string, options: { categoryId?: string } = {}): Promise<void> {
   if (useUIStore.getState().editLocked || !(await confirmLeave())) return;
   const target = await createInDashboard(dashboardId, options.categoryId);
-  useUIStore.getState().setActiveView(target);
+  setActiveView(target);
 }

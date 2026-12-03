@@ -4,7 +4,9 @@ import { useDashboardStore } from './dashboardStore';
 import { useUndoStore } from './undoStore';
 import { confirmLeave } from './leaveGuardStore';
 import { openDashboardSettings } from './dashboardSettingsStore';
-import { ALL_ENTRIES_VIEW, useUIStore } from './uiStore';
+import { useUIStore } from './uiStore';
+import { getActiveView, setActiveView } from './tabStore';
+import { ALL_ENTRIES_VIEW } from '../lib/tabs';
 import type { ActiveView } from '../types';
 
 /** Does the view show the list of dashboard `id`? An entry opened from it stays open (it falls back to "All entries"). */
@@ -28,8 +30,7 @@ export async function deleteDashboardWithUndo(id: string): Promise<void> {
     description: i18n.t('undo.dashboardDeleted'),
     undo: () => useDashboardStore.getState().restoreDashboard(id, { keepPlace: true }),
   });
-  const ui = useUIStore.getState();
-  if (showsDashboard(ui.activeView, id)) ui.setActiveView(ALL_ENTRIES_VIEW);
+  if (showsDashboard(getActiveView(), id)) setActiveView(ALL_ENTRIES_VIEW);
 }
 
 /**
@@ -40,6 +41,6 @@ export async function createDashboardAndOpen(): Promise<void> {
   if (useUIStore.getState().editLocked || !(await confirmLeave())) return;
   const dashboard = await useDashboardStore.getState().createDashboard(i18n.t('dashboards.defaultName'));
   if (!dashboard) return;
-  useUIStore.getState().setActiveView({ type: 'dashboard', id: dashboard.id });
+  setActiveView({ type: 'dashboard', id: dashboard.id });
   openDashboardSettings(dashboard.id);
 }

@@ -9,7 +9,7 @@ import { dashboardLabel } from '../../lib/dashboards';
 import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
 import { openDashboardSettings } from '../../store/dashboardSettingsStore';
 import { deleteDashboardWithUndo } from '../../store/dashboardActions';
-import { useUIStore } from '../../store/uiStore';
+import { setActiveView, useActiveView } from '../../store/tabStore';
 import type { ActiveView, Dashboard } from '../../types';
 
 /** Where a dashboard's rail button leads: its list. */
@@ -19,7 +19,7 @@ function viewOfDashboard(d: Dashboard): ActiveView {
 
 /** Is the open page this dashboard's list? An unknown dashboard ID shows "All entries" (`DashboardView`). */
 function useIsActive(): (d: Dashboard) => boolean {
-  const view = useUIStore((s) => s.activeView);
+  const view = useActiveView();
   const dashboards = useDashboardStore((s) => s.dashboards);
   // The dashboard the page shows — its list, or an entry opened from it;
   // a gone one shows "All entries".
@@ -37,7 +37,6 @@ export function useRailDashboards() {
   const { t } = useTranslation();
   const dashboards = useDashboardStore((s) => s.dashboards);
   const reorder = useDashboardStore((s) => s.reorderDashboards);
-  const setActiveView = useUIStore((s) => s.setActiveView);
   const isActive = useIsActive();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<{ id: string; over: number } | null>(null);

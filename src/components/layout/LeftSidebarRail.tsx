@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { LayoutGrid, Plus, Settings, type LucideIcon } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AUX_VIEWS, TASKS_VIEW, type ViewId } from '../../lib/modules';
-import { useUIStore } from '../../store/uiStore';
+import { selectActiveView, setActiveView, useTabStore } from '../../store/tabStore';
 import { autoBackupFailed, useAutoBackupStore } from '../../store/autoBackupStore';
 import { useImportWindowStore } from '../../store/importWindowStore';
 import { useImportDrop } from '../../hooks/useImportDrop';
@@ -69,8 +69,7 @@ function RailDot({ tone }: { tone: 'accent' | 'danger' }) {
 
 export default function LeftSidebarRail() {
   const { t } = useTranslation();
-  const setActiveView = useUIStore((s) => s.setActiveView);
-  const activeViewType = useUIStore((s) => s.activeView.type);
+  const activeViewType = useTabStore((s) => selectActiveView(s).type);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const railDashboards = useRailDashboards();

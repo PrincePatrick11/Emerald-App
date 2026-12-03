@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { entryBlockSummary } from '../../lib/blocks/entrySummary';
 import { useUIStore } from '../../store/uiStore';
+import { setActiveView, useActiveView } from '../../store/tabStore';
 import { findEntry, useEntryStore } from '../../store/entryStore';
 import { COLLECTION_IDS, type ViewId } from '../../lib/modules';
 import BlockSidebarArea, { BlockAddActions } from '../blocks/BlockSidebarArea';
@@ -30,8 +31,7 @@ function PropertiesContent({ isEntry }: { isEntry: boolean }) {
 
 function RightSidebarActionBar() {
   const { t } = useTranslation();
-  const activeView = useUIStore((s) => s.activeView);
-  const setActiveView = useUIStore((s) => s.setActiveView);
+  const activeView = useActiveView();
   const editActions = useUIStore((s) => s.editActions);
   const editLocked = useUIStore((s) => s.editLocked);
   // The open entry — for a lock one of its blocks sets.
@@ -71,7 +71,7 @@ function RightSidebarActionBar() {
 }
 
 export default function RightSidebar() {
-  const activeView = useUIStore((s) => s.activeView);
+  const activeView = useActiveView();
   const setListHeaderHost = useUIStore((s) => s.setListHeaderHost);
   const dashboardMounted = useUIStore((s) => s.dashboardMounted);
 

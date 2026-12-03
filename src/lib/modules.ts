@@ -32,7 +32,7 @@ import {
   Wand2,
   type LucideIcon,
 } from 'lucide-react';
-import type { BuiltinDashboard, Dashboard } from '../types';
+import type { ActiveView, BuiltinDashboard, Dashboard } from '../types';
 
 /**
  * The content modules: the entries (one store, shown by the dashboards) and
@@ -159,6 +159,26 @@ const VIEW_ID_SET: ReadonlySet<string> = new Set<string>(['tasks', ...AUX_VIEW_I
 /** Guard for persisted tabs: outdated or foreign view types drop out cleanly. */
 export function isViewId(value: unknown): value is ViewId {
   return typeof value === 'string' && VIEW_ID_SET.has(value);
+}
+
+/**
+ * A detail page that gets a tab of its own when no tab is open: an entry, a
+ * task or the page of a custom block, a template or a language. Deep links
+ * into tags and categories also carry an id, but are only a jump into the list.
+ * The tabs ask this instead of knowing the kinds themselves.
+ */
+export function isContentView(view: Pick<ActiveView, 'type' | 'id'>): boolean {
+  if (!view.id) return false;
+  return view.type === 'entry' || view.type === 'tasks' || isLibraryView(view.type);
+}
+
+/**
+ * Save/Cancel/Delete live only in the right sidebar, so an entry's edit mode
+ * must not show with it closed. A user-built block's, template's or language's
+ * page keeps its Save there too.
+ */
+export function needsRightSidebar(view: Pick<ActiveView, 'type' | 'id' | 'mode'>): boolean {
+  return (view.mode === 'edit' && view.type === 'entry') || (isLibraryView(view.type) && !!view.id);
 }
 
 /** All trash item types (`TrashedItem['type']`). Entries are one kind: they have no type of their own. */

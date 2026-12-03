@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Download, GitBranch, Menu, Search, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { selectActiveHistory, useUIStore } from '../../../store/uiStore';
+import { navigateBack, navigateForward, selectActivePage, useTabStore } from '../../../store/tabStore';
 import { hasActiveVault, useVaultStore } from '../../../store/vaultStore';
 import { isMacOS, usesCustomWindowControls } from '../../../lib/platform';
 import EmeraldMark from '../../ui/EmeraldMark';
 import { RAIL_WIDTH } from '../LeftSidebarRail';
-import TabBar from '../TabBar';
+import TabBar from '../tabs/TabBar';
 import RailButton from '../../ui/RailButton';
 import TitleBarMenuButton from './TitleBarMenuButton';
 import { useTitleBarMenus } from './useTitleBarMenus';
@@ -48,12 +48,10 @@ interface Props {
  */
 export default function TitleBar({ tabs = false, leadWidth = 0, animate = true, picker = false }: Props) {
   const { t } = useTranslation();
-  const navigateBack = useUIStore((s) => s.navigateBack);
-  const navigateForward = useUIStore((s) => s.navigateForward);
   // The history of the active tab — every tab keeps its own.
-  const canGoBack = useUIStore((s) => selectActiveHistory(s).index > 0);
-  const canGoForward = useUIStore((s) => {
-    const history = selectActiveHistory(s);
+  const canGoBack = useTabStore((s) => selectActivePage(s).history.index > 0);
+  const canGoForward = useTabStore((s) => {
+    const { history } = selectActivePage(s);
     return history.index < history.views.length - 1;
   });
 

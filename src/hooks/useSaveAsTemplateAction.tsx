@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { CopyPlus } from 'lucide-react';
-import { useUIStore } from '../store/uiStore';
+import { setActiveView } from '../store/tabStore';
 import { saveEntryAsTemplate } from '../store/templateApply';
 import type { ContextMenuAction } from '../components/ui/ContextMenu';
 
@@ -11,7 +11,6 @@ import type { ContextMenuAction } from '../components/ui/ContextMenu';
  */
 export function useSaveAsTemplateAction(): (id: string) => ContextMenuAction {
   const { t } = useTranslation();
-  const setActiveView = useUIStore((s) => s.setActiveView);
   return (id) => ({
     label: t('templates.saveAsTemplate'),
     icon: <CopyPlus size={12} />,

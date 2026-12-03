@@ -8,7 +8,7 @@ import { useLinkTitle } from '../../hooks/useLinkItems';
 import { imageSrc } from '../../lib/images';
 import { formatEntryDate } from '../../lib/formatDate';
 import { displayTitle } from '../../lib/entryTitle';
-import { useUIStore } from '../../store/uiStore';
+import { setActiveView, useActiveView } from '../../store/tabStore';
 import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
 import { entryView } from '../../store/entryViews';
 import { dashboardDateField, entryDateOf } from '../../lib/dashboards';
@@ -36,9 +36,7 @@ import { FaviconGlyph } from '../sidebar/fields/Favicon';
  */
 export default function EntryView() {
   const { t } = useTranslation();
-  const { activeView, setActiveView } = useUIStore(
-    useShallow((s) => ({ activeView: s.activeView, setActiveView: s.setActiveView }))
-  );
+  const activeView = useActiveView();
   const dashboard = useDashboardStore((s) => dashboardOrAll(s.dashboards, activeView.dashboard ?? 'all'));
   const dashboardId = dashboard?.id ?? 'all';
   const { updateEntry, getEntry } = useEntryStore(

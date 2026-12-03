@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { generateId } from '../lib/helpers';
-import { useUIStore } from '../store/uiStore';
+import { getActiveView, setActiveView } from '../store/tabStore';
 import { useUndoStore } from '../store/undoStore';
 
 interface Options {
@@ -29,7 +29,7 @@ export function useLibraryItemRemove({ viewType, remove, restore, clearDraft, un
       return;
     }
     clearDraft?.(id);
-    const { activeView, setActiveView } = useUIStore.getState();
+    const activeView = getActiveView();
     if (activeView.id === id) setActiveView({ type: viewType });
     useUndoStore.getState().push({ id: generateId(), description: t(undoKey), undo: async () => { await restore(id); } });
   };

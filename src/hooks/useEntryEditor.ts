@@ -5,7 +5,8 @@ import { serialKey, settled } from '../lib/serialize';
 import {
   baselineKey, baselineOf, baselines, beginDiscard, editIsDirty, endDiscard, isDiscarding, pendingEntryWrites, type BaselineFields,
 } from '../store/entryEdit';
-import { useUIStore, withEditLock } from '../store/uiStore';
+import { withEditLock } from '../store/uiStore';
+import { endEditInTab, getActiveTabId, getActiveView } from '../store/tabStore';
 import type { WriteOptions } from '../lib/stamp';
 
 /**
@@ -181,7 +182,7 @@ export function useEntryEditor<TPatch extends BaselineFields, TRestore extends B
     cancelAutoSave();
     const id = idRef.current;
     if (!id) return null;
-    const tabId = useUIStore.getState().activeTabId;
+    const tabId = getActiveTabId();
     beginDiscard(id);
     const restored = await withEditLock(async (): Promise<TRestore | null> => {
       // An icon still being shrunk drops itself now that discarding has begun;
@@ -209,10 +210,10 @@ export function useEntryEditor<TPatch extends BaselineFields, TRestore extends B
     // down — the mark stays until the next editing session clears it.
     const leftView = readStoredRef.current(id) === null;
     if (!leftView) endDiscard(id);
-    const ui = useUIStore.getState();
-    const stillOpen = ui.activeTabId === tabId && ui.activeView.type === scope && ui.activeView.id === id;
+    const view = getActiveView();
+    const stillOpen = getActiveTabId() === tabId && view.type === scope && view.id === id;
     if (leftView || !stillOpen) {
-      ui.endEditInTab(tabId, id);
+      endEditInTab(tabId, id);
       return EDIT_ENDED;
     }
     return restored;

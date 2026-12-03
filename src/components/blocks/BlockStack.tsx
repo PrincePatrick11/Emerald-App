@@ -32,6 +32,7 @@ import { BLOCK_ATTR, type BlockAttrName, type BlockInstance } from '../../lib/bl
 import { useBlockSessionStore, type BlockStackApi } from '../../store/blockSessionStore';
 import { useTemplateNoticeStore } from '../../store/templateStore';
 import { useUIStore } from '../../store/uiStore';
+import { getActiveView, setActiveView } from '../../store/tabStore';
 import { startTagsOf } from '../../lib/createItem';
 import { applyTemplateFields, undoTemplateFields } from '../../store/templateApply';
 import { areBlocksEmpty, instantiateTemplateBlocks, isTextBlockEmpty, type Template } from '../../lib/blocks/templates';
@@ -383,7 +384,7 @@ export default function BlockStack({
       .then(() => {
         // A block that locks the entry (a loaded sigil) ends the edit: the entry can only be read until it is lifted.
         if (!entryEffects(blocksRef.current, { today: localIsoDay() }).lockEntry) return;
-        const { activeView, setActiveView } = useUIStore.getState();
+        const activeView = getActiveView();
         if (activeView.id === entryId) setActiveView({ ...activeView, mode: 'view', isNew: undefined });
       })
       .catch((e: unknown) => console.error('[BlockStack] applying template fields failed:', e));
@@ -394,7 +395,7 @@ export default function BlockStack({
     if (!templateTarget) return;
     commit([createTextBlock()]);
     // The dashboard's start tag was there before the template: Undo leaves it.
-    const view = useUIStore.getState().activeView;
+    const view = getActiveView();
     const keep = view.type === 'entry' && view.id === entryId ? startTagsOf(view.dashboard ?? 'all') : [];
     const { flush } = templateTarget;
     void flush()

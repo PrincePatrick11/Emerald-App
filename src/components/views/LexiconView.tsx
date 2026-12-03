@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Trash2 } from 'lucide-react';
 import { useLexiconStore } from '../../store/lexiconStore';
-import { useUIStore } from '../../store/uiStore';
+import { setActiveView, useActiveView } from '../../store/tabStore';
 import { AUX_VIEWS } from '../../lib/modules';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
@@ -30,8 +30,7 @@ export default function LexiconView() {
   const languages = useLexiconStore((s) => s.languages);
   const deleteLanguage = useLexiconStore((s) => s.deleteLanguage);
   const restoreLanguage = useLexiconStore((s) => s.restoreLanguage);
-  const activeView = useUIStore((s) => s.activeView);
-  const setActiveView = useUIStore((s) => s.setActiveView);
+  const activeView = useActiveView();
   const clearDraft = useLanguageDraftStore((s) => s.clearDraft);
 
   // An id without a language (deleted, another vault in the remembered tab) falls back to the list.

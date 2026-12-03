@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useUIStore } from '../../../store/uiStore';
+import { openTab, setActiveView } from '../../../store/tabStore';
 import { useGlobalSearch } from '../../../hooks/useGlobalSearch';
 import { viewForSearchHit, type SearchHit } from '../../../lib/globalSearch';
 import Modal from '../../ui/Modal';
@@ -30,8 +30,6 @@ const PAGE_SIZE = 50;
  */
 export default function SearchModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const setActiveView = useUIStore((s) => s.setActiveView);
-  const openViewInNewTab = useUIStore((s) => s.openViewInNewTab);
 
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -67,7 +65,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
   const openHit = (hit: SearchHit, inNewTab: boolean) => {
     const view = viewForSearchHit(hit);
     if (!view) return;
-    if (inNewTab) openViewInNewTab(view);
+    if (inNewTab) openTab(view);
     else setActiveView(view);
     onClose();
   };

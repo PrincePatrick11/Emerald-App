@@ -1,5 +1,5 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { useUIStore } from '../../store/uiStore';
+import { openTab, setActiveView } from '../../store/tabStore';
 import { isImageIcon } from '../../lib/helpers';
 import { iconSrc } from '../../lib/icons';
 import type { ActiveView } from '../../types';
@@ -44,8 +44,6 @@ type DashboardItemProps = DashboardItemTarget & {
  * is `RowContent` or `CardContent`.
  */
 export default function DashboardItem({ view, onOpen, layout, onContextMenu, editing, children }: DashboardItemProps) {
-  const setActiveView = useUIStore((s) => s.setActiveView);
-  const openViewInNewTab = useUIStore((s) => s.openViewInNewTab);
 
   if (editing) return <div className={LAYOUT_CLASS[layout]}>{children}</div>;
 
@@ -55,7 +53,7 @@ export default function DashboardItem({ view, onOpen, layout, onContextMenu, edi
       onAuxClick={(e) => {
         if (e.button !== 1 || !view) return;
         e.preventDefault();
-        openViewInNewTab(view);
+        openTab(view);
       }}
       onContextMenu={onContextMenu}
       className={LAYOUT_CLASS[layout]}

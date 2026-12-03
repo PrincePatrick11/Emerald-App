@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useUIStore } from '../../store/uiStore';
+import { selectActiveView, useTabStore } from '../../store/tabStore';
 import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
 import { createEntryIn } from '../../lib/createItem';
 import { dashboardLabel } from '../../lib/dashboards';
@@ -15,7 +15,7 @@ import EntryDashboard from './EntryDashboard';
  */
 export default function DashboardView({ dashboardId }: { dashboardId?: string } = {}) {
   const { t } = useTranslation();
-  const viewId = useUIStore((s) => s.activeView.id);
+  const viewId = useTabStore((s) => selectActiveView(s).id);
   const id = dashboardId ?? viewId ?? 'all';
   const dashboard = useDashboardStore((s) => dashboardOrAll(s.dashboards, id));
   const isAll = dashboard?.builtin === 'all';

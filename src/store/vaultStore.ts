@@ -15,9 +15,11 @@ import { clearSearchTextCache } from '../lib/searchText';
 import { clearEntrySummaryCache } from '../lib/blocks/entrySummary';
 import { drainSerialized } from '../lib/serialize';
 import { reloadAllStores } from './moduleWiring';
-import { useUIStore } from './uiStore';
 import { detachDrafts, restoreDrafts } from './draftStore';
 import { detachVaultPrefs, forgetVaultPrefs, loadVaultPrefs } from './vaultPrefs';
+import { detachVaultTabs, forgetVaultTabs, loadVaultTabs } from './vaultTabs';
+import { clearSessionState } from './sessionStore';
+import { resetTabs } from './tabStore';
 import { useUndoStore } from './undoStore';
 import { useSettingsStore } from './settingsStore';
 import { captureLegacySettings } from '../lib/vaultSettings';
@@ -152,9 +154,14 @@ async function loadActiveVault(): Promise<void> {
   // database and checked its schema already.
   await useSettingsStore.getState().loadForVault(useVaultStore.getState().activeVaultId);
   await getDb();
-  // Tabs and history point into the old vault by entry ID — close everything,
-  // not just the active tab to "All entries".
-  useUIStore.getState().closeAllTabs();
+  // The tabs point into a vault by entry ID. The old vault's are saved and
+  // put away now; the new vault's come back only once its drafts and stores
+  // are loaded — a page that mounted earlier would read the old vault's
+  // records (two vaults from one backup share ids) and take its Cancel
+  // snapshot from them. The lists' working state does not carry over.
+  detachVaultTabs();
+  resetTabs();
+  clearSessionState();
   loadVaultPrefs(useVaultStore.getState().activeVaultId);
   // The drafts of the new vault; those of the old one only leave memory.
   await restoreDrafts(useVaultStore.getState().activeVaultId);
@@ -166,6 +173,7 @@ async function loadActiveVault(): Promise<void> {
   clearSearchTextCache();
   clearEntrySummaryCache();
   await reloadAllStores();
+  loadVaultTabs(useVaultStore.getState().activeVaultId);
 }
 
 /**
@@ -177,6 +185,7 @@ export async function closeToSetup(): Promise<void> {
   useVaultStore.setState({ activeVaultId: '' });
   await useSettingsStore.getState().clear();
   detachVaultPrefs();
+  detachVaultTabs();
 }
 
 export const useVaultStore = create<VaultStore>((set, get) => ({
@@ -203,7 +212,8 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
   switchVault: async (id, { editsResolved = false } = {}) => {
     const previous = get().activeVaultId;
     if (id === previous) return true;
-    // The switch closes every tab — first settle what happens to running edits.
+    // The switch takes every open page down (the tabs come back with the
+    // vault, the editors do not) — first settle what happens to running edits.
     if (!editsResolved && !(await resolveOpenEdits())) return false;
 
     // Persist new active vault
@@ -231,8 +241,15 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
       if (hasActiveVault(get())) {
         await restoreDrafts(previous);
         loadVaultPrefs(previous);
+        // The stores may already hold part of the failed vault: the previous
+        // vault's tabs come back only over its own reloaded records.
+        await reloadAllStores().then(
+          () => loadVaultTabs(previous),
+          (e: unknown) => console.error('[vault] reloading the previous vault failed', e),
+        );
       } else {
         detachVaultPrefs();
+        detachVaultTabs();
       }
       // Unlocked and then not opened after all (e.g. a vault from another
       // version): the key does not stay in memory.
@@ -288,6 +305,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     if (deleteFiles && wasActive) await withDbClosed(removeFromFile);
     else await removeFromFile();
     forgetVaultPrefs(id);
+    forgetVaultTabs(id);
     // A vault that is gone is backed up no more. Only now: if the removal
     // fails, the vault stays chosen. Dynamic: `autoBackup` reads this store.
     void import('../lib/autoBackup')
