@@ -12,10 +12,10 @@ interface EditHandlers extends EditActions {
 }
 
 /**
- * Registers Save/Cancel/Delete of the active view in the right sidebar,
+ * Registers Save/Cancel/Delete of the active view for the editing buttons in its head,
  * as long as `active` is true — once for every view that edits.
  *
- * The handlers run through a ref: the sidebar therefore never calls a
+ * The handlers run through a ref: the buttons therefore never call a
  * stale closure, and the effect does not have to re-register on every
  * render.
  *

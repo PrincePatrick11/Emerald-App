@@ -1,5 +1,5 @@
 import { askInTab, getActiveTabId, openTabs, selectTab } from '../store/tabStore';
-import { flushVaultTabs } from '../store/vaultTabs';
+import { flushVaultWorkspace } from '../store/vaultWorkspace';
 import { confirmLeave, holdsOpenEdit, leaveNeedsConfirm } from '../store/leaveGuardStore';
 import { flushDrafts } from '../store/draftStore';
 import { drainSerialized } from './serialize';
@@ -44,6 +44,6 @@ export function hasOpenEdits(): boolean {
 export async function settleBeforeExit(): Promise<boolean> {
   if (!(await resolveOpenEdits())) return false;
   await Promise.all([drainSerialized(), flushDrafts()]);
-  flushVaultTabs();
+  flushVaultWorkspace();
   return true;
 }

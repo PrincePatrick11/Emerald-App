@@ -1,0 +1,198 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const storage = vi.hoisted(() => {
+  const data = new Map<string, string>([
+    ['open-tabs', '[]'], ['active-tab-id', 'x'], ['vault-tabs:A', '{"v":1,"tabs":[]}'], ['entry-list-width', '300'],
+  ]);
+  const writes: string[] = [];
+  globalThis.localStorage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { writes.push(key); data.set(key, value); },
+    removeItem: (key: string) => { data.delete(key); },
+    clear: () => data.clear(),
+    key: (index: number) => [...data.keys()][index] ?? null,
+    get length() { return data.size; },
+  } as Storage;
+  return { data, writes };
+});
+
+import { getActiveView, openTab, openTabs, resetTabs, selectTab, setActiveView, setTabColor, setTabPinned } from './tabStore';
+import { findArea, panelOf } from '../lib/areaLayout';
+import { resetLayout, setAreaWidth, setPropertiesPanel, toggleArea, toggleRail, useLayoutStore } from './layoutStore';
+import { detachVaultWorkspace, flushVaultWorkspace, forgetVaultWorkspace, loadVaultWorkspace } from './vaultWorkspace';
+
+const titles = () => openTabs().map((tab) => tab.view.id);
+const saved = (vaultId: string) => JSON.parse(storage.data.get(`vault-workspace:${vaultId}`) ?? '{}');
+const savedIds = (vaultId: string) =>
+  ((saved(vaultId) as { tabs?: { areas: { main: { tabs: { view: { id?: string } }[] } } } }).tabs?.areas.main.tabs ?? []).map((t) => t.view.id);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  detachVaultWorkspace();
+  for (const key of [...storage.data.keys()]) if (key.startsWith('vault-workspace:')) storage.data.delete(key);
+  storage.writes.length = 0;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('workspace per vault', () => {
+  it('drops the tabs and widths of earlier versions', () => {
+    expect(storage.data.has('open-tabs')).toBe(false);
+    expect(storage.data.has('active-tab-id')).toBe(false);
+    expect(storage.data.has('vault-tabs:A')).toBe(false);
+    expect(storage.data.has('entry-list-width')).toBe(false);
+  });
+
+  it('bundles the writes of a burst into one', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    openTab({ type: 'entry', id: '2' });
+    setActiveView({ type: 'entry', id: '3' });
+    expect(storage.writes).toEqual([]);
+    vi.advanceTimersByTime(300);
+    expect(storage.writes).toEqual(['vault-workspace:A']);
+    expect(savedIds('A')).toEqual(['1', '3']);
+  });
+
+  it('writes a pending change at once when asked to (closing the window, an update)', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    flushVaultWorkspace();
+    expect(savedIds('A')).toEqual(['1']);
+    vi.advanceTimersByTime(1000);
+    expect(storage.writes).toHaveLength(1);
+  });
+
+  it('a switch brings back each vault’s own tabs, with the active one', () => {
+    loadVaultWorkspace('A');
+    const a1 = openTab({ type: 'entry', id: 'a1' });
+    openTab({ type: 'entry', id: 'a2' });
+    selectTab(a1);
+    // Switching right away: the pending change still goes to A.
+    loadVaultWorkspace('B');
+    expect(titles()).toEqual([]);
+    expect(getActiveView()).toEqual({ type: 'dashboard', id: 'all' });
+    openTab({ type: 'tasks', id: 'b1' });
+    loadVaultWorkspace('A');
+    expect(titles()).toEqual(['a1', 'a2']);
+    expect(getActiveView().id).toBe('a1');
+    loadVaultWorkspace('B');
+    expect(titles()).toEqual(['b1']);
+  });
+
+  it('pinned tabs stay pinned across a switch', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: 'a1' });
+    const a2 = openTab({ type: 'entry', id: 'a2' });
+    setTabPinned(a2, true);
+    loadVaultWorkspace('B');
+    loadVaultWorkspace('A');
+    expect(titles()).toEqual(['a2', 'a1']);
+    expect(openTabs().map((tab) => !!tab.pinned)).toEqual([true, false]);
+  });
+
+  it('colours stay across a switch, and each vault keeps its own', () => {
+    loadVaultWorkspace('A');
+    const a1 = openTab({ type: 'entry', id: 'a1' });
+    setTabColor(a1, 'violet');
+    loadVaultWorkspace('B');
+    const b1 = openTab({ type: 'entry', id: 'b1' });
+    setTabColor(b1, 'lime');
+    loadVaultWorkspace('A');
+    expect(openTabs().map((tab) => tab.color)).toEqual(['violet']);
+    loadVaultWorkspace('B');
+    expect(openTabs().map((tab) => tab.color)).toEqual(['lime']);
+  });
+
+  it('loading writes nothing back', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    loadVaultWorkspace('B');
+    storage.writes.length = 0;
+    loadVaultWorkspace('A');
+    vi.advanceTimersByTime(1000);
+    expect(storage.writes).toEqual([]);
+  });
+
+  it('a replace import drops the vault’s tabs', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    flushVaultWorkspace();
+    resetTabs();
+    vi.advanceTimersByTime(300);
+    loadVaultWorkspace('B');
+    loadVaultWorkspace('A');
+    expect(titles()).toEqual([]);
+  });
+
+  it('a removed vault takes its tabs along, and nothing is written for it afterwards', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    flushVaultWorkspace();
+    openTab({ type: 'entry', id: '2' });
+    forgetVaultWorkspace('A');
+    vi.advanceTimersByTime(1000);
+    expect(storage.data.has('vault-workspace:A')).toBe(false);
+  });
+
+  it('without a vault nothing is written', () => {
+    loadVaultWorkspace('A');
+    detachVaultWorkspace();
+    openTab({ type: 'entry', id: '1' });
+    vi.advanceTimersByTime(1000);
+    expect(storage.writes).toEqual([]);
+  });
+});
+
+describe('layout per vault', () => {
+  const layout = () => useLayoutStore.getState().layout;
+
+  it('brings back each vault’s own layout, with widths, open sides and the properties window', () => {
+    loadVaultWorkspace('A');
+    setAreaWidth('left', 320);
+    toggleArea('right');
+    toggleRail();
+    setPropertiesPanel('main', { open: false, width: 400, height: 300 });
+    loadVaultWorkspace('B');
+    expect(findArea(layout().root, 'left')?.width).toBe(226);
+    expect(layout().rail).toBe(true);
+    loadVaultWorkspace('A');
+    expect(findArea(layout().root, 'left')?.width).toBe(320);
+    expect(findArea(layout().root, 'right')?.open).toBe(false);
+    expect(layout().rail).toBe(false);
+    expect(panelOf(layout(), 'main')).toEqual({ open: false, width: 400, height: 300 });
+  });
+
+  it('bundles a layout change with the tabs into one write', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    toggleArea('left');
+    vi.advanceTimersByTime(300);
+    expect(storage.writes).toEqual(['vault-workspace:A']);
+    expect(saved('A').layout.root.children[0].open).toBe(false);
+  });
+
+  it('"Reset layout" returns to the default and keeps the tabs', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    setAreaWidth('right', 400);
+    resetLayout();
+    flushVaultWorkspace();
+    expect(saved('A').layout.root.children[2].width).toBe(270);
+    expect(savedIds('A')).toEqual(['1']);
+  });
+
+  it('starts from the default when the saved layout is not one this version can show', () => {
+    storage.data.set('vault-workspace:C', JSON.stringify({
+      v: 2,
+      layout: { rail: false, root: { kind: 'area', id: 'main', content: 'tabs' }, panels: {} },
+      tabs: { areas: { main: { tabs: [{ id: 't', view: { type: 'entry', id: '9' } }], active: 't' } }, focused: 'main' },
+    }));
+    loadVaultWorkspace('C');
+    expect(layout().rail).toBe(true);
+    expect(findArea(layout().root, 'left')?.open).toBe(true);
+    expect(titles()).toEqual(['9']);
+  });
+});

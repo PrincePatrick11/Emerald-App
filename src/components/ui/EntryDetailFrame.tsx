@@ -6,6 +6,10 @@ import { displayTitle } from '../../lib/entryTitle';
 import { dashboardLabel } from '../../lib/dashboards';
 import type { Dashboard } from '../../types';
 import TagInput from './TagInput';
+import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
+import { EntryEditActions } from './EditActions';
+import EntryPropertiesPanel from '../sidebar/panels/EntryPropertiesPanel';
+import BlockSidebarArea, { BlockAddActions } from '../blocks/BlockSidebarArea';
 
 /** The page title as a heading: entries and dashboards
  *  (`Dashboard`) are deliberately the same size. One class chain. */
@@ -16,21 +20,25 @@ export const ENTRY_TITLE_INPUT_CLASSES =
   `${ENTRY_TITLE_HEADING_CLASSES} w-full bg-transparent placeholder:text-subtle outline-none selectable`;
 
 /**
- * The narrow row above the title: on the left the way back to the overview
- * (chevron and dashboard name), on the right the date, or when editing the
- * status (`EntryStatus`) instead. Shared by `EntryDetailFrame` and `LibraryPageFrame`.
+ * The head of a page, above the title: on the left the way back to the
+ * overview (chevron and dashboard name), on the right the date, or when
+ * editing the status (`EntryStatus`) instead, and after it the page's actions
+ * — Edit, or Done/Delete/Cancel, and the button that brings the folded
+ * properties window back. Shared by `EntryDetailFrame` and `LibraryPageFrame`.
  */
-export function EntryHeaderRow({ back, meta }: {
+export function EntryHeaderRow({ back, meta, actions }: {
   back: { label: string; onClick: () => void };
   meta?: ReactNode;
+  actions?: ReactNode;
 }) {
   return (
-    <div className="px-8 pt-5 flex items-center gap-4 flex-shrink-0 min-w-0">
+    <div className="entry-header-row px-8 pt-4 flex items-center gap-3 flex-shrink-0 min-w-0">
       <button type="button" onClick={back.onClick} className="entry-back-link">
         <ChevronLeft size={14} className="flex-shrink-0" />
         <span className="truncate">{back.label}</span>
       </button>
       {meta && <div className="entry-header-meta ml-auto flex-shrink-0 flex items-center gap-1.5">{meta}</div>}
+      {actions && <div className={`${meta ? '' : 'ml-auto '}flex items-center gap-1.5 flex-shrink-0`}>{actions}</div>}
     </div>
   );
 }
@@ -71,8 +79,11 @@ interface EntryDetailFrameProps {
  * The frame of the entry page (`EntryView`): title block (input ↔ h1),
  * optional tag row, body container. Above it the header row
  * (`EntryHeaderRow`): back to the dashboard's list, on the right the date
- * (`meta`) or, when editing, the status. `useEntryEditor`, `setEditActions`
- * and the `editorEpoch` key stay in the view; the frame is purely presentational.
+ * (`meta`) or, when editing, the status, and the editing buttons. Beside it
+ * the floating properties window (`PropertiesFrame`): the blocks to add while
+ * editing, the properties and the blocks' outline. `useEntryEditor`,
+ * `setEditActions` and the `editorEpoch` key stay in the view; the frame only
+ * shows.
  */
 export default function EntryDetailFrame({
   dashboard, isEditing, meta,
@@ -81,42 +92,61 @@ export default function EntryDetailFrame({
   const { t } = useTranslation();
 
   return (
-    <div className="h-full flex flex-col">
-      <EntryHeaderRow
-        back={{
-          label: dashboard ? dashboardLabel(t, dashboard) : t('nav.allEntries'),
-          onClick: () => setActiveView({ type: 'dashboard', id: dashboard?.id ?? 'all' }),
-        }}
-        meta={isEditing ? <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus> : meta}
-      />
+    <PropertiesFrame panel={ENTRY_PANEL}>
+      <div className="h-full flex flex-col">
+        <EntryHeaderRow
+          back={{
+            label: dashboard ? dashboardLabel(t, dashboard) : t('nav.allEntries'),
+            onClick: () => setActiveView({ type: 'dashboard', id: dashboard?.id ?? 'all' }),
+          }}
+          meta={isEditing ? <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus> : meta}
+          actions={ENTRY_ACTIONS}
+        />
 
-      {aboveTitle}
+        {aboveTitle}
 
-      {/* Title */}
-      <div className="px-8 pt-4 pb-4 flex-shrink-0">
-        {isEditing ? (
-          <input
-            autoFocus
-            type="text"
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            placeholder={t('entries.untitled')}
-            className={ENTRY_TITLE_INPUT_CLASSES}
-          />
-        ) : (
-          <h1 className={ENTRY_TITLE_HEADING_CLASSES}>
-            {displayTitle(t, 'entry', title)}
-          </h1>
-        )}
-      </div>
-
-      {tags && (
-        <div className="px-8 pb-3 flex-shrink-0">
-          <TagInput tags={tags.value} onChange={tags.onChange} readOnly={true} />
+        {/* Title */}
+        <div className="px-8 pt-4 pb-4 flex-shrink-0">
+          {isEditing ? (
+            <input
+              autoFocus
+              type="text"
+              value={title}
+              onChange={(e) => onTitleChange(e.target.value)}
+              placeholder={t('entries.untitled')}
+              className={ENTRY_TITLE_INPUT_CLASSES}
+            />
+          ) : (
+            <h1 className={ENTRY_TITLE_HEADING_CLASSES}>
+              {displayTitle(t, 'entry', title)}
+            </h1>
+          )}
         </div>
-      )}
 
-      <div className="flex-1 overflow-y-auto px-8 pb-8">{children}</div>
-    </div>
+        {tags && (
+          <div className="px-8 pb-3 flex-shrink-0">
+            <TagInput tags={tags.value} onChange={tags.onChange} readOnly={true} />
+          </div>
+        )}
+
+        <div className="flex-1 overflow-y-auto px-8 pb-8">{children}</div>
+      </div>
+    </PropertiesFrame>
   );
 }
+
+/** Without props, made once: each part reads the open entry itself. */
+const ENTRY_ACTIONS = (
+  <>
+    <PropertiesToggle />
+    <EntryEditActions />
+  </>
+);
+
+const ENTRY_PANEL = (
+  <>
+    <BlockAddActions />
+    <EntryPropertiesPanel />
+    <BlockSidebarArea />
+  </>
+);

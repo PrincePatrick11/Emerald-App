@@ -1,18 +1,14 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, X } from 'lucide-react';
-import Button from './Button';
-import SidebarPortal from './SidebarPortal';
-import SidebarColumn, { EditActionBar, EditModeBar } from './SidebarColumn';
+import { EditActionButtons, EditButton } from './EditActions';
+import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
 import { ENTRY_TITLE_HEADING_CLASSES, ENTRY_TITLE_INPUT_CLASSES, EntryHeaderRow, EntryStatus } from './EntryDetailFrame';
-import { useUIStore } from '../../store/uiStore';
 
 /**
  * The furnishings of a page that only saves with "Done": the status
- * ("Unsaved" or "Editing…") in the row above the title, Done/Delete/Cancel in the
- * sidebar and, when the sidebar is closed, Done and Cancel
- * in a narrow bar above the title. The three belong together and
- * presuppose `useDraftPage`; a page in its read view passes `read` instead.
+ * ("Unsaved" or "Editing…") and Done/Delete/Cancel in the row above the title.
+ * They belong together and presuppose `useDraftPage`; a page in its read view
+ * passes `read` instead.
  */
 interface LibraryPageDraft {
   dirty: boolean;
@@ -29,7 +25,7 @@ interface LibraryPageDraft {
   markUnsaved?: boolean;
 }
 
-/** The read view of a page that also has one (a language): heading instead of the title field, "Edit" in the bar. */
+/** The read view of a page that also has one (a language): heading instead of the title field, "Edit" in the head. */
 interface LibraryPageRead {
   onEdit: () => void;
   /** Top right above the title, usually the date. */
@@ -47,9 +43,9 @@ interface Props {
   onNameChange?: (name: string) => void;
   /** The draft mode, or `read` instead of it, see `LibraryPageDraft`. */
   draft?: LibraryPageDraft;
-  /** The read view; the title is then a heading and the bar carries "Edit". */
+  /** The read view; the title is then a heading and the head carries "Edit". */
   read?: LibraryPageRead;
-  /** The body of the sidebar below the bar. */
+  /** What the floating properties window shows. */
   sidebar: ReactNode;
   /** The scrolling body of the page. */
   children: ReactNode;
@@ -58,14 +54,14 @@ interface Props {
 /**
  * The frame of the library pages: a custom block, a template, a
  * language of the lexicon. Built like `EntryDetailFrame`: the name
- * as title (above it back link and status), below it the scrolling body,
- * and in the sidebar at the top the bar with the actions above
- * the properties body.
+ * as title, above it back link, status and the actions, below it the
+ * scrolling body, and beside it the floating properties window
+ * (`PropertiesFrame`) with what the page passes as `sidebar`.
  *
  * Which actions are there is up to the page: draft pages pass in
  * `draft` and get Done/Delete/Cancel along with their status; a page with
  * a read view (a language) passes `read` there and gets "Edit", like an
- * entry. The frame itself (back link, title, scrolling, the portals) is
+ * entry. The frame itself (back link, title, scrolling, the window) is
  * the same for both.
  */
 export default function LibraryPageFrame({
@@ -73,63 +69,45 @@ export default function LibraryPageFrame({
   draft, read, sidebar, children,
 }: Props) {
   const { t } = useTranslation();
-  const sidebarOpen = useUIStore((s) => s.rightSidebarOpen);
-  const editLocked = useUIStore((s) => s.editLocked);
 
   const showUnsaved = !!draft && draft.markUnsaved !== false && draft.dirty;
 
   return (
-    <div className="h-full flex flex-col">
-      <EntryHeaderRow
-        back={{ label: backLabel, onClick: onBack }}
-        meta={!draft
-          ? read?.meta
-          : showUnsaved
-            ? <EntryStatus tone="warning">{t('editor.unsaved')}</EntryStatus>
-            : <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus>}
-      />
+    <PropertiesFrame panel={sidebar}>
+      <div className="h-full flex flex-col">
+        <EntryHeaderRow
+          back={{ label: backLabel, onClick: onBack }}
+          meta={!draft
+            ? read?.meta
+            : showUnsaved
+              ? <EntryStatus tone="warning">{t('editor.unsaved')}</EntryStatus>
+              : <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus>}
+          actions={(
+            <>
+              <PropertiesToggle />
+              {draft
+                ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
+                : read && <EditButton onEdit={read.onEdit} />}
+            </>
+          )}
+        />
 
-      {/* Only when the sidebar is closed: otherwise there would be no way to
-          save or discard the draft. */}
-      {draft && !sidebarOpen && (
-        <div className="flex items-center px-6 pt-4 flex-shrink-0">
-          <div className="ml-auto flex items-center gap-1.5">
-            <Button tone="jade" small disabled={draft.busy || editLocked} onClick={draft.onDone}>
-              <Check size={12} />
-              <span>{t('editor.done')}</span>
-            </Button>
-            <Button tone="neutral" compact small disabled={editLocked} title={t('editor.cancel')} aria-label={t('editor.cancel')} onClick={draft.onCancel}>
-              <X size={12} />
-            </Button>
-          </div>
+        <div className="px-8 pt-4 pb-4 flex-shrink-0">
+          {read ? (
+            <h1 className={ENTRY_TITLE_HEADING_CLASSES}>{name.trim() || namePlaceholder}</h1>
+          ) : (
+            <input
+              className={ENTRY_TITLE_INPUT_CLASSES}
+              value={name}
+              placeholder={namePlaceholder}
+              aria-label={nameLabel}
+              onChange={(e) => onNameChange?.(e.target.value)}
+            />
+          )}
         </div>
-      )}
 
-      <div className="px-8 pt-4 pb-4 flex-shrink-0">
-        {read ? (
-          <h1 className={ENTRY_TITLE_HEADING_CLASSES}>{name.trim() || namePlaceholder}</h1>
-        ) : (
-          <input
-            className={ENTRY_TITLE_INPUT_CLASSES}
-            value={name}
-            placeholder={namePlaceholder}
-            aria-label={nameLabel}
-            onChange={(e) => onNameChange?.(e.target.value)}
-          />
-        )}
+        <div className="flex-1 overflow-y-auto px-8 pb-8">{children}</div>
       </div>
-
-      <div className="flex-1 overflow-y-auto px-8 pb-8">{children}</div>
-
-      <SidebarPortal>
-        <SidebarColumn
-          bar={draft
-            ? <EditActionBar onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} locked={editLocked} />
-            : read && <EditModeBar onEdit={read.onEdit} />}
-        >
-          {sidebar}
-        </SidebarColumn>
-      </SidebarPortal>
-    </div>
+    </PropertiesFrame>
   );
 }

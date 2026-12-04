@@ -24,7 +24,7 @@ import FromBlockMark from '../../ui/FromBlockMark';
  * `SidebarSection`s as when reading, including their remembered open/closed state.
  */
 
-/** The body of the edit sidebar of a library page; spacing as in `RightSidebar` when reading. */
+/** The body of a library page's properties window while editing; spacing as in an entry's window. */
 export function EditSidebarBody({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-5">{children}</div>;
 }

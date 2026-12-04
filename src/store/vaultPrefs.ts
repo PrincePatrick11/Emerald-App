@@ -16,10 +16,8 @@ import { isRecord, oneOf } from '../lib/helpers';
  * file access.
  *
  * What does not belong here: the working state — search, filters, selection —,
- * which applies only to the session (`sessionStore`), the window layout —
- * bar widths, which sidebars are open —, which applies to the app regardless
- * of which vault is open, and the tabs, which are per vault too but kept
- * apart (`vaultTabs`).
+ * which applies only to the session (`sessionStore`), and the layout and
+ * the tabs, which are per vault too but kept apart (`vaultWorkspace`).
  */
 /**
  * The lists with view, sorting and grouping (`ListPrefs`). Every dashboard

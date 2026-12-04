@@ -113,7 +113,7 @@ export function LinkedEntryChip({
  *
  * The menu hangs on `body` via a portal and is `fixed`, like `Dropdown` with
  * `portal` and `ContextMenu`: the fields sit in the `overflow-y-auto` of the
- * right sidebar, and an absolutely positioned menu would be clipped there at the
+ * properties window, and an absolutely positioned menu would be clipped there at the
  * bottom edge.
  *
  * What does NOT belong here: the chips themselves and what a hit means. The
@@ -150,7 +150,7 @@ export default function LinkedEntryPicker<T>({
       });
     };
     place();
-    // `capture: true` so that scrolling of the right sidebar counts too;
+    // `capture: true` so that scrolling of the properties window counts too;
     // a fixed-position menu otherwise does not move along with its anchor.
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);

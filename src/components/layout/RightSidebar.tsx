@@ -1,101 +1,38 @@
-import { useTranslation } from 'react-i18next';
-import { entryBlockSummary } from '../../lib/blocks/entrySummary';
 import { useUIStore } from '../../store/uiStore';
-import { setActiveView, useActiveView } from '../../store/tabStore';
-import { findEntry, useEntryStore } from '../../store/entryStore';
-import { COLLECTION_IDS, type ViewId } from '../../lib/modules';
-import BlockSidebarArea, { BlockAddActions } from '../blocks/BlockSidebarArea';
-import EntryPropertiesPanel from '../sidebar/panels/EntryPropertiesPanel';
-import SidebarColumn, { EditActionBar, EditModeBar } from '../ui/SidebarColumn';
+import { COLLECTION_IDS, isLibraryView, type ViewId } from '../../lib/modules';
+import type { ActiveView } from '../../types';
 
 /**
- * Views without entries. They never get the entry action bar: a
- * deep link from the search (`{ type: 'tags' | 'categories', id }`) carries an
- * id, and would otherwise get the entry action bar with an
- * "Edit" button in it, which sets `mode: 'edit'` on a view without an editor.
- * The page of a custom block, a template or a language (`{ type: 'blocks' |
- * 'templates' | 'lexicon', id }`) brings its own bar and portals it into
- * the same host as a dashboard.
+ * Views without entries: a deep link from the search (`{ type: 'tags' |
+ * 'categories', id }`) carries an id but still shows the list.
  */
 const VIEWS_WITHOUT_ENTRIES: ReadonlySet<ViewId> = new Set<ViewId>(['dashboard', ...COLLECTION_IDS]);
 
-
-// Eager, not lazy: the panel depends on stores that are loaded at startup
-// anyway, and the sidebar is visible from the first frame. Tasks
-// deliberately have no panel (they are edited inline).
-function PropertiesContent({ isEntry }: { isEntry: boolean }) {
-  const { t } = useTranslation();
-  if (!isEntry) return <p className="text-xs text-subtle px-2 py-3">{t('properties.noEntry')}</p>;
-  return <EntryPropertiesPanel />;
+/**
+ * Does the main area show a list whose tools — actions, toolbar and filters —
+ * belong in the right side area? A mounted `Dashboard` decides that, not
+ * `view.id`: tasks show their list even with an id (jump target, no open
+ * entry), and the id of a deleted entry makes the entry page fall back to its
+ * dashboard's list. Views without entries and list views without an id count
+ * even before the dashboard registers, so the host is ready while the chunk of
+ * a lazily loaded view is still loading.
+ *
+ * An entry or a library page has nothing there: its properties float in its
+ * own area (`PropertiesFrame`), and the right side area makes way. A library
+ * view with an id is such a page — unless the id is stale and the view falls
+ * back to its list, which mounts the dashboard.
+ */
+export function showsListTools(view: ActiveView, dashboardMounted: boolean): boolean {
+  const isPage = isLibraryView(view.type) && !!view.id;
+  return dashboardMounted || (!isPage && (VIEWS_WITHOUT_ENTRIES.has(view.type) || !view.id));
 }
 
-function RightSidebarActionBar() {
-  const { t } = useTranslation();
-  const activeView = useActiveView();
-  const editActions = useUIStore((s) => s.editActions);
-  const editLocked = useUIStore((s) => s.editLocked);
-  // The open entry — for a lock one of its blocks sets.
-  const entryView = activeView.type === 'entry';
-  const entry = useEntryStore((s) => (entryView && activeView.id ? findEntry(s.entries, activeView.id) : undefined));
-
-  if (!activeView.id) return null;
-  const isEditing = activeView.mode === 'edit';
-
-  if (isEditing) {
-    if (!editActions) return null;
-    // The lock applies from the click that triggers it — not only once the
-    // buttons are drawn as locked: that is why every handler asks the store.
-    const unlessLocked = (run: () => void | Promise<void>) => () => {
-      if (!useUIStore.getState().editLocked) void run();
-    };
-    return (
-      <EditActionBar
-        onDone={unlessLocked(editActions.onSave)}
-        onDelete={editActions.onDelete && unlessLocked(editActions.onDelete)}
-        onCancel={unlessLocked(editActions.onCancel)}
-        locked={editLocked}
-      />
-    );
-  }
-
-  // An entry a block locks (interface 6) cannot be edited. The button stays
-  // and says why it does nothing, in the words of the block that locks it.
-  const effects = entry ? entryBlockSummary(entry).effects : null;
-
-  return (
-    <EditModeBar
-      onEdit={() => setActiveView({ ...activeView, mode: 'edit' })}
-      lockedTitle={effects?.lockEntry ? t(effects.lockReasonKey ?? 'editor.lockedByBlock') : undefined}
-    />
-  );
-}
-
+/**
+ * The right side area: the portal target for the open list's header (see
+ * `uiStore.listHeaderHost`). `Dashboard` portals its actions, toolbar and
+ * filters into it.
+ */
 export default function RightSidebar() {
-  const activeView = useActiveView();
   const setListHeaderHost = useUIStore((s) => s.setListHeaderHost);
-  const dashboardMounted = useUIStore((s) => s.dashboardMounted);
-
-  // If a dashboard is mounted, the bar belongs to its header —
-  // action buttons, toolbar and filters are portaled here. Its registration
-  // decides that, not `activeView.id`: tasks show their list even
-  // with an id (jump target, no open entry), and the id of a
-  // deleted entry likewise falls back to the dashboard.
-  // Views without entries and list views without an id get the host even
-  // before registration, so that it is ready while the chunk of a lazily
-  // loaded view is still loading. A placeholder is no longer needed:
-  // every view without entries has a dashboard (blocks have their page as well).
-  if (dashboardMounted || VIEWS_WITHOUT_ENTRIES.has(activeView.type) || !activeView.id) {
-    return <div ref={setListHeaderHost} className="flex flex-col h-full" />;
-  }
-
-  const isEntry = activeView.type === 'entry';
-  // Reading and editing show the same sections (`SidebarSection`) without a
-  // line between them; the spacing comes from here.
-  return (
-    <SidebarColumn bar={<RightSidebarActionBar />} bodyClassName="flex flex-col gap-5">
-      {isEntry && <BlockAddActions />}
-      <PropertiesContent isEntry={isEntry} />
-      {isEntry && <BlockSidebarArea />}
-    </SidebarColumn>
-  );
+  return <div ref={setListHeaderHost} className="flex flex-col h-full" />;
 }

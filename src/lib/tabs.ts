@@ -18,7 +18,7 @@ export interface NavHistory {
 
 /**
  * What is shown in one place: the page and the way there. A tab is one; the
- * view while no tab is open (`TabsState.tabless`) is the other.
+ * view while an area has no tab open (`AreaTabs.tabless`) is the other.
  */
 export interface Page {
   view: ActiveView;
@@ -152,14 +152,17 @@ export function successorOf(order: readonly string[], activeTabId: string | null
 // ---------------------------------------------------------------------------
 // Saving
 
-/** The tabs of one vault as they are saved and restored. */
-export interface SavedTabs {
+/** The tabs of one area as they are saved and restored. */
+export interface SavedAreaTabs {
   tabs: Tab[];
   activeTabId: string | null;
 }
 
-/** Version of the saved shape: anything else is dropped instead of half read. */
-const SAVED_VERSION = 1;
+/** The tabs of every area of one vault, and the area that had the focus. */
+export interface SavedTabs {
+  areas: Record<string, SavedAreaTabs>;
+  focused: string | null;
+}
 
 /**
  * The fields of a tab beyond `id`, `view` and `history` that are saved, each
@@ -206,29 +209,42 @@ function savedTab(raw: unknown): Tab | null {
   return tab;
 }
 
-/** The saved tabs, checked rather than trusted; anything unreadable means: no tabs. */
-export function parseSavedTabs(raw: string | null): SavedTabs {
-  const empty: SavedTabs = { tabs: [], activeTabId: null };
-  if (!raw) return empty;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return empty;
-  }
-  if (!isRecord(parsed) || parsed.v !== SAVED_VERSION || !Array.isArray(parsed.tabs)) return empty;
-  const seen = new Set<string>();
+/**
+ * The saved tabs of one area (`{ tabs, active }`), checked rather than
+ * trusted. `seen` holds the tab ids already taken — by this area or one read
+ * before it —, so an id is never in two places.
+ */
+function parseSavedArea(raw: unknown, seen: Set<string>): SavedAreaTabs {
+  if (!isRecord(raw) || !Array.isArray(raw.tabs)) return { tabs: [], activeTabId: null };
   const tabs: Tab[] = [];
-  for (const candidate of parsed.tabs) {
+  for (const candidate of raw.tabs) {
     const tab = savedTab(candidate);
     if (!tab || seen.has(tab.id)) continue;
     seen.add(tab.id);
     tabs.push(tab);
   }
-  const active = typeof parsed.active === 'string' && seen.has(parsed.active) ? parsed.active : tabs[0]?.id ?? null;
+  const own = new Set(tabs.map((tab) => tab.id));
+  const active = typeof raw.active === 'string' && own.has(raw.active) ? raw.active : tabs[0]?.id ?? null;
   return { tabs, activeTabId: active };
 }
 
-export function serializeTabs(tabs: readonly Tab[], activeTabId: string | null): string {
-  return JSON.stringify({ v: SAVED_VERSION, tabs, active: activeTabId });
+/**
+ * The saved tabs of a vault, for the areas `areaIds` that hold tabs — an area
+ * not among them is dropped, one without saved tabs starts empty. Anything
+ * unreadable means: no tabs there.
+ */
+export function parseSavedTabs(raw: unknown, areaIds: readonly string[]): SavedTabs {
+  const saved = isRecord(raw) && isRecord(raw.areas) ? raw.areas : {};
+  const seen = new Set<string>();
+  const areas: Record<string, SavedAreaTabs> = {};
+  for (const areaId of areaIds) areas[areaId] = parseSavedArea(saved[areaId], seen);
+  const focused = isRecord(raw) && typeof raw.focused === 'string' && areaIds.includes(raw.focused) ? raw.focused : null;
+  return { areas, focused };
+}
+
+/** The tabs of every area as they are saved — the counterpart of `parseSavedTabs`. */
+export function serializeTabs(saved: SavedTabs): unknown {
+  const areas: Record<string, { tabs: Tab[]; active: string | null }> = {};
+  for (const [areaId, area] of Object.entries(saved.areas)) areas[areaId] = { tabs: area.tabs, active: area.activeTabId };
+  return { areas, focused: saved.focused };
 }

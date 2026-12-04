@@ -35,7 +35,7 @@ function BlockSettingsBox({ children, className = '' }: { children: ReactNode; c
 }
 
 /**
- * The block management of the opened entry in the right sidebar:
+ * The block management of the opened entry in its properties window:
  * in edit mode a list with handle, eye and menu (rename, title in
  * read mode, duplicate, remove); in read mode
  * an outline of the visible blocks (`BlockOutline`), whose rows jump to the

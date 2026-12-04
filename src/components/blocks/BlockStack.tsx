@@ -31,7 +31,8 @@ import { blockIcon, blockLabel, hiddenAttrValue, isBlockHidden, showsTitleInRead
 import { BLOCK_ATTR, type BlockAttrName, type BlockInstance } from '../../lib/blocks/types';
 import { useBlockSessionStore, type BlockStackApi } from '../../store/blockSessionStore';
 import { useTemplateNoticeStore } from '../../store/templateStore';
-import { useUIStore } from '../../store/uiStore';
+import { isPropertiesPanelOpen } from '../../store/layoutStore';
+import { useAreaId } from '../layout/areas/AreaContext';
 import { getActiveView, setActiveView } from '../../store/tabStore';
 import { startTagsOf } from '../../lib/createItem';
 import { applyTemplateFields, undoTemplateFields } from '../../store/templateApply';
@@ -100,6 +101,7 @@ export default function BlockStack({
   entryId, initialContent, isEditing, placeholder, onChange, onReadModeChange, templateTarget,
 }: BlockStackProps) {
   const { t } = useTranslation();
+  const areaId = useAreaId();
 
   const [blocks, setBlocks] = useState<BlockInstance[]>(() => blocksFromContent(initialContent));
   const blocksRef = useRef(blocks);
@@ -271,14 +273,14 @@ export default function BlockStack({
 
   /**
    * A block that arose by a gesture (add, duplicate) is selected in the
-   * sidebar, its settings expanded, and is scrolled to and highlighted once it
+   * properties window, its settings expanded, and is scrolled to and highlighted once it
    * has rendered.
    */
   const pendingRevealRef = useRef<string | null>(null);
   const selectNew = (id: string) => {
-    // With the sidebar closed the block is still selected, but its section is
-    // not forced open later: someone may have collapsed it on purpose.
-    const revealInSidebar = useUIStore.getState().rightSidebarOpen;
+    // With the properties window folded away the block is still selected, but
+    // its section is not forced open later: someone may have collapsed it on purpose.
+    const revealInSidebar = isPropertiesPanelOpen(areaId);
     useBlockSessionStore.getState().select({ sessionId, blockId: id, revealInSidebar });
     pendingRevealRef.current = id;
   };

@@ -15,7 +15,7 @@ vi.hoisted(() => {
 
 import {
   closeTab, closeTabs, closeTabsBeside, duplicateTab, endEditInTab, getActiveTabId, getActiveView, isInEdit,
-  moveTab, navigateBack, navigateForward, openInNewTab, openTab, openTabs, resetTabs, restoreTabs, selectActivePage, selectTab,
+  moveTab, navigateBack, navigateForward, openInNewTab, openTab, openTabs, resetTabs, restoreTabs, selectActivePage, selectArea, selectAreaPage, selectFocusedArea, selectTab,
   setActiveView, setTabColor, setTabPinned, useTabStore,
 } from './tabStore';
 import { useSettingsStore } from './settingsStore';
@@ -51,7 +51,7 @@ beforeEach(() => {
   for (const stop of answering.splice(0)) stop();
   resetTabs();
   useSettingsStore.setState({ settings: DEFAULT_VAULT_SETTINGS });
-  useUIStore.setState({ editLocked: false, rightSidebarOpen: true });
+  useUIStore.setState({ editLocked: false });
   useLeaveGuardStore.setState({ guard: null, question: null });
 });
 
@@ -63,7 +63,7 @@ describe('navigating', () => {
     expect(ids()).toEqual(['a']);
     expect(history()).toEqual(['all', 'tags', 'a']);
     // The tabless history starts afresh behind it.
-    expect(useTabStore.getState().tabless.history.views).toHaveLength(1);
+    expect(selectFocusedArea(useTabStore.getState()).tabless.history.views).toHaveLength(1);
   });
 
   it('steps back and forward inside the active tab only', () => {
@@ -79,10 +79,24 @@ describe('navigating', () => {
     expect(getActiveView().id).toBe('b');
   });
 
-  it('opens the right sidebar for an edit, without saving that choice', () => {
-    useUIStore.setState({ rightSidebarOpen: false });
-    setActiveView(entry('a', { mode: 'edit' }));
-    expect(useUIStore.getState().rightSidebarOpen).toBe(true);
+  it('acts in the focused area only', () => {
+    restoreTabs({
+      areas: {
+        main: { tabs: [{ id: '1', view: entry('a'), history: { views: [entry('a')], index: 0 } }], activeTabId: '1' },
+        side: { tabs: [{ id: '2', view: entry('b'), history: { views: [entry('b')], index: 0 } }], activeTabId: '2' },
+      },
+      focused: 'main',
+    });
+    setActiveView(entry('c'));
+    selectTab('2');
+    expect(useTabStore.getState().focused).toBe('side');
+    expect(getActiveView().id).toBe('b');
+    const opened = openTab(entry('d'));
+    expect(selectArea(useTabStore.getState(), 'side').order).toEqual(['2', opened]);
+    expect(selectAreaPage(useTabStore.getState(), 'main').view.id).toBe('c');
+    closeTab(opened);
+    expect(getActiveTabId()).toBe('2');
+    expect(selectArea(useTabStore.getState(), 'main').activeTabId).toBe('1');
   });
 
   it('asks before leaving an edit with changes, and stays on "Keep editing"', async () => {
@@ -218,11 +232,16 @@ describe('pinned tabs', () => {
 
   it('come back in front, whatever order they were saved in', () => {
     restoreTabs({
-      tabs: [
-        { id: '1', view: entry('a'), history: { views: [entry('a')], index: 0 } },
-        { id: '2', view: entry('b'), history: { views: [entry('b')], index: 0 }, pinned: true },
-      ],
-      activeTabId: '1',
+      areas: {
+        main: {
+          tabs: [
+            { id: '1', view: entry('a'), history: { views: [entry('a')], index: 0 } },
+            { id: '2', view: entry('b'), history: { views: [entry('b')], index: 0 }, pinned: true },
+          ],
+          activeTabId: '1',
+        },
+      },
+      focused: null,
     });
     expect(ids()).toEqual(['b', 'a']);
   });
@@ -325,7 +344,7 @@ describe('colours', () => {
     setTabColor(a, 'rose');
     const after = useTabStore.getState();
     expect(after.byId[a].color).toBe('rose');
-    expect(after.order).toBe(before.order);
+    expect(after.areas).toBe(before.areas);
     expect(after.byId[b]).toBe(before.byId[b]);
     // The same colour again is no change at all.
     setTabColor(a, 'rose');
@@ -348,7 +367,10 @@ describe('colours', () => {
   });
 
   it('survives restoring the saved tabs', () => {
-    restoreTabs({ tabs: [{ id: '1', view: entry('a'), history: { views: [entry('a')], index: 0 }, color: 'cyan' }], activeTabId: '1' });
+    restoreTabs({
+      areas: { main: { tabs: [{ id: '1', view: entry('a'), history: { views: [entry('a')], index: 0 }, color: 'cyan' }], activeTabId: '1' } },
+      focused: null,
+    });
     expect(openTabs()[0].color).toBe('cyan');
   });
 });

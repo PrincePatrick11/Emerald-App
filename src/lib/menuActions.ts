@@ -1,5 +1,7 @@
-import { emit } from '@tauri-apps/api/event';
-import { useUIStore } from '../store/uiStore';
+import { hasPropertiesFrame, useUIStore } from '../store/uiStore';
+import { resetLayout, toggleArea, togglePropertiesPanel, toggleRail } from '../store/layoutStore';
+import { useTabStore } from '../store/tabStore';
+import { LEFT_AREA, RIGHT_AREA } from './areaLayout';
 import { hasActiveVault, useVaultStore } from '../store/vaultStore';
 import { openVaultPicker, useVaultPickerStore } from '../store/vaultPickerStore';
 import { showSplash } from './splash';
@@ -14,10 +16,11 @@ import { showSplash } from './splash';
  * `install_native_menu` in `src-tauri/src/lib.rs`.
  */
 type MenuActionId =
-  | 'reset-sidebar-widths'
+  | 'reset-layout'
   | 'toggle-rail'
   | 'toggle-left-list'
   | 'toggle-right-sidebar'
+  | 'toggle-properties'
   | 'toggle-view-lock'
   | 'show-splash'
   | 'switch-vault'
@@ -25,13 +28,6 @@ type MenuActionId =
   | 'check-updates'
   | 'export'
   | 'import';
-
-/**
- * Actions `runMenuAction` handles on its own. `reset-sidebar-widths` is not
- * among them: it manipulates `AppShell`'s local width state, so it stays an
- * event that `AppShell`'s own listener answers (see `dispatchMenuAction`).
- */
-type SelfContainedMenuActionId = Exclude<MenuActionId, 'reset-sidebar-widths'>;
 
 /** The actions only the title bar offers; every other one is a native menu event. */
 type TitleBarOnlyMenuActionId =
@@ -41,10 +37,12 @@ type TitleBarOnlyMenuActionId =
 // Keyed rather than a plain array so that adding a `MenuActionId` without
 // listing it here is a compile error, not a menu item that silently stops
 // working on macOS.
-const NATIVE_EVENTS: Record<Exclude<SelfContainedMenuActionId, TitleBarOnlyMenuActionId>, true> = {
+const NATIVE_EVENTS: Record<Exclude<MenuActionId, TitleBarOnlyMenuActionId>, true> = {
+  'reset-layout': true,
   'toggle-rail': true,
   'toggle-left-list': true,
   'toggle-right-sidebar': true,
+  'toggle-properties': true,
   'toggle-view-lock': true,
   'show-splash': true,
   'switch-vault': true,
@@ -55,8 +53,8 @@ const NATIVE_EVENTS: Record<Exclude<SelfContainedMenuActionId, TitleBarOnlyMenuA
 export const NATIVE_MENU_EVENTS = Object.keys(NATIVE_EVENTS) as (keyof typeof NATIVE_EVENTS)[];
 
 /** Runs a menu action. Errors surface as native dialogs, matching the previous behaviour. */
-export async function runMenuAction(id: SelfContainedMenuActionId): Promise<void> {
-  // These four need no vault and therefore come before the guard
+export async function runMenuAction(id: MenuActionId): Promise<void> {
+  // These need no vault and therefore come before the guard
   // below. They even have to: muda, Tauri's menu crate, flips the checkmark
   // of a native check item itself before it sends the event — returning
   // early would leave a checkmark on macOS with no state behind it,
@@ -64,13 +62,24 @@ export async function runMenuAction(id: SelfContainedMenuActionId): Promise<void
   // would never correct.
   switch (id) {
     case 'toggle-rail':
-      useUIStore.getState().toggleRail();
+      toggleRail();
       return;
     case 'toggle-left-list':
-      useUIStore.getState().toggleLeftList();
+      toggleArea(LEFT_AREA);
       return;
     case 'toggle-right-sidebar':
-      useUIStore.getState().toggleRightSidebar();
+      toggleArea(RIGHT_AREA);
+      return;
+    // The properties window of the area one works in — if it shows one.
+    case 'toggle-properties': {
+      const { focused } = useTabStore.getState();
+      if (hasPropertiesFrame(useUIStore.getState(), focused)) togglePropertiesPanel(focused);
+      return;
+    }
+    // The way back: the default layout of the open vault — the hidden
+    // rail and side areas come back, with them settings and the vault button.
+    case 'reset-layout':
+      resetLayout();
       return;
     case 'toggle-view-lock':
       useUIStore.getState().toggleViewLock();
@@ -118,22 +127,14 @@ export async function runMenuAction(id: SelfContainedMenuActionId): Promise<void
       return;
     }
     default: {
-      // Compile error if a SelfContainedMenuActionId is left unhandled.
+      // Compile error if a MenuActionId is left unhandled.
       const unhandled: never = id;
       throw new Error(`Unhandled menu action: ${String(unhandled)}`);
     }
   }
 }
 
-/**
- * Fires a menu action from the HTML menu bar. `reset-sidebar-widths` is
- * re-emitted as a Tauri event so `AppShell`'s existing listener handles it,
- * exactly as it does for the native macOS menu — one handler, both platforms.
- */
+/** Fires a menu action from the HTML menu bar — the same implementation as the native menu's. */
 export function dispatchMenuAction(id: MenuActionId): void {
-  if (id === 'reset-sidebar-widths') {
-    emit('reset-sidebar-widths').catch(() => {/* desktop-only, ignore in browser preview */});
-    return;
-  }
   void runMenuAction(id);
 }

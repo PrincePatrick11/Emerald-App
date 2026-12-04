@@ -5,13 +5,13 @@ import { usePersistedFlag } from '../../../hooks/usePersistedFlag';
 import SidebarSectionHeader from './SidebarSectionHeader';
 
 /**
- * A collapsible section of the right sidebar, reading and editing alike:
+ * A collapsible section of the properties window, reading and editing alike:
  * properties, links, an entry's tasks, tags, blocks. Header with
  * chevron, label and an optional counter on the right; whether it is closed is remembered by
  * `storageKey` across all entries (a preference, not a working gesture).
  *
  * The sections stand one below the other without a divider; the spacing between
- * them is set by the caller (`RightSidebar`: `gap-5` in the body).
+ * them is set by the caller (`PropertiesFrame`: `gap-5` in the body).
  *
  * The header sits 4px on the left and 6px on the right inside the edge (`pl-1 pr-1.5`),
  * so the centre of its 12px arrow is at 10px. That is where the icons of the
@@ -21,6 +21,9 @@ import SidebarSectionHeader from './SidebarSectionHeader';
  * rows with `pr-3`. So the hover area also ends 2px earlier on the right and
  * does not look wider than the arrow on the left.
  */
+/** The body of a section — also of the header-less properties rows (`PropertiesSection`). */
+export const SECTION_BODY_CLASS = 'mr-0.5 flex flex-col gap-px';
+
 export default function SidebarSection({ storageKey, label, count, children }: {
   storageKey: string;
   label: string;
@@ -31,7 +34,7 @@ export default function SidebarSection({ storageKey, label, count, children }: {
   return (
     <section aria-label={label}>
       <SidebarSectionHeader label={label} open={open} onToggle={toggle} count={count} className="w-full pl-1 pr-1.5" />
-      {open && <div className="mr-0.5 mt-1.5 flex flex-col gap-px">{children}</div>}
+      {open && <div className={`${SECTION_BODY_CLASS} mt-1.5`}>{children}</div>}
     </section>
   );
 }

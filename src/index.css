@@ -408,6 +408,94 @@
     padding-left: 10px;
   }
 
+  /* The floating properties window of an entry or a library page
+     (`PropertiesFrame`): a sheet of its own in the area's top right corner,
+     raised like a menu. The page beside it keeps clear of it through
+     `--properties-space`, which the frame sets while the window is open.
+     In a narrow area the window takes at most half of it, so the page
+     beside it never shrinks to nothing. */
+  .properties-frame-page {
+    padding-right: min(var(--properties-space, 0px), 50%);
+  }
+
+  .properties-float {
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100% - 24px);
+    max-width: calc(50% - 12px);
+    min-height: 0;
+    background: var(--sheet-bg);
+    border: 1px solid var(--sheet-border);
+    border-radius: var(--sheet-radius);
+    box-shadow: var(--menu-shadow);
+  }
+
+  .properties-float-header {
+    @apply flex items-center justify-between gap-2 flex-shrink-0 h-9 pl-3 pr-1.5;
+    border-bottom: 1px solid var(--sheet-border);
+  }
+
+  .properties-float-collapse {
+    @apply flex items-center justify-center w-6 h-6 rounded-md transition-colors;
+    color: var(--text-subtle);
+  }
+
+  .properties-float-collapse:hover {
+    background: var(--field-bg-hover);
+    color: var(--text-secondary);
+  }
+
+  .properties-float-body {
+    @apply flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-5;
+    /* The rows keep their right edge whether the body scrolls or not. */
+    scrollbar-gutter: stable;
+  }
+
+  /* WebKit before 18.2 (macOS 13/14) has no `scrollbar-gutter`: a permanent,
+     transparent track reserves the same space there. */
+  @supports not (scrollbar-gutter: stable) {
+    .properties-float-body {
+      overflow-y: scroll;
+    }
+  }
+
+  /* Grab areas at the left edge, the bottom edge and the corner between them. */
+  .properties-float-resize {
+    position: absolute;
+    z-index: 1;
+    touch-action: none;
+  }
+
+  .properties-float-resize--x {
+    top: 0;
+    bottom: 8px;
+    left: -4px;
+    width: 8px;
+    cursor: ew-resize;
+  }
+
+  .properties-float-resize--y {
+    left: 8px;
+    right: 0;
+    bottom: -4px;
+    height: 8px;
+    cursor: ns-resize;
+  }
+
+  .properties-float-resize--xy {
+    left: -4px;
+    bottom: -4px;
+    width: 12px;
+    height: 12px;
+    cursor: nesw-resize;
+  }
+
+  .properties-float--dragging {
+    user-select: none;
+  }
+
   /* The row above the title (`EntryHeaderRow`): chevron and module name
      back to the overview, on the right date or status with a dot. */
   .entry-back-link {
@@ -1857,6 +1945,12 @@ button.sidebar-section-title:focus-visible {
 
 .edit-bar-done:hover {
   background-color: var(--primary-solid-hover-bg);
+}
+
+/* In a page's head the primary action is as wide as its label, not the row. */
+.edit-bar-done--inline {
+  flex: none;
+  padding: 0 0.75rem;
 }
 
 .edit-bar-icon {

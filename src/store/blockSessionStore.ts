@@ -2,8 +2,8 @@ import { create } from 'zustand';
 import type { BlockAttrName, BlockInstance } from '../lib/blocks/types';
 
 /**
- * The bridge between the `BlockStack` in the main area and the block management
- * in the right sidebar. The two are sibling trees and do not know
+ * The bridge between the `BlockStack` in the page and the block management
+ * in the properties window. The two are sibling trees and do not know
  * each other — the same reason `uiStore.editActions` exists.
  *
  * The stack publishes its block structure here (on every

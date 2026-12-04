@@ -157,11 +157,17 @@ where one only clicks, right-clicks or types, the tool is now the shorter way.
 ├─ rail + list ─────────────┬─ main.app-main (sheet) ──┬─ right sidebar ───────┤
 │ .left-sidebar-rail        │ dashboard / collection / │ the dashboard's list  │
 │   button.rail-button ×16  │ entry page               │ controls (New …, view,│
-│ recent entries (left list)│                          │ sort, filter) — or the│
-│   rows = .sidebar-item    │                          │ entry's Properties,   │
-│                           │                          │ Linked entries, Tags  │
+│ recent entries (left list)│                          │ sort, filter) — only  │
+│   rows = .sidebar-item    │                          │ beside a list, gone   │
+│                           │                          │ on an entry page      │
 └───────────────────────────┴──────────────────────────┴───────────────────────┘
 ```
+
+**An entry page** (and a block, template or language page) takes the full width: its
+Properties, Linked entries and Tags float in `aside.properties-float`, top right in the page's
+area. The window's chevron (`.properties-float-collapse`) folds it away; the "Properties" button
+that then appears in the head, or View → Properties, brings it back. Edit, Done
+(`button.edit-bar-done`), Delete and Cancel sit in the entry's header row.
 
 **Tabs:** `.tab-button` per open view, `button.tab-add` for a new one, `button.tab-close`.
 **The Start page has no rail** — it is the vault picker (open/new vault, automatic backup, appearance, language, updates). Its only way back is the vault's own "open" button.
@@ -224,10 +230,11 @@ await mcp.call_tool("type_text", { selector: "input.entry-view-title", text: "�
 await mcp.call_tool("type_text", { selector: ".ProseMirror", text: "My text" });
 
 // 3. Leave edit mode
-await mcp.call_tool("click", { selector: "text=Done" });   // language-dependent; it is the one filled button of the edit bar
+await mcp.call_tool("click", { selector: "button.edit-bar-done" });   // the one filled button in the entry's head
 ```
-Category, icon, cover image, linked entries and tags are set in the right sidebar while editing
-(`PROPERTIES`, `LINKED ENTRIES`, `TAGS` sections; the category row is `button.prop-value-btn`).
+Category, icon, cover image, linked entries and tags are set in the floating properties window
+while editing (`.properties-float-body`: the property rows first, without a header of their own,
+then the `LINKED ENTRIES`, `TASKS` and `TAGS` sections; the category row is `button.prop-value-btn`). A folded window has to be brought back first.
 
 ### Open, read and edit an entry
 A click on a row (`.panel-interactive` in a dashboard, `.sidebar-item` in the left list) opens the entry page **in reading mode**: breadcrumb `button.entry-back-link`, the title, the content, an **Edit** button. After Edit it is the same page as above; "Done" returns.

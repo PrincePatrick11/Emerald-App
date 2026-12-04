@@ -12,6 +12,7 @@ import { asUpdateError, checkForUpdate, updateSettings } from '../../lib/updates
 import { openVaultPicker } from '../../store/vaultPickerStore';
 import CreateItemModal from './CreateItemModal';
 import { useRailDashboards } from './RailDashboards';
+import { RAIL_WIDTH } from '../../lib/areaLayout';
 
 // SettingsModal and the two dialogs of a whole vault are chunks of their own,
 // loaded on first open — the latter drag the backup machinery (dbBackup) along.
@@ -19,14 +20,6 @@ const SettingsModal = lazy(() => import('./settings/SettingsModal'));
 const ImportModal = lazy(() => import('./import/ImportModal'));
 const ExportMenuModal = lazy(() => import('./export/ExportMenuModal'));
 import RailButton from '../ui/RailButton';
-
-/** Width of the rail: the 32px buttons with 6px of air each, tight, so the list
- *  moves close to the icons (`.app-sidebar-left-with-rail` in index.css).
- *  `AppShell` uses it to work out the width of the <aside> and the default width
- *  of the right sidebar, the title bar the width of the logo — that is why
- *  it is a number here instead of a class below: two truths would yield
- *  a clipped rail *and* wrong widths next to it. */
-export const RAIL_WIDTH = 44;
 
 /** Buttons of one group sit tight; the gap between groups is three times that. */
 const RAIL_GROUP = 'w-full flex flex-col items-center gap-1';

@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { useTranslation } from 'react-i18next';
 import { useUIStore } from '../../store/uiStore';
@@ -11,10 +11,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { runMenuAction, NATIVE_MENU_EVENTS } from '../../lib/menuActions';
 import { hideSplash } from '../../lib/splash';
 import TitleBar from './titlebar/TitleBar';
-import LeftSidebarRailBase, { RAIL_WIDTH } from './LeftSidebarRail';
+import LeftSidebarRailBase from './LeftSidebarRail';
 import LeftSidebarEntryListBase from './LeftSidebarEntryList';
-import RightSidebarBase from './RightSidebar';
-import MainAreaBase from './MainArea';
+import RightSidebarBase, { showsListTools } from './RightSidebar';
+import AreaNodeView from './areas/AreaNodeView';
 import VaultPicker from './VaultPicker';
 import VaultKeyDialog from './VaultKeyDialog';
 import BackupUnlockDialog from './BackupUnlockDialog';
@@ -34,28 +34,21 @@ import { useMouseNavigation } from '../../hooks/useMouseNavigation';
 import { hasOpenEdits, settleBeforeExit } from '../../lib/openEdits';
 import { restoreDrafts } from '../../store/draftStore';
 import { loadVaultPrefs } from '../../store/vaultPrefs';
-import { loadVaultTabs } from '../../store/vaultTabs';
+import { loadVaultWorkspace } from '../../store/vaultWorkspace';
+import { setAreaWidth, useLayoutStore } from '../../store/layoutStore';
+import { selectAreaPage, useTabStore } from '../../store/tabStore';
+import { centreOf, clampSideWidth, RAIL_WIDTH, findArea, LEFT_AREA, MAIN_AREA, RIGHT_AREA, type AreaLeaf } from '../../lib/areaLayout';
+import { useViewMenuChecks } from '../../hooks/useViewMenuChecks';
 import { startAutoBackup } from '../../lib/autoBackup';
 
 // No props, everything through their own store subscriptions: `memo` keeps them
-// out of the shell's re-renders — otherwise dragging a sidebar would push every
-// mouse move through the list, the sheet with its editors and the right sidebar.
+// out of the shell's re-renders — otherwise dragging a side area would push every
+// mouse move through the list, the sheet with its editors and the list tools.
 const LeftSidebarRail = memo(LeftSidebarRailBase);
 const LeftSidebarEntryList = memo(LeftSidebarEntryListBase);
 const RightSidebar = memo(RightSidebarBase);
-const MainArea = memo(MainAreaBase);
 
-const ENTRY_LIST_MIN = 180;
-/** Together with the rail (44), wider than the title bar's tool group on
- *  Windows/Linux — logo at rail width + menu + three navigation and two
- *  export/import buttons with their gaps, about 238px — so the tabs there
- *  start flush above the sheet. */
-const ENTRY_LIST_DEFAULT = 226;
-const RIGHT_MIN = 180;
-/** As wide as the left side as a whole — rail plus entry list. */
-const RIGHT_DEFAULT = RAIL_WIDTH + ENTRY_LIST_DEFAULT;
-
-/* The width transition of the sidebars. A class in `index.css`, not a
+/* The width transition of the side areas. A class in `index.css`, not a
    `style={{ transition: … }}` built from SIDEBAR_ANIM_MS: an inline style
    beats every rule in the stylesheet, including the `prefers-reduced-motion`
    opt-out. SIDEBAR_ANIM_MS therefore has to match the duration there by hand —
@@ -63,11 +56,8 @@ const RIGHT_DEFAULT = RAIL_WIDTH + ENTRY_LIST_DEFAULT;
 const SIDEBAR_ANIM_CLASS = 'app-sidebar-animated';
 const SIDEBAR_ANIM_MS = 200;
 
-const ENTRY_LIST_WIDTH_KEY = 'entry-list-width';
-const RIGHT_WIDTH_KEY = 'sidebar-right-width';
-
 /**
- * Keeps a sidebar's content mounted through the fade-out animation and only
+ * Keeps a side area's content mounted through the fade-out animation and only
  * unmounts it afterwards. Leaving it mounted permanently would be simpler but
  * costs: `AllList` calls all the config hooks of the modules, which
  * should not keep running while invisible. A timeout instead of `transitionend`, so
@@ -83,9 +73,14 @@ function useDeferredUnmount(open: boolean): boolean {
   return mounted;
 }
 
-function loadSavedWidth(key: string, min: number, fallback: number): number {
-  const saved = localStorage.getItem(key);
-  return saved ? Math.max(min, Number(saved)) : fallback;
+/** A side area being dragged to a new width: the width lives here until the drag ends. */
+interface SideDrag {
+  id: string;
+  /** +1: dragging rightwards widens it (the left side), -1: leftwards (the right side). */
+  direction: 1 | -1;
+  startX: number;
+  startWidth: number;
+  width: number;
 }
 
 export default function AppShell() {
@@ -96,37 +91,36 @@ export default function AppShell() {
   const activeVaultId = useVaultStore((s) => s.activeVaultId);
   const vaultLocked = useVaultStore((s) => s.locked);
   const pickerOpen = useVaultPickerStore((s) => s.open);
-  const rightSidebarOpen = useUIStore((s) => s.rightSidebarOpen);
-  const leftListOpen = useUIStore((s) => s.leftListOpen);
-  const railOpen = useUIStore((s) => s.railOpen);
   const viewLocked = useUIStore((s) => s.viewLocked);
+  const dashboardMounted = useUIStore((s) => s.dashboardMounted);
+  const layout = useLayoutStore((s) => s.layout);
+  // The page the main area shows decides whether the list tools have anything to show.
+  const mainView = useTabStore((s) => selectAreaPage(s, MAIN_AREA).view);
+  const viewChecks = useViewMenuChecks();
 
-  const [entryListWidth, setEntryListWidth] = useState(() =>
-    loadSavedWidth(ENTRY_LIST_WIDTH_KEY, ENTRY_LIST_MIN, ENTRY_LIST_DEFAULT)
-  );
-  const [rightWidth, setRightWidth] = useState(() =>
-    loadSavedWidth(RIGHT_WIDTH_KEY, RIGHT_MIN, RIGHT_DEFAULT)
-  );
-  // State, not a ref: turning the transition off has to re-render.
-  const [resizing, setResizing] = useState(false);
+  // State, not a ref: the width follows the pointer, and turning the transition off has to re-render.
+  const [drag, setDrag] = useState<SideDrag | null>(null);
+  const resizing = drag !== null;
   // The first start is only done once the vault's settings are loaded too
   // (or that failed): until then nothing may call `getDb()` — the cleanup
   // routine there needs the trash retention period. Without this gate, a restored trash tab, say, would open the
   // database with nobody's settings.
   const [bootSettled, setBootSettled] = useState(false);
 
+  const left = findArea(layout.root, LEFT_AREA);
+  const right = findArea(layout.root, RIGHT_AREA);
+  const centre = centreOf(layout.root);
+  const widthOf = (area: AreaLeaf | undefined) => (drag && area && drag.id === area.id ? drag.width : area?.width ?? 0);
+  const railOpen = layout.rail;
+  const leftListOpen = !!left?.open;
+  const entryListWidth = widthOf(left);
+  // The right side only stands beside a list: an entry floats its own properties.
+  // The menu tick follows `right.open` alone, not whether it is shown.
+  const rightShown = !!right?.open && showsListTools(mainView, dashboardMounted);
+  const rightWidth = widthOf(right);
+
   const leftListMounted = useDeferredUnmount(leftListOpen);
-  const rightSidebarMounted = useDeferredUnmount(rightSidebarOpen);
-
-  const entryListWidthRef = useRef(entryListWidth);
-  const rightWidthRef = useRef(rightWidth);
-  useEffect(() => { entryListWidthRef.current = entryListWidth; }, [entryListWidth]);
-  useEffect(() => { rightWidthRef.current = rightWidth; }, [rightWidth]);
-
-  const draggingLeft = useRef(false);
-  const draggingRight = useRef(false);
-  const startX = useRef(0);
-  const startWidth = useRef(0);
+  const rightSidebarMounted = useDeferredUnmount(rightShown);
 
   const needsVault = !hasActiveVault({ vaults, activeVaultId });
 
@@ -154,7 +148,7 @@ export default function AppShell() {
         return restoreDrafts(vaultState.activeVaultId)
           .then(() => useSettingsStore.getState().loadForVault(vaultState.activeVaultId))
           .then(reloadAllStores)
-          .then(() => loadVaultTabs(vaultState.activeVaultId));
+          .then(() => loadVaultWorkspace(vaultState.activeVaultId));
       }).catch(async (err: unknown) => {
         // Cancelled, or the vault would not open (folder gone, from another
         // version): the picker comes up instead, and says why unless it
@@ -222,11 +216,12 @@ export default function AppShell() {
     invoke('update_menu_labels', {
       edit:            t('menu.edit'),
       view:            t('menu.view'),
-      resetView:       t('menu.resetView'),
+      resetLayout:     t('menu.resetLayout'),
       lockView:        t('menu.lockView'),
       showSplash:      t('menu.showSplash'),
       rail:            t('menu.rail'),
       entryList:       t('menu.entryList'),
+      rightSidebar:    t('menu.rightSidebar'),
       properties:      t('menu.properties'),
       switchVault:     t('menu.switchVault'),
       about:           t('menu.about'),
@@ -236,27 +231,13 @@ export default function AppShell() {
   }, [i18n.language, t]);
 
   // Same idea for the View menu's check items — this state also changes
-  // without the menu ever being opened (`setActiveView` opens the right
-  // sidebar for edit mode).
+  // without the menu ever being opened (a vault switch brings its own layout).
   useEffect(() => {
-    invoke('set_view_menu_checked', { rail: railOpen, leftList: leftListOpen, rightSidebar: rightSidebarOpen, viewLocked })
+    invoke('set_view_menu_checked', { ...viewChecks })
       .catch(() => {/* desktop-only, ignore in browser preview */});
-  }, [railOpen, leftListOpen, rightSidebarOpen, viewLocked]);
+  }, [viewChecks.rail, viewChecks.leftList, viewChecks.rightSidebar, viewChecks.properties, viewChecks.propertiesAvailable, viewChecks.viewLocked]);
 
   useMouseNavigation();
-
-  useEffect(() => {
-    const unlisten = listen('reset-sidebar-widths', () => {
-      setEntryListWidth(ENTRY_LIST_DEFAULT);
-      setRightWidth(RIGHT_DEFAULT);
-      localStorage.removeItem(ENTRY_LIST_WIDTH_KEY);
-      localStorage.removeItem(RIGHT_WIDTH_KEY);
-      // Also the way back to hidden bars — with the rail gone, settings and
-      // the vault button would otherwise stay away until the View menu is found.
-      useUIStore.getState().showAllPanels();
-    });
-    return () => { unlisten.then(fn => fn()); };
-  }, []);
 
   // The native macOS menu emits these; the title bar's menus call
   // `runMenuAction` directly. Both go through the same implementation.
@@ -267,49 +248,29 @@ export default function AppShell() {
     return () => { unlisteners.forEach((p) => p.then((fn) => fn())); };
   }, []);
 
-  const onLeftPointerDown = (e: React.PointerEvent) => {
-    draggingLeft.current = true;
-    setResizing(true);
-    startX.current = e.clientX;
-    startWidth.current = entryListWidth;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
-
-  const onRightPointerDown = (e: React.PointerEvent) => {
-    draggingRight.current = true;
-    setResizing(true);
-    startX.current = e.clientX;
-    startWidth.current = rightWidth;
+  const startDrag = (area: AreaLeaf | undefined, direction: 1 | -1) => (e: React.PointerEvent) => {
+    if (!area?.width) return;
+    setDrag({ id: area.id, direction, startX: e.clientX, startWidth: area.width, width: area.width });
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (draggingLeft.current) {
-      const delta = e.clientX - startX.current;
-      setEntryListWidth(Math.max(ENTRY_LIST_MIN, startWidth.current + delta));
-    }
-    if (draggingRight.current) {
-      const delta = startX.current - e.clientX;
-      setRightWidth(Math.max(RIGHT_MIN, startWidth.current + delta));
-    }
+    if (!drag) return;
+    const width = clampSideWidth(drag.startWidth + drag.direction * (e.clientX - drag.startX));
+    if (width !== drag.width) setDrag({ ...drag, width });
   };
 
-  const onPointerUp = () => {
-    if (draggingLeft.current) {
-      localStorage.setItem(ENTRY_LIST_WIDTH_KEY, String(entryListWidthRef.current));
-    }
-    if (draggingRight.current) {
-      localStorage.setItem(RIGHT_WIDTH_KEY, String(rightWidthRef.current));
-    }
-    draggingLeft.current = false;
-    draggingRight.current = false;
-    setResizing(false);
+  // The width goes into the layout once, at the end: that is what is saved.
+  const endDrag = () => {
+    if (!drag) return;
+    setAreaWidth(drag.id, drag.width);
+    setDrag(null);
   };
 
   // The lock removes the drag handle — a drag in progress ends with it,
   // otherwise it would carry on without a handle until released somewhere.
   useEffect(() => {
-    if (viewLocked) onPointerUp();
+    if (viewLocked) endDrag();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewLocked]);
 
@@ -345,23 +306,23 @@ export default function AppShell() {
   // edge there too — it always floats, instead of sticking to the edge with a
   // rounded-md corner.
   const leftFrameEmpty = leftSidebarWidth === 0;
-  // Tied to the deferred unmount instead of `rightSidebarOpen`: when
-  // collapsing, the main area only gets its right edge once the bar is gone,
-  // instead of drawing a double line next to it.
+  // Tied to the deferred unmount instead of `rightShown`: when collapsing, the
+  // main area only gets its right edge once the side is gone, instead of
+  // drawing a double line next to it.
   const sheetJoined = rightSidebarMounted;
 
   return (
     <div className="app-shell flex flex-col h-screen w-screen overflow-hidden relative">
-      {/* The tabs sit in the title bar, above the sheet. */}
-      <TitleBar tabs leadWidth={leftSidebarWidth} animate={!resizing} />
+      {/* The main area's tabs sit in the title bar, above the sheet. */}
+      <TitleBar tabsArea={MAIN_AREA} leadWidth={leftSidebarWidth} animate={!resizing} />
 
-      {/* The sidebar resize handles live in here, so the pointer handlers that
-          drive them do too. */}
-      {/* Both bars animate their width and clip their content instead of
+      {/* The tree of areas right of the rail (`lib/areaLayout.ts`): the left
+          side area, the centre, the right side area. The resize handles live
+          in here, so the pointer handlers that drive them do too.
+          Both side areas animate their width and clip their content instead of
           letting it shrink along: the inner container keeps its pixel width,
           the <aside> cuts it off. Otherwise the content squeezes together
-          during the animation — and the entry list's tab bar would wrap in the
-          middle of the transition. During a resize drag no transition runs.
+          during the animation. During a resize drag no transition runs.
           While the closed content is still mounted, `inert` and `aria-hidden`
           together keep it out of both focus *and* screen-reader order; `inert`
           alone would have no effect on older WebKit versions. */}
@@ -370,7 +331,7 @@ export default function AppShell() {
           leftFrameEmpty ? ' app-sheet-frame-free-left' : ''
         }${resizing ? '' : ` ${SIDEBAR_ANIM_CLASS}`}`}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
+        onPointerUp={endDrag}
       >
         <aside
           // A frame, not a divider: rail and list merge seamlessly into the
@@ -380,8 +341,8 @@ export default function AppShell() {
           }${resizing ? '' : ` ${SIDEBAR_ANIM_CLASS}`}`}
           style={{ width: leftSidebarWidth }}
         >
-          {/* A hidden rail is pushed out of view to the left by the negative
-              margin, so the list moves into its place. */}
+          {/* The rail is fixed beside the tree; hidden, it is pushed out of
+              view to the left by the negative margin, so the list moves into its place. */}
           <div
             className={`flex h-full${resizing ? '' : ` ${SIDEBAR_ANIM_CLASS}`}`}
             style={{ width: RAIL_WIDTH + entryListWidth, marginLeft: railOpen ? 0 : -RAIL_WIDTH }}
@@ -400,45 +361,34 @@ export default function AppShell() {
           </div>
         </aside>
 
-        {/* Main Content */}
-        {/* The sheet, left half. With the right bar next to it, it is straight
-            and borderless on the right — the bar draws the edge between them. */}
-        <main
-          className={`app-main app-sheet-main flex-1 min-w-0 overflow-hidden flex flex-col${
-            sheetJoined ? ' app-sheet-main-joined' : ''
-          }`}
-        >
-          <div className="flex-1 min-h-0 overflow-hidden">
-            <MainArea />
-          </div>
-        </main>
+        <AreaNodeView node={centre} joined={sheetJoined} />
 
-        {/* Resize handles — here in the frame and not in their sidebars, which clip:
-            they reach over onto the sheet. A closed sidebar has none, or it would
+        {/* Resize handles — here in the frame and not in their side areas, which clip:
+            they reach over onto the sheet. A closed side has none, or it would
             sit as a strip at the edge of the main area. With "Lock view" neither
             exists. */}
         {leftListOpen && !viewLocked && (
           <div
-            onPointerDown={onLeftPointerDown}
+            onPointerDown={startDrag(left, 1)}
             className="sidebar-resize-handle"
             style={{ left: leftSidebarWidth - 3 }}
           />
         )}
-        {rightSidebarOpen && !viewLocked && (
+        {rightShown && !viewLocked && (
           <div
-            onPointerDown={onRightPointerDown}
+            onPointerDown={startDrag(right, -1)}
             className="sidebar-resize-handle sidebar-resize-handle--right"
             style={{ right: `calc(var(--sheet-inset) + ${rightWidth}px - 8px)` }}
           />
         )}
 
-        {/* Right Sidebar — content anchored to the right edge, so it slides in
+        {/* The right side area — content anchored to the right edge, so it slides in
             from there when opening instead of unfolding from the left. */}
         <aside
           className={`app-sidebar app-sidebar-right flex-shrink-0 relative overflow-hidden${
             resizing ? '' : ` ${SIDEBAR_ANIM_CLASS}`
           }`}
-          style={{ width: rightSidebarOpen ? rightWidth : 0 }}
+          style={{ width: rightShown ? rightWidth : 0 }}
         >
           {/* The sheet, right half. Surface, border and radius sit on the
               content, not on the <aside>: there the borders would remain as
@@ -447,8 +397,8 @@ export default function AppShell() {
           <div
             className="app-sheet-side absolute top-0 right-0 h-full"
             style={{ width: rightWidth }}
-            inert={!rightSidebarOpen}
-            aria-hidden={!rightSidebarOpen}
+            inert={!rightShown}
+            aria-hidden={!rightShown}
           >
             {rightSidebarMounted && <RightSidebar />}
           </div>

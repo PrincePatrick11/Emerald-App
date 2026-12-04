@@ -99,61 +99,66 @@ describe('order', () => {
 
 describe('saving', () => {
   const tab = (id: string, view: ActiveView): Tab => ({ id, view, history: freshHistory(view) });
+  /** One area `main` with `tabs`, as it is saved. */
+  const main = (tabs: unknown[], active?: string) => ({ areas: { main: { tabs, active } }, focused: 'main' });
+  const read = (raw: unknown) => parseSavedTabs(raw, ['main']).areas.main;
 
   it('reads back what it wrote', () => {
     const a: Tab = { ...tab('a', entry('1')), pinned: true, color: 'amber' };
     const b = { ...tab('b', entry('3')), history: pushHistory(freshHistory(entry('2')), entry('3')) };
-    const saved = parseSavedTabs(serializeTabs([a, b], 'b'));
-    expect(saved.activeTabId).toBe('b');
-    expect(saved.tabs).toEqual([a, b]);
+    const c = tab('c', entry('4'));
+    const written = { areas: { main: { tabs: [a, b], activeTabId: 'b' }, side: { tabs: [c], activeTabId: 'c' } }, focused: 'side' };
+    const saved = parseSavedTabs(JSON.parse(JSON.stringify(serializeTabs(written))), ['main', 'side']);
+    expect(saved).toEqual(written);
   });
 
-  it('means no tabs when unreadable, old or foreign', () => {
-    const empty = { tabs: [], activeTabId: null };
-    expect(parseSavedTabs(null)).toEqual(empty);
-    expect(parseSavedTabs('{nope')).toEqual(empty);
-    // The app-wide format of earlier versions: a bare array.
-    expect(parseSavedTabs(JSON.stringify([tab('a', entry('1'))]))).toEqual(empty);
-    expect(parseSavedTabs(JSON.stringify({ v: 99, tabs: [tab('a', entry('1'))] }))).toEqual(empty);
+  it('means no tabs when unreadable or foreign', () => {
+    const empty = { areas: { main: { tabs: [], activeTabId: null } }, focused: null };
+    expect(parseSavedTabs(null, ['main'])).toEqual(empty);
+    expect(parseSavedTabs([tab('a', entry('1'))], ['main'])).toEqual(empty);
+    expect(parseSavedTabs({ areas: { main: 'x' } }, ['main'])).toEqual(empty);
+  });
+
+  it('keeps only the areas asked for, and a tab id in one of them only', () => {
+    const raw = {
+      areas: { gone: { tabs: [tab('x', entry('0'))] }, main: { tabs: [tab('a', entry('1'))] }, side: { tabs: [tab('a', entry('2')), tab('b', entry('3'))] } },
+      focused: 'gone',
+    };
+    const saved = parseSavedTabs(raw, ['main', 'side']);
+    expect(Object.keys(saved.areas)).toEqual(['main', 'side']);
+    expect(saved.areas.side.tabs.map((t) => t.id)).toEqual(['b']);
+    expect(saved.areas.side.activeTabId).toBe('b');
+    expect(saved.focused).toBeNull();
   });
 
   it('keeps the position on its page when a saved history is too long', () => {
     const views = Array.from({ length: 60 }, (_, i) => entry(String(i)));
-    const raw = JSON.stringify({ v: 1, tabs: [{ id: 'a', view: entry('55'), history: { views, index: 55 } }] });
-    const { history } = parseSavedTabs(raw).tabs[0];
+    const { history } = read(main([{ id: 'a', view: entry('55'), history: { views, index: 55 } }])).tabs[0];
     expect(history.views).toHaveLength(MAX_HISTORY_LENGTH);
     expect(history.views[history.index].id).toBe('55');
   });
 
   it('keeps only a valid pinned mark', () => {
-    const raw = JSON.stringify({ v: 1, tabs: [{ ...tab('a', entry('1')), pinned: 'yes' }] });
-    expect(parseSavedTabs(raw).tabs[0]).not.toHaveProperty('pinned');
+    expect(read(main([{ ...tab('a', entry('1')), pinned: 'yes' }])).tabs[0]).not.toHaveProperty('pinned');
   });
 
   it('keeps only a colour it knows by name', () => {
-    const raw = JSON.stringify({
-      v: 1,
-      tabs: [{ ...tab('a', entry('1')), color: '#f59e0b' }, { ...tab('b', entry('2')), color: 'grey' }, { ...tab('c', entry('3')), color: 'teal' }],
-    });
-    const [a, b, c] = parseSavedTabs(raw).tabs;
+    const [a, b, c] = read(main([
+      { ...tab('a', entry('1')), color: '#f59e0b' }, { ...tab('b', entry('2')), color: 'grey' }, { ...tab('c', entry('3')), color: 'teal' },
+    ])).tabs;
     expect(a).not.toHaveProperty('color');
     expect(b).not.toHaveProperty('color');
     expect(c.color).toBe('teal');
   });
 
   it('drops what it cannot trust, tab by tab', () => {
-    const raw = JSON.stringify({
-      v: 1,
-      active: 'gone',
-      tabs: [
-        { id: 'a', view: { type: 'entry', id: '1', isNew: true } },
-        { id: 'a', view: { type: 'entry', id: '2' } },
-        { id: 'b', view: { type: 'altar', id: '3' } },
-        { view: { type: 'entry', id: '4' } },
-        { id: 'c', view: { type: 'tags' }, history: { views: [{ type: 'altar' }, { type: 'tags' }], index: 1 } },
-      ],
-    });
-    const saved = parseSavedTabs(raw);
+    const saved = read(main([
+      { id: 'a', view: { type: 'entry', id: '1', isNew: true } },
+      { id: 'a', view: { type: 'entry', id: '2' } },
+      { id: 'b', view: { type: 'altar', id: '3' } },
+      { view: { type: 'entry', id: '4' } },
+      { id: 'c', view: { type: 'tags' }, history: { views: [{ type: 'altar' }, { type: 'tags' }], index: 1 } },
+    ], 'gone'));
     expect(saved.tabs.map((t) => t.id)).toEqual(['a', 'c']);
     expect(saved.tabs[0].view).toEqual(entry('1'));
     expect(saved.tabs[1].history).toEqual(freshHistory({ type: 'tags' }));

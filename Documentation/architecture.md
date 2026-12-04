@@ -48,7 +48,7 @@ src/
 │   ├── layout/
 │   │   ├── AppShell, MainArea, tabs/           app frame, view router, tab strip
 │   │   ├── LeftSidebarRail, LeftSidebarEntryList   rail and entry list
-│   │   ├── RightSidebar                        properties panels, edit action bar
+│   │   ├── RightSidebar                        right side area: host of the open list's tools
 │   │   ├── LeaveGuardModal, VaultPicker        leave-an-edit question, vault picker (start view)
 │   │   ├── VaultKeyDialog, BackupUnlockDialog, RecoveryKeyBox, vaultKeyParts   password, unlock, recovery key
 │   │   ├── moduleViews.ts                      ViewId → lazy view (MainArea only)
@@ -83,9 +83,10 @@ src/
 │   ├── autoBackupStore.ts       the automatic backup's setting and what it did last, per vault
 │   ├── entryEdit.ts             entry baselines for Cancel
 │   ├── leaveGuardStore.ts       edit guards, "save / discard / keep editing"
-│   ├── uiStore.ts               panels, list preferences, edit actions
-│   ├── tabStore.ts              tabs, active view, back/forward
-│   ├── vaultTabs.ts             each vault's tabs, saved bundled
+│   ├── uiStore.ts               list preferences, view lock, edit actions
+│   ├── layoutStore.ts           the area tree: side areas, widths, properties windows
+│   ├── tabStore.ts              tabs per area, active view, back/forward
+│   ├── vaultWorkspace.ts        each vault's layout and tabs, saved bundled
 │   ├── sessionStore.ts          per-view search/filter state (session only)
 │   ├── vaultPrefs.ts            per-vault list and layout preferences
 │   ├── settingsStore.ts         the open vault's settings.json
@@ -100,7 +101,7 @@ src/
 │   └── moduleWiring.ts          per-module reload, trash wiring, startup reload
 ├── hooks/
 │   ├── useEntryEditor.ts        auto-save, Cancel
-│   ├── useEditActions.ts        registers Done/Cancel/Delete in the sidebar
+│   ├── useEditActions.ts        registers Done/Cancel/Delete for the page's head
 │   ├── useDraftPage.ts          draft lifecycle of block/template pages
 │   ├── useGlobalSearch.ts, useDeepLink.ts, useLinkItems.ts
 │   ├── useNewFormRequest.ts     a collection view opens its own "New" when the rail's plus asks
@@ -129,6 +130,7 @@ src/
 │   ├── lexicon.ts, lexiconRows.ts
 │   ├── links.ts, linkItems.ts, internalLinkHtml.ts
 │   ├── tabs.ts                  tab ids, navigation history helpers
+│   ├── areaLayout.ts            the area tree's model, clamps and saved-layout check
 │   ├── openEdits.ts             resolve open edits before closing everything
 │   ├── editorLock.ts            suspends editor saves during imports
 │   ├── globalSearch.ts, searchText.ts
@@ -278,7 +280,7 @@ All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from Ty
 | `close_request_seen()` | The frontend's acknowledgement of a close request — see [Closing the window](architecture/shell.md#closing-the-window). |
 | `update_menu_labels(...)` | Translate the native menu's labels. macOS only in effect — see [Window Chrome](architecture/shell.md#window-chrome). |
 | `set_dock_icon(png?)` | Show a custom theme's Dock icon, or with none the one the app started with. Lasts while the app runs. macOS only in effect. |
-| `set_view_menu_checked(rail, left_list, right_sidebar, view_locked)` | Mirror sidebar visibility and the view lock onto the View menu's check items, on every change (not only menu-triggered ones). macOS only in effect. |
+| `set_view_menu_checked(rail, left_list, right_sidebar, properties, properties_available, view_locked)` | Mirror the rail, the side areas, the properties window and the view lock onto the View menu's check items, and enable "Properties" only where a properties window exists, on every change (not only menu-triggered ones). macOS only in effect. |
 | `update_settings()` / `set_update_settings(endpoint, auto_check)` | Read/write `{appDataDir}/update.json`, an installation-level setting like the automatic backup's `auto-backup.json`; the endpoint must be a complete `https` URL. See [`security.md` → In-App Updates](security.md#in-app-updates). |
 | `system_font_families()` | The family names of the fonts installed on this machine, sorted, without duplicates or the system's hidden ones; read once per start (DirectWrite on Windows, Core Text on macOS, nothing on Linux). See [Font System](architecture/appearance.md#font-system). |
 | `check_for_update()` / `install_update()` | Reach the network for updates — `tauri-plugin-updater`, driven from `updates.rs` rather than the plugin's JS API so the CSP needs no update host. `install_update` installs only the result `check_for_update` holds, then restarts. See [`security.md` → In-App Updates](security.md#in-app-updates). |
@@ -289,13 +291,14 @@ Tauri menu events (not `invoke`) come from the native menu and are received in `
 |---|---|
 | `toggle-rail` | View > Navigation Rail |
 | `toggle-left-list` | View > Entry List |
-| `toggle-right-sidebar` | View > Properties |
-| `reset-sidebar-widths` | View > Reset View — resets the entry-list and right-sidebar widths **and** brings back a hidden rail, entry list and right sidebar (`uiStore.showAllPanels`; with the rail hidden, Settings and the start page would otherwise be unreachable) |
-| `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on either sidebar; hiding and showing them and Reset View still work |
+| `toggle-right-sidebar` | View > Right Sidebar |
+| `toggle-properties` | View > Properties — the floating properties window of the focused area |
+| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and side areas back, the properties windows open (with the rail hidden, Settings and the start page would otherwise be unreachable) |
+| `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on either side area and the properties window no grab areas; hiding and showing them and Reset Layout still work |
 | `show-splash` | View > Show Loading Screen |
 | `navigate-back` | Mouse back, from Rust rather than a menu: macOS NSEvent monitor; on Windows mouse software's `WM_APPCOMMAND`, via `install_app_command_hook`. A raw button press on Windows and Linux never becomes this event — the page reads it directly, see [Navigation History](architecture/navigation.md#navigation-history) |
 | `navigate-forward` | Mouse forward button (same) |
 
-Only `reset-sidebar-widths` is emitted from the frontend as well — the HTML menu re-emits it so `AppShell`'s listener handles it identically on both platforms; the other menu actions run directly through `runMenuAction`.
+The HTML menu emits none of them: it runs the same actions directly through `runMenuAction`.
 
-The three sidebar toggles, `toggle-view-lock`, `show-splash` and `switch-vault` are handled at the very top of `runMenuAction`, above its guard against running without an open vault or over the vault picker: none touches a database, and the loading screen should be viewable in the picker too. For the four check items there is a second reason: muda (Tauri's menu crate) flips a native check item's tick *itself* before emitting the event, and falling through to the guard would leave macOS showing a tick with no state behind it, which the visibility-keyed sync effect would never correct.
+The layout toggles (rail, entry list, right side area, properties window), `reset-layout`, `toggle-view-lock`, `show-splash` and `switch-vault` are handled at the very top of `runMenuAction`, above its guard against running without an open vault or over the vault picker: none touches a database, and the loading screen should be viewable in the picker too. For the five check items there is a second reason: muda (Tauri's menu crate) flips a native check item's tick *itself* before emitting the event, and falling through to the guard would leave macOS showing a tick with no state behind it, which the visibility-keyed sync effect would never correct.

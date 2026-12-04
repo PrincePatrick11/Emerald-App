@@ -5,7 +5,7 @@ import ColorSwatches from '../../ui/ColorSwatches';
 import { tabsToClose } from '../../../lib/tabs';
 import { TAB_COLORS } from '../../../lib/tabColors';
 import {
-  closeTab, closeTabsBeside, duplicateTab, setTabColor, setTabPinned, useTabStore,
+  areaOfTab, closeTab, closeTabsBeside, duplicateTab, selectArea, setTabColor, setTabPinned, useTabStore, type TabsState,
 } from '../../../store/tabStore';
 
 interface Props {
@@ -17,6 +17,12 @@ interface Props {
   onClose: () => void;
 }
 
+/** The order of the area tab `id` is in. */
+const areaOrder = (s: TabsState, id: string) => {
+  const area = areaOfTab(s, id);
+  return area ? selectArea(s, area).order : [];
+};
+
 /**
  * The menu of one tab. Mounted only while open, so the counts it subscribes
  * to cost nothing otherwise. Sections: the tab itself (pin, duplicate), its
@@ -25,8 +31,8 @@ interface Props {
 export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
   const { t } = useTranslation();
   const pinned = useTabStore((s) => !!s.byId[id]?.pinned);
-  const others = useTabStore((s) => tabsToClose(s.order, s.byId, id, 'others').length);
-  const right = useTabStore((s) => tabsToClose(s.order, s.byId, id, 'right').length);
+  const others = useTabStore((s) => tabsToClose(areaOrder(s, id), s.byId, id, 'others').length);
+  const right = useTabStore((s) => tabsToClose(areaOrder(s, id), s.byId, id, 'right').length);
   const color = useTabStore((s) => s.byId[id]?.color ?? null);
   const swatches = TAB_COLORS.map((value) => ({ value, fill: `var(--tab-color-${value})`, label: t(`tabBar.colors.${value}`) }));
 

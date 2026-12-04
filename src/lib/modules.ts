@@ -61,7 +61,7 @@ export type CollectionId = (typeof COLLECTION_IDS)[number];
 
 /**
  * Libraries whose entries open as a page of their own (`{ type, id }`).
- * Such a page gets its own tab and needs the right sidebar; all three save
+ * Such a page gets its own tab and floats its properties beside it; all three save
  * only on "Done" (`LibraryPageFrame`, `useDraftPage`).
  *
  * Custom blocks and templates are always in edit mode. A language of the
@@ -170,15 +170,6 @@ export function isViewId(value: unknown): value is ViewId {
 export function isContentView(view: Pick<ActiveView, 'type' | 'id'>): boolean {
   if (!view.id) return false;
   return view.type === 'entry' || view.type === 'tasks' || isLibraryView(view.type);
-}
-
-/**
- * Save/Cancel/Delete live only in the right sidebar, so an entry's edit mode
- * must not show with it closed. A user-built block's, template's or language's
- * page keeps its Save there too.
- */
-export function needsRightSidebar(view: Pick<ActiveView, 'type' | 'id' | 'mode'>): boolean {
-  return (view.mode === 'edit' && view.type === 'entry') || (isLibraryView(view.type) && !!view.id);
 }
 
 /** All trash item types (`TrashedItem['type']`). Entries are one kind: they have no type of their own. */

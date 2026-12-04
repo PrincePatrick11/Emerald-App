@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useHorizontalWheel } from '../../../hooks/useHorizontalWheel';
 import { pinnedCount } from '../../../lib/tabs';
-import { openTab, useTabStore } from '../../../store/tabStore';
+import { openTab, selectArea, useTabStore } from '../../../store/tabStore';
 import TabItem from './TabItem';
 import { useTabReorder } from './useTabReorder';
 
@@ -29,16 +29,17 @@ function revealTab(list: HTMLElement, preferAttention: boolean): void {
 }
 
 /**
- * The tab strip in the title bar. It renders again only when tabs are opened,
- * closed, moved, pinned or unpinned; which one is active and what each shows
- * is the pills' own business (`TabItem`). A `memo`: the title bar around it renders on every
- * step (Back/Forward greying), the strip need not.
+ * The tab strip of one area — the main area's sits in the title bar. It
+ * renders again only when tabs are opened, closed, moved, pinned or unpinned
+ * there; which one is active and what each shows is the pills' own business
+ * (`TabItem`). A `memo`: the title bar around it renders on every step
+ * (Back/Forward greying), the strip need not.
  */
-function TabBar() {
+function TabBar({ areaId }: { areaId: string }) {
   const { t } = useTranslation();
-  const order = useTabStore((s) => s.order);
+  const order = useTabStore((s) => selectArea(s, areaId).order);
   // A number: pinning or unpinning renders the strip, a step inside a tab does not.
-  const pinnedTabs = useTabStore((s) => pinnedCount(s.order, s.byId));
+  const pinnedTabs = useTabStore((s) => pinnedCount(selectArea(s, areaId).order, s.byId));
   const listRef = useRef<HTMLUListElement>(null);
   const onPointerDown = useTabReorder(listRef, order);
   const hasTabs = order.length > 0;
@@ -56,14 +57,16 @@ function TabBar() {
     };
     schedule();
     const unsubscribe = useTabStore.subscribe((s, prev) => {
+      const area = selectArea(s, areaId);
+      const before = selectArea(prev, areaId);
       // The pointer going out again scrolls nothing; a new one scrolls to its tab.
-      if (s.attention !== null && s.attention !== prev.attention) {
+      if (s.attention !== null && s.attention !== prev.attention && area.order.includes(s.attention)) {
         preferAttention = true;
         schedule();
       } else if (
-        s.activeTabId !== prev.activeTabId || s.order.length !== prev.order.length
+        area.activeTabId !== before.activeTabId || area.order.length !== before.order.length
         // Pinning or unpinning moves a tab to the other group, perhaps out of view.
-        || (s.order !== prev.order && pinnedCount(s.order, s.byId) !== pinnedCount(prev.order, prev.byId))
+        || (area.order !== before.order && pinnedCount(area.order, s.byId) !== pinnedCount(before.order, prev.byId))
       ) {
         preferAttention = false;
         schedule();
@@ -73,7 +76,7 @@ function TabBar() {
       unsubscribe();
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [areaId]);
 
   useHorizontalWheel(listRef, [hasTabs]);
 
@@ -96,12 +99,12 @@ function TabBar() {
         {order.flatMap((id, index) => [
           // Between the pinned tabs and the others; reordering skips it (it has no tab id).
           index === pinnedTabs && index > 0 && <li key="divider" className="tab-divider" aria-hidden />,
-          <TabItem key={id} id={id} onPointerDown={onPointerDown} />,
+          <TabItem key={id} id={id} areaId={areaId} onPointerDown={onPointerDown} />,
         ])}
       </ul>
       <button
         type="button"
-        onClick={() => openTab()}
+        onClick={() => openTab(undefined, { area: areaId })}
         className="tab-add flex h-[var(--tab-pill-h)] w-[var(--tab-pill-h)] flex-shrink-0 items-center justify-center rounded-md transition-colors"
         title={t('tabBar.newTab')}
       >

@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Folder } from 'lucide-react';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
-import SidebarSection, { SidebarPropertyRow } from './SidebarSection';
+import { SECTION_BODY_CLASS, SidebarPropertyRow } from './SidebarSection';
 import { LinkedEntriesSection } from './LinkedEntriesField';
 import { TagsSection } from './TagsField';
 import type { BlockTagChip } from '../../ui/TagInput';
 import { BlockReadActions } from '../../blocks/BlockSidebarArea';
 
 /**
- * The read view of an entry in the right sidebar: properties, links, tasks, tags,
+ * The read view of an entry in its properties window: properties, links, tasks, tags,
  * and the actions its blocks offer while reading. A fragment, so that
  * the blocks below (`BlockSidebarArea`) follow at the same spacing.
  * Without `properties` the properties section is omitted.
@@ -35,10 +35,15 @@ export default function EntryReadSections({ properties, content, tasks, tags, bl
   );
 }
 
-/** The "Properties" section, also used by the block builder, which otherwise has different sections. */
+/**
+ * The properties rows at the top of the properties window, also used by the
+ * library pages, which otherwise have different sections. No header of its
+ * own: the window's title already says "Properties". The rows keep the
+ * indentation of a section's content (`SidebarSection`).
+ */
 export function PropertiesSection({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  return <SidebarSection storageKey="entry-sidebar-properties-open" label={t('properties.title')}>{children}</SidebarSection>;
+  return <section aria-label={t('properties.title')} className={SECTION_BODY_CLASS}>{children}</section>;
 }
 
 /** The category as a property; a deleted one shows "None" instead of the raw id. */

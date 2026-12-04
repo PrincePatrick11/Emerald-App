@@ -73,7 +73,7 @@ import { EMERALD_FORMAT_VERSION, parseVaultManifest, type EmeraldVaultManifest, 
 import { reloadAllStores } from '../store/moduleWiring';
 import { resetTabs } from '../store/tabStore';
 import { closePreview } from '../store/previewStore';
-import { flushVaultTabs } from '../store/vaultTabs';
+import { flushVaultWorkspace } from '../store/vaultWorkspace';
 import { clearSessionState } from '../store/sessionStore';
 import { clearAllDrafts, flushDrafts } from '../store/draftStore';
 import { resumeEditorSaves, suspendEditorSaves } from './editorLock';
@@ -1949,7 +1949,7 @@ export async function importDatabase(
     resetTabs();
     closePreview();
     // Written at once: tabs that survive a crash would point at the rows from before.
-    flushVaultTabs();
+    flushVaultWorkspace();
     clearSessionState();
     clearAllDrafts();
     // Straight from the file, not only after the delay: an old draft
