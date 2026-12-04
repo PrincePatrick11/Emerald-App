@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { moveMenuFocus } from '../../lib/menuKeys';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { createPortal } from 'react-dom';
-import type { ReactNode } from 'react';
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
 export interface ContextMenuAction {
@@ -22,10 +22,30 @@ export interface ContextMenuAction {
   checked?: boolean;
 }
 
+/**
+ * A section of its own instead of an entry: a heading and a row of controls,
+ * such as the tab menu's colours. `row` gets the menu's close. The menu's
+ * ↑/↓ reach the row at its control with `tabIndex={0}` (a roving tabindex,
+ * as in `ColorSwatches`) and pass over it as one entry — unless the row keeps
+ * a key for itself by stopping it, as `ColorSwatches` with `columns` does
+ * with ↑/↓ between its rows. Moving inside it is the row's own business.
+ */
+export interface ContextMenuRow {
+  row: (close: () => void) => ReactNode;
+  /** The heading above the row, also its accessible name. */
+  label: string;
+  /** A line above the heading, starting a new section of the menu. */
+  separator?: boolean;
+}
+
+export type ContextMenuEntry = ContextMenuAction | ContextMenuRow;
+
+const isRow = (entry: ContextMenuEntry): entry is ContextMenuRow => 'row' in entry;
+
 interface Props {
   x: number;
   y: number;
-  actions: ContextMenuAction[];
+  actions: ContextMenuEntry[];
   onClose: () => void;
   /**
    * `right`: `x` is the right edge; the menu ends there, like a
@@ -43,6 +63,18 @@ interface Props {
   focusFirst?: boolean;
 }
 
+/**
+ * On an entry or in a row: stopPropagation keeps the menu open,
+ * preventDefault keeps the selection alive — otherwise focus moves to the
+ * button on mousedown, the selection in the field collapses and Copy would
+ * have nothing left to copy. Same trick as in MenuDropdown and
+ * TitleBarMenuButton.
+ */
+function keepMenu(event: ReactMouseEvent): void {
+  event.stopPropagation();
+  event.preventDefault();
+}
+
 /** Distance the panel keeps from every window edge. */
 const VIEWPORT_MARGIN = 8;
 
@@ -58,9 +90,11 @@ function place(cursor: number, size: number, viewport: number): number {
   return Math.min(Math.max(flipped, VIEWPORT_MARGIN), max);
 }
 
-/** The entries the arrow keys walk through: the enabled ones. */
+/** The entries the arrow keys walk through: the enabled ones, and each row's current stop. */
 function enabledItems(menu: HTMLElement | null): HTMLButtonElement[] {
-  return [...(menu?.querySelectorAll<HTMLButtonElement>('.context-menu-item:not(:disabled)') ?? [])];
+  return [...(menu?.querySelectorAll<HTMLButtonElement>(
+    '.context-menu-item:not(:disabled), .context-menu-row [tabindex="0"]',
+  ) ?? [])];
 }
 
 export default function ContextMenu({ x, y, actions, onClose, align = 'left', minWidth = 160, focusFirst = false }: Props) {
@@ -86,6 +120,35 @@ export default function ContextMenu({ x, y, actions, onClose, align = 'left', mi
     if (focusFirst) enabledItems(ref.current)[0]?.focus();
   }, [focusFirst]);
 
+  const renderRow = (row: ContextMenuRow, key: number) => (
+    <div key={key} role="group" aria-label={row.label}>
+      <div className="context-menu-label" aria-hidden>{row.label}</div>
+      <div className="context-menu-row" onMouseDown={keepMenu}>{row.row(onClose)}</div>
+    </div>
+  );
+
+  const renderItem = (action: ContextMenuAction, key: number) => (
+    <button
+      key={key}
+      disabled={action.disabled}
+      onMouseDown={keepMenu}
+      onClick={() => { action.onClick(); onClose(); }}
+      role={action.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={action.checked}
+      className={`context-menu-item w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 transition-colors ${
+        action.danger
+          ? 'context-menu-item-danger text-danger hover:text-danger-raise hover:bg-danger-wash'
+          : 'context-menu-item-default text-soft hover:text-primary hover:bg-well-raise'
+      }${action.disabled ? ' opacity-45 cursor-default pointer-events-none' : ''}`}
+    >
+      {action.checked === undefined
+        ? action.icon
+        : <span className="w-3 flex-shrink-0 inline-flex">{action.checked && <Check size={12} />}</span>}
+      {action.label}
+      {action.shortcut && <span className="context-menu-shortcut">{action.shortcut}</span>}
+    </button>
+  );
+
   // Portal to `document.body`, for the same reason as in `EmojiPicker`:
   // `.app-sidebar` and `.app-main` carry `position: relative;
   // z-index: 1` in both themes and are thus sibling stacking contexts. Rendered
@@ -101,32 +164,9 @@ export default function ContextMenu({ x, y, actions, onClose, align = 'left', mi
       className="context-menu fixed z-[9999] w-max border rounded-lg shadow-menu py-1"
       style={{ left: pos.left, top: pos.top, minWidth }}
     >
-      {actions.map((action, i) => [
-        action.separator && i > 0 && <div key={`separator-${i}`} className="context-menu-separator" role="separator" />,
-        <button
-          key={i}
-          disabled={action.disabled}
-          // stopPropagation keeps the menu open, preventDefault keeps the
-          // selection alive: otherwise focus moves to this button on mousedown,
-          // the selection in the field collapses and Copy
-          // would have nothing left to copy. Same trick as in
-          // MenuDropdown and TitleBarMenuButton.
-          onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
-          onClick={() => { action.onClick(); onClose(); }}
-          role={action.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
-          aria-checked={action.checked}
-          className={`context-menu-item w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 transition-colors ${
-            action.danger
-              ? 'context-menu-item-danger text-danger hover:text-danger-raise hover:bg-danger-wash'
-              : 'context-menu-item-default text-soft hover:text-primary hover:bg-well-raise'
-          }${action.disabled ? ' opacity-45 cursor-default pointer-events-none' : ''}`}
-        >
-          {action.checked === undefined
-            ? action.icon
-            : <span className="w-3 flex-shrink-0 inline-flex">{action.checked && <Check size={12} />}</span>}
-          {action.label}
-          {action.shortcut && <span className="context-menu-shortcut">{action.shortcut}</span>}
-        </button>,
+      {actions.map((entry, i) => [
+        entry.separator && i > 0 && <div key={`separator-${i}`} className="context-menu-separator" role="separator" />,
+        isRow(entry) ? renderRow(entry, i) : renderItem(entry, i),
       ])}
     </div>,
     document.body

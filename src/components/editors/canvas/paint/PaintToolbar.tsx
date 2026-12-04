@@ -112,6 +112,7 @@ export default function PaintToolbar({ api, features, palette, layersOpen, onTog
 
       <ToolbarDivider />
       <ToolbarGroup>
+        {/* Not `ColorSwatches`: no "none" swatch, a wrapping grid, the custom colour at its end. */}
         <div className="paint-swatches" role="radiogroup" aria-label={t('editor.paint.color')}>
           {palette.map((c) => (
             <button
@@ -119,7 +120,7 @@ export default function PaintToolbar({ api, features, palette, layersOpen, onTog
               type="button"
               role="radio"
               aria-checked={api.color === c}
-              className={`editor-color-swatch${api.color === c ? ' editor-color-swatch--active' : ''}`}
+              className={`color-swatch${api.color === c ? ' color-swatch--active' : ''}`}
               style={{ background: c }}
               title={c}
               onClick={() => api.setColor(c)}

@@ -1,6 +1,7 @@
 import type { ActiveView } from '../types';
 import { isViewId } from './modules';
 import { isRecord } from './helpers';
+import { isTabColor, type TabColor } from './tabColors';
 
 /**
  * The tab model, without React and without a store: what a tab is, its
@@ -33,6 +34,8 @@ export interface Tab extends Page {
   id: string;
   /** Pinned: kept at the far left, narrow, spared by "Close others" and "Close to the right". */
   pinned?: true;
+  /** A colour mark: a stripe at the bottom of the pill. Absent = no colour. */
+  color?: TabColor;
 }
 
 /** Where the app starts, and where it lands without a tab: the dashboard "All entries". */
@@ -158,11 +161,12 @@ const SAVED_VERSION = 1;
 
 /**
  * The fields of a tab beyond `id`, `view` and `history` that are saved, each
- * with its check — a field that fails is left out. A new tab property (the
- * colour) adds its line here.
+ * with its check — a field that fails is left out. A new tab property adds
+ * its line here.
  */
 const SAVED_TAB_FIELDS: Record<string, (value: unknown) => boolean> = {
   pinned: (value) => value === true,
+  color: isTabColor,
 };
 
 function savedView(raw: unknown): ActiveView | null {

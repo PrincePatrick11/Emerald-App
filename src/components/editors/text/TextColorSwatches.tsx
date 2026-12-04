@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Palette } from 'lucide-react';
+import ColorSwatches from '../../ui/ColorSwatches';
 import { TEXT_COLORS, type TextColor } from '../../../lib/textColors';
 
 /**
@@ -12,24 +13,12 @@ export default function TextColorSwatches({ current, onPick }: {
   onPick: (color: TextColor | null) => void;
 }) {
   const { t } = useTranslation();
+  const options = TEXT_COLORS.map((color) => ({
+    value: color, fill: `var(--editor-color-${color})`, label: t(`editor.colors.${color}`),
+  }));
   return (
-    <div className="flex items-center gap-1 px-1">
-      <button
-        type="button"
-        className={`editor-color-swatch editor-color-swatch--none${current === null ? ' editor-color-swatch--active' : ''}`}
-        title={t('editor.menu.defaultColor')}
-        onClick={() => onPick(null)}
-      />
-      {TEXT_COLORS.map((color) => (
-        <button
-          key={color}
-          type="button"
-          className={`editor-color-swatch${current === color ? ' editor-color-swatch--active' : ''}`}
-          style={{ background: `var(--editor-color-${color})` }}
-          title={t(`editor.colors.${color}`)}
-          onClick={() => onPick(color)}
-        />
-      ))}
+    <div className="px-1">
+      <ColorSwatches options={options} current={current} onPick={onPick} noneLabel={t('editor.menu.defaultColor')} />
     </div>
   );
 }

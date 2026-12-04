@@ -20,3 +20,21 @@ export function moveMenuFocus(event: KeyboardEvent<HTMLElement>, items: readonly
   event.stopPropagation();
   items[next].focus();
 }
+
+/**
+ * Where an arrow key moves from item `at` of `count`, laid out in rows of
+ * `columns` (a menu's swatch rows): ←/→ along its row, wrapping inside it;
+ * ↑/↓ to the same column in the row above or below (the last item of a
+ * shorter last row). `null` for any other key, and for ↑/↓ with no row in
+ * that direction — the menu then moves on to its entries.
+ */
+export function gridStep(at: number, key: string, count: number, columns: number): number | null {
+  const from = Math.max(0, at);
+  const rowStart = from - (from % columns);
+  const rowEnd = Math.min(count, rowStart + columns);
+  if (key === 'ArrowLeft') return from === rowStart ? rowEnd - 1 : from - 1;
+  if (key === 'ArrowRight') return from === rowEnd - 1 ? rowStart : from + 1;
+  if (key === 'ArrowUp') return rowStart === 0 ? null : from - columns;
+  if (key === 'ArrowDown') return rowEnd >= count ? null : Math.min(count - 1, from + columns);
+  return null;
+}

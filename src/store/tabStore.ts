@@ -3,6 +3,7 @@ import {
   ALL_ENTRIES_VIEW, createTabId, freshHistory, freshPage, moveInOrder, pinnedCount, pinnedFirst, pushHistory,
   stepPage, stripSessionFlags, successorOf, tabsToClose, type NavHistory, type Page, type SavedTabs, type Tab,
 } from '../lib/tabs';
+import type { TabColor } from '../lib/tabColors';
 import { isContentView, needsRightSidebar } from '../lib/modules';
 import type { ActiveView } from '../types';
 import {
@@ -243,6 +244,8 @@ export interface OpenTabOptions {
   history?: NavHistory;
   /** Open it pinned, among the pinned tabs. */
   pinned?: boolean;
+  /** Mark it with this colour. */
+  color?: TabColor;
 }
 
 /**
@@ -263,6 +266,12 @@ function withPinned(tab: Tab, pinned: boolean): Tab {
   return pinned ? { ...rest, pinned: true } : rest;
 }
 
+/** `tab` with `color`, or without the field for none — as it is saved. */
+function withColor(tab: Tab, color: TabColor | null | undefined): Tab {
+  const { color: _color, ...rest } = tab;
+  return color ? { ...rest, color } : rest;
+}
+
 /**
  * Opens `view` in a new tab, with a fresh history unless one is given.
  * Opening is not leaving: the page that was open stays in its tab. A tab
@@ -270,14 +279,14 @@ function withPinned(tab: Tab, pinned: boolean): Tab {
  * among the normal ones. Returns the new tab's id.
  */
 export function openTab(view: ActiveView = ALL_ENTRIES_VIEW, options: OpenTabOptions = {}): string {
-  const { after, activate = true, history, pinned = false } = options;
+  const { after, activate = true, history, pinned = false, color } = options;
   const id = createTabId();
   set((s) => {
     const anchor = after ? s.order.indexOf(after) : -1;
     const range = groupRange(s, pinned);
     const at = clamp(anchor < 0 ? range[1] : anchor + 1, range);
     const order = [...s.order.slice(0, at), id, ...s.order.slice(at)];
-    const tab = withPinned({ id, view, history: history ?? freshHistory(view) }, pinned);
+    const tab = withColor(withPinned({ id, view, history: history ?? freshHistory(view) }, pinned), color);
     return { order, byId: { ...s.byId, [id]: tab }, ...(activate || !s.activeTabId ? { activeTabId: id } : {}) };
   });
   return id;
@@ -291,9 +300,10 @@ function readModeOf(view: ActiveView, of: ActiveView): ActiveView {
 
 /**
  * Opens a copy of tab `id` right next to it, active, with the same page and the
- * same history — shared as is, or a copy if edit visits had to change; a pinned tab's copy is pinned too. A page being edited
- * opens in read mode in the copy, in its history as well — one edit of an
- * entry, not two. `isNew` stays behind: Cancel in the copy would delete what
+ * same history — shared as is, or a copy if edit visits had to change. A
+ * pinned tab's copy is pinned too, and the copy carries the same colour. A
+ * page being edited opens in read mode in the copy, in its history as well —
+ * one edit of an entry, not two. `isNew` stays behind: Cancel in the copy would delete what
  * the original still edits. Returns the new tab's id, `null` if `id` is gone.
  */
 export function duplicateTab(id: string): string | null {
@@ -303,7 +313,7 @@ export function duplicateTab(id: string): string | null {
   const view = readModeOf(page, page);
   // Histories are never changed in place, so the copy may share one that needs no change.
   const history = view === page ? tab.history : { ...tab.history, views: tab.history.views.map((v) => readModeOf(v, page)) };
-  return openTab(view, { after: id, history, pinned: !!tab.pinned });
+  return openTab(view, { after: id, history, pinned: !!tab.pinned, color: tab.color });
 }
 
 /** Switching tabs is not a step in the history — it only changes which history applies. */
@@ -339,6 +349,18 @@ export function setTabPinned(id: string, pinned: boolean): void {
     const others = s.order.filter((other) => other !== id);
     const at = pinnedCount(others, byId);
     return { byId, order: [...others.slice(0, at), id, ...others.slice(at)] };
+  });
+}
+
+/**
+ * Marks tab `id` with `color`, or takes the mark off (`null`). Only that tab
+ * changes: the order and every other tab object stay as they are.
+ */
+export function setTabColor(id: string, color: TabColor | null): void {
+  set((s) => {
+    const tab = s.byId[id];
+    if (!tab || (tab.color ?? null) === color) return {};
+    return { byId: { ...s.byId, [id]: withColor(tab, color) } };
   });
 }
 

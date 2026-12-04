@@ -101,7 +101,7 @@ describe('saving', () => {
   const tab = (id: string, view: ActiveView): Tab => ({ id, view, history: freshHistory(view) });
 
   it('reads back what it wrote', () => {
-    const a: Tab = { ...tab('a', entry('1')), pinned: true };
+    const a: Tab = { ...tab('a', entry('1')), pinned: true, color: 'amber' };
     const b = { ...tab('b', entry('3')), history: pushHistory(freshHistory(entry('2')), entry('3')) };
     const saved = parseSavedTabs(serializeTabs([a, b], 'b'));
     expect(saved.activeTabId).toBe('b');
@@ -128,6 +128,17 @@ describe('saving', () => {
   it('keeps only a valid pinned mark', () => {
     const raw = JSON.stringify({ v: 1, tabs: [{ ...tab('a', entry('1')), pinned: 'yes' }] });
     expect(parseSavedTabs(raw).tabs[0]).not.toHaveProperty('pinned');
+  });
+
+  it('keeps only a colour it knows by name', () => {
+    const raw = JSON.stringify({
+      v: 1,
+      tabs: [{ ...tab('a', entry('1')), color: '#f59e0b' }, { ...tab('b', entry('2')), color: 'grey' }, { ...tab('c', entry('3')), color: 'teal' }],
+    });
+    const [a, b, c] = parseSavedTabs(raw).tabs;
+    expect(a).not.toHaveProperty('color');
+    expect(b).not.toHaveProperty('color');
+    expect(c.color).toBe('teal');
   });
 
   it('drops what it cannot trust, tab by tab', () => {

@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useHorizontalWheel } from '../../../hooks/useHorizontalWheel';
+import { pinnedCount } from '../../../lib/tabs';
 import { openTab, useTabStore } from '../../../store/tabStore';
 import TabItem from './TabItem';
 import { useTabReorder } from './useTabReorder';
@@ -26,13 +27,15 @@ function revealActive(list: HTMLElement): void {
 
 /**
  * The tab strip in the title bar. It renders again only when tabs are opened,
- * closed or moved; which one is active and what each shows is the pills' own
- * business (`TabItem`). A `memo`: the title bar around it renders on every
+ * closed, moved, pinned or unpinned; which one is active and what each shows
+ * is the pills' own business (`TabItem`). A `memo`: the title bar around it renders on every
  * step (Back/Forward greying), the strip need not.
  */
 function TabBar() {
   const { t } = useTranslation();
   const order = useTabStore((s) => s.order);
+  // A number: pinning or unpinning renders the strip, a step inside a tab does not.
+  const pinnedTabs = useTabStore((s) => pinnedCount(s.order, s.byId));
   const listRef = useRef<HTMLUListElement>(null);
   const onPointerDown = useTabReorder(listRef, order);
   const hasTabs = order.length > 0;
@@ -72,7 +75,11 @@ function TabBar() {
         ref={listRef}
         className="scrollbar-none flex h-full min-w-0 flex-initial items-center gap-0.5 overflow-x-auto overflow-y-hidden"
       >
-        {order.map((id) => <TabItem key={id} id={id} onPointerDown={onPointerDown} />)}
+        {order.flatMap((id, index) => [
+          // Between the pinned tabs and the others; reordering skips it (it has no tab id).
+          index === pinnedTabs && index > 0 && <li key="divider" className="tab-divider" aria-hidden />,
+          <TabItem key={id} id={id} onPointerDown={onPointerDown} />,
+        ])}
       </ul>
       <button
         type="button"

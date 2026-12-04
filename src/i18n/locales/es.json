@@ -1446,6 +1446,21 @@
     "pin": "Fijar",
     "unpin": "Desfijar",
     "duplicate": "Duplicar",
+    "color": "Color",
+    "noColor": "Sin color",
+    "colors": {
+      "green": "Verde",
+      "violet": "Violeta",
+      "blue": "Azul",
+      "rose": "Rojo",
+      "amber": "Ámbar",
+      "cyan": "Cian",
+      "orange": "Naranja",
+      "purple": "Morado",
+      "pink": "Rosa",
+      "teal": "Turquesa",
+      "lime": "Lima"
+    },
     "close": "Cerrar",
     "closeOthers": "Cerrar otras pestañas",
     "closeRight": "Cerrar pestañas a la derecha"

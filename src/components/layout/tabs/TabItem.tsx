@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { closeTab, selectTab, useTabStore } from '../../../store/tabStore';
@@ -41,8 +41,8 @@ interface MenuAt {
 }
 
 /**
- * One pill. It subscribes to its own tab's view, whether it is pinned and
- * whether it is the active one — nothing else: switching, opening, closing
+ * One pill. It subscribes to its own tab's view, whether it is pinned, its
+ * colour and whether it is the active one — nothing else: switching, opening, closing
  * and moving other tabs leave it alone.
  *
  * The click is the whole pill's (`pillClickAction`), not only the title's:
@@ -59,6 +59,7 @@ const TabItem = memo(function TabItem({ id, onPointerDown }: Props) {
   const { t } = useTranslation();
   const view = useTabStore((s) => s.byId[id]?.view);
   const pinned = useTabStore((s) => !!s.byId[id]?.pinned);
+  const color = useTabStore((s) => s.byId[id]?.color);
   const isActive = useTabStore((s) => s.activeTabId === id);
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const itemRef = useRef<HTMLLIElement>(null);
@@ -113,6 +114,11 @@ const TabItem = memo(function TabItem({ id, onPointerDown }: Props) {
         ref={itemRef}
         data-tab-id={id}
         data-pinned={pinned || undefined}
+        // The colour mark: a stripe drawn by the stylesheet.
+        data-color={color}
+        // Lit like a hovered pill while its menu is open, so the menu's tab stays marked.
+        data-menu-open={menu ? true : undefined}
+        style={color ? { '--tab-stripe': `var(--tab-color-${color})` } as CSSProperties : undefined}
         onPointerDown={(event) => onPointerDown(id, event)}
         onMouseDown={(event) => { if (event.button === 1) event.preventDefault(); }}
         onClick={onClick}

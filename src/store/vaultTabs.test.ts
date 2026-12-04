@@ -14,7 +14,7 @@ const storage = vi.hoisted(() => {
   return { data, writes };
 });
 
-import { getActiveView, openTab, openTabs, resetTabs, selectTab, setActiveView, setTabPinned } from './tabStore';
+import { getActiveView, openTab, openTabs, resetTabs, selectTab, setActiveView, setTabColor, setTabPinned } from './tabStore';
 import { detachVaultTabs, flushVaultTabs, forgetVaultTabs, loadVaultTabs } from './vaultTabs';
 
 const titles = () => openTabs().map((tab) => tab.view.id);
@@ -84,6 +84,19 @@ describe('tabs per vault', () => {
     loadVaultTabs('A');
     expect(titles()).toEqual(['a2', 'a1']);
     expect(openTabs().map((tab) => !!tab.pinned)).toEqual([true, false]);
+  });
+
+  it('colours stay across a switch, and each vault keeps its own', () => {
+    loadVaultTabs('A');
+    const a1 = openTab({ type: 'entry', id: 'a1' });
+    setTabColor(a1, 'violet');
+    loadVaultTabs('B');
+    const b1 = openTab({ type: 'entry', id: 'b1' });
+    setTabColor(b1, 'lime');
+    loadVaultTabs('A');
+    expect(openTabs().map((tab) => tab.color)).toEqual(['violet']);
+    loadVaultTabs('B');
+    expect(openTabs().map((tab) => tab.color)).toEqual(['lime']);
   });
 
   it('loading writes nothing back', () => {

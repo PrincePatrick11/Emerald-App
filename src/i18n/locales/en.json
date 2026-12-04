@@ -1446,6 +1446,21 @@
     "pin": "Pin",
     "unpin": "Unpin",
     "duplicate": "Duplicate",
+    "color": "Colour",
+    "noColor": "No colour",
+    "colors": {
+      "green": "Green",
+      "violet": "Violet",
+      "blue": "Blue",
+      "rose": "Red",
+      "amber": "Amber",
+      "cyan": "Cyan",
+      "orange": "Orange",
+      "purple": "Purple",
+      "pink": "Pink",
+      "teal": "Teal",
+      "lime": "Lime"
+    },
     "close": "Close",
     "closeOthers": "Close others",
     "closeRight": "Close to the right"

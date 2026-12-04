@@ -16,7 +16,7 @@ vi.hoisted(() => {
 import {
   closeTab, closeTabs, closeTabsBeside, duplicateTab, endEditInTab, getActiveTabId, getActiveView, isInEdit,
   moveTab, navigateBack, navigateForward, openTab, openTabs, resetTabs, restoreTabs, selectActivePage, selectTab,
-  setActiveView, setTabPinned, useTabStore,
+  setActiveView, setTabColor, setTabPinned, useTabStore,
 } from './tabStore';
 import { useUIStore } from './uiStore';
 import { guardKey, registerEditProbe, useLeaveGuardStore } from './leaveGuardStore';
@@ -260,6 +260,42 @@ describe('duplicating', () => {
     const t = openTab({ type: 'templates', id: 't', isNew: true });
     const templateCopy = duplicateTab(t)!;
     expect(useTabStore.getState().byId[templateCopy].view).toEqual({ type: 'templates', id: 't' });
+  });
+});
+
+describe('colours', () => {
+  it('marks one tab and takes the mark off; nothing else changes', () => {
+    const a = openTab(entry('a'));
+    const b = openTab(entry('b'));
+    const before = useTabStore.getState();
+    setTabColor(a, 'rose');
+    const after = useTabStore.getState();
+    expect(after.byId[a].color).toBe('rose');
+    expect(after.order).toBe(before.order);
+    expect(after.byId[b]).toBe(before.byId[b]);
+    // The same colour again is no change at all.
+    setTabColor(a, 'rose');
+    expect(useTabStore.getState().byId).toBe(after.byId);
+    setTabColor(a, null);
+    expect(useTabStore.getState().byId[a]).not.toHaveProperty('color');
+  });
+
+  it('a copy carries the colour, pinned or not', () => {
+    const a = openTab(entry('a'));
+    setTabColor(a, 'lime');
+    setTabPinned(a, true);
+    const copy = duplicateTab(a)!;
+    const tab = useTabStore.getState().byId[copy];
+    expect(tab.color).toBe('lime');
+    expect(tab.pinned).toBe(true);
+    const plain = openTab(entry('b'));
+    const plainCopy = duplicateTab(plain)!;
+    expect(useTabStore.getState().byId[plainCopy]).not.toHaveProperty('color');
+  });
+
+  it('survives restoring the saved tabs', () => {
+    restoreTabs({ tabs: [{ id: '1', view: entry('a'), history: { views: [entry('a')], index: 0 }, color: 'cyan' }], activeTabId: '1' });
+    expect(openTabs()[0].color).toBe('cyan');
   });
 });
 

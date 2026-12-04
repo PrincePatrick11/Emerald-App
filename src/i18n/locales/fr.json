@@ -1446,6 +1446,21 @@
     "pin": "Épingler",
     "unpin": "Désépingler",
     "duplicate": "Dupliquer",
+    "color": "Couleur",
+    "noColor": "Aucune couleur",
+    "colors": {
+      "green": "Vert",
+      "violet": "Indigo",
+      "blue": "Bleu",
+      "rose": "Rouge",
+      "amber": "Ambre",
+      "cyan": "Cyan",
+      "orange": "Orange",
+      "purple": "Violet",
+      "pink": "Rose",
+      "teal": "Sarcelle",
+      "lime": "Citron vert"
+    },
     "close": "Fermer",
     "closeOthers": "Fermer les autres onglets",
     "closeRight": "Fermer les onglets à droite"

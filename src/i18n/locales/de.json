@@ -1446,6 +1446,21 @@
     "pin": "Anheften",
     "unpin": "Loslösen",
     "duplicate": "Duplizieren",
+    "color": "Farbe",
+    "noColor": "Keine Farbe",
+    "colors": {
+      "green": "Grün",
+      "violet": "Indigo",
+      "blue": "Blau",
+      "rose": "Rot",
+      "amber": "Bernstein",
+      "cyan": "Cyan",
+      "orange": "Orange",
+      "purple": "Violett",
+      "pink": "Pink",
+      "teal": "Türkis",
+      "lime": "Limette"
+    },
     "close": "Schließen",
     "closeOthers": "Andere schließen",
     "closeRight": "Rechts schließen"
