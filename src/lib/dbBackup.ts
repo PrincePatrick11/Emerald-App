@@ -72,6 +72,7 @@ import {
 import { EMERALD_FORMAT_VERSION, parseVaultManifest, type EmeraldVaultManifest, type ManifestBlockDefinition } from './emerald/manifest';
 import { reloadAllStores } from '../store/moduleWiring';
 import { resetTabs } from '../store/tabStore';
+import { closePreview } from '../store/previewStore';
 import { flushVaultTabs } from '../store/vaultTabs';
 import { clearSessionState } from '../store/sessionStore';
 import { clearAllDrafts, flushDrafts } from '../store/draftStore';
@@ -1946,6 +1947,7 @@ export async function importDatabase(
   // valid; add-vault goes through switchVault and gets that vault's tabs there.
   if (mode === 'replace') {
     resetTabs();
+    closePreview();
     // Written at once: tabs that survive a crash would point at the rows from before.
     flushVaultTabs();
     clearSessionState();

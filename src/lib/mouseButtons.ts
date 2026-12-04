@@ -10,3 +10,19 @@ export const HISTORY_BUTTON_STEPS: Partial<Record<number, -1 | 1>> = { 3: -1, 4:
 export function isHistoryButton(e: { button: number }): boolean {
   return HISTORY_BUTTON_STEPS[e.button] !== undefined;
 }
+
+/**
+ * A middle click for "open in a new tab": `onMouseDown` cancels the middle
+ * press, since Chromium would otherwise start autoscroll inside a scrolling
+ * container and then send no `auxclick`; `onAuxClick` runs `onMiddle`.
+ */
+export function middleClickHandlers(onMiddle: () => void) {
+  return {
+    onMouseDown: (e: { button: number; preventDefault: () => void }) => { if (e.button === 1) e.preventDefault(); },
+    onAuxClick: (e: { button: number; preventDefault: () => void }) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      onMiddle();
+    },
+  };
+}

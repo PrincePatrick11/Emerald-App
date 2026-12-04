@@ -19,11 +19,10 @@ import { ENTRY_TITLE_INPUT_CLASSES } from '../ui/EntryDetailFrame';
 import EditDialogFooter from '../ui/EditDialogFooter';
 import TagInput, { commitDraftTags, type DraftTag } from '../ui/TagInput';
 import { SidebarGroup } from '../ui/SidebarColumn';
-import { DashboardRow } from '../ui/DashboardItem';
 import { EditPropertyRow, PropertySelect } from '../sidebar/fields/EditProperties';
 import { CategoryEditRow } from '../sidebar/fields/CategoryIconCoverRows';
 import TaskCheck from './TaskCheck';
-import TaskDueDate from './TaskDueDate';
+import CompactTaskRow from './CompactTaskRow';
 import LinkedEntryPicker, { LinkedEntryChip, LinkItemIcon, LinkTarget } from '../sidebar/fields/LinkedEntryPicker';
 import { TARGET_KIND_ICONS, TARGET_KIND_LABEL_KEYS, type SuggestionItem } from '../editors/text/SuggestionList';
 import { TextEditor, TextEditorHostContext, useTextEditorHost } from '../editors/text';
@@ -199,7 +198,7 @@ function EditTaskDialog({ id, onClose, onOpenTask }: { id: string; onClose: () =
           taskId={task.id}
           fields={task}
           onChange={(patch) => void updateTask(task.id, patch).catch(logSaveError)}
-          tags={<TagInput tags={task.tags} onChange={(tags) => void updateTask(task.id, { tags }).catch(logSaveError)} flush />}
+          tags={<TagInput tags={task.tags} onChange={(tags) => void updateTask(task.id, { tags }).catch(logSaveError)} flush onTagOpened={close} />}
           // The description as typed, not as last written: a chip shows at once.
           links={linksOfTask({ id: task.id, description }, links)}
           onLinkOpened={close}
@@ -350,22 +349,15 @@ function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => vo
       {subtasks.map((sub) => {
         const children = subtasksOf(tasks, sub.id).length;
         return (
-          <DashboardRow key={sub.id} className={sub.completed ? 'opacity-50' : ''} onClick={(e) => {
-            if (!(e.target as HTMLElement).closest('button')) onOpen(sub.id);
-          }}>
-            <TaskCheck task={sub} />
-            <button
-              type="button"
-              onClick={() => onOpen(sub.id)}
-              className={`flex-1 min-w-0 text-left text-sm truncate ${sub.completed ? 'line-through text-subtle' : 'text-soft'}`}
-            >
-              {displayTitle(t, 'task', sub.title)}
-            </button>
-            {children > 0 && (
+          <CompactTaskRow
+            key={sub.id}
+            task={sub}
+            frame={frame}
+            onOpen={onOpen}
+            meta={children > 0 && (
               <span className="text-xs text-subtle flex-shrink-0">{t('tasks.dialog.subtaskCount', { count: children })}</span>
             )}
-            <TaskDueDate task={sub} frame={frame} className="text-xs flex-shrink-0" quietClassName="text-muted" />
-          </DashboardRow>
+          />
         );
       })}
       <AddField

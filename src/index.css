@@ -2129,6 +2129,21 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
   background-color: var(--interactive-active);
 }
 
+/* A tag chip's name opens the tag window (`TagInput`): the whole chip when
+   reading, the name beside the "×" when editing. Underlined on hover, so it
+   reads as a way somewhere without changing the chip's colours. */
+.tag-chip-open {
+  cursor: pointer;
+  text-align: left;
+  /* The focus ring follows the pill, also for the name inside an editable chip. */
+  border-radius: 9999px;
+}
+
+.tag-chip-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* The settings of a block below its row (`BlockSettingsBox`):
    inset surface, inside it label above input as in the rest of the
    sidebar — 12px, not in capitals, so that it does not compete with the
@@ -2311,6 +2326,7 @@ html[data-theme] .prop-segment--active {
 .sidebar-row-main:focus-visible,
 .sidebar-row-remove:focus-visible,
 .tag-chip-remove:focus-visible,
+.tag-chip-open:focus-visible,
 .edit-bar-done:focus-visible,
 .edit-bar-icon:focus-visible {
   outline: none;
@@ -2857,6 +2873,27 @@ html[data-theme] .color-swatch.color-swatch--active {
   margin: 0 -0.75rem 0.5rem;
   padding: 0.25rem 0 0.375rem;
   background: var(--sheet-bg);
+}
+
+/* The preview window (`PreviewModal`): what it previews at the top, what
+   belongs to it below, all of it scrolling in one column on the sheet. */
+.preview-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.preview-head {
+  padding: 1.25rem 1.375rem 0;
+}
+
+.preview-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem 1.375rem;
 }
 
 /* The task dialog (`TaskDialog`): two columns on the modal's sheet, each

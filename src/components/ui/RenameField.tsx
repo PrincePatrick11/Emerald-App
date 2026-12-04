@@ -19,7 +19,11 @@ export default function RenameField({ value, onChange, onCommit, onCancel, class
       onBlur={onCommit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') onCommit();
-        if (event.key === 'Escape') onCancel();
+        if (event.key === 'Escape') {
+          // Only the renaming ends: a surrounding `Modal` listens on the document.
+          event.stopPropagation();
+          onCancel();
+        }
       }}
       className={className}
     />

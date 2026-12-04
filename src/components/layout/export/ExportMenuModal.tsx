@@ -302,7 +302,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
             </div>
           </Part>
           <Part title={t('dashboards.filterTags')} hint={t('dashboards.filterTagsHint')}>
-            <TagInput tags={ownFilter.tags} onChange={(next) => update({ filter: { ...ownFilter, tags: next } })} flush existingOnly />
+            <TagInput tags={ownFilter.tags} onChange={(next) => update({ filter: { ...ownFilter, tags: next } })} flush existingOnly openable={false} />
           </Part>
         </>
       )}

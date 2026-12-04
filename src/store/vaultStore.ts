@@ -20,6 +20,7 @@ import { detachVaultPrefs, forgetVaultPrefs, loadVaultPrefs } from './vaultPrefs
 import { detachVaultTabs, forgetVaultTabs, loadVaultTabs } from './vaultTabs';
 import { clearSessionState } from './sessionStore';
 import { resetTabs } from './tabStore';
+import { closePreview } from './previewStore';
 import { useUndoStore } from './undoStore';
 import { useSettingsStore } from './settingsStore';
 import { captureLegacySettings } from '../lib/vaultSettings';
@@ -161,6 +162,8 @@ async function loadActiveVault(): Promise<void> {
   // snapshot from them. The lists' working state does not carry over.
   detachVaultTabs();
   resetTabs();
+  // The tag window belongs to the old vault (two vaults from one backup share tag ids).
+  closePreview();
   clearSessionState();
   loadVaultPrefs(useVaultStore.getState().activeVaultId);
   // The drafts of the new vault; those of the old one only leave memory.

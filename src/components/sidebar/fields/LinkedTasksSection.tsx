@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flag } from 'lucide-react';
 import { useTaskStore } from '../../../store/taskStore';
@@ -7,21 +7,11 @@ import {
   currentDueFrame, priorityLabel, sortLinkedTasks, tasksLinkingTo, TASK_PRIORITY_COLORS, type DueFrame,
 } from '../../../lib/tasks';
 import type { Task } from '../../../types';
-import type TaskDialogType from '../../views/TaskDialog';
 import TaskCheck from '../../views/TaskCheck';
 import TaskDueDate from '../../views/TaskDueDate';
 import AddField from '../../ui/AddField';
 import SidebarSection, { SidebarEmpty, SidebarItemRow } from './SidebarSection';
-
-type TaskDialogComponent = typeof TaskDialogType;
-
-/**
- * The task dialog brings the text editor, so it is loaded when it is first
- * opened, not with the sidebar — and shown only once it is there: under a
- * `Suspense` that waited for it, the editor would mount into effects React
- * reconnects, and TipTap's view is gone by then.
- */
-const loadTaskDialog = (): Promise<TaskDialogComponent> => import('../../views/TaskDialog').then((m) => m.default);
+import { useTaskDialog } from '../../../hooks/useTaskDialog';
 
 /**
  * The tasks that link to an entry (#42), by hand or in their description,
@@ -46,12 +36,7 @@ export default function LinkedTasksSection({ entryId, editing }: { entryId: stri
   const linked = useMemo(() => sortLinkedTasks(tasksLinkingTo(tasks, links, entryId)), [tasks, links, entryId]);
   const createTask = useTaskStore((s) => s.createTask);
   const addLink = useTaskStore((s) => s.addLink);
-  const [dialog, setDialog] = useState<{ id: string; Dialog: TaskDialogComponent } | null>(null);
-  const openTask = (id: string) => {
-    void loadTaskDialog()
-      .then((Dialog) => setDialog({ id, Dialog }))
-      .catch((e: unknown) => console.error('[LinkedTasksSection] loading the task dialog failed:', e));
-  };
+  const { open: openTask, dialog } = useTaskDialog();
   // Two writes: a failed link leaves the task without it — it exists, in the
   // Tasks list, but not here. Either failure is logged; the field is empty again.
   const create = (title: string) => {
@@ -88,9 +73,7 @@ export default function LinkedTasksSection({ entryId, editing }: { entryId: stri
         )}
       </SidebarSection>
 
-      {dialog && (
-        <dialog.Dialog target={{ mode: 'edit', id: dialog.id }} onClose={() => setDialog(null)} onOpenTask={openTask} />
-      )}
+      {dialog}
     </>
   );
 }

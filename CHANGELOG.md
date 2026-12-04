@@ -16,6 +16,7 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **Calm block design.** In edit mode a block shows its type until you point at it; then its grip and "…" menu appear.
 - **Names are unique.** A name belongs to one tag or category; creating one whose name sits in the Trash brings that one back.
 - **Tags are real links.** Renaming a tag touches no entry; a tag in the Trash stays hidden on its entries and returns with them.
+- **A tag window.** A click on a tag chip (below an entry's title, in the entry's sidebar, in an existing task's dialog) opens an overview of the tag: its name in its colour, how often it is used, and its entries, tasks and pictures, each group only where there is something. A click on an entry or a picture opens it and closes the window, a middle click opens it in a new tab; a task opens its dialog over the window. "Open in New Tab" shows the Tags view with the tag expanded, and a middle click on a chip goes there directly. In dialogs that save only on Save or Create, in the export filter and for tags not yet saved, chips do not open the window, so nothing unsaved is lost.
 - **A tag typed in a dialog is created on saving.** In a dashboard's settings and in "Add images" / "Edit image", a new tag name no longer becomes a tag at once; Cancel leaves no unused tag behind.
 
 ### Dashboards and navigation

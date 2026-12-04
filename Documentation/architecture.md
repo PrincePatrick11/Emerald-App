@@ -62,6 +62,7 @@ src/
 │   │   └── text/     TextEditor, its host (toolbar, link picker, drops), TipTap extensions
 │   ├── blocks/       BlockStack, block views, fields, sigil, canvas and painting blocks, block editor
 │   ├── images/       picture tile, picker, add and edit dialogs, the strip below a canvas
+│   ├── preview/      the preview window's host and the tag window (TagPreview)
 │   ├── views/        one view per module and aux view (Dashboard … Trash)
 │   ├── sidebar/
 │   │   ├── panels/   the entry properties panel
@@ -72,6 +73,7 @@ src/
 ├── store/
 │   ├── entryStore.ts            all entries, one list
 │   ├── taskStore.ts, tagStore.ts, categoryStore.ts
+│   ├── previewStore.ts          the open preview window (a tag)
 │   ├── dashboardStore.ts, dashboardActions.ts, dashboardSettingsStore.ts, entryViews.ts   dashboards; where an entry opens
 │   ├── blockDefinitionStore.ts  user-built blocks
 │   ├── blockSessionStore.ts     BlockStack ↔ sidebar block manager bridge

@@ -26,6 +26,7 @@ import SaveNoticeToast from '../ui/SaveNoticeToast';
 import { DashboardSettingsHost } from '../views/DashboardSettingsModal';
 import ImageNoticeModal from '../ui/ImageNoticeModal';
 import { ImagePickerHost } from '../images/ImagePickerModal';
+import PreviewHost from '../preview/PreviewHost';
 import LeaveGuardModal from './LeaveGuardModal';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { isTauri } from '../../lib/platform';
@@ -459,6 +460,7 @@ export default function AppShell() {
       <SaveNoticeToast />
       <ImageNoticeModal />
       <ImagePickerHost />
+      <PreviewHost />
       <LeaveGuardModal />
       <VaultKeyDialog />
       <BackupUnlockDialog />

@@ -10,6 +10,7 @@ import { tagNameKey } from '../../lib/tagRefs';
 import type { Tag as TagRow } from '../../types';
 import { useSettingsStore } from '../../store/settingsStore';
 import { setActiveView } from '../../store/tabStore';
+import { tagChipHandlers } from '../../lib/tagWindow';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 
 interface TagInputProps {
@@ -31,6 +32,14 @@ interface TagInputProps {
   existingOnly?: boolean;
   /** Tags the entry's blocks give (`Entry.block_tags`): after the user's, marked as the block's, never removable here. */
   blockTags?: readonly BlockTagChip[];
+  /** Whether a saved tag's chip opens the tag window (`previewStore`). Off for a
+   *  filter whose chips only say what is picked (the export menu). Drafts never do,
+   *  nor does a dialog that saves later (`onDraftsChange`): whatever the window opens
+   *  could leave its view and take the unsaved dialog with it. */
+  openable?: boolean;
+  /** Runs after a click opened the tag window — the dialog around the field closes
+   *  (an existing task's: the window may show the same task in a dialog of its own). */
+  onTagOpened?: () => void;
 }
 
 /** A tag a block gives, with the name of the block (or blocks) giving it. */
@@ -56,7 +65,7 @@ export async function commitDraftTags(tags: string[], drafts: DraftTag[]): Promi
   return [...new Set(result)];
 }
 
-export default function TagInput({ tags, onChange, readOnly = false, chipSize = 'default', flush = false, drafts, onDraftsChange, existingOnly = false, blockTags = [] }: TagInputProps) {
+export default function TagInput({ tags, onChange, readOnly = false, chipSize = 'default', flush = false, drafts, onDraftsChange, existingOnly = false, blockTags = [], openable = true, onTagOpened }: TagInputProps) {
   const { t } = useTranslation();
   const { tags: allTags, ensureTag, getByName } = useTagStore(
     useShallow((s) => ({ tags: s.tags, ensureTag: s.ensureTag, getByName: s.getByName }))
@@ -67,6 +76,8 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
   const shown = tags
     .map((id) => tagMap.get(id) ?? activeDrafts.find((d) => d.id === id))
     .filter((tag): tag is DraftTag => !!tag);
+  /** A saved tag's chip opens the tag window; a draft has nothing to show yet. */
+  const canOpen = (id: string) => openable && !onDraftsChange && tagMap.has(id);
   // The blocks' tags: the chip's look with a dashed edge, the block's mark (with its tooltip) instead of the "×".
   const blockChips = blockTags.flatMap(({ id, blockName }) => {
     const tag = tagMap.get(id);
@@ -77,7 +88,7 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
         className="h-6 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-medium max-w-full border"
         style={chipStyle(tag.color, true)}
       >
-        <span className="min-w-0 truncate">{tag.name}</span>
+        {canOpen(tag.id) ? <ChipName tag={tag} onOpened={onTagOpened} /> : <span className="min-w-0 truncate">{tag.name}</span>}
         <FromBlockMark name={blockName} className="text-current opacity-70" />
       </span>
     )];
@@ -153,15 +164,12 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
     if (shown.length === 0 && blockChips.length === 0) return null;
     return (
       <div className="flex flex-wrap gap-1.5">
-        {shown.map((tag) => (
-          <span
-            key={tag.id}
-            className={`px-2 rounded-full text-xs font-medium border ${chipSize === 'row' ? 'h-6 inline-flex items-center' : 'py-0.5'}`}
-            style={chipStyle(tag.color)}
-          >
-            {tag.name}
-          </span>
-        ))}
+        {shown.map((tag) => {
+          const className = `px-2 rounded-full text-xs font-medium border ${chipSize === 'row' ? 'h-6 inline-flex items-center' : 'py-0.5'}`;
+          return canOpen(tag.id)
+            ? <ChipName key={tag.id} tag={tag} className={className} style={chipStyle(tag.color)} onOpened={onTagOpened} />
+            : <span key={tag.id} className={className} style={chipStyle(tag.color)}>{tag.name}</span>;
+        })}
         {blockChips}
       </div>
     );
@@ -212,7 +220,7 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
               className="h-6 inline-flex items-center gap-0.5 pl-2.5 pr-1 rounded-full text-xs font-medium max-w-full border"
               style={chipStyle(tag.color)}
             >
-              <span className="min-w-0 truncate">{tag.name}</span>
+              {canOpen(tag.id) ? <ChipName tag={tag} onOpened={onTagOpened} /> : <span className="min-w-0 truncate">{tag.name}</span>}
               <button
                 type="button"
                 onClick={() => removeTag(tag.id)}
@@ -243,5 +251,26 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
       </div>
       {menu}
     </div>
+  );
+}
+
+/**
+ * A tag's name as the way into the tag window (click; Enter from the
+ * keyboard) or, with a middle click, into a new tab with the tag's overview:
+ * the whole chip when reading (`className` and `style` make it one), else
+ * the name inside a chip that keeps its "×" or its block mark beside it.
+ */
+function ChipName({ tag, className = 'min-w-0 truncate', style, onOpened }: {
+  tag: DraftTag;
+  className?: string;
+  style?: React.CSSProperties;
+  onOpened?: () => void;
+}) {
+  const { t } = useTranslation();
+  const handlers = tagChipHandlers(tag.id);
+  return (
+    <button type="button" {...handlers} onClick={() => { handlers.onClick(); onOpened?.(); }} className={`tag-chip-open ${className}`} style={style} title={t('preview.openTag', { name: tag.name })}>
+      {tag.name}
+    </button>
   );
 }

@@ -1997,5 +1997,12 @@
     "anchor": "Ancla",
     "hammer": "Martillo",
     "code": "Código"
+  },
+  "preview": {
+    "tagTitle": "Etiqueta",
+    "tagUsage_one": "Usada una vez",
+    "tagUsage_other": "Usada {{count}} veces",
+    "tagEmpty": "Ninguna entrada, tarea ni imagen lleva esta etiqueta.",
+    "openTag": "Ver {{name}}"
   }
 }

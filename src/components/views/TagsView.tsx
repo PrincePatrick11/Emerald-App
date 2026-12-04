@@ -9,26 +9,24 @@ import { useTemplateStore } from '../../store/templateStore';
 import { useImageStore } from '../../store/imageStore';
 import { useTaskStore } from '../../store/taskStore';
 import { useDashboardStore } from '../../store/dashboardStore';
-import { dashboardLabel, entryDateOf, entryTagIds } from '../../lib/dashboards';
+import { dashboardLabel } from '../../lib/dashboards';
 import { useUndoStore } from '../../store/undoStore';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { useDeepLink } from '../../hooks/useDeepLink';
 import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { useEntryItems, useEntryRows } from '../../hooks/useEntryRows';
+import { useEntriesByTag } from '../../hooks/useEntriesByTag';
+import { TAG_ENTRY_DATE } from '../../lib/tagEntries';
 import { generateId, listOf } from '../../lib/helpers';
-import { sortItems } from '../../lib/sortItems';
 import { AUX_VIEWS } from '../../lib/modules';
 import CollapseChevron from '../ui/CollapseChevron';
 import { DashboardRow, RowContent } from '../ui/DashboardItem';
 import InlineConfirm from '../ui/InlineConfirm';
 import InlineNameEditor from '../ui/InlineNameEditor';
 import ModuleCounts from '../ui/ModuleCounts';
-import type { Entry, Tag } from '../../types';
+import type { Tag } from '../../types';
 import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
-
-/** The date the entries under a tag show and sort by. */
-const TAG_ENTRY_DATE = 'updated' as const;
 
 /** Creating and renaming exclude each other — one state instead of two. */
 type FormState = { mode: 'add' } | { mode: 'rename'; id: string };
@@ -152,20 +150,8 @@ export default function TagsView() {
     },
   });
 
-  /** Tag ID → tagged entries, in the chosen order (by the date the rows show). */
-  const itemsByTag = useMemo(() => {
-    const map = new Map<string, Entry[]>();
-    for (const e of entries) {
-      // With the tags the entry's blocks give it (`entryTagIds`).
-      for (const tagId of entryTagIds(e)) {
-        const list = map.get(tagId);
-        if (list) list.push(e);
-        else map.set(tagId, [e]);
-      }
-    }
-    for (const [tagId, list] of map) map.set(tagId, sortItems(list, entrySort, { date: (e) => entryDateOf(e, TAG_ENTRY_DATE) }));
-    return map;
-  }, [entries, entrySort]);
+  /** Tag ID → tagged entries, in the chosen order (shared with the tag window). */
+  const itemsByTag = useEntriesByTag();
 
   /** Tag IDs some template carries. A tag used only there is not unused. */
   const templateTags = useMemo(() => new Set(templates.flatMap((tpl) => tpl.tags)), [templates]);

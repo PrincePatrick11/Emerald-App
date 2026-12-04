@@ -1,6 +1,7 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { openInNewTab, setActiveView } from '../../store/tabStore';
 import { isImageIcon } from '../../lib/helpers';
+import { middleClickHandlers } from '../../lib/mouseButtons';
 import { iconSrc } from '../../lib/icons';
 import type { ActiveView } from '../../types';
 
@@ -50,11 +51,7 @@ export default function DashboardItem({ view, onOpen, layout, onContextMenu, edi
   return (
     <button
       onClick={() => (view ? setActiveView(view) : onOpen?.())}
-      onAuxClick={(e) => {
-        if (e.button !== 1 || !view) return;
-        e.preventDefault();
-        openInNewTab(view);
-      }}
+      {...(view && middleClickHandlers(() => openInNewTab(view)))}
       onContextMenu={onContextMenu}
       className={LAYOUT_CLASS[layout]}
     >
