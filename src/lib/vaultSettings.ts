@@ -96,6 +96,12 @@ export interface TemplateSettings {
   defaultTemplateId: string | null;
 }
 
+export interface TabSettings {
+  /** A tab opened "in a new tab" (middle click, the menu's entry, Ctrl+Enter in the search, Duplicate)
+   *  stays in the background; off: it becomes the active tab at once. */
+  openInBackground: boolean;
+}
+
 /**
  * A vault's settings. The automatic backup is not among them: it belongs to
  * the installation and is set on the start page (`lib/autoBackup.ts`).
@@ -114,6 +120,7 @@ export interface VaultSettings {
   tags: TagSettings;
   editor: EditorSettings;
   templates: TemplateSettings;
+  tabs: TabSettings;
 }
 
 export type SettingsGroup = Exclude<keyof VaultSettings, 'version'>;
@@ -121,7 +128,7 @@ export type SettingsGroup = Exclude<keyof VaultSettings, 'version'>;
 /** Each group exactly once — the record forces a new one not to be missing. */
 const GROUP_SET: Record<SettingsGroup, true> = {
   appearance: true, trash: true, leftList: true, emojis: true, images: true, tags: true,
-  editor: true, templates: true,
+  editor: true, templates: true, tabs: true,
 };
 export const SETTINGS_GROUPS = Object.keys(GROUP_SET) as SettingsGroup[];
 
@@ -159,6 +166,9 @@ export const DEFAULT_VAULT_SETTINGS: VaultSettings = {
   templates: {
     defaultTemplateId: null,
   },
+  tabs: {
+    openInBackground: true,
+  },
 };
 
 
@@ -190,6 +200,7 @@ export function normalizeVaultSettings(raw: unknown): VaultSettings {
   const tags = asRecord(root.tags);
   const editor = asRecord(root.editor);
   const templates = asRecord(root.templates);
+  const tabs = asRecord(root.tabs);
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
   const version = typeof root.version === 'number' && Number.isInteger(root.version) && root.version > 1
     ? root.version
@@ -239,6 +250,10 @@ export function normalizeVaultSettings(raw: unknown): VaultSettings {
       defaultTemplateId: typeof templates.defaultTemplateId === 'string' && /^[\w-]{1,100}$/.test(templates.defaultTemplateId)
         ? templates.defaultTemplateId
         : null,
+    },
+    tabs: {
+      ...tabs,
+      openInBackground: flag(tabs.openInBackground, DEFAULT_VAULT_SETTINGS.tabs.openInBackground),
     },
   };
 }

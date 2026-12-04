@@ -9,6 +9,7 @@ import type { ActiveView } from '../types';
 import {
   confirmLeave, guardKey, guardRegistered, holdsOpenEdit, leaveNeedsConfirm, useLeaveGuardStore,
 } from './leaveGuardStore';
+import { useSettingsStore } from './settingsStore';
 import { useUIStore } from './uiStore';
 
 /**
@@ -31,6 +32,8 @@ export interface TabsState {
   activeTabId: string | null;
   /** The page while no tab is open. Not saved. */
   tabless: Page;
+  /** A tab just opened in the background, for the strip to point at; clears itself. Not saved. */
+  attention: string | null;
 }
 
 export const useTabStore = create<TabsState>(() => ({
@@ -38,6 +41,7 @@ export const useTabStore = create<TabsState>(() => ({
   byId: {},
   activeTabId: null,
   tabless: freshPage(ALL_ENTRIES_VIEW),
+  attention: null,
 }));
 
 const get = useTabStore.getState;
@@ -292,6 +296,36 @@ export function openTab(view: ActiveView = ALL_ENTRIES_VIEW, options: OpenTabOpt
   return id;
 }
 
+/** How long the strip points at a tab that opened in the background. */
+// The same length as the `tab-attention` animation in index.css.
+const ATTENTION_MS = 1600;
+let attentionTimer: ReturnType<typeof setTimeout> | null = null;
+
+function pointAt(id: string): void {
+  if (attentionTimer !== null) clearTimeout(attentionTimer);
+  set({ attention: id });
+  attentionTimer = setTimeout(() => {
+    attentionTimer = null;
+    if (get().attention === id) set({ attention: null });
+  }, ATTENTION_MS);
+}
+
+/**
+ * Opens `view` in a new tab on the user's wish ("Open new tabs in the
+ * background", a vault setting): the single place that decides whether such a
+ * tab takes over or waits. A tab that waits is pointed at (`attention`) so it
+ * is noticed. For everything that says "in a new tab" — middle click, the menu,
+ * the search, Duplicate; the plus button and restoring tabs use `openTab`, whose
+ * tab is always the one to show.
+ */
+export function openInNewTab(view: ActiveView, options: Omit<OpenTabOptions, 'activate'> = {}): string {
+  const background = useSettingsStore.getState().settings.tabs.openInBackground;
+  const id = openTab(view, { ...options, activate: !background });
+  // With no active tab `openTab` shows the new one whatever the wish — then there is nothing to point at.
+  if (get().activeTabId !== id) pointAt(id);
+  return id;
+}
+
 /** `view` in read mode if it is the page `of` in edit mode — otherwise `view` itself. */
 function readModeOf(view: ActiveView, of: ActiveView): ActiveView {
   if (view.mode !== 'edit' || view.type !== of.type || view.id !== of.id) return view;
@@ -299,7 +333,7 @@ function readModeOf(view: ActiveView, of: ActiveView): ActiveView {
 }
 
 /**
- * Opens a copy of tab `id` right next to it, active, with the same page and the
+ * Opens a copy of tab `id` right next to it (`openInNewTab`), with the same page and the
  * same history — shared as is, or a copy if edit visits had to change. A
  * pinned tab's copy is pinned too, and the copy carries the same colour. A
  * page being edited opens in read mode in the copy, in its history as well —
@@ -313,14 +347,15 @@ export function duplicateTab(id: string): string | null {
   const view = readModeOf(page, page);
   // Histories are never changed in place, so the copy may share one that needs no change.
   const history = view === page ? tab.history : { ...tab.history, views: tab.history.views.map((v) => readModeOf(v, page)) };
-  return openTab(view, { after: id, history, pinned: !!tab.pinned, color: tab.color });
+  return openInNewTab(view, { after: id, history, pinned: !!tab.pinned, color: tab.color });
 }
 
 /** Switching tabs is not a step in the history — it only changes which history applies. */
 export function selectTab(id: string): void {
   const tab = get().byId[id];
   if (!tab || get().activeTabId === id) return;
-  set({ activeTabId: id });
+  // A deliberate switch ends the pointing: the strip follows the tab chosen, not the one that was pointed at.
+  set({ activeTabId: id, attention: null });
 }
 
 /**
@@ -438,7 +473,7 @@ export function restoreTabs(saved: SavedTabs): void {
   for (const tab of saved.tabs) byId[tab.id] = tab;
   const activeTabId = saved.activeTabId && byId[saved.activeTabId] ? saved.activeTabId : null;
   // Pinned tabs stand at the front, whatever was saved.
-  set({ order: pinnedFirst(saved.tabs.map((tab) => tab.id), byId), byId, activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) });
+  set({ order: pinnedFirst(saved.tabs.map((tab) => tab.id), byId), byId, activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW), attention: null });
   showSidebarFor(getActiveView());
 }
 

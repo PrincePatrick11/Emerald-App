@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have a new format, and nothing from 0.1.x is opened directly (see Removed).
 
 ### Entries and categories
+- **Tabs open in the background.** "Open in new tab" (middle click, the menus, Ctrl/⌘+Enter in the search) and Duplicate keep you on your current tab; the new one scrolls into view and lights up briefly. Settings → General → Tabs turns it off to jump to the new tab at once.
 - **One kind of entry.** An entry has no type; its category says what it is. A fresh vault comes with eight categories (Journal, Dream Journal, Sigils, Altars, Ritual, Bindrunes, Deities, Crystals), all editable; an entry may also have no category. One entry page serves every entry, inside the dashboard it was opened from.
 - **Editing you can take back.** Done keeps, Cancel restores the entry exactly as it was when you pressed Edit; leaving an edit with changes asks first. A new entry starts without a title.
 - **A better text editor.** A `/` menu for what to insert, a small menu over selected text, tables, text colours, folding headings and collapsible sections, find and replace across the entry (Ctrl/⌘F), word count, automatic formatting switches in Settings, several images at once, dropped where you let go, resizable with snapping.

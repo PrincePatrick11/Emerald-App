@@ -5056,6 +5056,29 @@ html[data-theme] .tab-item-active[data-color]::after {
   opacity: 1;
 }
 
+/* A tab that just opened in the background lights up for a moment, so it is noticed.
+   The same length as ATTENTION_MS in store/tabStore.ts. */
+html[data-theme] .tab-item[data-attention] {
+  animation: tab-attention 1.6s ease-out;
+}
+
+@keyframes tab-attention {
+  0%, 35% {
+    background: var(--tab-pill-active);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 1.5px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .tab-item[data-attention] {
+    animation: none;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+}
+
 /* A fine divider between the pinned tabs and the others. */
 html[data-theme] .tab-divider {
   flex-shrink: 0;

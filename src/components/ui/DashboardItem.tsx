@@ -1,5 +1,5 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { openTab, setActiveView } from '../../store/tabStore';
+import { openInNewTab, setActiveView } from '../../store/tabStore';
 import { isImageIcon } from '../../lib/helpers';
 import { iconSrc } from '../../lib/icons';
 import type { ActiveView } from '../../types';
@@ -53,7 +53,7 @@ export default function DashboardItem({ view, onOpen, layout, onContextMenu, edi
       onAuxClick={(e) => {
         if (e.button !== 1 || !view) return;
         e.preventDefault();
-        openTab(view);
+        openInNewTab(view);
       }}
       onContextMenu={onContextMenu}
       className={LAYOUT_CLASS[layout]}

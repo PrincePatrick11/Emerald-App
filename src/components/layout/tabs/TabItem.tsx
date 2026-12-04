@@ -61,6 +61,8 @@ const TabItem = memo(function TabItem({ id, onPointerDown }: Props) {
   const pinned = useTabStore((s) => !!s.byId[id]?.pinned);
   const color = useTabStore((s) => s.byId[id]?.color);
   const isActive = useTabStore((s) => s.activeTabId === id);
+  // Lit for a moment after it opened in the background.
+  const hasAttention = useTabStore((s) => s.attention === id);
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const itemRef = useRef<HTMLLIElement>(null);
   if (!view) return null;
@@ -114,6 +116,7 @@ const TabItem = memo(function TabItem({ id, onPointerDown }: Props) {
         ref={itemRef}
         data-tab-id={id}
         data-pinned={pinned || undefined}
+        data-attention={hasAttention || undefined}
         // The colour mark: a stripe drawn by the stylesheet.
         data-color={color}
         // Lit like a hovered pill while its menu is open, so the menu's tab stays marked.

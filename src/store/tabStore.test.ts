@@ -15,9 +15,11 @@ vi.hoisted(() => {
 
 import {
   closeTab, closeTabs, closeTabsBeside, duplicateTab, endEditInTab, getActiveTabId, getActiveView, isInEdit,
-  moveTab, navigateBack, navigateForward, openTab, openTabs, resetTabs, restoreTabs, selectActivePage, selectTab,
+  moveTab, navigateBack, navigateForward, openInNewTab, openTab, openTabs, resetTabs, restoreTabs, selectActivePage, selectTab,
   setActiveView, setTabColor, setTabPinned, useTabStore,
 } from './tabStore';
+import { useSettingsStore } from './settingsStore';
+import { DEFAULT_VAULT_SETTINGS } from '../lib/vaultSettings';
 import { useUIStore } from './uiStore';
 import { guardKey, registerEditProbe, useLeaveGuardStore } from './leaveGuardStore';
 
@@ -48,6 +50,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 beforeEach(() => {
   for (const stop of answering.splice(0)) stop();
   resetTabs();
+  useSettingsStore.setState({ settings: DEFAULT_VAULT_SETTINGS });
   useUIStore.setState({ editLocked: false, rightSidebarOpen: true });
   useLeaveGuardStore.setState({ guard: null, question: null });
 });
@@ -226,13 +229,15 @@ describe('pinned tabs', () => {
 });
 
 describe('duplicating', () => {
-  it('opens a copy right of the tab, active, with its history', () => {
+  it('opens a copy right of the tab, with its history', () => {
     const a = openTab(entry('a'));
     setActiveView(entry('a2'));
     openTab(entry('b'));
     const copy = duplicateTab(a)!;
     expect(ids()).toEqual(['a2', 'a2', 'b']);
-    expect(getActiveTabId()).toBe(copy);
+    // In the background, as the setting's default says.
+    expect(getActiveView().id).toBe('b');
+    selectTab(copy);
     expect(history()).toEqual(['a', 'a2']);
     navigateBack();
     expect(getActiveView().id).toBe('a');
@@ -260,6 +265,55 @@ describe('duplicating', () => {
     const t = openTab({ type: 'templates', id: 't', isNew: true });
     const templateCopy = duplicateTab(t)!;
     expect(useTabStore.getState().byId[templateCopy].view).toEqual({ type: 'templates', id: 't' });
+  });
+});
+
+describe('opening in a new tab', () => {
+  const background = (openInBackground: boolean) =>
+    useSettingsStore.setState({ settings: { ...DEFAULT_VAULT_SETTINGS, tabs: { openInBackground } } });
+
+  it('in the background: the active tab stays, the new one is pointed at', () => {
+    const a = openTab(entry('a'));
+    const b = openInNewTab(entry('b'));
+    expect(getActiveTabId()).toBe(a);
+    expect(ids()).toEqual(['a', 'b']);
+    expect(useTabStore.getState().attention).toBe(b);
+  });
+
+  it('in the foreground: the new tab becomes active and nothing is pointed at', () => {
+    background(false);
+    openTab(entry('a'));
+    const b = openInNewTab(entry('b'));
+    expect(getActiveTabId()).toBe(b);
+    expect(useTabStore.getState().attention).toBeNull();
+  });
+
+  it('a copy follows the setting too', () => {
+    background(false);
+    const a = openTab(entry('a'));
+    const copy = duplicateTab(a);
+    expect(getActiveTabId()).toBe(copy);
+  });
+
+  it('without an active tab the new one is shown, whatever the setting', () => {
+    const a = openInNewTab(entry('a'));
+    expect(getActiveTabId()).toBe(a);
+    expect(useTabStore.getState().attention).toBeNull();
+  });
+
+  it('the plus button’s tab is always shown, and the pointer clears itself', () => {
+    vi.useFakeTimers();
+    try {
+      openTab(entry('a'));
+      const b = openInNewTab(entry('b'));
+      expect(useTabStore.getState().attention).toBe(b);
+      vi.advanceTimersByTime(3000);
+      expect(useTabStore.getState().attention).toBeNull();
+      const c = openTab();
+      expect(getActiveTabId()).toBe(c);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

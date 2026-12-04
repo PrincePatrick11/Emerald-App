@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openTab, setActiveView } from '../../../store/tabStore';
+import { openInNewTab, setActiveView } from '../../../store/tabStore';
 import { useGlobalSearch } from '../../../hooks/useGlobalSearch';
 import { viewForSearchHit, type SearchHit } from '../../../lib/globalSearch';
 import Modal from '../../ui/Modal';
@@ -65,7 +65,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
   const openHit = (hit: SearchHit, inNewTab: boolean) => {
     const view = viewForSearchHit(hit);
     if (!view) return;
-    if (inNewTab) openTab(view);
+    if (inNewTab) openInNewTab(view);
     else setActiveView(view);
     onClose();
   };

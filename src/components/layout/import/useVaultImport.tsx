@@ -29,6 +29,7 @@ const SETTINGS_GROUP_LABEL_KEYS: Record<SettingsGroup, string> = {
   tags: 'settings.groupTags',
   editor: 'settings.groupEditor',
   templates: 'settings.groupTemplates',
+  tabs: 'settings.groupTabs',
 };
 
 /** The modes as choice cards — the one that touches nothing existing first, replacing last as the most destructive. */

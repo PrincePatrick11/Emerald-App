@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { openTab, setActiveView } from '../../../store/tabStore';
+import { openInNewTab, setActiveView } from '../../../store/tabStore';
 import { isValidLinkTarget } from '../../../lib/links';
 import { viewOfLinkTarget } from '../../../store/entryViews';
 
@@ -36,7 +36,7 @@ export function useInternalLinkNavigation(
       // While editing, only the new-tab path may leave the entry's view.
       if (isEditing && newTab !== true) return;
       const view = viewOfLinkTarget(targetKind, id);
-      if (newTab === true) openTab(view);
+      if (newTab === true) openInNewTab(view);
       else setActiveView(view);
     };
     document.addEventListener('internal-link-navigate', handler);

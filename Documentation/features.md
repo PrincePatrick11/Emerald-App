@@ -229,12 +229,12 @@ Emerald has browser-like tabs, so you can keep several things open at once — f
 - Closing several tabs at once asks about unsaved changes first, as closing one does; "Keep editing" keeps all of them open.
 - Drag tabs left/right to reorder them — pinned tabs among the pinned ones, the others among the others.
 - Scroll the mouse wheel over the tab bar once more tabs are open than fit.
-- Open an entry in a new tab with middle-click.
+- Open an entry in a new tab with middle-click. Whether such a tab opens in the background (the default, as in a browser: you stay where you are, and the new tab scrolls into view and lights up briefly) or becomes active at once is a setting under Settings → General → Tabs, kept per vault.
 - Create a new empty tab from the tab bar.
 - Reopen the app and continue with the same tabs in the same order. Every vault keeps its own tabs: switching vaults brings back the tabs you had open there.
 - Use Back/Forward per tab — every tab has its own history. The mouse's back and forward buttons do the same as the two arrows in the title bar, also when mouse software such as Logi Options+ remaps them. So do a keyboard's browser back/forward keys and, on macOS outside text fields, ⌘[ / ⌘]; while a dialog is open, they do nothing. Back or Forward at the end of the history does nothing, and does not ask about unsaved changes.
 
-Opening an item in a new tab (middle-click, "Open in new tab", Ctrl/Cmd+Enter in the search) always makes a new tab, even if the item is open elsewhere.
+Opening an item in a new tab (middle-click, "Open in new tab", Ctrl/Cmd+Enter in the search, Duplicate) always makes a new tab, even if the item is open elsewhere.
 
 **What Emerald remembers.** Two kinds of things, with one rule each:
 
@@ -521,7 +521,7 @@ The whole vault can be backed up and restored as one self-contained file (`.vaul
 **Export.** **Export → Whole database** in the title bar exports the vault's content. Under **Normal** everything goes except the Trash; **Advanced** offers the choices below.
 
 - "Entries by category" picks the entries: one box per category, and "Uncategorized" (entries without a category, and those whose category is in the Trash). What a chosen entry needs travels with it — its category, its pictures. A "What to include" row adds Tasks, Tags, Lexicon and Settings. Templates, your own blocks and the dashboards travel whenever entries do.
-- The Settings chip (on by default) exports the vault's settings — fonts, sizes, trash retention, sidebar, emoji defaults, image limits, tag rule — independently of the content chips. Language and theme belong to the installation and are not part of it; custom themes a backup still carries join this installation's list when it is imported.
+- The Settings chip (on by default) exports the vault's settings — fonts, sizes, trash retention, sidebar, emoji defaults, image limits, tag rule, automatic formatting, templates, tabs — independently of the content chips. Language and theme belong to the installation and are not part of it; custom themes a backup still carries join this installation's list when it is imported.
 - Optional from/to dates restrict entries to those created in that window, counted in whole local days as in a collection; a range entered backwards is read the right way round (tags, categories, blocks, templates, languages and settings are not date-filtered).
 - Trashed items are left out unless **Include deleted** is ticked — tags included, since trashed entries carry their ids.
 - Images and icons referenced by exported entries travel in the file, as they are.
@@ -537,7 +537,7 @@ The whole vault can be backed up and restored as one self-contained file (`.vaul
 - Three modes, from least to most invasive: **Add Vault** (into a new vault, then switch to it — the default, since it can't touch existing data), **Merge** (imported entries and tasks are added as copies under new ids, so nothing existing is overwritten; categories and tags are matched to the vault's own), and **Replace** (overwrite the selected content in the current vault, with a warning).
 - Add Vault asks for the new vault's name **and folder**, with the same folder row as creating a vault (default `Documents/Emerald Vaults/{name}`). The folder is checked before anything is touched: it must be empty or not exist yet, must not hold a vault, and must be readable. The new vault then asks for its own password; cancelling that cancels the import and removes the empty vault again — the folder too, but only if the import created it and it is still empty; a folder that existed before stays, without the subfolders and settings file the import added.
 - A failed import — a corrupt file, a crash partway — leaves the vault exactly as it was: every mode fills a hidden copy of the database and swaps it in only once the import succeeded. The dialog then says what went wrong; another attempt starts with opening the file again.
-- If the file carries settings, Add Vault and Replace apply them; Merge lists them as checkboxes (appearance, trash, sidebar, emoji, images, tag rule, automatic formatting, journal, templates) so only the ticked groups come in.
+- If the file carries settings, Add Vault and Replace apply them; Merge lists them as checkboxes (appearance, trash, sidebar, emoji, images, tag rule, automatic formatting, templates, tabs) so only the ticked groups come in.
 - No import touches the vault's `backups/` or `export/` folder.
 
 **Automatic backup.** It is set on the [start page](#vaults), once for all vaults.
@@ -584,7 +584,7 @@ Right-click any entry in the left sidebar or in any list view (List, Cards, Card
 
 Settings are **per vault** — stored in the vault's own `settings.json`. Switching vaults switches the whole configuration, and a vault folder copied to another machine keeps its settings; a new vault starts with the defaults. Language, theme, updates, About and the automatic backup belong to the installation and live on the [start page](#vaults). The window has six pages:
 
-- **General** — the two fonts, interface size and editor text size (see [Typography](#typography), [Sizing](#sizing)).
+- **General** — the two fonts, interface size and editor text size, and whether "in a new tab" opens in the background (see [Tabs & Workspace](#tabs--workspace), [Typography](#typography), [Sizing](#sizing)).
 - **Sidebar** — which list the left entry list shows (All entries, one dashboard's entries, or the tasks), and how many entries it lists before "Show more".
 - **Entries** — the emoji picker's default set, how inserted images are stored (photos as JPEG, size limits), whether new tags may appear on the spot (typed, from a template, from an import), **Automatic formatting** (Markdown shortcuts such as `# ` or `**bold**`; typography such as curly quotes, dashes, arrows and fractions; auto-links for typed or pasted addresses — each its own switch, applying to editors opened afterwards).
 - **Security** — remember on this device, lock now, change password (see [Vault Encryption](#vault-encryption)).

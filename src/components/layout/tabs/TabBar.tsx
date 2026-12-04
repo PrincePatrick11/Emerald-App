@@ -9,11 +9,14 @@ import { useTabReorder } from './useTabReorder';
 
 /**
  * Keeps the active tab visible — a new one via "+" as well as one opened or
- * chosen from elsewhere. Computed by hand instead of `scrollIntoView`: that
- * would also scroll the ancestors, which only clip.
+ * chosen from elsewhere. Right after a tab opened in the background
+ * (`preferAttention`) it is that tab that is scrolled to instead.
+ * Computed by hand instead of `scrollIntoView`: that would also scroll the
+ * ancestors, which only clip.
  */
-function revealActive(list: HTMLElement): void {
-  const item = list.querySelector<HTMLElement>('.tab-item-active');
+function revealTab(list: HTMLElement, preferAttention: boolean): void {
+  const item = (preferAttention ? list.querySelector<HTMLElement>('[data-attention]') : null)
+    ?? list.querySelector<HTMLElement>('.tab-item-active');
   if (!item) return;
   const listBox = list.getBoundingClientRect();
   const itemBox = item.getBoundingClientRect();
@@ -43,13 +46,24 @@ function TabBar() {
   // After the switch has rendered — a frame later, not inside the store's notification.
   useEffect(() => {
     let frame = 0;
+    let preferAttention = false;
     const schedule = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => { if (listRef.current) revealActive(listRef.current); });
+      frame = requestAnimationFrame(() => {
+        if (listRef.current) revealTab(listRef.current, preferAttention);
+        preferAttention = false;
+      });
     };
     schedule();
     const unsubscribe = useTabStore.subscribe((s, prev) => {
-      if (s.activeTabId !== prev.activeTabId || s.order.length !== prev.order.length) schedule();
+      // The pointer going out again scrolls nothing; a new one scrolls to its tab.
+      if (s.attention !== null && s.attention !== prev.attention) {
+        preferAttention = true;
+        schedule();
+      } else if (s.activeTabId !== prev.activeTabId || s.order.length !== prev.order.length) {
+        preferAttention = false;
+        schedule();
+      }
     });
     return () => {
       unsubscribe();

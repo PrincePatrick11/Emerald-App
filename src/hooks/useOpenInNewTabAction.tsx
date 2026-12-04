@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PanelTopOpen } from 'lucide-react';
-import { openTab } from '../store/tabStore';
+import { openInNewTab } from '../store/tabStore';
 import type { ContextMenuAction } from '../components/ui/ContextMenu';
 import type { ActiveView } from '../types';
 
@@ -14,6 +14,6 @@ export function useOpenInNewTabAction(): (view: ActiveView) => ContextMenuAction
   return (view) => ({
     label: t('contextMenu.openInNewTab'),
     icon: <PanelTopOpen size={12} />,
-    onClick: () => openTab(view),
+    onClick: () => openInNewTab(view),
   });
 }

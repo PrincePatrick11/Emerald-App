@@ -6,7 +6,7 @@ import { dashboardDateField, dashboardSort, entryDateOf, sortModeOf } from '../.
 import { sortItems } from '../../lib/sortItems';
 import { displayTitle } from '../../lib/entryTitle';
 import { CheckSquare, Square, Pencil, Trash2 } from 'lucide-react';
-import { openTab, setActiveView, useActiveView } from '../../store/tabStore';
+import { openInNewTab, setActiveView, useActiveView } from '../../store/tabStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useEntryStore } from '../../store/entryStore';
 import { useDashboardEntries } from '../../hooks/useDashboardEntries';
@@ -158,7 +158,7 @@ function useEntriesConfig(entries: readonly Entry[], dashboardId: string): Entry
     },
     isActive: (e) => activeView.type === 'entry' && activeView.id === e.id,
     onOpen: (e) => setActiveView(rows.view(e)),
-    onOpenNewTab: (e) => openTab(rows.view(e)),
+    onOpenNewTab: (e) => openInNewTab(rows.view(e)),
     onDragStart: rows.dragStart,
     onRename: rows.rename,
     contextMenuActions: rows.actions,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VAULT_SETTINGS, importableSettings } from './vaultSettings';
+import { DEFAULT_VAULT_SETTINGS, importableSettings, normalizeVaultSettings } from './vaultSettings';
 
 describe('importableSettings', () => {
   it('never carries an automatic-backup setting from a file into the vault', () => {
@@ -9,5 +9,13 @@ describe('importableSettings', () => {
     expect(Object.keys(result).sort()).toEqual(['version', ...Object.keys(DEFAULT_VAULT_SETTINGS).filter((k) => k !== 'version')].sort());
     expect(result).not.toHaveProperty('autoBackup');
     expect(result).not.toHaveProperty('backup');
+  });
+});
+
+describe('tab settings', () => {
+  it('open new tabs in the background by default, and only a real flag changes that', () => {
+    expect(normalizeVaultSettings({}).tabs.openInBackground).toBe(true);
+    expect(normalizeVaultSettings({ tabs: { openInBackground: false } }).tabs.openInBackground).toBe(false);
+    expect(normalizeVaultSettings({ tabs: { openInBackground: 'no' } }).tabs.openInBackground).toBe(true);
   });
 });
