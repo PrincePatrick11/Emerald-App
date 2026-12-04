@@ -143,7 +143,7 @@ The exceptions, each for a reason:
 
 **Active/inactive toggles use `Button`'s `tone` mode**, not a ternary in the `className` template. The base variants (`primary`/`secondary`/`ghost`/`danger`) have no active state; `tone` does. Documented exception: `EditorToolbar`'s `ToolbarBtn`, not a generic action button.
 
-**Hover changes the surface, active also changes the meaning.** Active shows jade; something merely hovered stays neutral (`--interactive-hover`). This holds for menu rows too: a hovered row is neutral (`--menu-item-hover-*`), the chosen one — the current emoji, the selected option — is jade (`--menu-item-active-*`).
+**Hover changes the surface, active also changes the meaning.** Active shows jade; something merely hovered stays neutral (`--interactive-hover`). This holds for menu rows too: a hovered row is neutral (`--menu-item-hover-*`), the chosen one — the current emoji, the selected option — is jade (`--menu-item-active-*`). The entry reached by the arrow keys in a menu — context menu (`.context-menu-item`) or title bar menu (`.menu-item`, also used by the template picker and the `/` list) — takes the hover fill, with no ring; under forced colours, which drop backgrounds, both get a 2px `Highlight` outline.
 
 **Motion:** 150ms for colour changes and hover (`transition-colors duration-150`), 200ms for what changes the room, such as sidebars and fades. Nothing bounces or blinks for attention; dragging tabs is the exception.
 

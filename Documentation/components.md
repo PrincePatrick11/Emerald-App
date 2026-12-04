@@ -369,7 +369,7 @@ They exist so that raw Tailwind chains do not get copied around. A new class her
 | `.btn-primary` / `-primary-danger` / `-secondary` / `-ghost` / `-danger` | buttons — normally through `Button`, not directly |
 | `.panel` / `.panel-interactive` | content-carrying cards and tiles |
 | `.modal-card` | the dialog surface itself (through `Modal`) |
-| `.menu-surface` / `.menu-item` / `.menu-separator` | title-bar menu dropdowns |
+| `.menu-surface` / `.menu-item` / `.menu-separator` | title-bar menu dropdowns, the template picker and the `/` list |
 | `.context-menu*` | context menu (its own class set, see [Known Duplication](#known-duplication)) |
 | `.input-field` | small text inputs; `:disabled` adds `not-allowed` and dims the date picker's calendar icon; `[data-empty]` (set by the caller — CSS cannot read the value) dims an empty date field's placeholder via `::-webkit-datetime-edit`, with an accent-tinted focused segment instead of the WebView's blue |
 | `.block-checkbox--warning` / `--danger` | `BlockCheckbox`'s `tone` — never applied directly |

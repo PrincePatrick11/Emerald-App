@@ -4870,9 +4870,26 @@ html[data-theme] .context-menu-item-danger:focus-visible {
   color: var(--danger-hover-text);
 }
 
-html[data-theme] .context-menu-item:focus-visible {
+html[data-theme] .context-menu-item:focus-visible,
+html[data-theme] .menu-item:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+/* `.menu-item` (title bar menus, template picker) marks the arrow-key entry the same way as
+   the context menus: the fill of the hover, no ring. */
+html[data-theme] .menu-item:focus-visible {
+  background-color: var(--menu-item-hover-bg);
+  color: var(--menu-item-hover-text);
+}
+
+/* Forced colours drop backgrounds: the marker is an outline there. */
+@media (forced-colors: active) {
+  html[data-theme] .menu-item:focus-visible,
+  html[data-theme] .context-menu-item:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 .task-priority-pill {
@@ -4954,8 +4971,7 @@ html[data-theme] .titlebar .rail-button:hover:not(:disabled) {
 }
 
 html[data-theme='emerald-noctis'] .window-control:focus-visible,
-html[data-theme='emerald-noctis'] .rail-button:focus-visible,
-html[data-theme='emerald-noctis'] .menu-item:focus-visible {
+html[data-theme='emerald-noctis'] .rail-button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
@@ -5225,8 +5241,7 @@ html[data-theme='emerald-noctis'] .editor-toolbar-btn-idle:hover {
 
 /* Light mode redesign: stronger structure and readability */
 html[data-theme='emerald-parchment'] .window-control:focus-visible,
-html[data-theme='emerald-parchment'] .rail-button:focus-visible,
-html[data-theme='emerald-parchment'] .menu-item:focus-visible {
+html[data-theme='emerald-parchment'] .rail-button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
@@ -5540,8 +5555,7 @@ html[data-theme='custom'] .list-toolbar-option-active.text-danger {
   color: var(--danger-text);
 }
 
-html[data-theme='custom'] button:focus-visible,
-html[data-theme='custom'] .menu-item:focus-visible {
+html[data-theme='custom'] button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
