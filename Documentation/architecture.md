@@ -280,7 +280,7 @@ All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from Ty
 | `close_request_seen()` | The frontend's acknowledgement of a close request — see [Closing the window](architecture/shell.md#closing-the-window). |
 | `update_menu_labels(...)` | Translate the native menu's labels. macOS only in effect — see [Window Chrome](architecture/shell.md#window-chrome). |
 | `set_dock_icon(png?)` | Show a custom theme's Dock icon, or with none the one the app started with. Lasts while the app runs. macOS only in effect. |
-| `set_view_menu_checked(rail, left_list, right_sidebar, properties, properties_available, view_locked)` | Mirror the rail, the side areas, the properties window and the view lock onto the View menu's check items, and enable "Properties" only where a properties window exists, on every change (not only menu-triggered ones). macOS only in effect. |
+| `set_view_menu_checked(rail, left_list, right_sidebar, properties, properties_available, tab_bar, view_locked)` | Mirror the rail, the side areas, the properties window, the focused area's tab strip and the view lock onto the View menu's check items, and enable "Properties" only where a properties window exists, on every change (not only menu-triggered ones). macOS only in effect. |
 | `update_settings()` / `set_update_settings(endpoint, auto_check)` | Read/write `{appDataDir}/update.json`, an installation-level setting like the automatic backup's `auto-backup.json`; the endpoint must be a complete `https` URL. See [`security.md` → In-App Updates](security.md#in-app-updates). |
 | `system_font_families()` | The family names of the fonts installed on this machine, sorted, without duplicates or the system's hidden ones; read once per start (DirectWrite on Windows, Core Text on macOS, nothing on Linux). See [Font System](architecture/appearance.md#font-system). |
 | `check_for_update()` / `install_update()` | Reach the network for updates — `tauri-plugin-updater`, driven from `updates.rs` rather than the plugin's JS API so the CSP needs no update host. `install_update` installs only the result `check_for_update` holds, then restarts. See [`security.md` → In-App Updates](security.md#in-app-updates). |
@@ -293,6 +293,7 @@ Tauri menu events (not `invoke`) come from the native menu and are received in `
 | `toggle-left-list` | View > Entry List |
 | `toggle-right-sidebar` | View > Right Sidebar |
 | `toggle-properties` | View > Properties — the floating properties window of the focused area |
+| `toggle-tab-bar` | View > Tab Bar — show or hide the focused area's tab strip |
 | `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and side areas back, the properties windows open (with the rail hidden, Settings and the start page would otherwise be unreachable) |
 | `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on either side area and the properties window no grab areas; hiding and showing them and Reset Layout still work |
 | `show-splash` | View > Show Loading Screen |

@@ -10,7 +10,7 @@
  */
 import { useEntryStore } from './entryStore';
 import { useTemplateStore } from './templateStore';
-import { useBlockSessionStore } from './blockSessionStore';
+import { editingSessionOf } from './blockSessionStore';
 import { withUsableTags } from '../lib/templateTags';
 import { serializeBlocks } from '../lib/blocks/blockHtml';
 import {
@@ -72,8 +72,8 @@ export async function saveEntryAsTemplate(id: string): Promise<Template | undefi
   await useEntryStore.getState().ensureEntryContent(id);
   const entry = entryFields(id);
   if (!entry) return undefined;
-  const session = useBlockSessionStore.getState().session;
-  const content = session?.entryId === id && session.isEditing ? serializeBlocks(session.api.liveBlocks()) : entry.content;
+  const session = editingSessionOf(id);
+  const content = session ? serializeBlocks(session.api.liveBlocks()) : entry.content;
   return useTemplateStore.getState().createTemplate(entry.title, {
     content,
     tags: entry.tags,

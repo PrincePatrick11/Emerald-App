@@ -16,9 +16,9 @@ const storage = vi.hoisted(() => {
   return { data, writes };
 });
 
-import { getActiveView, openTab, openTabs, resetTabs, selectTab, setActiveView, setTabColor, setTabPinned } from './tabStore';
-import { findArea, panelOf } from '../lib/areaLayout';
-import { resetLayout, setAreaWidth, setPropertiesPanel, toggleArea, toggleRail, useLayoutStore } from './layoutStore';
+import { areaOfTab, getActiveView, openTab, openTabs, resetTabs, selectTab, setActiveView, setTabColor, setTabPinned, splitWithTab, useTabStore } from './tabStore';
+import { centreOf, findArea, panelOf, tabAreaIds } from '../lib/areaLayout';
+import { resetLayout, setAreaWidth, setMainArea, setPropertiesPanel, setSplitSizes, setTabBarShown, toggleArea, toggleRail, useLayoutStore } from './layoutStore';
 import { detachVaultWorkspace, flushVaultWorkspace, forgetVaultWorkspace, loadVaultWorkspace } from './vaultWorkspace';
 
 const titles = () => openTabs().map((tab) => tab.view.id);
@@ -182,6 +182,26 @@ describe('layout per vault', () => {
     flushVaultWorkspace();
     expect(saved('A').layout.root.children[2].width).toBe(270);
     expect(savedIds('A')).toEqual(['1']);
+  });
+
+  it('brings back the split areas, their shares, the main area, hidden strips and each area’s tabs', () => {
+    loadVaultWorkspace('A');
+    const a = openTab({ type: 'entry', id: '1' });
+    openTab({ type: 'entry', id: '2' });
+    const side = splitWithTab(a, 'main', 'right')!;
+    const centre = centreOf(layout().root);
+    setSplitSizes(centre.id, [0.7, 0.3]);
+    setMainArea(side);
+    setTabBarShown('main', false);
+    loadVaultWorkspace('B');
+    expect(tabAreaIds(centreOf(layout().root))).toEqual(['main']);
+    loadVaultWorkspace('A');
+    const restored = centreOf(layout().root);
+    expect(tabAreaIds(restored)).toEqual(['main', side]);
+    expect(restored.kind === 'split' && restored.sizes).toEqual([0.7, 0.3]);
+    expect(layout().main).toBe(side);
+    expect(findArea(layout().root, 'main')?.tabBar).toBe(false);
+    expect(areaOfTab(useTabStore.getState(), a)).toBe(side);
   });
 
   it('starts from the default when the saved layout is not one this version can show', () => {

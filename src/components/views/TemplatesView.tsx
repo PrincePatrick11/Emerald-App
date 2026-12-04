@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Copy, FileDown, Trash2 } from 'lucide-react';
 import { useTemplateStore } from '../../store/templateStore';
 import { useTemplateDraftStore } from '../../store/draftStore';
-import { setActiveView, useActiveView } from '../../store/tabStore';
+import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { AUX_VIEWS } from '../../lib/modules';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
@@ -30,7 +30,8 @@ export default function TemplatesView() {
   const templates = useTemplateStore((s) => s.templates);
   const deleteTemplate = useTemplateStore((s) => s.deleteTemplate);
   const restoreTemplate = useTemplateStore((s) => s.restoreTemplate);
-  const activeView = useActiveView();
+  const activeView = useOwnView();
+  const setActiveView = useShowHere();
   const clearDraft = useTemplateDraftStore((s) => s.clearDraft);
 
   // An id without a template (deleted, another vault in the remembered tab) falls back to the list.

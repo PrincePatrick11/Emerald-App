@@ -484,8 +484,17 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    // The tab strip of the area one works in.
+    let toggle_tab_bar_item = CheckMenuItem::with_id(
+        app,
+        "toggle-tab-bar",
+        "Tab Bar",
+        true,
+        true,
+        None::<&str>,
+    )?;
     // Starts unchecked, the frontend's default; `set_view_menu_checked`
-    // corrects it on the first render like the four above.
+    // corrects it on the first render like the five above.
     let lock_view_item = CheckMenuItem::with_id(
         app,
         "toggle-view-lock",
@@ -509,6 +518,7 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
         &toggle_left_item,
         &toggle_right_item,
         &toggle_properties_item,
+        &toggle_tab_bar_item,
         &PredefinedMenuItem::separator(app)?,
         &reset_item,
         &lock_view_item,
@@ -528,6 +538,7 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
             "toggle-left-list"     => { app.emit("toggle-left-list", ()).ok(); }
             "toggle-right-sidebar" => { app.emit("toggle-right-sidebar", ()).ok(); }
             "toggle-properties"    => { app.emit("toggle-properties", ()).ok(); }
+            "toggle-tab-bar"       => { app.emit("toggle-tab-bar", ()).ok(); }
             "toggle-view-lock"     => { app.emit("toggle-view-lock", ()).ok(); }
             // Via the window: `close()` triggers the close request, which the
             // frontend answers. The app ends with the last window.
@@ -701,13 +712,15 @@ fn install_app_command_hook(window: &tauri::WebviewWindow) {
     }
 }
 
-/// Mirrors the frontend's layout — rail, side areas, properties window — and
-/// view lock onto the View menu's check items; "Properties" is enabled only
-/// while the focused area shows a properties window. Called on every change, because
+/// Mirrors the frontend's layout — rail, side areas, properties window, the
+/// focused area's tab strip — and view lock onto the View menu's check items;
+/// "Properties" is enabled only while the focused area shows a properties window. Called on every change, because
 /// a vault switch or the properties window's own button can flip the same
 /// state without the menu ever being opened.
+// One argument per check item: the frontend passes them by name.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
-fn set_view_menu_checked(app: tauri::AppHandle, rail: bool, left_list: bool, right_sidebar: bool, properties: bool, properties_available: bool, view_locked: bool) {
+fn set_view_menu_checked(app: tauri::AppHandle, rail: bool, left_list: bool, right_sidebar: bool, properties: bool, properties_available: bool, tab_bar: bool, view_locked: bool) {
     use tauri::menu::MenuItemKind;
     let Some(menu) = app.menu() else { return };
 
@@ -724,6 +737,7 @@ fn set_view_menu_checked(app: tauri::AppHandle, rail: bool, left_list: bool, rig
                             item.set_checked(properties).ok();
                             item.set_enabled(properties_available).ok();
                         }
+                        "toggle-tab-bar" => { item.set_checked(tab_bar).ok(); }
                         "toggle-view-lock" => { item.set_checked(view_locked).ok(); }
                         _ => {}
                     }
@@ -747,6 +761,7 @@ fn update_menu_labels(
     entry_list: String,
     right_sidebar: String,
     properties: String,
+    tab_bar: String,
     switch_vault: String,
     about: String,
     check_updates: String,
@@ -778,6 +793,7 @@ fn update_menu_labels(
                         "toggle-left-list" => Some(entry_list.as_str()),
                         "toggle-right-sidebar" => Some(right_sidebar.as_str()),
                         "toggle-properties" => Some(properties.as_str()),
+                        "toggle-tab-bar" => Some(tab_bar.as_str()),
                         "toggle-view-lock" => Some(lock_view.as_str()),
                         _ => None,
                     };

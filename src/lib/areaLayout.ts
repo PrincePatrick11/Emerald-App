@@ -1,4 +1,5 @@
 import { isRecord } from './helpers';
+import { normalizeSizes } from './areaTree';
 
 /**
  * The layout of the window below the title bar, without React and without a
@@ -7,30 +8,41 @@ import { isRecord } from './helpers';
  * row of tabs per area id); a side area shows one fixed thing — the entry list
  * on the left, the tools of the open list on the right.
  *
- * Today's tree is fixed: a row of the left side area, the centre and the right
- * side area, the centre being the main area. `isKnownShape` holds a saved tree
- * to exactly that; splitting the centre comes later and only widens the check.
+ * The root is a row of the left side area, the centre and the right side
+ * area. The centre is a tree of areas with tabs that the user splits, joins and
+ * resizes (`lib/areaTree.ts`); one of them is the main area (`Layout.main`), a
+ * role that any of them can take. `isKnownShape` holds a saved tree to that.
  * The rail and the title bar are not part of the tree.
  */
 
 /** What an area shows. */
 export type AreaContent = 'tabs' | 'entryList' | 'listTools';
 
-/** A leaf: one area. `width` and `open` only for side areas, which have a fixed width and fold away. */
+/**
+ * A leaf: one area. `width` and `open` only for side areas, which have a fixed
+ * width and fold away. `tabBar: false` only for an area with tabs whose strip
+ * is hidden.
+ */
 export interface AreaLeaf {
   kind: 'area';
   id: string;
   content: AreaContent;
   width?: number;
   open?: boolean;
+  tabBar?: false;
 }
 
-/** A split: its children side by side (`row`) or one above the other (`column`). */
+/**
+ * A split: its children side by side (`row`) or one above the other
+ * (`column`). `sizes`: each child's share of the room, adding up to 1 —
+ * inside the centre; the root row's side areas have pixel widths instead.
+ */
 export interface AreaSplit {
   kind: 'split';
   id: string;
   direction: 'row' | 'column';
   children: AreaNode[];
+  sizes?: number[];
 }
 
 export type AreaNode = AreaLeaf | AreaSplit;
@@ -46,11 +58,14 @@ export interface Layout {
   /** The rail beside the tree — fixed, but it can be hidden. */
   rail: boolean;
   root: AreaNode;
+  /** The id of the main area: never closed, never folded away, where lists open what is clicked in them. */
+  main: string;
   /** Per area id; an area without an entry has `DEFAULT_PANEL`. */
   panels: Record<string, PropertiesPanel>;
 }
 
 export const LEFT_AREA = 'left';
+/** The id of the main area of a fresh layout — the main area may later be another one (`Layout.main`). */
 export const MAIN_AREA = 'main';
 export const RIGHT_AREA = 'right';
 
@@ -76,6 +91,16 @@ export const PANEL_MAX_WIDTH = 560;
 export const PANEL_MIN_HEIGHT = 120;
 export const DEFAULT_PANEL: PropertiesPanel = { open: true, width: 288, height: null };
 
+/** The narrowest an area with tabs is drawn before areas fold away to the rail. */
+export const AREA_MIN_WIDTH = 320;
+/** The narrowest the main area is drawn; it never folds. */
+export const MAIN_MIN_WIDTH = 380;
+/** The smallest share a split gives one of its children while its divider is dragged. */
+export const MIN_SHARE = 0.1;
+
+/** A new area's id — unique enough within one layout. */
+export const createAreaId = (): string => `area-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
 /** The layout of a vault that has none saved, and what "Reset layout" returns to. */
 export function defaultLayout(): Layout {
   return {
@@ -90,6 +115,7 @@ export function defaultLayout(): Layout {
         { kind: 'area', id: RIGHT_AREA, content: 'listTools', width: RIGHT_DEFAULT_WIDTH, open: true },
       ],
     },
+    main: MAIN_AREA,
     panels: {},
   };
 }
@@ -102,6 +128,9 @@ export function areaLeaves(node: AreaNode): AreaLeaf[] {
 export function findArea(root: AreaNode, id: string): AreaLeaf | undefined {
   return areaLeaves(root).find((leaf) => leaf.id === id);
 }
+
+/** Is `id` an area with tabs in this layout? */
+export const isTabArea = (layout: Layout, id: string): boolean => findArea(layout.root, id)?.content === 'tabs';
 
 /** The ids of the areas that hold tabs. */
 export function tabAreaIds(root: AreaNode): string[] {
@@ -146,6 +175,7 @@ function savedNode(raw: unknown, seen: Set<string>): AreaNode | null {
     const leaf: AreaLeaf = { kind: 'area', id: raw.id, content: raw.content as AreaContent };
     if (isFiniteNumber(raw.width)) leaf.width = clampSideWidth(raw.width);
     if (typeof raw.open === 'boolean') leaf.open = raw.open;
+    if (raw.tabBar === false && leaf.content === 'tabs') leaf.tabBar = false;
     return leaf;
   }
   if (raw.kind !== 'split' || (raw.direction !== 'row' && raw.direction !== 'column') || !Array.isArray(raw.children)) return null;
@@ -155,26 +185,39 @@ function savedNode(raw: unknown, seen: Set<string>): AreaNode | null {
     if (!node) return null;
     children.push(node);
   }
-  return children.length ? { kind: 'split', id: raw.id, direction: raw.direction, children } : null;
+  if (children.length < 2) return null;
+  const split: AreaSplit = { kind: 'split', id: raw.id, direction: raw.direction, children };
+  if (Array.isArray(raw.sizes)) split.sizes = normalizeSizes(raw.sizes.filter(isFiniteNumber), children.length);
+  return split;
 }
 
 /**
- * The tree this version can show: a row of the entry list, the main area
- * and the list tools, the side areas with a width and an open state.
+ * The tree this version can show: a row of the entry list, the centre and
+ * the list tools, the side areas with a width and an open state, the centre
+ * made of areas with tabs only, one of them `main`.
  */
-function isKnownShape(root: AreaNode): boolean {
+function isKnownShape(root: AreaNode, main: string): boolean {
   if (root.kind !== 'split' || root.direction !== 'row' || root.children.length !== 3) return false;
   const [left, centre, right] = root.children;
   const side = (node: AreaNode, id: string, content: AreaContent) =>
     node.kind === 'area' && node.id === id && node.content === content && node.width !== undefined && node.open !== undefined;
+  const centreAreas = areaLeaves(centre);
   return side(left, LEFT_AREA, 'entryList')
-    && centre.kind === 'area' && centre.id === MAIN_AREA && centre.content === 'tabs'
+    && centreAreas.every((leaf) => leaf.content === 'tabs' && leaf.width === undefined && leaf.open === undefined)
+    && centreAreas.some((leaf) => leaf.id === main)
     && side(right, RIGHT_AREA, 'listTools');
 }
 
-/** The tree between the side areas — today the main area alone. */
+/** The tree between the side areas: the areas with tabs. */
 export function centreOf(root: AreaNode): AreaNode {
   return root.kind === 'split' && root.children.length === 3 ? root.children[1] : root;
+}
+
+/** `layout` with a new centre. */
+export function withCentre(layout: Layout, centre: AreaNode): Layout {
+  const { root } = layout;
+  if (root.kind !== 'split' || root.children.length !== 3 || root.children[1] === centre) return layout;
+  return { ...layout, root: { ...root, children: [root.children[0], centre, root.children[2]] } };
 }
 
 function savedPanel(raw: unknown): PropertiesPanel | null {
@@ -187,7 +230,9 @@ function savedPanel(raw: unknown): PropertiesPanel | null {
 export function parseSavedLayout(raw: unknown): Layout {
   if (!isRecord(raw) || typeof raw.rail !== 'boolean') return defaultLayout();
   const root = savedNode(raw.root, new Set());
-  if (!root || !isKnownShape(root)) return defaultLayout();
+  // Saved before the main area became a role: it was the area called so.
+  const main = typeof raw.main === 'string' ? raw.main : MAIN_AREA;
+  if (!root || !isKnownShape(root, main)) return defaultLayout();
   const panels: Record<string, PropertiesPanel> = {};
   const tabAreas = new Set(tabAreaIds(root));
   if (isRecord(raw.panels)) {
@@ -196,5 +241,5 @@ export function parseSavedLayout(raw: unknown): Layout {
       if (panel && tabAreas.has(areaId)) panels[areaId] = panel;
     }
   }
-  return { rail: raw.rail, root, panels };
+  return { rail: raw.rail, root, main, panels };
 }

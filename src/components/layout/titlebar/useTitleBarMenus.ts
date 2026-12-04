@@ -41,6 +41,7 @@ export function useTitleBarMenus() {
       { kind: 'item', label: t('menu.entryList'), checked: checks.leftList, onSelect: () => dispatchMenuAction('toggle-left-list') },
       { kind: 'item', label: t('menu.rightSidebar'), checked: checks.rightSidebar, onSelect: () => dispatchMenuAction('toggle-right-sidebar') },
       { kind: 'item', label: t('menu.properties'), checked: checks.properties, disabled: !checks.propertiesAvailable, onSelect: () => dispatchMenuAction('toggle-properties') },
+      { kind: 'item', label: t('menu.tabBar'), checked: checks.tabBar, onSelect: () => dispatchMenuAction('toggle-tab-bar') },
       { kind: 'separator' },
       { kind: 'item', label: t('menu.resetLayout'), onSelect: () => dispatchMenuAction('reset-layout') },
       { kind: 'item', label: t('menu.lockView'), checked: checks.viewLocked, onSelect: () => dispatchMenuAction('toggle-view-lock') },

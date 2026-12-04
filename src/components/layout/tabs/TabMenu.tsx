@@ -1,11 +1,12 @@
-import { ArrowRightToLine, Copy, ListX, Pin, PinOff, X } from 'lucide-react';
+import { ArrowRightToLine, Copy, ListX, PanelBottom, PanelRight, Pin, PinOff, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ContextMenu, { type ContextMenuEntry } from '../../ui/ContextMenu';
 import ColorSwatches from '../../ui/ColorSwatches';
 import { tabsToClose } from '../../../lib/tabs';
 import { TAB_COLORS } from '../../../lib/tabColors';
 import {
-  areaOfTab, closeTab, closeTabsBeside, duplicateTab, selectArea, setTabColor, setTabPinned, useTabStore, type TabsState,
+  areaOfTab, canSplitWithTab, closeTab, closeTabsBeside, duplicateTab, selectArea, setTabColor, setTabPinned, splitWithTab,
+  useTabStore, type TabsState,
 } from '../../../store/tabStore';
 
 interface Props {
@@ -26,7 +27,9 @@ const areaOrder = (s: TabsState, id: string) => {
 /**
  * The menu of one tab. Mounted only while open, so the counts it subscribes
  * to cost nothing otherwise. Sections: the tab itself (pin, duplicate), its
- * colour (two rows of swatches, "no colour" in front), then closing.
+ * colour (two rows of swatches, "no colour" in front), splitting its area with
+ * it (dimmed for the only tab of an area other than the main one, which would
+ * only land beside where it is), then closing.
  */
 export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
   const { t } = useTranslation();
@@ -34,6 +37,8 @@ export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
   const others = useTabStore((s) => tabsToClose(areaOrder(s, id), s.byId, id, 'others').length);
   const right = useTabStore((s) => tabsToClose(areaOrder(s, id), s.byId, id, 'right').length);
   const color = useTabStore((s) => s.byId[id]?.color ?? null);
+  const area = useTabStore((s) => areaOfTab(s, id));
+  const canSplit = useTabStore((s) => !!area && canSplitWithTab(s, id, area));
   const swatches = TAB_COLORS.map((value) => ({ value, fill: `var(--tab-color-${value})`, label: t(`tabBar.colors.${value}`) }));
 
   const actions: ContextMenuEntry[] = [
@@ -55,6 +60,14 @@ export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
           onPick={(value) => { setTabColor(id, value); close(); }}
         />
       ),
+    },
+    {
+      label: t('tabBar.splitRight'), icon: <PanelRight size={12} />, separator: true, disabled: !canSplit,
+      onClick: () => { if (area) splitWithTab(id, area, 'right'); },
+    },
+    {
+      label: t('tabBar.splitDown'), icon: <PanelBottom size={12} />, disabled: !canSplit,
+      onClick: () => { if (area) splitWithTab(id, area, 'bottom'); },
     },
     { label: t('tabBar.close'), icon: <X size={12} />, onClick: () => closeTab(id), separator: true },
     { label: t('tabBar.closeOthers'), icon: <ListX size={12} />, onClick: () => closeTabsBeside(id, 'others'), disabled: others === 0 },

@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { useTranslation } from 'react-i18next';
 import { useUIStore } from '../../store/uiStore';
@@ -36,8 +36,15 @@ import { restoreDrafts } from '../../store/draftStore';
 import { loadVaultPrefs } from '../../store/vaultPrefs';
 import { loadVaultWorkspace } from '../../store/vaultWorkspace';
 import { setAreaWidth, useLayoutStore } from '../../store/layoutStore';
-import { selectAreaPage, useTabStore } from '../../store/tabStore';
-import { centreOf, clampSideWidth, RAIL_WIDTH, findArea, LEFT_AREA, MAIN_AREA, RIGHT_AREA, type AreaLeaf } from '../../lib/areaLayout';
+import { focusArea, selectAreaView, useTabStore } from '../../store/tabStore';
+import {
+  AREA_MIN_WIDTH, centreOf, clampSideWidth, findArea, LEFT_AREA, MAIN_MIN_WIDTH, RAIL_WIDTH, RIGHT_AREA, tabAreaIds,
+  type AreaLeaf, type AreaNode,
+} from '../../lib/areaLayout';
+import { areasToFold, minWidthOf, topEdgeLeaves, withoutLeaves } from '../../lib/areaTree';
+import { setFolded, useFoldStore } from '../../store/foldStore';
+import { useCloseFloatingOnOutside } from './areas/FoldedAreas';
+import TabDockOverlay from './tabs/TabDockOverlay';
 import { useViewMenuChecks } from '../../hooks/useViewMenuChecks';
 import { startAutoBackup } from '../../lib/autoBackup';
 
@@ -73,6 +80,20 @@ function useDeferredUnmount(open: boolean): boolean {
   return mounted;
 }
 
+/** The gap between the sheets and around them — `--sheet-inset` in the themes. */
+const SHEET_GAP = 6;
+
+/** The window's inner width, following its resizing. */
+function useWindowWidth(): number {
+  const [width, setWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return width;
+}
+
 /** A side area being dragged to a new width: the width lives here until the drag ends. */
 interface SideDrag {
   id: string;
@@ -94,8 +115,11 @@ export default function AppShell() {
   const viewLocked = useUIStore((s) => s.viewLocked);
   const dashboardMounted = useUIStore((s) => s.dashboardMounted);
   const layout = useLayoutStore((s) => s.layout);
-  // The page the main area shows decides whether the list tools have anything to show.
-  const mainView = useTabStore((s) => selectAreaPage(s, MAIN_AREA).view);
+  const main = layout.main;
+  const focused = useTabStore((s) => s.focused);
+  const listToolsArea = useUIStore((s) => s.listToolsArea);
+  const floating = useFoldStore((s) => s.floating);
+  const windowWidth = useWindowWidth();
   const viewChecks = useViewMenuChecks();
 
   // State, not a ref: the width follows the pointer, and turning the transition off has to re-render.
@@ -112,12 +136,94 @@ export default function AppShell() {
   const centre = centreOf(layout.root);
   const widthOf = (area: AreaLeaf | undefined) => (drag && area && drag.id === area.id ? drag.width : area?.width ?? 0);
   const railOpen = layout.rail;
-  const leftListOpen = !!left?.open;
   const entryListWidth = widthOf(left);
-  // The right side only stands beside a list: an entry floats its own properties.
-  // The menu tick follows `right.open` alone, not whether it is shown.
-  const rightShown = !!right?.open && showsListTools(mainView, dashboardMounted);
   const rightWidth = widthOf(right);
+  // The right side only stands beside a list — the one worked with last
+  // (`listToolsArea`): an entry floats its own properties. The menu tick
+  // follows `right.open` alone, not whether it is shown.
+  //
+  // For folding it counts as wanted while any centre area shows a list,
+  // drawn or folded: a folded area's list is not mounted, so what it showed
+  // when last drawn stands for it. Otherwise folding the list's area would
+  // free the right side's width and unfold it again, round and round.
+  const appliedFolded = useFoldStore((s) => s.folded);
+  const centreIds = tabAreaIds(centre);
+  const listyKey = useTabStore((s) =>
+    centreIds.filter((id) => showsListTools(selectAreaView(s, id), !!dashboardMounted[id])).join(' '));
+  const lastListy = useRef<Record<string, boolean>>({});
+  const listyNow = listyKey ? listyKey.split(' ') : [];
+  const anyList = centreIds.some((id) =>
+    appliedFolded.includes(id) && id !== floating ? !!lastListy.current[id] : listyNow.includes(id));
+  useEffect(() => {
+    for (const id of centreIds) {
+      if (!appliedFolded.includes(id) || id === floating) lastListy.current[id] = listyNow.includes(id);
+    }
+  });
+  const rightWanted = !!right?.open && anyList;
+
+  // A window too narrow for the layout folds areas away to the rail: the
+  // other areas with tabs one after the other, then the right side, then the
+  // entry list — never the main area. Worked out, not saved: the layout
+  // stays as it is and is back once the window is wide enough.
+  const folded = useMemo(() => {
+    const gap = SHEET_GAP;
+    const leafMin = (leaf: AreaLeaf) => (leaf.id === main ? MAIN_MIN_WIDTH : AREA_MIN_WIDTH);
+    const leftWidth = (railOpen ? RAIL_WIDTH : 0) + (left?.open ? left.width ?? 0 : 0);
+    let room = windowWidth - leftWidth - (rightWanted ? right?.width ?? 0 : 0) - 2 * gap;
+    const ids = areasToFold(centre, main, room, leafMin, gap);
+    const rest = withoutLeaves(centre, ids);
+    const need = rest ? minWidthOf(rest, leafMin, gap) : 0;
+    if (need > room && rightWanted) {
+      ids.push(RIGHT_AREA);
+      room += right?.width ?? 0;
+    }
+    if (need > room && left?.open) ids.push(LEFT_AREA);
+    return ids;
+  }, [centre, main, windowWidth, railOpen, left, right, rightWanted]);
+  const foldedKey = folded.join(' ');
+  useEffect(() => setFolded(folded), [foldedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The centre as drawn: without the areas folded away. The same object
+  // while nothing folds, so the memoised tree does not render again.
+  const drawnCentre = useMemo(
+    () => withoutLeaves(centre, folded.filter((id) => id !== LEFT_AREA && id !== RIGHT_AREA)) ?? centre,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [centre, foldedKey],
+  );
+  const leftFolded = folded.includes(LEFT_AREA);
+  const rightFolded = folded.includes(RIGHT_AREA);
+  const leftListOpen = !!left?.open && !leftFolded;
+  const rightShown = !!right?.open && listToolsArea !== null && !rightFolded;
+  const drawnAreas = tabAreaIds(drawnCentre);
+  const several = drawnAreas.length > 1;
+  // The areas that border the title bar carry their tabs there.
+  const topAreas = topEdgeLeaves(drawnCentre).filter((leaf) => leaf.tabBar !== false).map((leaf) => leaf.id);
+  const topKey = topAreas.join(' ');
+  const titleBarAreas = useMemo(() => topAreas, [topKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which list the right side serves: the one worked with last, among the
+  // areas one sees. Before paint, so the side does not flash empty.
+  const visibleAreas = floating && !drawnAreas.includes(floating) && floating !== LEFT_AREA && floating !== RIGHT_AREA
+    ? [...drawnAreas, floating] : drawnAreas;
+  const listAreasKey = useTabStore((s) =>
+    visibleAreas.filter((id) => showsListTools(selectAreaView(s, id), !!dashboardMounted[id])).join(' '));
+  useLayoutEffect(() => {
+    const showing = listAreasKey ? listAreasKey.split(' ') : [];
+    const previous = useUIStore.getState().listToolsArea;
+    const next = showing.includes(focused) ? focused
+      : previous && showing.includes(previous) ? previous
+        : showing.includes(main) ? main
+          : showing[0] ?? null;
+    useUIStore.getState().setListToolsArea(next);
+  }, [listAreasKey, focused, main]);
+
+  // The area worked in folded away, or put away after floating: the work
+  // goes on in the main area, not in one nobody sees.
+  useEffect(() => {
+    if (folded.includes(focused) && floating !== focused) focusArea(main);
+  }, [foldedKey, floating, focused, main]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useCloseFloatingOnOutside();
 
   const leftListMounted = useDeferredUnmount(leftListOpen);
   const rightSidebarMounted = useDeferredUnmount(rightShown);
@@ -223,6 +329,7 @@ export default function AppShell() {
       entryList:       t('menu.entryList'),
       rightSidebar:    t('menu.rightSidebar'),
       properties:      t('menu.properties'),
+      tabBar:          t('menu.tabBar'),
       switchVault:     t('menu.switchVault'),
       about:           t('menu.about'),
       checkUpdates:    t('menu.checkUpdates'),
@@ -235,7 +342,7 @@ export default function AppShell() {
   useEffect(() => {
     invoke('set_view_menu_checked', { ...viewChecks })
       .catch(() => {/* desktop-only, ignore in browser preview */});
-  }, [viewChecks.rail, viewChecks.leftList, viewChecks.rightSidebar, viewChecks.properties, viewChecks.propertiesAvailable, viewChecks.viewLocked]);
+  }, [viewChecks.rail, viewChecks.leftList, viewChecks.rightSidebar, viewChecks.properties, viewChecks.propertiesAvailable, viewChecks.tabBar, viewChecks.viewLocked]);
 
   useMouseNavigation();
 
@@ -314,7 +421,7 @@ export default function AppShell() {
   return (
     <div className="app-shell flex flex-col h-screen w-screen overflow-hidden relative">
       {/* The main area's tabs sit in the title bar, above the sheet. */}
-      <TitleBar tabsArea={MAIN_AREA} leadWidth={leftSidebarWidth} animate={!resizing} />
+      <TitleBar tabAreas={titleBarAreas} leadWidth={leftSidebarWidth} animate={!resizing} />
 
       {/* The tree of areas right of the rail (`lib/areaLayout.ts`): the left
           side area, the centre, the right side area. The resize handles live
@@ -361,7 +468,7 @@ export default function AppShell() {
           </div>
         </aside>
 
-        <AreaNodeView node={centre} joined={sheetJoined} />
+        <AreaNodeView node={drawnCentre} joined={sheetJoined} top several={several} />
 
         {/* Resize handles — here in the frame and not in their side areas, which clip:
             they reach over onto the sheet. A closed side has none, or it would
@@ -403,8 +510,20 @@ export default function AppShell() {
             {rightSidebarMounted && <RightSidebar />}
           </div>
         </aside>
+
+        {/* A folded area opened from its rail button floats over the others. */}
+        {floating && (
+          <FloatingArea
+            id={floating}
+            leftInset={leftSidebarWidth}
+            entryListWidth={entryListWidth}
+            rightWidth={rightWidth}
+            centre={centre}
+          />
+        )}
       </div>
 
+      <TabDockOverlay />
       <DashboardSettingsHost />
       <UndoToast />
       <SaveNoticeToast />
@@ -414,6 +533,42 @@ export default function AppShell() {
       <LeaveGuardModal />
       <VaultKeyDialog />
       <BackupUnlockDialog />
+    </div>
+  );
+}
+
+/**
+ * An area folded away for a narrow window, floating over the others: an area
+ * with tabs with its strip in its own head, the entry list at the left, the
+ * list tools at the right. It is the same area — what it shows, its tabs and
+ * its properties window stay its own.
+ */
+function FloatingArea({ id, leftInset, entryListWidth, rightWidth, centre }: {
+  id: string;
+  leftInset: number;
+  entryListWidth: number;
+  rightWidth: number;
+  centre: AreaNode;
+}) {
+  if (id === LEFT_AREA) {
+    return (
+      <div className="area-floating area-floating--side" style={{ left: leftInset + SHEET_GAP, width: entryListWidth }}>
+        <LeftSidebarEntryList />
+      </div>
+    );
+  }
+  if (id === RIGHT_AREA) {
+    return (
+      <div className="area-floating area-floating--side app-sheet-side-floating" style={{ right: SHEET_GAP, width: rightWidth }}>
+        <RightSidebar />
+      </div>
+    );
+  }
+  const leaf = findArea(centre, id);
+  if (!leaf) return null;
+  return (
+    <div className="area-floating" style={{ left: leftInset + SHEET_GAP, width: `min(640px, calc(100% - ${leftInset + 4 * SHEET_GAP}px))` }}>
+      <AreaNodeView node={leaf} joined={false} top={false} several />
     </div>
   );
 }

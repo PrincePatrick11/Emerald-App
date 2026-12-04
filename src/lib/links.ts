@@ -23,19 +23,23 @@ export interface EntryLinkRequest {
 // Lives in `internalLinkHtml.ts`, because the pure block modules need it too.
 export { isValidLinkTarget };
 
+/** The area a request comes from — only that area's editor answers it. */
+interface AreaScoped { areaId: string }
+
 /**
  * The sidebar does not know the TipTap editor — it asks it via an event
  * to append a link at the bottom. The same pattern as `internal-link-navigate`:
  * the editor of the open view listens as long as it is editable.
  */
+
 export const APPEND_ENTRY_LINK_EVENT = 'entry-link-append';
 
 /** `true` if an editable editor accepted the request (it acknowledges
  *  with `preventDefault`). `false` means: nobody is listening right now — the caller
  *  must then not treat the link as inserted. */
-export function requestEntryLinkAppend(item: EntryLinkRequest): boolean {
-  const event = new CustomEvent<EntryLinkRequest>(APPEND_ENTRY_LINK_EVENT, {
-    detail: item,
+export function requestEntryLinkAppend(item: EntryLinkRequest, areaId: string): boolean {
+  const event = new CustomEvent<EntryLinkRequest & AreaScoped>(APPEND_ENTRY_LINK_EVENT, {
+    detail: { ...item, areaId },
     cancelable: true,
   });
   return !document.dispatchEvent(event);
@@ -49,9 +53,9 @@ export function requestEntryLinkAppend(item: EntryLinkRequest): boolean {
  */
 export const REVEAL_ENTRY_LINK_EVENT = 'entry-link-reveal';
 
-export function requestEntryLinkReveal(target: { id: string; targetKind: LinkTargetKind }): boolean {
+export function requestEntryLinkReveal(target: { id: string; targetKind: LinkTargetKind }, areaId: string): boolean {
   const event = new CustomEvent(REVEAL_ENTRY_LINK_EVENT, {
-    detail: target,
+    detail: { ...target, areaId },
     cancelable: true,
   });
   return !document.dispatchEvent(event);
@@ -72,9 +76,10 @@ export const REMOVE_ENTRY_LINK_EVENT = 'entry-link-remove';
 
 export function requestEntryLinkRemove(
   target: Pick<EntryLinkRequest, 'id' | 'targetKind' | 'categoryLabel' | 'headingLabels'>,
+  areaId: string,
 ): boolean {
   const event = new CustomEvent(REMOVE_ENTRY_LINK_EVENT, {
-    detail: target,
+    detail: { ...target, areaId },
     cancelable: true,
   });
   return !document.dispatchEvent(event);
@@ -91,10 +96,13 @@ export function requestEntryLinkRemove(
 export function subscribeEntryLinkRequest(
   eventName: string,
   handler: (target: EntryLinkRequest) => boolean,
+  areaId: string,
 ): () => void {
   const listener = (e: Event) => {
-    const detail = (e as CustomEvent<EntryLinkRequest>).detail;
+    const detail = (e as CustomEvent<EntryLinkRequest & AreaScoped>).detail;
     if (!isValidLinkTarget(detail)) return;
+    // Every area has its own editor: a request from one area's properties is not for the other's.
+    if (detail.areaId !== areaId) return;
     if (handler(detail)) e.preventDefault();
   };
   document.addEventListener(eventName, listener);

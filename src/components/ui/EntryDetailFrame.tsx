@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
-import { setActiveView } from '../../store/tabStore';
+import { useShowHere } from '../layout/areas/AreaContext';
 import { displayTitle } from '../../lib/entryTitle';
 import { dashboardLabel } from '../../lib/dashboards';
 import type { Dashboard } from '../../types';
@@ -32,13 +32,16 @@ export function EntryHeaderRow({ back, meta, actions }: {
   actions?: ReactNode;
 }) {
   return (
-    <div className="entry-header-row px-8 pt-4 flex items-center gap-3 flex-shrink-0 min-w-0">
+    // Wraps in a narrow area (two entries side by side): the buttons go to a further line, at the right.
+    <div className="entry-header-row px-8 pt-4 flex flex-wrap items-center gap-x-3 gap-y-2 flex-shrink-0 min-w-0">
       <button type="button" onClick={back.onClick} className="entry-back-link">
         <ChevronLeft size={14} className="flex-shrink-0" />
         <span className="truncate">{back.label}</span>
       </button>
-      {meta && <div className="entry-header-meta ml-auto flex-shrink-0 flex items-center gap-1.5">{meta}</div>}
-      {actions && <div className={`${meta ? '' : 'ml-auto '}flex items-center gap-1.5 flex-shrink-0`}>{actions}</div>}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2 min-w-0">
+        {meta && <div className="entry-header-meta flex-shrink-0 flex items-center gap-1.5">{meta}</div>}
+        {actions && <div className="flex items-center gap-1.5 flex-shrink-0">{actions}</div>}
+      </div>
     </div>
   );
 }
@@ -90,6 +93,7 @@ export default function EntryDetailFrame({
   title, onTitleChange, aboveTitle, tags, children,
 }: EntryDetailFrameProps) {
   const { t } = useTranslation();
+  const setActiveView = useShowHere();
 
   return (
     <PropertiesFrame panel={ENTRY_PANEL}>

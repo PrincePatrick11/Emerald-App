@@ -1380,7 +1380,8 @@
     "quit": "Emerald App beenden",
     "switchVault": "Vault wechseln…",
     "about": "Über Emerald App",
-    "checkUpdates": "Nach Updates suchen…"
+    "checkUpdates": "Nach Updates suchen…",
+    "tabBar": "Tab-Leiste"
   },
   "titlebar": {
     "minimize": "Minimieren",
@@ -1471,7 +1472,9 @@
     },
     "close": "Schließen",
     "closeOthers": "Andere schließen",
-    "closeRight": "Rechts schließen"
+    "closeRight": "Rechts schließen",
+    "splitRight": "Rechts teilen",
+    "splitDown": "Unten teilen"
   },
   "templates": {
     "untitled": "Unbenannte Vorlage",
@@ -2007,5 +2010,15 @@
     "tagUsage_other": "{{count}}-mal verwendet",
     "tagEmpty": "Kein Eintrag, keine Aufgabe und kein Bild trägt diesen Tag.",
     "openTag": "{{name}} ansehen"
+  },
+  "areas": {
+    "menu": "Bereich",
+    "makeMain": "Zum Hauptbereich machen",
+    "hideTabBar": "Tab-Leiste ausblenden",
+    "showTabBar": "Tab-Leiste einblenden",
+    "splitRight": "Rechts teilen",
+    "splitDown": "Unten teilen",
+    "close": "Bereich schließen",
+    "folded": "Eingeklappter Bereich: {{title}}"
   }
 }

@@ -4,12 +4,15 @@ import {
   stepPage, stripSessionFlags, successorOf, tabsToClose, type NavHistory, type Page, type SavedTabs, type Tab,
 } from '../lib/tabs';
 import type { TabColor } from '../lib/tabColors';
-import { MAIN_AREA } from '../lib/areaLayout';
+import { isTabArea, MAIN_AREA, tabAreaIds } from '../lib/areaLayout';
+import type { SplitSide } from '../lib/areaTree';
 import { isContentView } from '../lib/modules';
 import type { ActiveView } from '../types';
 import {
-  confirmLeave, guardKey, guardRegistered, holdsOpenEdit, leaveNeedsConfirm, useLeaveGuardStore,
+  confirmLeave, guardKey, guardOf, guardRegistered, holdsOpenEdit, leaveNeedsConfirm,
 } from './leaveGuardStore';
+import { getMainArea, removeArea, splitArea, useLayoutStore } from './layoutStore';
+import { floatArea } from './foldStore';
 import { useSettingsStore } from './settingsStore';
 import { useUIStore } from './uiStore';
 
@@ -35,10 +38,13 @@ export interface AreaTabs {
  * (`moduleTabLabels`).
  *
  * Every area keeps its own row of tabs; a tab is in exactly one. Navigating,
- * opening and Back/Forward act in the focused area (`focused`); selecting a
- * tab focuses its area. The active view is not held twice: it is the focused
+ * opening and Back/Forward act in the focused area (`focused`) — the one
+ * worked in last; selecting a tab or clicking into an area focuses it. A page
+ * acts in its own area (`setAreaView`), the lists in the main area
+ * (`openInMain`). The active view is not held twice: it is the focused
  * area's active tab's page, or its `tabless` page while it has no tab open
- * (`selectActiveView`).
+ * (`selectActiveView`). An area other than the main one that loses its last
+ * tab goes away (`layoutStore.removeArea`).
  *
  * Saving per vault is `vaultWorkspace.ts`'s business; this store only holds state.
  */
@@ -100,18 +106,48 @@ export function selectActiveView(s: TabsState): ActiveView {
   return selectActivePage(s).view;
 }
 
+/** The view area `areaId` shows. */
+export function selectAreaView(s: TabsState, areaId: string): ActiveView {
+  return selectAreaPage(s, areaId).view;
+}
+
 /** The view of the focused area, as a subscription. */
 export function useActiveView(): ActiveView {
   return useTabStore(selectActiveView);
+}
+
+/** The view of area `areaId`, as a subscription — what a page reads about itself. */
+export function useAreaView(areaId: string): ActiveView {
+  return useTabStore((s) => selectAreaView(s, areaId));
 }
 
 export function getActiveView(): ActiveView {
   return selectActiveView(get());
 }
 
+export function getAreaView(areaId: string): ActiveView {
+  return selectAreaView(get(), areaId);
+}
+
 /** The focused area's active tab. */
 export function getActiveTabId(): string | null {
   return selectFocusedArea(get()).activeTabId;
+}
+
+/** Area `areaId`'s active tab. */
+export function getAreaActiveTabId(areaId: string): string | null {
+  return selectArea(get(), areaId).activeTabId;
+}
+
+/** The areas whose page shows a view for which `test` holds. */
+export function areasShowing(test: (view: ActiveView) => boolean): string[] {
+  const s = get();
+  return Object.keys(s.areas).filter((areaId) => test(selectAreaView(s, areaId)));
+}
+
+/** The area worked in last. */
+export function getFocusedArea(): string {
+  return get().focused;
 }
 
 /** Every open tab — area by area, each left to right. */
@@ -122,9 +158,22 @@ export function openTabs(): Tab[] {
 
 /** Does any tab — or a page without a tab — show `type`/`id` in edit mode? */
 export function isInEdit(s: TabsState, type: string, id: string): boolean {
+  return editingPageOf(s, type, id) !== null;
+}
+
+/**
+ * Where `type`/`id` is shown in edit mode: the area and the tab (`null`: the
+ * area's page without a tab); `null` if nowhere. A record is edited in one
+ * place at a time — a second area shows it for reading.
+ */
+export function editingPageOf(s: TabsState, type: string, id: string): { areaId: string; tabId: string | null } | null {
   const inEdit = (view: ActiveView) => view.type === type && view.id === id && view.mode === 'edit';
-  return Object.values(s.areas).some((area) =>
-    (!area.activeTabId && inEdit(area.tabless.view)) || area.order.some((tabId) => inEdit(s.byId[tabId].view)));
+  for (const [areaId, area] of Object.entries(s.areas)) {
+    if (!area.activeTabId && inEdit(area.tabless.view)) return { areaId, tabId: null };
+    const tabId = area.order.find((other) => inEdit(s.byId[other].view));
+    if (tabId) return { areaId, tabId };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -141,20 +190,20 @@ function leavesPage(current: ActiveView, next: ActiveView): boolean {
  * view that is being torn down — the step is dropped, like a click on a locked
  * button), otherwise the answer to the question about unsaved changes.
  */
-function mayLeave(leaves: boolean): boolean | Promise<boolean> {
+function mayLeave(areaId: string, leaves: boolean): boolean | Promise<boolean> {
   if (!leaves) return true;
   if (useUIStore.getState().editLocked) return false;
-  if (!leaveNeedsConfirm()) return true;
-  return confirmLeave();
+  if (!leaveNeedsConfirm(areaId)) return true;
+  return confirmLeave(areaId);
 }
 
 /**
- * Runs `run` — immediately, or only after the question if the open page
- * carries unsaved changes and `leaves` leaves it. On "Keep editing", `run`
- * is dropped.
+ * Runs `run` — immediately, or only after the question if area `areaId`'s
+ * page carries unsaved changes and `leaves` leaves it. On "Keep editing",
+ * `run` is dropped.
  */
-function whenLeaveConfirmed(leaves: boolean, run: () => void): void {
-  const ok = mayLeave(leaves);
+function whenLeaveConfirmed(areaId: string, leaves: boolean, run: () => void): void {
+  const ok = mayLeave(areaId, leaves);
   if (ok === true) run();
   else if (ok !== false) void ok.then((confirmed) => { if (confirmed) run(); });
 }
@@ -168,17 +217,21 @@ function whenLeaveConfirmed(leaves: boolean, run: () => void): void {
  */
 export async function askInTab(tabId: string): Promise<boolean> {
   const tab = get().byId[tabId];
-  if (!tab || !holdsOpenEdit(tab.view)) return true;
+  const areaId = areaOfTab(get(), tabId);
+  if (!tab || !areaId || !holdsOpenEdit(tab.view)) return true;
   const key = guardKey(tab.view.type, tab.view.id);
-  if (getActiveTabId() !== tabId) selectTab(tabId);
-  const registered = await guardRegistered(key);
-  if (getActiveTabId() !== tabId) return false;
+  const shown = () => get().focused === areaId && getAreaActiveTabId(areaId) === tabId;
+  if (!shown()) selectTab(tabId);
+  // A folded area's page is not mounted and could not be asked.
+  floatArea(areaId);
+  const registered = await guardRegistered(areaId, key);
+  if (!shown()) return false;
   // If the page does not register, there is nobody to ask — its work
   // is saved (autosave) or persisted along (draft).
   if (!registered) return true;
-  if (useLeaveGuardStore.getState().guard?.key !== key) return false;
+  if (guardOf(areaId)?.key !== key) return false;
   if (useUIStore.getState().editLocked) return false;
-  return confirmLeave();
+  return confirmLeave(areaId);
 }
 
 // ---------------------------------------------------------------------------
@@ -189,37 +242,93 @@ function withAreaTabs(s: TabsState, areaId: string, patch: Partial<AreaTabs>): P
   return { areas: { ...s.areas, [areaId]: { ...selectArea(s, areaId), ...patch } } };
 }
 
-/** `s` with `page` written into tab `tabId`, or into the focused area's tabless page for `null`. */
-function withPage(s: TabsState, tabId: string | null, page: Page): Partial<TabsState> {
-  if (!tabId) return withAreaTabs(s, s.focused, { tabless: page });
+/** `s` with `page` written into tab `tabId`, or into area `areaId`'s tabless page for `null`. */
+function withPage(s: TabsState, areaId: string, tabId: string | null, page: Page): Partial<TabsState> {
+  if (!tabId) return withAreaTabs(s, areaId, { tabless: page });
   return { byId: { ...s.byId, [tabId]: { ...s.byId[tabId], ...page } } };
 }
 
-/** `s` with `page` as the focused area's page — its active tab's, otherwise its tabless one. */
-function withActivePage(s: TabsState, page: Page): Partial<TabsState> {
-  return withPage(s, selectFocusedArea(s).activeTabId, page);
+/** `s` with `page` as area `areaId`'s page — its active tab's, otherwise its tabless one. */
+function withAreaPage(s: TabsState, areaId: string, page: Page): Partial<TabsState> {
+  return withPage(s, areaId, selectArea(s, areaId).activeTabId, page);
 }
 
 /**
- * Shows `view` in the active tab, as a step in its history. Without a tab, a
- * content view (an entry, a library page) opens one, which continues the path
- * before it: Back leads to where the entry was opened from.
+ * `view`, or — if it asks for editing what another place is editing
+ * already — the same in read mode: one record is edited in one place.
  */
-export function setActiveView(view: ActiveView): void {
-  whenLeaveConfirmed(leavesPage(getActiveView(), view), () => {
+function oneEditAtATime(s: TabsState, areaId: string, view: ActiveView): ActiveView {
+  if (view.mode !== 'edit' || !view.id) return view;
+  const editing = editingPageOf(s, view.type, view.id);
+  if (!editing) return view;
+  const here = editing.areaId === areaId && editing.tabId === selectArea(s, areaId).activeTabId;
+  return here ? view : stripSessionFlags({ ...view, mode: 'view' });
+}
+
+/**
+ * Shows `view` in area `areaId`'s active tab, as a step in its history.
+ * Without a tab, a content view (an entry, a library page) opens one, which
+ * continues the path before it: Back leads to where the entry was opened
+ * from. `focus`: the area becomes the one worked in.
+ */
+export function setAreaView(areaId: string, view: ActiveView, { focus = false }: { focus?: boolean } = {}): void {
+  whenLeaveConfirmed(areaId, leavesPage(getAreaView(areaId), view), () => {
     set((s) => {
-      const area = selectFocusedArea(s);
-      if (area.activeTabId || !isContentView(view)) {
-        const page = selectActivePage(s);
-        return withActivePage(s, { view, history: pushHistory(page.history, view) });
+      // An area closed while the step waited (a save, a question) takes nothing in.
+      if (!s.areas[areaId] && !isTabArea(useLayoutStore.getState().layout, areaId)) return {};
+      const area = selectArea(s, areaId);
+      const shown = oneEditAtATime(s, areaId, view);
+      const focusPatch = focus && s.areas[areaId] ? { focused: areaId } : {};
+      if (area.activeTabId || !isContentView(shown)) {
+        const page = selectAreaPage(s, areaId);
+        return { ...withAreaPage(s, areaId, { view: shown, history: pushHistory(page.history, shown) }), ...focusPatch };
       }
       const id = createTabId();
       return {
-        ...withAreaTabs(s, s.focused, { order: [id], activeTabId: id, tabless: freshPage(ALL_ENTRIES_VIEW) }),
-        byId: { ...s.byId, [id]: { id, view, history: pushHistory(area.tabless.history, view) } },
+        ...withAreaTabs(s, areaId, { order: [id], activeTabId: id, tabless: freshPage(ALL_ENTRIES_VIEW) }),
+        byId: { ...s.byId, [id]: { id, view: shown, history: pushHistory(area.tabless.history, shown) } },
+        ...focusPatch,
       };
     });
   });
+}
+
+/** Shows `view` in the area worked in last — links, new items, the rail. */
+export function setActiveView(view: ActiveView): void {
+  setAreaView(get().focused, view);
+}
+
+/**
+ * Shows `view` in the main area, which takes the focus — what a click in a
+ * list opens.
+ */
+export function openInMain(view: ActiveView): void {
+  setAreaView(getMainArea(), view, { focus: true });
+}
+
+/** Opens `view` in a new tab of the main area — a middle click in a list. */
+export function openInMainNewTab(view: ActiveView): string {
+  return openInNewTab(view, { area: getMainArea() });
+}
+
+/**
+ * Shows `type`/`id` in edit mode in area `areaId` — or, if another place
+ * edits it already, goes there: one record is edited in one place.
+ */
+export function editInArea(areaId: string, view: ActiveView): void {
+  const s = get();
+  const editing = view.id ? editingPageOf(s, view.type, view.id) : null;
+  if (!editing) {
+    setAreaView(areaId, { ...view, mode: 'edit' }, { focus: true });
+    return;
+  }
+  if (editing.tabId) selectTab(editing.tabId);
+  else focusArea(editing.areaId);
+}
+
+/** Makes area `areaId` the one worked in — a click into it. */
+export function focusArea(areaId: string): void {
+  if (get().focused !== areaId && get().areas[areaId]) set({ focused: areaId });
 }
 
 /**
@@ -243,13 +352,14 @@ function stepGuarded(delta: -1 | 1): void {
   const { focused } = get();
   const tabId = getActiveTabId();
   heldPage = page;
-  whenLeaveConfirmed(true, () => {
+  whenLeaveConfirmed(focused, true, () => {
     const before = heldPage;
     heldPage = null;
     set((s) => {
       if (s.focused !== focused || selectFocusedArea(s).activeTabId !== tabId || !before) return {};
       const next = stepPage(before, delta);
-      return next ? withActivePage(s, next) : {};
+      // A step back into an edit another place holds by now shows it for reading.
+      return next ? withAreaPage(s, focused, { ...next, view: oneEditAtATime(s, focused, next.view) }) : {};
     });
   });
 }
@@ -263,15 +373,15 @@ export function navigateForward(): void {
 }
 
 /**
- * Ends the editing of entry `id` in exactly this tab (`null` = the focused
- * area's page without a tab) — for a cancel whose tab is no longer the open
- * one when writing back. Not a step in the history.
+ * Ends the editing of entry `id` in exactly this tab (`null` = area
+ * `areaId`'s page without a tab) — for a cancel whose tab is no longer the
+ * open one when writing back. Not a step in the history.
  */
-export function endEditInTab(tabId: string | null, id: string): void {
+export function endEditInTab(tabId: string | null, id: string, areaId: string): void {
   set((s) => {
-    const page = tabId ? s.byId[tabId] : selectFocusedArea(s).tabless;
+    const page = tabId ? s.byId[tabId] : selectArea(s, areaId).tabless;
     if (!page || page.view.id !== id || page.view.mode !== 'edit') return {};
-    return withPage(s, tabId, { history: page.history, view: stripSessionFlags({ ...page.view, mode: 'view' }) });
+    return withPage(s, areaId, tabId, { history: page.history, view: stripSessionFlags({ ...page.view, mode: 'view' }) });
   });
 }
 
@@ -482,6 +592,25 @@ function closeTabsNow(ids: readonly string[], land?: string): void {
     }
     return { areas, byId };
   });
+  dropEmptyAreas();
+}
+
+/**
+ * An area other than the main one without a tab goes away, in the layout as
+ * well; the focus then goes to the main area.
+ */
+export function dropEmptyAreas(): void {
+  const main = getMainArea();
+  const s = get();
+  // The layout's areas too: one saved without tabs has no row here at all.
+  const known = new Set([...Object.keys(s.areas), ...tabAreaIds(useLayoutStore.getState().layout.root)]);
+  const empty = [...known].filter((areaId) => areaId !== main && !s.areas[areaId]?.order.length);
+  if (!empty.length) return;
+  const areas = { ...s.areas };
+  for (const areaId of empty) delete areas[areaId];
+  if (!areas[main]) areas[main] = emptyArea();
+  set({ areas, focused: areas[s.focused] ? s.focused : main });
+  for (const areaId of empty) removeArea(areaId);
 }
 
 /**
@@ -492,21 +621,33 @@ function closeTabsNow(ids: readonly string[], land?: string): void {
  * otherwise back in the tab one closed from.
  */
 export function closeTabs(ids: readonly string[], land?: string): void {
-  const { byId } = get();
+  const { byId, focused } = get();
   const origin = getActiveTabId();
   const targets = ids.filter((id) => byId[id]);
   if (!targets.length) return;
   const closesActive = origin !== null && targets.includes(origin);
-  const asking = targets.filter((id) => id !== origin && holdsOpenEdit(byId[id].view));
+  // The page another area shows asks through its own guard, which also sees typing not yet saved.
+  const shownElsewhere = targets.flatMap((id) => {
+    const areaId = id === origin ? null : areaOfTab(get(), id);
+    return areaId && selectArea(get(), areaId).activeTabId === id && leaveNeedsConfirm(areaId) ? [areaId] : [];
+  });
+  const asking = targets.filter((id) => {
+    if (id === origin || !holdsOpenEdit(byId[id].view)) return false;
+    const areaId = areaOfTab(get(), id);
+    return !(areaId && shownElsewhere.includes(areaId) && selectArea(get(), areaId).activeTabId === id);
+  });
 
-  const first = closesActive ? mayLeave(true) : true;
+  const first = closesActive ? mayLeave(focused, true) : true;
   if (first === false) return;
-  if (first === true && !asking.length) {
+  if (first === true && !asking.length && !shownElsewhere.length) {
     closeTabsNow(targets, land);
     return;
   }
   void (async () => {
     if (!(await first)) return;
+    for (const areaId of shownElsewhere) {
+      if (!(await mayLeave(areaId, true))) return;
+    }
     for (const id of asking) {
       if (!(await askInTab(id))) return;
     }
@@ -533,15 +674,107 @@ export function closeTabsBeside(id: string, which: 'others' | 'right'): void {
 }
 
 /**
- * Replaces every tab with `saved` — a vault's tabs when it opens, one row per
- * area it names (the main area always has one). Each tabless page starts
- * fresh at "All entries"; the focus goes to the saved area, otherwise to the
- * main area.
+ * Closes area `areaId`: its tabs, asking about their edits as closing them
+ * does (`closeTabs`); the area goes with its last tab. "Keep editing" keeps
+ * it. The main area is not closed.
  */
-export function restoreTabs(saved: SavedTabs): void {
+export function closeArea(areaId: string): void {
+  if (areaId === getMainArea()) return;
+  const { order } = selectArea(get(), areaId);
+  if (order.length) closeTabs(order);
+  else dropEmptyAreas();
+}
+
+/**
+ * Moves tab `id` into area `areaId` at `index` (the end of its group without
+ * one) and shows it there; that area takes the focus. Not leaving: the page
+ * goes along with its history, an edit included. The area it came from goes
+ * if that was its last tab.
+ */
+export function moveTabToArea(id: string, areaId: string, index?: number): void {
+  const s = get();
+  const tab = s.byId[id];
+  const from = areaOfTab(s, id);
+  if (!tab || !from) return;
+  if (from === areaId) {
+    if (index !== undefined) moveTab(id, index);
+    selectTab(id);
+    return;
+  }
+  set((state) => {
+    const source = selectArea(state, from);
+    const order = source.order.filter((other) => other !== id);
+    const activeTabId = source.activeTabId === id ? successorOf(source.order, id, new Set([id])) : source.activeTabId;
+    const sourcePatch: AreaTabs = { order, activeTabId, tabless: activeTabId ? source.tabless : freshPage(ALL_ENTRIES_VIEW) };
+    const target = selectArea(state, areaId);
+    const range = groupRange(target.order, state.byId, !!tab.pinned);
+    const at = clamp(index ?? range[1], range);
+    const targetOrder = [...target.order.slice(0, at), id, ...target.order.slice(at)];
+    return {
+      areas: { ...state.areas, [from]: sourcePatch, [areaId]: { ...target, order: targetOrder, activeTabId: id } },
+      focused: areaId,
+      attention: null,
+    };
+  });
+  dropEmptyAreas();
+}
+
+/**
+ * Splits area `targetId` on `side` and moves tab `id` into the new area.
+ * Nothing happens for the only tab of an area other than the main one split
+ * beside itself — it would leave its area only to land beside where it was.
+ * Returns the new area's id.
+ */
+export function splitWithTab(id: string, targetId: string, side: SplitSide): string | null {
+  const s = get();
+  const from = areaOfTab(s, id);
+  if (!from || !canSplitWithTab(s, id, targetId)) return null;
+  const areaId = splitArea(targetId, side);
+  if (!areaId) return null;
+  set((state) => ({ areas: { ...state.areas, [areaId]: emptyArea() } }));
+  moveTabToArea(id, areaId);
+  return areaId;
+}
+
+/** Splits area `targetId` on `side`; the new area opens with a fresh tab at "All entries". */
+export function splitAreaWithNewTab(targetId: string, side: SplitSide): string | null {
+  const areaId = splitArea(targetId, side);
+  if (!areaId) return null;
+  openTab(ALL_ENTRIES_VIEW, { area: areaId });
+  return areaId;
+}
+
+/** Would `splitWithTab(id, targetId, …)` change anything? */
+export function canSplitWithTab(s: TabsState, id: string, targetId: string): boolean {
+  const from = areaOfTab(s, id);
+  if (!from) return false;
+  return !(from === targetId && from !== getMainArea() && selectArea(s, from).order.length === 1);
+}
+
+/**
+ * "Reset layout": every tab goes into the area `into` (the main area of the
+ * fresh layout), area by area in `areaIds`' order, the active one of the
+ * focused area stays active.
+ */
+export function resetAreas(into: string, areaIds: readonly string[]): void {
+  set((s) => {
+    const ids = [...areaIds, ...Object.keys(s.areas).filter((areaId) => !areaIds.includes(areaId))];
+    const order = pinnedFirst(ids.flatMap((areaId) => selectArea(s, areaId).order), s.byId);
+    const activeTabId = selectFocusedArea(s).activeTabId ?? order[0] ?? null;
+    const area: AreaTabs = { order, activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) };
+    return { areas: { [into]: area }, focused: into, attention: null };
+  });
+}
+
+/**
+ * Replaces every tab with `saved` — a vault's tabs when it opens, one row per
+ * area it names; `main` always has one. Each tabless page starts fresh at
+ * "All entries"; the focus goes to the saved area, otherwise to the main area.
+ */
+export function restoreTabs(saved: SavedTabs, main: string = MAIN_AREA): void {
   heldPage = null;
   const byId: Record<string, Tab> = {};
-  const areas: Record<string, AreaTabs> = { [MAIN_AREA]: emptyArea() };
+  const areas: Record<string, AreaTabs> = { [main]: emptyArea() };
   for (const [areaId, area] of Object.entries(saved.areas)) {
     // A tab id is in one area only: the first to name it keeps it.
     const tabs = area.tabs.filter((tab) => !byId[tab.id]);
@@ -551,11 +784,15 @@ export function restoreTabs(saved: SavedTabs): void {
     // Pinned tabs stand at the front, whatever was saved.
     areas[areaId] = { order: pinnedFirst(ids, byId), activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) };
   }
-  const focused = saved.focused && areas[saved.focused] ? saved.focused : MAIN_AREA;
+  const focused = saved.focused && areas[saved.focused] ? saved.focused : main;
   set({ areas, byId, focused, attention: null });
+  dropEmptyAreas();
 }
 
-/** Closes every tab without asking: the start state, "All entries" without a tab. */
+/**
+ * Closes every tab without asking: the start state, "All entries" without a
+ * tab. The areas other than the main one go with their tabs.
+ */
 export function resetTabs(): void {
-  restoreTabs({ areas: {}, focused: null });
+  restoreTabs({ areas: {}, focused: null }, getMainArea());
 }

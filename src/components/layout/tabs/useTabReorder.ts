@@ -2,11 +2,17 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent as R
 import { isMacOS } from '../../../lib/platform';
 import { moveTab } from '../../../store/tabStore';
 import { SHIFT_TRANSITION, TAB_DRAG_THRESHOLD_PX, clampDrag, reorderIndex, shiftOf, type Slot } from './tabPointer';
+import { endDock, moveDock, startDock } from './tabDock';
+
+/** How far beyond its strip, up or down, a pill has to be pulled to leave it and dock elsewhere. */
+const UNDOCK_PX = 16;
 
 interface Drag {
   id: string;
   pointerId: number;
   startX: number;
+  /** Pulled out of the strip: it docks (`tabDock`), the row no longer reorders. */
+  docking: boolean;
   startScroll: number;
   /** The pills of the dragged one's group — pinned or not; a tab moves only among them. */
   items: HTMLElement[];
@@ -61,6 +67,10 @@ function swallowNextClick(): void {
  *
  * The click that ends a drag selects nothing (`swallowNextClick`).
  *
+ * Pulled up or down out of the strip, the pill leaves it: the row settles
+ * back, and the drag goes on as a dock (`tabDock`) — into another strip, into
+ * an area, or onto an area's edge to split it. Escape cancels it.
+ *
  * `order` is the rendered order: a change while dragging (a tab opened or
  * closed by keyboard) cancels the drag; the change the drop itself made
  * settles the dropped pill.
@@ -73,14 +83,23 @@ export function useTabReorder(listRef: RefObject<HTMLUListElement | null>, order
   const gliding = useRef<HTMLElement | null>(null);
 
   const listeners = useRef<{ move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null>(null);
+  /** Escape cancels a drag: the row settles back, a dock lands nowhere. */
+  const cancel = useRef<() => void>(() => {});
+  const onKey = useRef((e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !drag.current?.active) return;
+    e.preventDefault();
+    e.stopPropagation();
+    cancel.current();
+  }).current;
 
   const detach = useCallback(() => {
     if (!listeners.current) return;
     window.removeEventListener('pointermove', listeners.current.move);
     window.removeEventListener('pointerup', listeners.current.up);
     window.removeEventListener('pointercancel', listeners.current.up);
+    window.removeEventListener('keydown', onKey, true);
     listeners.current = null;
-  }, []);
+  }, [onKey]);
 
   /** Lets the dropped pill glide from where it was released into its new place. */
   const startGlide = useCallback(({ el, items, left }: PendingDrop) => {
@@ -113,7 +132,9 @@ export function useTabReorder(listRef: RefObject<HTMLUListElement | null>, order
     const current = drag.current;
     drag.current = null;
     if (current) for (const item of current.items) clearStyles(item);
+    if (current?.docking) endDock(false);
   }, [detach]);
+  cancel.current = abortDrag;
 
   /** Release (or `pointercancel`): commit the new place and let the pill settle into it. */
   const end = useCallback((cancelled: boolean) => {
@@ -123,6 +144,10 @@ export function useTabReorder(listRef: RefObject<HTMLUListElement | null>, order
     drag.current = null;
     if (!d.active) return;
     swallowNextClick();
+    if (d.docking) {
+      endDock(!cancelled);
+      return;
+    }
     const el = d.items[d.from];
     const pending: PendingDrop = { el, items: d.items, left: el.getBoundingClientRect().left };
     if (cancelled || d.to === d.from) {
@@ -147,7 +172,21 @@ export function useTabReorder(listRef: RefObject<HTMLUListElement | null>, order
       end(false);
       return;
     }
+    if (d.docking) {
+      moveDock(e.clientX, e.clientY);
+      return;
+    }
     let dx = e.clientX - d.startX + (list.scrollLeft - d.startScroll);
+    const row = list.getBoundingClientRect();
+    if (e.clientY < row.top - UNDOCK_PX || e.clientY > row.bottom + UNDOCK_PX) {
+      // Out of the strip: the row settles back, the pill docks.
+      d.active = true;
+      d.docking = true;
+      for (const item of d.items) clearStyles(item);
+      const el = d.items[d.from];
+      startDock(d.id, el.getAttribute('aria-label') || el.textContent?.trim() || '', e.clientX, e.clientY);
+      return;
+    }
     if (!d.active) {
       if (Math.abs(dx) < TAB_DRAG_THRESHOLD_PX) return;
       d.active = true;
@@ -183,18 +222,20 @@ export function useTabReorder(listRef: RefObject<HTMLUListElement | null>, order
     abortDrag();
     endGlide();
     drag.current = {
-      id, pointerId: e.pointerId, startX: e.clientX, startScroll: list.scrollLeft, items,
+      id, pointerId: e.pointerId, startX: e.clientX, docking: false, startScroll: list.scrollLeft, items,
       slots: items.map((el) => ({ left: el.offsetLeft, width: el.offsetWidth })), offset, from, to: from, active: false,
     };
     listeners.current = { move: onMove, up: onUp };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
-  }, [listRef, abortDrag, endGlide, onMove, onUp]);
+    window.addEventListener('keydown', onKey, true);
+  }, [listRef, abortDrag, endGlide, onMove, onUp, onKey]);
 
   useLayoutEffect(() => {
-    // Someone else changed the row mid-drag: the measured places no longer hold.
-    if (drag.current) abortDrag();
+    // Someone else changed the row mid-drag: the measured places no longer
+    // hold. A dock measures nothing in the row — it goes on.
+    if (drag.current && !drag.current.docking) abortDrag();
     const pending = pendingDrop.current;
     pendingDrop.current = null;
     if (pending) startGlide(pending);

@@ -6,7 +6,7 @@ import { confirmLeave } from '../store/leaveGuardStore';
 import { useLexiconStore } from '../store/lexiconStore';
 import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
-import { setActiveView } from '../store/tabStore';
+import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { dashboardById, useDashboardStore } from '../store/dashboardStore';
 import { entryView } from '../store/entryViews';
@@ -124,14 +124,17 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
  * The same goes for a page locked by a running write, where it drops the navigation.
  */
 export async function createItem(view: CreatableViewId, options: { categoryId?: string } = {}): Promise<void> {
-  if (useUIStore.getState().editLocked || !(await confirmLeave())) return;
+  // Where one works now: a click elsewhere while creating does not move it.
+  const areaId = getFocusedArea();
+  if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await creators[view](options.categoryId);
-  setActiveView(target);
+  setAreaView(areaId, target, { focus: true });
 }
 
 /** "New entry" in a dashboard: the rail's plus, its own button and its category headers' "+". */
 export async function createEntryIn(dashboardId: string, options: { categoryId?: string } = {}): Promise<void> {
-  if (useUIStore.getState().editLocked || !(await confirmLeave())) return;
+  const areaId = getFocusedArea();
+  if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await createInDashboard(dashboardId, options.categoryId);
-  setActiveView(target);
+  setAreaView(areaId, target, { focus: true });
 }

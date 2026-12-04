@@ -45,24 +45,27 @@ export interface EditActions {
 interface UIState {
   /** The portal target that the right side area provides in list views.
    *  Dashboard portals its header (actions, toolbar, filters) into it;
-   *  `null` means the side area is closed or the main area shows no list —
+   *  `null` means the side area is closed or no area shows a list —
    *  then Dashboard has no header there. Invariant: exactly ONE writer (the
-   *  host div in RightSidebar) and exactly one reader at a time
-   *  (`SidebarPortal`, from Dashboard); MainArea renders only one view at a
-   *  time, so never more than one portals. Deliberately not persisted (DOM node). */
+   *  host div in RightSidebar) and exactly one reader at a time: the
+   *  `Dashboard` of `listToolsArea` (`SidebarPortal`). Deliberately not persisted (DOM node). */
   listHeaderHost: HTMLElement | null;
-  /** Whether a `Dashboard` is currently mounted — it registers itself.
-   *  RightSidebar provides the portal target based on this, instead of
-   *  guessing from `activeView.id`: tasks show their list even with an id (jump target, no
+  /** The area whose list the right side area serves: the list worked with
+   *  last (`pickListToolsArea`); `null` while no area shows one. */
+  listToolsArea: string | null;
+  /** Per area: whether a `Dashboard` is mounted there — it registers itself.
+   *  The right side area follows this, instead of guessing from
+   *  `activeView.id`: tasks show their list even with an id (jump target, no
    *  open entry), and the id of a deleted entry makes the entry page
    *  fall back to its dashboard's list. */
-  dashboardMounted: boolean;
+  dashboardMounted: Readonly<Record<string, boolean>>;
   /** How many properties windows (`PropertiesFrame`) are mounted per area —
    *  they register themselves. The View menu's "Properties" is only enabled
    *  where one is: an entry or a library page, not a list. A count, since a
    *  page swap mounts the next frame before the last one unmounts. */
   propertiesFrames: Readonly<Record<string, number>>;
-  editActions: EditActions | null;
+  /** Per area: Save/Cancel/Delete of the page being edited there (`useEditActions`). */
+  editActions: Readonly<Record<string, EditActions>>;
   /** A Cancel is writing the entry back right now (`withEditLock`): Done,
    *  Delete and Cancel are locked, and the page cannot be left — a click in between would hit the
    *  view that is being torn down, and the confirmation would apply to it. */
@@ -92,9 +95,10 @@ interface UIState {
   addCollapsedGroups: (scope: string, ids: string[]) => void;
   setFlag: (key: string, value: boolean) => void;
   setListHeaderHost: (el: HTMLElement | null) => void;
-  setDashboardMounted: (mounted: boolean) => void;
+  setDashboardMounted: (areaId: string, mounted: boolean) => void;
+  setListToolsArea: (areaId: string | null) => void;
   countPropertiesFrame: (areaId: string, delta: 1 | -1) => void;
-  setEditActions: (actions: EditActions | null) => void;
+  setEditActions: (areaId: string, actions: EditActions | null) => void;
   toggleViewLock: () => void;
   setSearchQuery: (q: string) => void;
   setTrashPrefs: (p: Partial<ListPrefs>) => void;
@@ -107,9 +111,10 @@ const VIEW_LOCKED_KEY = 'view-locked';
 
 export const useUIStore = create<UIState>((set) => ({
   listHeaderHost: null,
-  dashboardMounted: false,
+  listToolsArea: null,
+  dashboardMounted: {},
   propertiesFrames: {},
-  editActions: null,
+  editActions: {},
   editLocked: false,
   // Off as long as nothing is saved.
   viewLocked: localStorage.getItem(VIEW_LOCKED_KEY) === '1',
@@ -150,12 +155,20 @@ export const useUIStore = create<UIState>((set) => ({
   // Meant as a ref callback: React calls it with `null` on unmount,
   // whereby the dashboard header disappears with the side area.
   setListHeaderHost: (el) => set((s) => (s.listHeaderHost === el ? s : { listHeaderHost: el })),
-  setDashboardMounted: (mounted) => set((s) => (s.dashboardMounted === mounted ? s : { dashboardMounted: mounted })),
+  setDashboardMounted: (areaId, mounted) => set((s) => {
+    if (!!s.dashboardMounted[areaId] === mounted) return s;
+    const { [areaId]: _was, ...rest } = s.dashboardMounted;
+    return { dashboardMounted: mounted ? { ...rest, [areaId]: true } : rest };
+  }),
+  setListToolsArea: (areaId) => set((s) => (s.listToolsArea === areaId ? s : { listToolsArea: areaId })),
   countPropertiesFrame: (areaId, delta) => set((s) => {
     const count = Math.max(0, (s.propertiesFrames[areaId] ?? 0) + delta);
     return { propertiesFrames: { ...s.propertiesFrames, [areaId]: count } };
   }),
-  setEditActions: (actions) => set({ editActions: actions }),
+  setEditActions: (areaId, actions) => set((s) => {
+    const { [areaId]: _was, ...rest } = s.editActions;
+    return { editActions: actions ? { ...rest, [areaId]: actions } : rest };
+  }),
   toggleViewLock: () => set((s) => {
     const viewLocked = !s.viewLocked;
     localStorage.setItem(VIEW_LOCKED_KEY, viewLocked ? '1' : '0');

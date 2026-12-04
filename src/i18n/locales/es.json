@@ -1380,7 +1380,8 @@
     "quit": "Salir de Emerald App",
     "switchVault": "Cambiar de vault…",
     "about": "Acerca de Emerald App",
-    "checkUpdates": "Buscar actualizaciones…"
+    "checkUpdates": "Buscar actualizaciones…",
+    "tabBar": "Barra de pestañas"
   },
   "titlebar": {
     "minimize": "Minimizar",
@@ -1471,7 +1472,9 @@
     },
     "close": "Cerrar",
     "closeOthers": "Cerrar otras pestañas",
-    "closeRight": "Cerrar pestañas a la derecha"
+    "closeRight": "Cerrar pestañas a la derecha",
+    "splitRight": "Dividir a la derecha",
+    "splitDown": "Dividir abajo"
   },
   "templates": {
     "untitled": "Plantilla sin título",
@@ -2007,5 +2010,15 @@
     "tagUsage_other": "Usada {{count}} veces",
     "tagEmpty": "Ninguna entrada, tarea ni imagen lleva esta etiqueta.",
     "openTag": "Ver {{name}}"
+  },
+  "areas": {
+    "menu": "Área",
+    "makeMain": "Convertir en área principal",
+    "hideTabBar": "Ocultar barra de pestañas",
+    "showTabBar": "Mostrar barra de pestañas",
+    "splitRight": "Dividir a la derecha",
+    "splitDown": "Dividir abajo",
+    "close": "Cerrar área",
+    "folded": "Área plegada: {{title}}"
   }
 }

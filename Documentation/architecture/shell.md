@@ -5,7 +5,7 @@
 The title bar is drawn by the app, not the OS: a 40px bar (`h-10`) in `src/components/layout/titlebar/`, above the three-column shell in `AppShell`. From left to right:
 
 - **Leading group** (`flex-shrink-0`): the Emerald logo and the application menu button (neither on macOS, which has the traffic lights and its native menu), the global-search magnifier, back/forward, and the Export and Import buttons. With tabs shown it grows to the left sidebar's width, so the tabs start flush with the sheet below.
-- **Middle**: the tab strip (`tabs/TabBar`, see [Tabs and Workspace State](navigation.md#tabs-and-workspace-state)), or — without tabs (vault picker, boot still running) — an empty `flex-1` drag surface.
+- **Middle**: one tab strip per area that borders the title bar (`titlebar/TitleBarStrips`, each a `tabs/TabBar`; see [Tabs and Workspace State](navigation.md#tabs-and-workspace-state)), each placed above its own area by measuring it; the space between and beside the strips stays a drag surface. Without tabs (vault picker, boot still running) the middle is an empty `flex-1` drag surface.
 
 - **Trailing group**: the window controls on Windows/Linux. In an [MCP test instance](../mcp.md#the-instance) they are preceded by the branch of its checkout (`titlebar-branch`); everywhere else that label is compiled out.
 
@@ -28,7 +28,7 @@ The logo (`EmeraldMark`, an inline SVG) is not a control. Its wrapper carries `d
 
 Per-platform window settings live in `src-tauri/tauri.{windows,linux,macos}.conf.json`, which Tauri merges over `tauri.conf.json` — each repeats the complete window object, and `tauri.dev.conf.json` must never gain an `app.windows` key (why: [Per-platform Tauri configs](../build.md#per-platform-tauri-configs)). All four files set `minWidth` 720 and `minHeight` 600.
 
-**Dragging** uses `data-tauri-drag-region`. Tauri reads it off the element directly under the cursor and does **not** walk up the tree, so every non-interactive wrapper in `TitleBar` carries the attribute and no interactive control does. Double-clicking a drag region maximises.
+**Dragging** uses `data-tauri-drag-region`. Tauri reads it off the element directly under the cursor and does **not** walk up the tree, so every non-interactive wrapper in `TitleBar` carries the attribute and no interactive control does — the strips' container, each strip's wrapper and a title-bar strip's own empty space included (a strip in an area's own head has none). Double-clicking a drag region maximises.
 
 **Permissions** (`src-tauri/capabilities/default.json`): the window controls add `allow-start-dragging`, `allow-minimize`, `allow-toggle-maximize` and `allow-close` to `core:default`; `core:webview:allow-set-webview-zoom` backs the interface-size setting. See [`security.md`](../security.md).
 

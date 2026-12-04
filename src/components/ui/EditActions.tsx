@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { entryBlockSummary } from '../../lib/blocks/entrySummary';
 import { useUIStore } from '../../store/uiStore';
-import { setActiveView, useActiveView } from '../../store/tabStore';
+import { editInArea, useAreaView } from '../../store/tabStore';
+import { useAreaId } from '../layout/areas/AreaContext';
 import { findEntry, useEntryStore } from '../../store/entryStore';
 import Button from './Button';
 
@@ -51,7 +52,8 @@ export function EditActionButtons({ onDone, onDelete, onCancel, busy }: {
 
 /**
  * "Edit": the button of every read view that can be edited — an entry and a
- * language of the lexicon. `lockedTitle` disables it and says why (an entry
+ * language of the lexicon. Edited in another area already, it goes there
+ * (`editInArea`): one record is edited in one place. `lockedTitle` disables it and says why (an entry
  * locked by a loaded sigil).
  */
 export function EditButton({ onEdit, lockedTitle }: { onEdit: () => void; lockedTitle?: string }) {
@@ -76,8 +78,9 @@ export function EditButton({ onEdit, lockedTitle }: { onEdit: () => void; locked
  */
 export function EntryEditActions() {
   const { t } = useTranslation();
-  const activeView = useActiveView();
-  const editActions = useUIStore((s) => s.editActions);
+  const areaId = useAreaId();
+  const activeView = useAreaView(areaId);
+  const editActions = useUIStore((s) => s.editActions[areaId]);
   const entry = useEntryStore((s) => (activeView.id ? findEntry(s.entries, activeView.id) : undefined));
 
   if (!activeView.id) return null;
@@ -99,7 +102,7 @@ export function EntryEditActions() {
   const effects = entry ? entryBlockSummary(entry).effects : null;
   return (
     <EditButton
-      onEdit={() => setActiveView({ ...activeView, mode: 'edit' })}
+      onEdit={() => editInArea(areaId, activeView)}
       lockedTitle={effects?.lockEntry ? t(effects.lockReasonKey ?? 'editor.lockedByBlock') : undefined}
     />
   );

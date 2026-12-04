@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { CopyPlus } from 'lucide-react';
-import { setActiveView } from '../store/tabStore';
+import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { saveEntryAsTemplate } from '../store/templateApply';
 import type { ContextMenuAction } from '../components/ui/ContextMenu';
 
@@ -15,8 +15,10 @@ export function useSaveAsTemplateAction(): (id: string) => ContextMenuAction {
     label: t('templates.saveAsTemplate'),
     icon: <CopyPlus size={12} />,
     onClick: () => {
+      // The area the click came from, not the one worked in once saving is done.
+      const areaId = getFocusedArea();
       void saveEntryAsTemplate(id)
-        .then((template) => { if (template) setActiveView({ type: 'templates', id: template.id }); })
+        .then((template) => { if (template) setAreaView(areaId, { type: 'templates', id: template.id }, { focus: true }); })
         .catch((e: unknown) => console.error('[templates] saving the entry as a template failed:', e));
     },
   });

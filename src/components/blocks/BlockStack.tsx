@@ -33,7 +33,7 @@ import { useBlockSessionStore, type BlockStackApi } from '../../store/blockSessi
 import { useTemplateNoticeStore } from '../../store/templateStore';
 import { isPropertiesPanelOpen } from '../../store/layoutStore';
 import { useAreaId } from '../layout/areas/AreaContext';
-import { getActiveView, setActiveView } from '../../store/tabStore';
+import { getAreaView, setAreaView } from '../../store/tabStore';
 import { startTagsOf } from '../../lib/createItem';
 import { applyTemplateFields, undoTemplateFields } from '../../store/templateApply';
 import { areBlocksEmpty, instantiateTemplateBlocks, isTextBlockEmpty, type Template } from '../../lib/blocks/templates';
@@ -244,14 +244,14 @@ export default function BlockStack({
       subscribeEntryLinkRequest(APPEND_ENTRY_LINK_EVENT, (item) => {
         appendLinkOnce(item);
         return true;
-      }),
+      }, areaId),
       subscribeEntryLinkRequest(REMOVE_ENTRY_LINK_EVENT, (target) => {
         if (linkingEditors().some((ed) => removeEntryLink(ed, target))) return true;
         return removeBlockLink(target);
-      }),
+      }, areaId),
     ];
     return () => off.forEach((fn) => fn());
-  }, [isEditing, linkingEditors, appendLinkOnce, removeBlockLink]);
+  }, [isEditing, linkingEditors, appendLinkOnce, removeBlockLink, areaId]);
 
   // Click on a chip in the links field → jump to the spot. Also in
   // read mode, where it is the normal case. The first text editor with the
@@ -265,7 +265,8 @@ export default function BlockStack({
       apiRef.current.reveal(hit.id);
       return true;
     },
-  ), [linkingEditors, findBlockLink]);
+    areaId,
+  ), [linkingEditors, findBlockLink, areaId]);
 
   /* ---------------- Structural changes ---------------- */
 
@@ -386,8 +387,8 @@ export default function BlockStack({
       .then(() => {
         // A block that locks the entry (a loaded sigil) ends the edit: the entry can only be read until it is lifted.
         if (!entryEffects(blocksRef.current, { today: localIsoDay() }).lockEntry) return;
-        const activeView = getActiveView();
-        if (activeView.id === entryId) setActiveView({ ...activeView, mode: 'view', isNew: undefined });
+        const activeView = getAreaView(areaId);
+        if (activeView.id === entryId) setAreaView(areaId, { ...activeView, mode: 'view', isNew: undefined });
       })
       .catch((e: unknown) => console.error('[BlockStack] applying template fields failed:', e));
   };
@@ -397,7 +398,7 @@ export default function BlockStack({
     if (!templateTarget) return;
     commit([createTextBlock()]);
     // The dashboard's start tag was there before the template: Undo leaves it.
-    const view = getActiveView();
+    const view = getAreaView(areaId);
     const keep = view.type === 'entry' && view.id === entryId ? startTagsOf(view.dashboard ?? 'all') : [];
     const { flush } = templateTarget;
     void flush()
@@ -449,15 +450,15 @@ export default function BlockStack({
   const offersTemplates = !!templateTarget;
 
   useEffect(() => {
-    useBlockSessionStore.getState().publish({ sessionId, entryId, blocks, isEditing, templates: offersTemplates, api });
-  }, [sessionId, entryId, blocks, isEditing, offersTemplates, api]);
+    useBlockSessionStore.getState().publish(areaId, { sessionId, entryId, blocks, isEditing, templates: offersTemplates, api });
+  }, [areaId, sessionId, entryId, blocks, isEditing, offersTemplates, api]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      useBlockSessionStore.getState().clear(api);
+      useBlockSessionStore.getState().clear(areaId, api);
     };
-  }, [api]);
+  }, [areaId, api]);
 
   /* ---------------- Menus and presentation ---------------- */
 

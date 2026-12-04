@@ -1380,7 +1380,8 @@
     "quit": "Quitter Emerald App",
     "switchVault": "Changer de vault…",
     "about": "À propos d’Emerald App",
-    "checkUpdates": "Rechercher des mises à jour…"
+    "checkUpdates": "Rechercher des mises à jour…",
+    "tabBar": "Barre d’onglets"
   },
   "titlebar": {
     "minimize": "Réduire",
@@ -1471,7 +1472,9 @@
     },
     "close": "Fermer",
     "closeOthers": "Fermer les autres onglets",
-    "closeRight": "Fermer les onglets à droite"
+    "closeRight": "Fermer les onglets à droite",
+    "splitRight": "Diviser à droite",
+    "splitDown": "Diviser en bas"
   },
   "templates": {
     "untitled": "Modèle sans titre",
@@ -2007,5 +2010,15 @@
     "tagUsage_other": "Utilisée {{count}} fois",
     "tagEmpty": "Aucune entrée, tâche ou image ne porte cette étiquette.",
     "openTag": "Voir {{name}}"
+  },
+  "areas": {
+    "menu": "Zone",
+    "makeMain": "Définir comme zone principale",
+    "hideTabBar": "Masquer la barre d’onglets",
+    "showTabBar": "Afficher la barre d’onglets",
+    "splitRight": "Diviser à droite",
+    "splitDown": "Diviser en bas",
+    "close": "Fermer la zone",
+    "folded": "Zone repliée : {{title}}"
   }
 }

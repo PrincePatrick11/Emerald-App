@@ -6,8 +6,8 @@ import type { ActiveView } from '../types';
 
 /**
  * The context menu item "Open in new tab" — the same label, the same
- * icon in every menu that can open an entry. The counterpart to the
- * middle click on `DashboardItem` and the sidebar rows.
+ * icon in every menu that can open an entry. It opens in the area worked
+ * in; a list's own middle click opens in the main area (`openInMainNewTab`).
  */
 export function useOpenInNewTabAction(): (view: ActiveView) => ContextMenuAction {
   const { t } = useTranslation();

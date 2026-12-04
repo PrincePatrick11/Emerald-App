@@ -6,7 +6,7 @@ import { hasPropertiesFrame, useUIStore } from '../store/uiStore';
 /**
  * The ticks of the View menu — the title bar's and, kept in sync by
  * `AppShell`, the native one on macOS: the rail, the two side areas, the
- * properties window of the area one works in, the view lock.
+ * properties window and the tab strip of the area one works in, the view lock.
  * `propertiesAvailable`: that area shows a page with a properties window (an
  * entry, a library page); elsewhere "Properties" is greyed out and unticked.
  */
@@ -17,6 +17,7 @@ export function useViewMenuChecks() {
   const focused = useTabStore((s) => s.focused);
   const propertiesAvailable = useUIStore((s) => hasPropertiesFrame(s, focused));
   const properties = useLayoutStore((s) => propertiesAvailable && panelOf(s.layout, focused).open);
+  const tabBar = useLayoutStore((s) => findArea(s.layout.root, focused)?.tabBar !== false);
   const viewLocked = useUIStore((s) => s.viewLocked);
-  return { rail, leftList, rightSidebar, properties, propertiesAvailable, viewLocked };
+  return { rail, leftList, rightSidebar, properties, propertiesAvailable, tabBar, viewLocked };
 }

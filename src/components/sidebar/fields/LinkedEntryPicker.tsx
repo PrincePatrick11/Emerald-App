@@ -13,7 +13,7 @@ import { linkItemKey, resolveLink, type SuggestionItem } from '../../../lib/link
 import type { LineChip } from '../../ui/ChipLine';
 import type { TFunction } from 'i18next';
 import { useLinkTarget } from '../../../hooks/useLinkItems';
-import { setActiveView } from '../../../store/tabStore';
+import { useShowHere } from '../../layout/areas/AreaContext';
 import { viewOfLinkTarget } from '../../../store/entryViews';
 
 /** The icon of a link target in chips and hit rows: image, emoji, or the entry/task default. */
@@ -262,9 +262,11 @@ export function LinkTarget({ target, onRemove, openable = !onRemove, onOpen, fro
   const { t } = useTranslation();
   // In the trash or deleted for good: the stored title, struck through, no jump.
   const { item, gone } = useLinkTarget(target);
+  // In the area the chip stands in, not the one worked in last.
+  const showHere = useShowHere();
   const open = () => {
     if (!isValidLinkTarget(target)) return;
-    setActiveView(viewOfLinkTarget(target.targetKind, target.id));
+    showHere(viewOfLinkTarget(target.targetKind, target.id));
     onOpen?.();
   };
   return (

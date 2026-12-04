@@ -104,7 +104,7 @@ export function loadVaultWorkspace(vaultId: string): void {
   hydrating = true;
   try {
     restoreLayout(layout);
-    restoreTabs(tabs);
+    restoreTabs(tabs, layout.main);
   } finally {
     hydrating = false;
   }

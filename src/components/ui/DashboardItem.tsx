@@ -1,5 +1,5 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { openInNewTab, setActiveView } from '../../store/tabStore';
+import { openInMain, openInMainNewTab } from '../../store/tabStore';
 import { isImageIcon } from '../../lib/helpers';
 import { middleClickHandlers } from '../../lib/mouseButtons';
 import { iconSrc } from '../../lib/icons';
@@ -40,7 +40,8 @@ type DashboardItemProps = DashboardItemTarget & {
 
 /**
  * A clickable entry on a dashboard: `panel-interactive` frame,
- * click opens `view`, middle click opens it in a new tab — or, with
+ * click opens `view` in the main area, middle click in a new tab there,
+ * whichever area the list stands in — or, with
  * `onOpen` instead of `view`, a click runs that. The content
  * is `RowContent` or `CardContent`.
  */
@@ -50,8 +51,8 @@ export default function DashboardItem({ view, onOpen, layout, onContextMenu, edi
 
   return (
     <button
-      onClick={() => (view ? setActiveView(view) : onOpen?.())}
-      {...(view && middleClickHandlers(() => openInNewTab(view)))}
+      onClick={() => (view ? openInMain(view) : onOpen?.())}
+      {...(view && middleClickHandlers(() => openInMainNewTab(view)))}
       onContextMenu={onContextMenu}
       className={LAYOUT_CLASS[layout]}
     >
@@ -98,7 +99,7 @@ export function RowContent({ icon, title, meta, info = [] }: { icon?: ReactNode;
       {icon != null && <RowSymbol>{icon}</RowSymbol>}
       <span className="flex-1 min-w-0 truncate text-sm text-soft">{title}</span>
       {(meta != null || info.length > 0) && (
-        <span className="text-xs text-muted max-w-[60%] min-w-0 flex-shrink-0 flex items-center gap-1">
+        <span className="text-xs text-muted max-w-[60%] min-w-0 flex-shrink-0 flex items-center gap-1 overflow-hidden">
           {meta != null && <span className="min-w-0 truncate">{meta}</span>}
           {info.map((part, i) => <Fragment key={i}>{(meta != null || i > 0) && <span aria-hidden>·</span>}{part}</Fragment>)}
         </span>

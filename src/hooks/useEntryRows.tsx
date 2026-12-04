@@ -14,7 +14,7 @@ import { useCategoryStore } from '../store/categoryStore';
 import { useEntryStore } from '../store/entryStore';
 import { deleteEntryWithUndo } from '../store/entryActions';
 import { entryView } from '../store/entryViews';
-import { setActiveView } from '../store/tabStore';
+import { getFocusedArea, setAreaView } from '../store/tabStore';
 import ContextMenu, { type ContextMenuAction } from '../components/ui/ContextMenu';
 import DashboardItem, { CardContent, ItemGlyph, RENAME_INPUT_CLASS, RowContent } from '../components/ui/DashboardItem';
 import RenameField from '../components/ui/RenameField';
@@ -91,8 +91,9 @@ export function useEntryRows({ dashboardId, dateField }: EntryRowOptions): Entry
   const longInfo = (part: ShownListInfoPart) => blockValueLine(t, part, linkTitle);
 
   const duplicate = async (e: Entry) => {
+    const areaId = getFocusedArea();
     const copy = await duplicateEntry(e.id);
-    if (copy) setActiveView(view(copy));
+    if (copy) setAreaView(areaId, view(copy), { focus: true });
   };
 
   return {

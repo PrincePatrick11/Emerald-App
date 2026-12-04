@@ -1,7 +1,7 @@
 import { hasPropertiesFrame, useUIStore } from '../store/uiStore';
-import { resetLayout, toggleArea, togglePropertiesPanel, toggleRail } from '../store/layoutStore';
-import { useTabStore } from '../store/tabStore';
-import { LEFT_AREA, RIGHT_AREA } from './areaLayout';
+import { resetLayout, setTabBarShown, toggleArea, togglePropertiesPanel, toggleRail, useLayoutStore } from '../store/layoutStore';
+import { resetAreas, useTabStore } from '../store/tabStore';
+import { centreOf, defaultLayout, findArea, LEFT_AREA, RIGHT_AREA, tabAreaIds } from './areaLayout';
 import { hasActiveVault, useVaultStore } from '../store/vaultStore';
 import { openVaultPicker, useVaultPickerStore } from '../store/vaultPickerStore';
 import { showSplash } from './splash';
@@ -21,6 +21,7 @@ type MenuActionId =
   | 'toggle-left-list'
   | 'toggle-right-sidebar'
   | 'toggle-properties'
+  | 'toggle-tab-bar'
   | 'toggle-view-lock'
   | 'show-splash'
   | 'switch-vault'
@@ -43,6 +44,7 @@ const NATIVE_EVENTS: Record<Exclude<MenuActionId, TitleBarOnlyMenuActionId>, tru
   'toggle-left-list': true,
   'toggle-right-sidebar': true,
   'toggle-properties': true,
+  'toggle-tab-bar': true,
   'toggle-view-lock': true,
   'show-splash': true,
   'switch-vault': true,
@@ -76,11 +78,22 @@ export async function runMenuAction(id: MenuActionId): Promise<void> {
       if (hasPropertiesFrame(useUIStore.getState(), focused)) togglePropertiesPanel(focused);
       return;
     }
+    // The tab strip of the area one works in.
+    case 'toggle-tab-bar': {
+      const { focused } = useTabStore.getState();
+      const area = findArea(useLayoutStore.getState().layout.root, focused);
+      if (area?.content === 'tabs') setTabBarShown(focused, area.tabBar === false);
+      return;
+    }
     // The way back: the default layout of the open vault — the hidden
     // rail and side areas come back, with them settings and the vault button.
-    case 'reset-layout':
+    // One area again: the tabs of every area go into it, none is closed.
+    case 'reset-layout': {
+      const areaIds = tabAreaIds(centreOf(useLayoutStore.getState().layout.root));
+      resetAreas(defaultLayout().main, areaIds);
       resetLayout();
       return;
+    }
     case 'toggle-view-lock':
       useUIStore.getState().toggleViewLock();
       return;

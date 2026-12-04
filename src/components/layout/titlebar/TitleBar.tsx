@@ -6,7 +6,7 @@ import { hasActiveVault, useVaultStore } from '../../../store/vaultStore';
 import { isMacOS, usesCustomWindowControls } from '../../../lib/platform';
 import EmeraldMark from '../../ui/EmeraldMark';
 import { RAIL_WIDTH } from '../../../lib/areaLayout';
-import TabBar from '../tabs/TabBar';
+import TitleBarStrips from './TitleBarStrips';
 import RailButton from '../../ui/RailButton';
 import TitleBarMenuButton from './TitleBarMenuButton';
 import { useTitleBarMenus } from './useTitleBarMenus';
@@ -17,8 +17,8 @@ import WindowControls from './WindowControls';
 const INSTANCE_BRANCH = import.meta.env.VITE_EMERALD_INSTANCE_BRANCH;
 
 interface Props {
-  /** The area whose tabs stand in the bar — the one that borders it at the top. */
-  tabsArea?: string;
+  /** The areas whose tabs stand in the bar — those that border it at the top, left to right. */
+  tabAreas?: readonly string[];
   /** Width of the left sidebar. */
   leadWidth?: number;
   /** Off while a sidebar is being dragged to a new width. */
@@ -41,14 +41,15 @@ interface Props {
  * element directly under the cursor. Every non-interactive wrapper that should
  * drag the window therefore carries it, and no interactive control does.
  *
- * With `tabsArea` set, the bar also holds that area's tab strip. The leading group then
- * grows to `leadWidth` — the left sidebar's width — so the tabs begin flush
- * with the sheet's left edge below and may run up to the window buttons, minus
- * a strip kept free for dragging the window.
+ * With `tabAreas` set, the bar also holds those areas' tab strips, each above
+ * its own area (`TitleBarStrips`). The leading group then grows to
+ * `leadWidth` — the left sidebar's width — so the tabs begin flush with the
+ * sheet's left edge below and the last strip may run up to the window
+ * buttons, minus a strip kept free for dragging the window.
  * Without it (no vault yet, boot still running) the shell content is
  * unmounted and there are no tabs to show.
  */
-export default function TitleBar({ tabsArea, leadWidth = 0, animate = true, picker = false }: Props) {
+export default function TitleBar({ tabAreas, leadWidth = 0, animate = true, picker = false }: Props) {
   const { t } = useTranslation();
   // The history of the active tab — every tab keeps its own.
   const canGoBack = useTabStore((s) => selectActivePage(s).history.index > 0);
@@ -70,7 +71,7 @@ export default function TitleBar({ tabsArea, leadWidth = 0, animate = true, pick
   // search goes with it, instead of popping open again by itself on return.
   if (searchOpen && (picker || !vaultOpen)) setSearchOpen(false);
   const menus = useTitleBarMenus();
-  const showTabs = !!tabsArea && !picker;
+  const showTabs = !!tabAreas && !picker;
 
   return (
     <header
@@ -161,7 +162,7 @@ export default function TitleBar({ tabsArea, leadWidth = 0, animate = true, pick
 
       {/* Without tabs: empty space that stays free as a drag area. */}
       {showTabs ? (
-        <TabBar areaId={tabsArea} />
+        <TitleBarStrips ids={tabAreas} />
       ) : (
         <div data-tauri-drag-region className="flex-1 min-w-0 h-full" />
       )}

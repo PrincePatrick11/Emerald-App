@@ -13,6 +13,7 @@ import { openVaultPicker } from '../../store/vaultPickerStore';
 import CreateItemModal from './CreateItemModal';
 import { useRailDashboards } from './RailDashboards';
 import { RAIL_WIDTH } from '../../lib/areaLayout';
+import { FoldedAreasRail } from './areas/FoldedAreas';
 
 // SettingsModal and the two dialogs of a whole vault are chunks of their own,
 // loaded on first open — the latter drag the backup machinery (dbBackup) along.
@@ -137,6 +138,8 @@ export default function LeftSidebarRail() {
           {viewButton('templates', AUX_VIEWS.templates)}
           {viewButton('blocks', AUX_VIEWS.blocks)}
         </div>
+        {/* The areas a narrow window folded away; each floats over the others on a click. */}
+        <FoldedAreasRail />
       </div>
 
       {/* Bottom nav — always visible, read from the bottom: start page,

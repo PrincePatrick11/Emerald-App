@@ -1380,7 +1380,8 @@
     "quit": "Quit Emerald App",
     "switchVault": "Switch Vault…",
     "about": "About Emerald App",
-    "checkUpdates": "Check for Updates…"
+    "checkUpdates": "Check for Updates…",
+    "tabBar": "Tab Bar"
   },
   "titlebar": {
     "minimize": "Minimize",
@@ -1471,7 +1472,9 @@
     },
     "close": "Close",
     "closeOthers": "Close others",
-    "closeRight": "Close to the right"
+    "closeRight": "Close to the right",
+    "splitRight": "Split Right",
+    "splitDown": "Split Down"
   },
   "templates": {
     "untitled": "Untitled template",
@@ -2007,5 +2010,15 @@
     "tagUsage_other": "Used {{count}} times",
     "tagEmpty": "No entry, task or image carries this tag.",
     "openTag": "View {{name}}"
+  },
+  "areas": {
+    "menu": "Area",
+    "makeMain": "Make Main Area",
+    "hideTabBar": "Hide Tab Bar",
+    "showTabBar": "Show Tab Bar",
+    "splitRight": "Split Right",
+    "splitDown": "Split Down",
+    "close": "Close Area",
+    "folded": "Folded area: {{title}}"
   }
 }

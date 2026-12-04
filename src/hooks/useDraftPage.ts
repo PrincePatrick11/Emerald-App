@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DraftStore } from '../store/draftStore';
 import { guardKey, useLeaveGuardStore } from '../store/leaveGuardStore';
+import { useAreaId } from '../components/layout/areas/AreaContext';
 
 interface Options<T extends { name: string }> {
   store: DraftStore<T>;
@@ -89,6 +90,7 @@ export function useDraftPage<T extends { name: string }>({ store, viewType, id, 
 
   // The guard always calls the handlers of the latest render. The probe for
   // background tabs is registered by the store itself (`draftStore`).
+  const areaId = useAreaId();
   const latest = useRef({ draft, label, finish, cancel });
   latest.current = { draft, label, finish, cancel };
   useEffect(() => {
@@ -96,7 +98,7 @@ export function useDraftPage<T extends { name: string }>({ store, viewType, id, 
     // Whether there is a draft is up to the store: "Done", "Cancel" and
     // delete clear it before they leave the page — and so do not ask.
     const hasDraft = () => id in store.getState().drafts;
-    useLeaveGuardStore.getState().setGuard({
+    useLeaveGuardStore.getState().setGuard(areaId, {
       key,
       title: () => latest.current.label(latest.current.draft),
       isDirty: hasDraft,
@@ -108,8 +110,8 @@ export function useDraftPage<T extends { name: string }>({ store, viewType, id, 
       // Like "Cancel": a new, never confirmed page goes to the trash.
       discard: () => latest.current.cancel(),
     });
-    return () => useLeaveGuardStore.getState().clearGuard(key);
-  }, [viewType, id, store]);
+    return () => useLeaveGuardStore.getState().clearGuard(areaId, key);
+  }, [viewType, id, store, areaId]);
 
   return { base, draft, setDraft, patch, dirty, busy, finish, leave, cancel };
 }

@@ -14,10 +14,13 @@ vi.hoisted(() => {
 });
 
 import {
-  closeTab, closeTabs, closeTabsBeside, duplicateTab, endEditInTab, getActiveTabId, getActiveView, isInEdit,
-  moveTab, navigateBack, navigateForward, openInNewTab, openTab, openTabs, resetTabs, restoreTabs, selectActivePage, selectArea, selectAreaPage, selectFocusedArea, selectTab,
-  setActiveView, setTabColor, setTabPinned, useTabStore,
+  areaOfTab, closeArea, closeTab, closeTabs, closeTabsBeside, duplicateTab, editInArea, endEditInTab, focusArea, getActiveTabId,
+  getActiveView, getAreaView, isInEdit, moveTab, moveTabToArea, navigateBack, navigateForward, openInMain, openInNewTab, openTab,
+  openTabs, resetAreas, resetTabs, restoreTabs, selectActivePage, selectArea, selectAreaPage, selectFocusedArea, selectTab,
+  setActiveView, setAreaView, setTabColor, setTabPinned, splitWithTab, useTabStore,
 } from './tabStore';
+import { resetLayout, setMainArea, useLayoutStore } from './layoutStore';
+import { centreOf, MAIN_AREA, tabAreaIds } from '../lib/areaLayout';
 import { useSettingsStore } from './settingsStore';
 import { DEFAULT_VAULT_SETTINGS } from '../lib/vaultSettings';
 import { useUIStore } from './uiStore';
@@ -30,16 +33,19 @@ const history = () => selectActivePage(useTabStore.getState()).history.views.map
 const answering: (() => void)[] = [];
 
 /** An edit with changes on page `view`, answered with `answer` when asked. */
-function dirtyEdit(view: ActiveView, answer: 'save' | 'discard' | 'stay') {
+function dirtyEdit(view: ActiveView, answer: 'save' | 'discard' | 'stay', areaId: string = MAIN_AREA) {
   answering.push(useLeaveGuardStore.subscribe((s) => {
     if (s.question) queueMicrotask(() => s.question?.answer(answer));
   }));
-  useLeaveGuardStore.setState({
-    guard: {
-      key: guardKey(view.type, view.id!), title: () => 'x', isDirty: () => true,
-      save: () => {}, discard: () => {},
+  useLeaveGuardStore.setState((s) => ({
+    guards: {
+      ...s.guards,
+      [areaId]: {
+        key: guardKey(view.type, view.id!), title: () => 'x', isDirty: () => true,
+        save: () => {}, discard: () => {},
+      },
     },
-  });
+  }));
 }
 
 // A background tab in edit mode keeps unsaved changes (what `entryEdit` reports from its baselines).
@@ -49,10 +55,11 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   for (const stop of answering.splice(0)) stop();
+  resetLayout();
   resetTabs();
   useSettingsStore.setState({ settings: DEFAULT_VAULT_SETTINGS });
   useUIStore.setState({ editLocked: false });
-  useLeaveGuardStore.setState({ guard: null, question: null });
+  useLeaveGuardStore.setState({ guards: {}, question: null });
 });
 
 describe('navigating', () => {
@@ -120,7 +127,7 @@ describe('navigating', () => {
     const tabId = getActiveTabId();
     openTab(entry('b'));
     expect(isInEdit(useTabStore.getState(), 'entry', 'a')).toBe(true);
-    endEditInTab(tabId, 'a');
+    endEditInTab(tabId, 'a', MAIN_AREA);
     expect(isInEdit(useTabStore.getState(), 'entry', 'a')).toBe(false);
     expect(useTabStore.getState().byId[tabId!].view).toEqual(entry('a', { mode: 'view' }));
     expect(useTabStore.getState().byId[tabId!].history.views).toHaveLength(2);
@@ -425,5 +432,166 @@ describe('closing beside a tab', () => {
     await settle();
     expect(ids()).toEqual(['a']);
     expect(getActiveTabId()).toBe(a);
+  });
+});
+
+describe('areas', () => {
+  const areas = () => tabAreaIds(centreOf(useLayoutStore.getState().layout.root));
+
+  it('splits an area with a tab: the tab moves into the new area, which is worked in', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    expect(areas()).toEqual([MAIN_AREA, side]);
+    expect(areaOfTab(useTabStore.getState(), a)).toBe(side);
+    expect(useTabStore.getState().focused).toBe(side);
+    expect(selectArea(useTabStore.getState(), MAIN_AREA).order).toHaveLength(1);
+  });
+
+  it('the main area may give away its last tab and stays, with "All entries"', () => {
+    const a = openTab(entry('a'));
+    const side = splitWithTab(a, MAIN_AREA, 'bottom')!;
+    expect(areas()).toEqual([MAIN_AREA, side]);
+    expect(selectAreaPage(useTabStore.getState(), MAIN_AREA).view.type).toBe('dashboard');
+  });
+
+  it('an area other than the main one goes with its last tab, and the focus goes to the main area', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    closeTab(a);
+    expect(areas()).toEqual([MAIN_AREA]);
+    expect(useTabStore.getState().areas[side]).toBeUndefined();
+    expect(useTabStore.getState().focused).toBe(MAIN_AREA);
+  });
+
+  it('moving the last tab out of an area removes it', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    moveTabToArea(a, MAIN_AREA, 0);
+    expect(areas()).toEqual([MAIN_AREA]);
+    expect(selectArea(useTabStore.getState(), MAIN_AREA).order[0]).toBe(a);
+    expect(useTabStore.getState().areas[side]).toBeUndefined();
+  });
+
+  it('does not split the only tab of another area beside itself', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    expect(splitWithTab(a, side, 'bottom')).toBeNull();
+    expect(areas()).toEqual([MAIN_AREA, side]);
+  });
+
+  it('lists open in the main area, links in the area worked in', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    setActiveView(entry('c'));
+    expect(getAreaView(side).id).toBe('c');
+    openInMain(entry('d'));
+    expect(getAreaView(MAIN_AREA).id).toBe('d');
+    expect(useTabStore.getState().focused).toBe(MAIN_AREA);
+  });
+
+  it('a record is edited in one area: a second one goes to the first instead', () => {
+    const a = openTab(entry('a', { mode: 'edit' }));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    focusArea(MAIN_AREA);
+    setActiveView(entry('a'));
+    editInArea(MAIN_AREA, getAreaView(MAIN_AREA));
+    expect(getAreaView(MAIN_AREA).mode).not.toBe('edit');
+    expect(useTabStore.getState().focused).toBe(side);
+    // Asked for directly, the second edit becomes reading.
+    focusArea(MAIN_AREA);
+    setActiveView(entry('a', { mode: 'edit' }));
+    expect(getAreaView(MAIN_AREA).mode).toBe('view');
+  });
+
+  it('Back into an edit another area holds by now shows the record for reading', () => {
+    const b = openTab(entry('b'));
+    openTab(entry('x', { mode: 'edit' }));
+    setActiveView(entry('y'));
+    const side = splitWithTab(b, MAIN_AREA, 'right')!;
+    setActiveView(entry('x', { mode: 'edit' }));
+    expect(getAreaView(side).mode).toBe('edit');
+    focusArea(MAIN_AREA);
+    navigateBack();
+    expect(getAreaView(MAIN_AREA).id).toBe('x');
+    expect(getAreaView(MAIN_AREA).mode).toBe('view');
+    expect(getAreaView(side).mode).toBe('edit');
+  });
+
+  it('a step into an area closed meanwhile goes nowhere', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    closeArea(side);
+    setAreaView(side, entry('z'));
+    expect(useTabStore.getState().areas[side]).toBeUndefined();
+    expect(openTabs().some((tab) => tab.view.id === 'z')).toBe(false);
+  });
+
+  it('closing an area asks about its unsaved edit, and keeps it on "Keep editing"', async () => {
+    const a = openTab(entry('a', { mode: 'edit' }));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    focusArea(MAIN_AREA);
+    dirtyEdit(entry('a', { mode: 'edit' }), 'stay', side);
+    closeArea(side);
+    await settle();
+    await settle();
+    expect(areas()).toEqual([MAIN_AREA, side]);
+    expect(useLeaveGuardStore.getState().question).toBeNull();
+  });
+
+  it('closing an area closes it once its edit is answered', async () => {
+    const a = openTab(entry('a', { mode: 'edit' }));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    focusArea(MAIN_AREA);
+    dirtyEdit(entry('a', { mode: 'edit' }), 'discard', side);
+    closeArea(side);
+    await settle();
+    await settle();
+    expect(areas()).toEqual([MAIN_AREA]);
+  });
+
+  it('the main area is a role: another area takes it, the old one can then go', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    closeArea(side);
+    expect(areas()).toEqual([MAIN_AREA]);
+    const c = openTab(entry('c'));
+    const other = splitWithTab(c, MAIN_AREA, 'right')!;
+    setMainArea(other);
+    closeArea(MAIN_AREA);
+    expect(areas()).toEqual([other]);
+    closeArea(other);
+    expect(areas()).toEqual([other]);
+  });
+
+  it('"Reset layout" gathers every tab into one area', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    splitWithTab(a, MAIN_AREA, 'right');
+    resetAreas(MAIN_AREA, areas());
+    resetLayout();
+    expect(areas()).toEqual([MAIN_AREA]);
+    expect(ids()).toEqual(['b', 'a']);
+  });
+
+  it('restores the saved tabs of every area', () => {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    const side = splitWithTab(a, MAIN_AREA, 'right')!;
+    const saved = { areas: Object.fromEntries(Object.entries(useTabStore.getState().areas).map(([id, area]) =>
+      [id, { tabs: area.order.map((tabId) => useTabStore.getState().byId[tabId]), activeTabId: area.activeTabId }])), focused: side };
+    resetTabs();
+    restoreTabs(saved, MAIN_AREA);
+    expect(selectArea(useTabStore.getState(), side).order).toEqual([a]);
+    expect(useTabStore.getState().focused).toBe(side);
   });
 });

@@ -62,23 +62,39 @@ export interface BlockSelection {
 }
 
 interface BlockSessionState {
-  session: BlockSession | null;
+  /** Per area: every area has its own page and its own properties window. */
+  sessions: Record<string, BlockSession>;
   selection: BlockSelection | null;
-  publish: (session: BlockSession) => void;
-  /** Clears only if the session still belongs to this stack — a new one may already have taken over. */
-  clear: (api: BlockStackApi) => void;
+  publish: (areaId: string, session: BlockSession) => void;
+  /** Clears only if the area's session still belongs to this stack — a new one may already have taken over. */
+  clear: (areaId: string, api: BlockStackApi) => void;
   select: (selection: BlockSelection | null) => void;
 }
 
 export const useBlockSessionStore = create<BlockSessionState>((set, get) => ({
-  session: null,
+  sessions: {},
   selection: null,
-  publish: (session) => set({ session }),
-  clear: (api) => {
-    if (get().session?.api === api) set({ session: null, selection: null });
+  publish: (areaId, session) => set({ sessions: { ...get().sessions, [areaId]: session } }),
+  clear: (areaId, api) => {
+    const { sessions, selection } = get();
+    const session = sessions[areaId];
+    if (session?.api !== api) return;
+    const rest = { ...sessions };
+    delete rest[areaId];
+    set({ sessions: rest, selection: selection?.sessionId === session.sessionId ? null : selection });
   },
   select: (selection) => set({ selection }),
 }));
+
+/** The block session of area `areaId`, if its page has a block stack. */
+export function useAreaBlockSession(areaId: string): BlockSession | null {
+  return useBlockSessionStore((s) => s.sessions[areaId] ?? null);
+}
+
+/** The stack editing entry `entryId`, in whichever area — one record is edited in one place. */
+export function editingSessionOf(entryId: string): BlockSession | null {
+  return Object.values(useBlockSessionStore.getState().sessions).find((s) => s.entryId === entryId && s.isEditing) ?? null;
+}
 
 /** The block selected in this session, if any. */
 export function useSelectedBlockId(sessionId: string): string | null {

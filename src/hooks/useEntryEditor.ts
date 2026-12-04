@@ -6,7 +6,8 @@ import {
   baselineKey, baselineOf, baselines, beginDiscard, editIsDirty, endDiscard, isDiscarding, pendingEntryWrites, type BaselineFields,
 } from '../store/entryEdit';
 import { withEditLock } from '../store/uiStore';
-import { endEditInTab, getActiveTabId, getActiveView } from '../store/tabStore';
+import { endEditInTab, getAreaActiveTabId, getAreaView } from '../store/tabStore';
+import { useAreaId } from '../components/layout/areas/AreaContext';
 import type { WriteOptions } from '../lib/stamp';
 
 /**
@@ -78,6 +79,10 @@ export function useEntryEditor<TPatch extends BaselineFields, TRestore extends B
   update,
   debounceMs = 1500,
 }: UseEntryEditorOptions<TPatch, TRestore>) {
+  // The area the page is shown in: Cancel checks there whether it still shows the entry.
+  const areaId = useAreaId();
+  const areaRef = useRef(areaId);
+  areaRef.current = areaId;
   const buildPatchRef = useRef(buildPatch);
   buildPatchRef.current = buildPatch;
   const buildRestorePatchRef = useRef(buildRestorePatch);
@@ -182,7 +187,8 @@ export function useEntryEditor<TPatch extends BaselineFields, TRestore extends B
     cancelAutoSave();
     const id = idRef.current;
     if (!id) return null;
-    const tabId = getActiveTabId();
+    const area = areaRef.current;
+    const tabId = getAreaActiveTabId(area);
     beginDiscard(id);
     const restored = await withEditLock(async (): Promise<TRestore | null> => {
       // An icon still being shrunk drops itself now that discarding has begun;
@@ -210,10 +216,10 @@ export function useEntryEditor<TPatch extends BaselineFields, TRestore extends B
     // down — the mark stays until the next editing session clears it.
     const leftView = readStoredRef.current(id) === null;
     if (!leftView) endDiscard(id);
-    const view = getActiveView();
-    const stillOpen = getActiveTabId() === tabId && view.type === scope && view.id === id;
+    const view = getAreaView(area);
+    const stillOpen = getAreaActiveTabId(area) === tabId && view.type === scope && view.id === id;
     if (leftView || !stillOpen) {
-      endEditInTab(tabId, id);
+      endEditInTab(tabId, id, area);
       return EDIT_ENDED;
     }
     return restored;

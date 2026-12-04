@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronUp, PanelRight } from 'lucide-react';
 import { PANEL_MIN_HEIGHT, clampPanelHeight, clampPanelWidth } from '../../lib/areaLayout';
@@ -9,8 +9,21 @@ import Button from './Button';
 
 /** Distance of the floating window from the area's top and right edge, and the gap to the page beside it. */
 const PANEL_INSET = 12;
+/** The least width of the window opened over a narrow area. */
+const PEEK_MIN_WIDTH = 280;
 
 type Edge = 'x' | 'y' | 'xy';
+
+/**
+ * Narrower than this, an area folds its properties window away by itself —
+ * two entries side by side would otherwise lose their head to it. It opens
+ * there on demand, over the page, and the stored state stays for when the
+ * area is wide again.
+ */
+const NARROW_AREA_PX = 640;
+
+/** Whether the window shows, and how to change that — for `PropertiesToggle` in the page's head. */
+const PanelOpen = createContext<{ open: boolean; setOpen: (open: boolean) => void } | null>(null);
 
 /**
  * A page with its properties beside it in a floating window, in the top right
@@ -21,7 +34,8 @@ type Edge = 'x' | 'y' | 'xy';
  * belong to the area and are saved with the vault's layout (`layoutStore`).
  *
  * The page keeps clear of the open window instead of running beneath it, so
- * nothing is hidden behind it.
+ * nothing is hidden behind it. In a narrow area (`NARROW_AREA_PX`) the window
+ * starts folded and, opened, floats over the page without being stored.
  *
  * A drag only renders this frame: `children` and `panel` are elements its
  * caller made, which React does not render again for the frame's own state.
@@ -34,11 +48,29 @@ export default function PropertiesFrame({ panel, children }: { panel: ReactNode;
   const viewLocked = useUIStore((s) => s.viewLocked);
   const [drag, setDrag] = useState<{ width: number; height: number | null } | null>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const start = useRef({ x: 0, y: 0, width: 0, height: 0, edge: 'x' as Edge, moved: false });
+  const [narrow, setNarrow] = useState(false);
+  // Opened by hand while narrow; forgotten once the area is wide again.
+  const [peek, setPeek] = useState(false);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const measure = () => setNarrow(frame.getBoundingClientRect().width < NARROW_AREA_PX);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!narrow) setPeek(false);
+  }, [narrow]);
 
   const width = drag?.width ?? stored.width;
   const height = drag ? drag.height : stored.height;
-  const open = stored.open;
+  const open = narrow ? peek : stored.open;
+  const setOpen = (next: boolean) => (narrow ? setPeek(next) : setPropertiesPanel(areaId, { open: next }));
 
   // Tells the View menu that this area has a properties window to show or fold.
   useLayoutEffect(() => {
@@ -103,16 +135,20 @@ export default function PropertiesFrame({ panel, children }: { panel: ReactNode;
 
   return (
     <div
+      ref={frameRef}
       className="properties-frame relative h-full flex"
-      style={{ '--properties-space': open ? `${width + PANEL_INSET}px` : '0px' } as CSSProperties}
+      style={{ '--properties-space': open && !narrow ? `${width + PANEL_INSET}px` : '0px' } as CSSProperties}
     >
-      <div className="properties-frame-page flex-1 min-w-0 h-full">{children}</div>
+      <PanelOpen.Provider value={{ open, setOpen }}>
+        <div className="properties-frame-page flex-1 min-w-0 h-full">{children}</div>
+      </PanelOpen.Provider>
       {open && (
         <aside
           ref={panelRef}
           aria-label={t('properties.title')}
           className={`properties-float${drag ? ' properties-float--dragging' : ''}`}
-          style={{ top: PANEL_INSET, right: PANEL_INSET, width, height: height ?? undefined }}
+          // Over a narrow area the peek is never too narrow to read: at least 280px, or the whole area if that is less.
+          style={{ top: PANEL_INSET, right: PANEL_INSET, ...(narrow ? { width: `max(${width}px, min(${PEEK_MIN_WIDTH}px, calc(100% - ${2 * PANEL_INSET}px)))`, maxWidth: `calc(100% - ${2 * PANEL_INSET}px)` } : { width }), height: height ?? undefined }}
         >
           <div className="properties-float-header">
             <span className="label-xs truncate">{t('properties.title')}</span>
@@ -121,7 +157,7 @@ export default function PropertiesFrame({ panel, children }: { panel: ReactNode;
               className="properties-float-collapse"
               title={t('properties.collapse')}
               aria-label={t('properties.collapse')}
-              onClick={() => setPropertiesPanel(areaId, { open: false })}
+              onClick={() => setOpen(false)}
             >
               <ChevronUp size={14} />
             </button>
@@ -144,12 +180,14 @@ export default function PropertiesFrame({ panel, children }: { panel: ReactNode;
 export function PropertiesToggle() {
   const { t } = useTranslation();
   const areaId = useAreaId();
-  const open = usePropertiesPanel(areaId).open;
+  const stored = usePropertiesPanel(areaId).open;
+  const frame = useContext(PanelOpen);
+  const open = frame ? frame.open : stored;
   if (open) return null;
   return (
     <Button
       tone="neutral"
-      onClick={() => setPropertiesPanel(areaId, { open: true })}
+      onClick={() => (frame ? frame.setOpen(true) : setPropertiesPanel(areaId, { open: true }))}
       title={t('properties.show')}
       aria-label={t('properties.show')}
     >

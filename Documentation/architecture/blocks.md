@@ -158,16 +158,16 @@ The views: `Input` (editing, and the builder's prefill with the prefill as its v
 
 ### Sidebar block manager
 
-The properties window and the page are sibling trees, so `BlockStack` publishes its structure (on structural changes only) plus a stable API (`insert`, `duplicate`, `remove`, `reorder`, `setAttr`, `update`, `reveal`, …) to `useBlockSessionStore` (`src/store/blockSessionStore.ts`), like `uiStore.editActions`.
+The properties window and the page are sibling trees, so `BlockStack` publishes its structure (on structural changes only) plus a stable API (`insert`, `duplicate`, `remove`, `reorder`, `setAttr`, `update`, `reveal`, …) to `useBlockSessionStore` (`src/store/blockSessionStore.ts`), one session per area (`sessions[areaId]`, read with `useAreaBlockSession`), like `uiStore.editActions` — every area has its own page and properties window.
 
-- The API object is created once and forwards to the latest closures through a ref, so `clear(api)` on unmount only removes that stack's own session — a remount (Cancel, entry switch) may already have replaced it. After unmount it forwards nothing, or a stale call would reach the now-open entry.
+- The API object is created once and forwards to the latest closures through a ref, so `clear(areaId, api)` on unmount only removes that stack's own session — a remount (Cancel, entry switch) may already have replaced it. After unmount it forwards nothing, or a stale call would reach the now-open entry.
 - Each mount gets a fresh `sessionId`, keying the sidebar's manager so an open menu or rename can't outlive a Cancel remount.
 - Only edit mode writes: a read-mode sidebar view gets no `setAttr`, since the change would miss autosave and be swallowed by the next Cancel baseline.
 - The manager's selected row lives in the store too (`selection`, tied to the `sessionId`, cleared when editing ends). A block that is added or duplicated is selected by the stack itself, its settings expanded, and the stack scrolls to it and flashes it; a new text block gets the caret without scrolling itself (`focusOnMount`), so that scroll is not cut short. Only if the area's properties window is open at that moment (`revealInSidebar: true`, `isPropertiesPanelOpen`) does the window also open its blocks section and scroll the row into view — a section collapsed on purpose is not forced open later.
 
 The flash (`block-stack-item--revealed`) is a ring inside an `::after` of the frame: editing, on the frame's border, flush with the formatting toolbar above the stack; reading, with the edit frame's overhang, so it does not touch the content. The first visible block (`data-reveal-first`, set by `reveal`; hidden and empty blocks before it do not count) gets no top overhang, which the scroll area's top edge would cut off.
 
-`BlockSidebarArea` (rendered in the entry page's properties window, `EntryDetailFrame`, rows described in [components.md](../components.md)) shows the session only if its `entryId` matches the open entry. Types can add settings via `components/blocks/blockSidebarViews.ts` (read/edit variant; the fields block's and the canvas block's edit views), expanded in a box under the selected row. `blockSidebarViews.ts` must never import TipTap: the sidebar is loaded eagerly.
+`BlockSidebarArea` (rendered in the entry page's properties window, `EntryDetailFrame`, rows described in [components.md](../components.md)) shows its own area's session only if its `entryId` matches the open entry. Types can add settings via `components/blocks/blockSidebarViews.ts` (read/edit variant; the fields block's and the canvas block's edit views), expanded in a box under the selected row. `blockSidebarViews.ts` must never import TipTap: the sidebar is loaded eagerly.
 
 ### Canvas block
 

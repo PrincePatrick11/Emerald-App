@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import {
-  clampPanelHeight, clampPanelWidth, clampSideWidth, defaultLayout, findArea, panelOf, withArea,
-  type AreaLeaf, type Layout, type PropertiesPanel,
+  centreOf, clampPanelHeight, clampPanelWidth, clampSideWidth, createAreaId, defaultLayout, findArea, isTabArea, panelOf,
+  withArea, withCentre, type AreaLeaf, type Layout, type PropertiesPanel,
 } from '../lib/areaLayout';
+import { insertBeside, removeLeaf, withLeaf, withSizes, type SplitSide } from '../lib/areaTree';
 
 /**
  * The window's layout: the tree of areas with the side areas' widths and open
@@ -77,12 +78,67 @@ export function togglePropertiesPanel(areaId: string): void {
   setPropertiesPanel(areaId, { open: !isPropertiesPanelOpen(areaId) });
 }
 
+/** The id of the main area. */
+export const getMainArea = (): string => get().main;
+export const useMainArea = (): string => useLayoutStore((s) => s.layout.main);
+
+/**
+ * Adds a new area with tabs beside area `targetId` on `side` and returns its
+ * id; `null` if `targetId` is no area with tabs. Its tabs are the tab
+ * store's business — an area without any is removed again (`removeArea`).
+ */
+export function splitArea(targetId: string, side: SplitSide): string | null {
+  const layout = get();
+  if (!isTabArea(layout, targetId)) return null;
+  const id = createAreaId();
+  const centre = insertBeside(centreOf(layout.root), targetId, side, { kind: 'area', id, content: 'tabs' }, createAreaId());
+  setLayout(withCentre(layout, centre));
+  return id;
+}
+
+/** Removes area `id` and its properties window. The main area stays. */
+export function removeArea(id: string): void {
+  const layout = get();
+  if (id === layout.main || !isTabArea(layout, id)) return;
+  const centre = removeLeaf(centreOf(layout.root), id);
+  if (!centre) return;
+  const { [id]: _gone, ...panels } = layout.panels;
+  setLayout({ ...withCentre(layout, centre), panels });
+}
+
+/** Sets the shares of split `splitId` — once, when a divider drag ends. */
+export function setSplitSizes(splitId: string, sizes: readonly number[]): void {
+  const layout = get();
+  setLayout(withCentre(layout, withSizes(centreOf(layout.root), splitId, sizes)));
+}
+
+/** Makes area `id` the main area; the one before becomes an area like the others. */
+export function setMainArea(id: string): void {
+  const layout = get();
+  if (layout.main !== id && isTabArea(layout, id)) setLayout({ ...layout, main: id });
+}
+
+/** Shows or hides the tab strip of area `id`. */
+export function setTabBarShown(id: string, shown: boolean): void {
+  const layout = get();
+  const centre = withLeaf(centreOf(layout.root), id, (leaf) => {
+    if ((leaf.tabBar !== false) === shown) return leaf;
+    const { tabBar: _tabBar, ...rest } = leaf;
+    return shown ? rest : { ...rest, tabBar: false };
+  });
+  setLayout(withCentre(layout, centre));
+}
+
 /** Replaces the layout — a vault's when it opens. */
 export function restoreLayout(layout: Layout): void {
   useLayoutStore.setState({ layout });
 }
 
-/** "Reset layout": the default — rail and both sides shown, default widths, the properties windows open. */
+/**
+ * "Reset layout": the default — one area with tabs, rail and both sides shown,
+ * default widths, the properties windows open. The tabs of the areas that go
+ * are the tab store's to move (`resetAreas`).
+ */
 export function resetLayout(): void {
   useLayoutStore.setState({ layout: defaultLayout() });
 }

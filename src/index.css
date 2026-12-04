@@ -123,6 +123,179 @@
     background: var(--accent-wash-strong);
   }
 
+  /* ── Areas ───────────────────────────────────────────────────────────────
+     Each area with tabs is a sheet of its own; between two of them a gap as
+     wide as the frame's inset, which is the divider to drag. Its strip shows
+     on hover like the side areas' handles. */
+  .area-divider {
+    position: relative;
+    flex: none;
+    touch-action: none;
+  }
+
+  .area-divider--col {
+    width: var(--sheet-inset);
+    cursor: col-resize;
+  }
+
+  .area-divider--row {
+    height: var(--sheet-inset);
+    cursor: row-resize;
+  }
+
+  .area-divider--locked {
+    cursor: default;
+  }
+
+  .area-divider::after {
+    content: '';
+    position: absolute;
+    border-radius: 9999px;
+    background: transparent;
+    pointer-events: none;
+    transition: background-color 150ms ease-out;
+  }
+
+  .area-divider--col::after {
+    top: var(--sheet-radius);
+    bottom: var(--sheet-radius);
+    left: 1px;
+    width: 4px;
+  }
+
+  .area-divider--row::after {
+    left: var(--sheet-radius);
+    right: var(--sheet-radius);
+    top: 1px;
+    height: 4px;
+  }
+
+  .area-divider:not(.area-divider--locked):hover::after,
+  .area-divider:not(.area-divider--locked):active::after {
+    background: var(--accent-wash-strong);
+  }
+
+  /* While a divider is dragged the cursor stays its own over everything. */
+  body.area-resizing-col,
+  body.area-resizing-col * {
+    cursor: col-resize !important;
+  }
+
+  body.area-resizing-row,
+  body.area-resizing-row * {
+    cursor: row-resize !important;
+  }
+
+  /* With more than one area: the one worked in carries an accent line on
+     top, under its tabs — where new tabs and links go. */
+  .app-sheet-main[data-focused]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sheet-radius);
+    right: var(--sheet-radius);
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--accent);
+    z-index: 25;
+    pointer-events: none;
+  }
+
+  /* The tab strip of an area that does not border the title bar: in its own
+     head, as high as the title bar's. */
+  .area-head {
+    @apply flex flex-shrink-0 items-center h-10 px-1.5;
+    border-bottom: 1px solid var(--sheet-border);
+  }
+
+  /* An area with its strip hidden keeps its menu in its top left corner,
+     shown when the pointer is over the area. */
+  .area-corner-menu {
+    @apply absolute top-1 left-1 z-10 flex items-center justify-center w-5 h-5 rounded-md transition-opacity;
+    color: var(--text-subtle);
+    opacity: 0;
+  }
+
+  .app-sheet-main:hover > .area-corner-menu,
+  .area-corner-menu:focus-visible {
+    opacity: 1;
+  }
+
+  /* The same menu as the strip's "…" button, so the same hover and focus. */
+  .area-corner-menu:hover,
+  .area-corner-menu[data-open] {
+    background: var(--tab-pill-hover);
+    color: var(--text-secondary);
+  }
+
+  .area-corner-menu:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+
+  /* An area folded away for a narrow window, floating over the others. */
+  .area-floating {
+    position: absolute;
+    top: 0;
+    bottom: var(--sheet-inset);
+    z-index: 30;
+    display: flex;
+    border-radius: var(--sheet-radius);
+    box-shadow: var(--menu-shadow);
+  }
+
+  .area-floating--side {
+    overflow: hidden;
+    background: var(--shell-bg);
+    border: 1px solid var(--sheet-border);
+  }
+
+  .app-sheet-side-floating {
+    background: var(--sheet-bg);
+  }
+
+  /* A tab pulled out of its strip: the pill at the pointer, and where it
+     would land — the part of an area or the place among the tabs. */
+  .tab-dock-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+  }
+
+  .tab-dock-zone {
+    position: fixed;
+    border-radius: var(--sheet-radius);
+    background: var(--accent-wash);
+    border: 1px solid var(--accent);
+    transition: left 120ms ease-out, top 120ms ease-out, width 120ms ease-out, height 120ms ease-out;
+  }
+
+  .tab-dock-marker {
+    position: fixed;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+
+  .tab-dock-ghost {
+    @apply fixed max-w-[14rem] truncate px-2.5 py-1 text-xs rounded-md;
+    background: var(--tab-pill-active);
+    color: var(--text-primary);
+    border: 1px solid var(--menu-border);
+    box-shadow: var(--menu-shadow);
+  }
+
+  body.tab-docking,
+  body.tab-docking * {
+    cursor: grabbing !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab-dock-zone {
+      transition: none;
+    }
+  }
+
   /* The button area follows the width of the left sidebar —
      same duration as .app-sidebar-animated. */
   .titlebar-follow-animated {
@@ -5162,6 +5335,7 @@ html[data-theme] .tab-item-active {
 }
 
 html[data-theme] .tab-add:hover,
+html[data-theme] .tab-add[data-open],
 html[data-theme] .tab-item-idle:hover,
 html[data-theme] .tab-item-idle[data-menu-open] {
   background: var(--tab-pill-hover);
