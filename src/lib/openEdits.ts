@@ -1,4 +1,5 @@
-import { askInTab, useUIStore } from '../store/uiStore';
+import { askInTab, getActiveTabId, openTabs, selectTab } from '../store/tabStore';
+import { flushVaultTabs } from '../store/vaultTabs';
 import { confirmLeave, holdsOpenEdit, leaveNeedsConfirm } from '../store/leaveGuardStore';
 import { flushDrafts } from '../store/draftStore';
 import { drainSerialized } from './serialize';
@@ -14,34 +15,35 @@ import { drainSerialized } from './serialize';
  * that page, and the caller drops its plan.
  */
 export async function resolveOpenEdits(): Promise<boolean> {
-  const origin = useUIStore.getState().activeTabId;
+  const origin = getActiveTabId();
   if (!(await confirmLeave())) return false;
 
   // Checked afresh per tab (`askInTab`): "Done" on the open page also ends its tab.
-  const pending = useUIStore.getState().tabs.filter((tab) => holdsOpenEdit(tab.view)).map((tab) => tab.id);
+  const pending = openTabs().filter((tab) => holdsOpenEdit(tab.view)).map((tab) => tab.id);
   for (const id of pending) {
     if (!(await askInTab(id))) return false;
   }
 
-  const { tabs, activeTabId, selectTab } = useUIStore.getState();
-  if (origin && origin !== activeTabId && tabs.some((tab) => tab.id === origin)) selectTab(origin);
+  if (origin) selectTab(origin);
   return true;
 }
 
 /** Is there an editing session anywhere that `resolveOpenEdits` would ask about? */
 export function hasOpenEdits(): boolean {
-  return leaveNeedsConfirm() || useUIStore.getState().tabs.some((tab) => holdsOpenEdit(tab.view));
+  return leaveNeedsConfirm() || openTabs().some((tab) => holdsOpenEdit(tab.view));
 }
 
 /**
  * Before anything that ends the app without further questions — closing the
  * window, installing an update: settle the open editing sessions, then wait for
  * whatever is still being written (what "Save" and stepping through the tabs
- * triggered, and that a draft just discarded is also gone from the file).
+ * triggered, and that a draft just discarded is also gone from the file), and
+ * write the vault's tabs as they are.
  * `false`: keep editing.
  */
 export async function settleBeforeExit(): Promise<boolean> {
   if (!(await resolveOpenEdits())) return false;
   await Promise.all([drainSerialized(), flushDrafts()]);
+  flushVaultTabs();
   return true;
 }

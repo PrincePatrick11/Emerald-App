@@ -1,5 +1,5 @@
 import type { ViewId } from '../lib/modules';
-import { isInEdit, useUIStore } from './uiStore';
+import { isInEdit, useTabStore } from './tabStore';
 import { guardKey, registerEditProbe } from './leaveGuardStore';
 import type { Entry } from '../types';
 
@@ -104,7 +104,7 @@ export async function pendingEntryWrites(id: string): Promise<void> {
   await pending.get(id);
 }
 
-useUIStore.subscribe((s) => {
+useTabStore.subscribe((s) => {
   for (const [key, { scope, id }] of baselines) {
     if (!isInEdit(s, scope, id)) baselines.delete(key);
   }

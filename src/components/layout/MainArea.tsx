@@ -1,11 +1,11 @@
 import { Suspense } from 'react';
-import { useUIStore } from '../../store/uiStore';
+import { useActiveView } from '../../store/tabStore';
 import { VIEW_COMPONENTS } from './moduleViews';
 
 export default function MainArea() {
-  const activeView = useUIStore((s) => s.activeView);
+  const activeView = useActiveView();
   // Fall back to "All entries" instead of crashing, should an unknown type ever slip through —
-  // normalizeSavedTab filters persisted tabs, but this is the last line of defence.
+  // parseSavedTabs filters saved tabs, but this is the last line of defence.
   const View = VIEW_COMPONENTS[activeView.type] ?? VIEW_COMPONENTS.dashboard;
 
   // Fallback null: the chunks are local and load in single-digit

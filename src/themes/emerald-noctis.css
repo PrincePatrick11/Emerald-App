@@ -109,6 +109,18 @@ html[data-theme='emerald-noctis'] {
   --tab-pill-active: rgba(245, 245, 244, 0.08);
   --tab-pill-hover: rgba(245, 245, 244, 0.04);
   --tab-close-hover-bg: rgba(245, 245, 244, 0.1);
+  /* A tab's colour mark (lib/tabColors.ts): the stripe at the bottom of the pill. */
+  --tab-color-green: #00e699;
+  --tab-color-violet: #8347ff;
+  --tab-color-blue: #3b82f6;
+  --tab-color-rose: #f43f5e;
+  --tab-color-amber: #f59e0b;
+  --tab-color-cyan: #06b6d4;
+  --tab-color-orange: #f97316;
+  --tab-color-purple: #a855f7;
+  --tab-color-pink: #ec4899;
+  --tab-color-teal: #14b8a6;
+  --tab-color-lime: #84cc16;
   --search-bg: rgba(34, 28, 24, 0.9);
   --search-border: rgba(109, 91, 75, 0.5);
   --search-inset: inset 0 1px 0 rgba(255, 241, 223, 0.06);

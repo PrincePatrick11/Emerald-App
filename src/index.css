@@ -2367,23 +2367,39 @@ html[data-theme] .prop-segment--active {
   box-shadow: var(--menu-shadow);
 }
 
-/* A colour in the selection menu's colour row; "none" is the default colour, struck through. */
-.editor-color-swatch {
+/* A colour in a row of colours (`ColorSwatches`, the paint toolbar); "none"
+   is no colour, struck through. The ring of the chosen one keeps a gap in the
+   colour of the surface it sits on (`--swatch-gap`); its colour is the
+   accent unless the place sets `--swatch-ring`. */
+.color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.color-swatches--grid {
+  display: grid;
+}
+.color-swatch {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
   border-radius: 9999px;
   border: 1px solid var(--edge-strong);
   cursor: pointer;
 }
-.editor-color-swatch--none {
+.color-swatch--none {
   background: linear-gradient(135deg, transparent 45%, var(--text-muted) 45%, var(--text-muted) 55%, transparent 55%);
 }
-.editor-color-swatch:focus-visible {
+/* `html[data-theme]` lifts both above the generic button:focus-visible halo
+   of Parchment and custom themes; the doubled class lets the chosen ring
+   win over the `box-shadow: none` of a focused swatch. */
+html[data-theme] .color-swatch:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  box-shadow: none;
 }
-.editor-color-swatch--active {
-  box-shadow: 0 0 0 2px var(--well-solid), 0 0 0 3px var(--accent);
+html[data-theme] .color-swatch.color-swatch--active {
+  box-shadow: 0 0 0 2px var(--swatch-gap, var(--well-solid)), 0 0 0 var(--swatch-ring-outer, 3px) var(--swatch-ring, var(--accent));
 }
 
 /* "Images" (ImagesView, ImageTile): a grid of square pictures with their
@@ -4764,6 +4780,30 @@ html[data-theme] .sidebar-search-inner .sidebar-search-input:focus {
   background-color: var(--menu-border);
 }
 
+/* A section with a heading and a row of its own (`ContextMenuRow`), such as
+   the tab menu's colours. */
+.context-menu-label {
+  padding: 6px 12px 4px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.context-menu-row {
+  --swatch-gap: var(--menu-bg);
+  /* In the text colour: an accent ring would vanish around the green swatch. */
+  --swatch-ring: var(--text-primary);
+  --swatch-ring-outer: 3.5px;
+  padding: 4px 12px 8px;
+}
+
+.context-menu-row .color-swatches {
+  /* 5px across: six columns then fit the menu's usual 160px. */
+  column-gap: 5px;
+  row-gap: 6px;
+}
+
 .context-menu-shortcut {
   margin-left: auto;
   padding-left: 1.5rem;
@@ -4815,14 +4855,24 @@ html[data-theme] .start-brand-link:focus-visible {
   }
 }
 
-.context-menu-item-default:hover {
+/* An entry reached by the arrow keys looks like a hovered one, without a
+   ring: the fill is the marker. The attribute selector keeps it above
+   Parchment's generic button:focus-visible rule. */
+.context-menu-item-default:hover,
+html[data-theme] .context-menu-item-default:focus-visible {
   background-color: var(--menu-item-hover-bg);
   color: var(--menu-item-hover-text);
 }
 
-.context-menu-item-danger:hover {
+.context-menu-item-danger:hover,
+html[data-theme] .context-menu-item-danger:focus-visible {
   background-color: var(--danger-hover-bg);
   color: var(--danger-hover-text);
+}
+
+html[data-theme] .context-menu-item:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .task-priority-pill {
@@ -4947,6 +4997,11 @@ html[data-theme='emerald-noctis'] .panel-interactive:focus-visible {
    button:focus-visible rule. The tabs are pills on the frame: inactive
    without a fill, active with a light one, no edges. */
 html[data-theme] .tab-item {
+  /* The colour stripe's measures, the same in every theme. */
+  --tab-stripe-h: 2px;
+  --tab-stripe-inset: 10px;
+  --tab-stripe-inset-pinned: 9px;
+  --tab-stripe-alpha: 0.7;
   color: var(--text-muted);
 }
 
@@ -4960,7 +5015,8 @@ html[data-theme] .tab-item-active {
 }
 
 html[data-theme] .tab-add:hover,
-html[data-theme] .tab-item-idle:hover {
+html[data-theme] .tab-item-idle:hover,
+html[data-theme] .tab-item-idle[data-menu-open] {
   background: var(--tab-pill-hover);
   color: var(--text-secondary);
 }
@@ -4971,6 +5027,69 @@ html[data-theme] .tab-icon {
 
 html[data-theme] .tab-edit-dot {
   background: var(--accent);
+}
+
+/* A pinned tab shows only its icon; the edit dot sits on the icon's corner. */
+html[data-theme] .tab-item-pinned .tab-edit-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+
+/* A tab's colour mark: a rounded stripe at the bottom of the pill, inset
+   from its edges — full on the active tab, muted on the others. */
+html[data-theme] .tab-item[data-color]::after {
+  content: "";
+  position: absolute;
+  left: var(--tab-stripe-inset);
+  right: var(--tab-stripe-inset);
+  bottom: 2px;
+  height: var(--tab-stripe-h);
+  border-radius: 2px;
+  background: var(--tab-stripe);
+  opacity: var(--tab-stripe-alpha);
+  pointer-events: none;
+}
+
+html[data-theme] .tab-item-pinned[data-color]::after {
+  left: var(--tab-stripe-inset-pinned);
+  right: var(--tab-stripe-inset-pinned);
+}
+
+html[data-theme] .tab-item-active[data-color]::after {
+  opacity: 1;
+}
+
+/* A tab that just opened in the background lights up for a moment, so it is noticed.
+   The same length as ATTENTION_MS in store/tabStore.ts. */
+html[data-theme] .tab-item[data-attention] {
+  animation: tab-attention 1.6s ease-out;
+}
+
+@keyframes tab-attention {
+  0%, 35% {
+    background: var(--tab-pill-active);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 1.5px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .tab-item[data-attention] {
+    animation: none;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+}
+
+/* A fine divider between the pinned tabs and the others. */
+html[data-theme] .tab-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--edge-strong);
 }
 
 html[data-theme] .tab-close {

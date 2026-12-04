@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
-import { useUIStore } from '../../store/uiStore';
+import { setActiveView, useActiveView } from '../../store/tabStore';
 import { useBlockDraftStore } from '../../store/draftStore';
 import { AUX_VIEWS } from '../../lib/modules';
 import { definitionLabel } from '../../lib/blocks/blockAttrs';
@@ -30,8 +30,7 @@ export default function BlocksView() {
   const definitions = useBlockDefinitionStore((s) => s.definitions);
   const deleteDefinition = useBlockDefinitionStore((s) => s.deleteDefinition);
   const restoreDefinition = useBlockDefinitionStore((s) => s.restoreDefinition);
-  const activeView = useUIStore((s) => s.activeView);
-  const setActiveView = useUIStore((s) => s.setActiveView);
+  const activeView = useActiveView();
   const clearDraft = useBlockDraftStore((s) => s.clearDraft);
   // An id without a definition (deleted, another vault in the remembered tab) falls back to the list.
   const selected = activeView.id ? definitions.find((d) => d.id === activeView.id) ?? null : null;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useUIStore } from '../../../store/uiStore';
+import { setActiveView } from '../../../store/tabStore';
 import { Search } from 'lucide-react';
 import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarRowRemove } from './SidebarSection';
 import { useLinkItems } from '../../../hooks/useLinkItems';
@@ -111,7 +111,6 @@ function rowMeta(t: TFunction, { item, gone }: LinkedRow): string {
  * editor does not find it does it go to the linked entry itself.
  */
 function useRevealLink() {
-  const setActiveView = useUIStore((s) => s.setActiveView);
   return ({ item, gone }: LinkedRow) => {
     if (requestEntryLinkReveal(item)) return;
     // A gone target has no view to open.

@@ -107,11 +107,11 @@ The frame beside the sheet has no bar: the entry list's search field and the rai
 
 Size tokens in both theme files: `--tab-pill-h` (30px, `TabBar`) and `--control-h` (30px, the edit bar's buttons). `RailButton` is 32×32 (18px icon, `p-1.5`, a 1px frame holding room for the active accent); in the shorter title bar, `.titlebar .rail-button` is 30×30 with a 16px icon.
 
-**Tab bar** (`TabBar.tsx`), inside the title bar and flush with the sheet's left edge, with no divider — the title bar is part of the frame:
+**Tab bar** (`tabs/TabBar.tsx`, `tabs/TabItem.tsx`), inside the title bar and flush with the sheet's left edge, with no divider — the title bar is part of the frame:
 
-- Tabs are `--tab-pill-h` pills, `rounded-md`, `flex-[0_1_180px]` — 180px until the strip is full, then shrinking together to a 96px floor before the list scrolls. No edges: idle tabs have no surface (`--text-subtle`, `--tab-pill-hover` on hover), the active tab a light one (`--tab-pill-active`, `--text-primary`), no accent edge. The × is always visible on the active tab, on hover for the rest. The "+" is a pill-height square of the same kind.
+- Tabs are `--tab-pill-h` pills, `rounded-md`, `flex-[0_1_180px]` — 180px until the strip is full, then shrinking together to a 96px floor before the list scrolls. No edges: idle tabs have no surface (`--text-subtle`, `--tab-pill-hover` on hover), the active tab a light one (`--tab-pill-active`, `--text-primary`), no accent edge. The × is always visible on the active tab, on hover for the rest. A tab's colour is a 2px rounded stripe at the pill's bottom, 10px in from its edges (9px under a pinned tab's icon), full on the active tab and at 70% on the others; the shades are `--tab-color-*` per theme. A 1px `--edge-strong` divider, 16px high, separates the pinned tabs from the others. The "+" is a pill-height square of the same kind.
 - The space before the tabs and the trailing filler stay free to drag the window; the gaps between pills deliberately do not, since a click there right after a tab click would count as a double-click and maximise the window.
-- `Reorder.Item`'s layout animation is active only while a tab is being dragged (plus `REORDER_SETTLE_MS`) — otherwise every tab would spring whenever the strip itself shifts.
+- Dragging a tab moves the pills by `transform` only (`useTabReorder`): the others step aside with `SHIFT_TRANSITION` (230 ms ease-out), the dropped pill glides into its place; the drag adds no other motion.
 - Focus rings sit *inset*, since the scrolling list clips anything beyond a pill.
 
 **Dashboards share one structure.** Whatever a dashboard lists, the same four rules apply:
@@ -163,7 +163,7 @@ Where the code contradicts the rules above today. No prioritisation — each poi
 
 **2. Per-theme component rules with hex values.** `index.css` still has about 210 `html[data-theme=…]` rules for individual components with literal colours. They keep Noctis and Parchment as they are; a third theme falls back to the token-based base rules, so nothing breaks. *Cost: move them onto tokens when a component is touched.*
 
-**3. The entry actions live exclusively in a collapsible surface.** Edit/Done/Delete/Cancel exist only in the right sidebar. Collapsing it mid-edit leaves no visible way back; there is no keyboard fallback. *Switching* into edit mode expands it automatically (`viewNeedsSidebar` in `uiStore.ts`) — that covers entry, not later collapsing. Mitigated, not fixed: both sidebars can also be reopened from the View menu. *Cost: keyboard shortcuts for Edit/Done/Cancel, or a second home for the actions.*
+**3. The entry actions live exclusively in a collapsible surface.** Edit/Done/Delete/Cancel exist only in the right sidebar. Collapsing it mid-edit leaves no visible way back; there is no keyboard fallback. *Switching* into edit mode expands it automatically (`needsRightSidebar` in `lib/modules.ts`, applied by `tabStore`) — that covers entry, not later collapsing. Mitigated, not fixed: both sidebars can also be reopened from the View menu. *Cost: keyboard shortcuts for Edit/Done/Cancel, or a second home for the actions.*
 
 **4. `LinkPickerModal`'s six tabs are a hand-written button, not `TabIconButton`.** `TabIconButton`'s active state is wired to the stone tone the sidebars use; the picker needs the jade tone the modal is themed in, and the component has no tone variant for that yet. The deviation is commented at the definition (`LinkPickerModal.tsx`). *Cost: add a `tone` prop to `TabIconButton`, then switch the picker over.*
 
@@ -208,9 +208,10 @@ Two traps of the theming system, both verified through computed styles in both t
 
 **2. Unlayered rules come later in the output.** Tailwind 3's `@layer` is not a native CSS cascade layer: it only moves its rules to where the matching `@tailwind` directive sits, at the top of `index.css`. Every rule written outside a `@layer` block — all the `html[data-theme=…]` overrides further down — therefore comes *after* `@layer components` and wins at equal specificity. Specificity itself still decides as usual: a layered rule with a higher specificity does win (measured with `getComputedStyle` in both themes). A review finding of the form "layered loses against unlayered" has to be measured before anything is moved.
 
-Consequence: a new "active" variant on a `.panel` card needs either a selector that outranks the theme override, a rule placed after it outside any `@layer` block, or must forgo `.panel` entirely. Two examples:
+Consequence: a new "active" variant on a `.panel` card needs either a selector that outranks the theme override, a rule placed after it outside any `@layer` block, or must forgo `.panel` entirely. Examples:
 
 - The vault picker's `.picker-tile*` forgo `.panel-interactive` and are classes of their own on its tokens, so the open vault's tint applies in both themes.
+- `.color-swatch`'s focus outline and chosen ring are written as `html[data-theme] .color-swatch…`, to stay above the generic `button:focus-visible` rule of Parchment and custom themes, which would swap them for its halo; the chosen ring doubles the class so that it also wins over the focus rule's `box-shadow: none`.
 - `.row-target` marks the row a search hit points at, or a category being dragged, using `outline` rather than `background`/`border`/`box-shadow` — all three would be overridden by `html[data-theme=…] .panel-interactive`.
 
 `.search-match` and `.row-target` carry an `rgba()` fallback with their `color-mix()` behind `@supports`, for WebKitGTK before 2.40. The other `color-mix()` sites (vault picker rows, `.input-field`, …) have none yet.
@@ -234,7 +235,7 @@ Two things follow that are easy to forget:
 
 **Global search has no outside-click listener of its own.** `SearchModal` is a plain `Modal`, so dismissal is `Modal`'s job; there is no drag region inside the modal for Tauri's `drag.js` to race against, so no capture-phase `mousedown` trick is needed.
 
-**Each title-bar menu button owns its own `MenuDropdown`** (no shared `role="menubar"`): click or Down opens it, Up/Down move within it, Right/Left open and close submenus, Escape or an outside click closes it. Only a menu opened by keyboard pulls focus into the panel — opened by mouse the focus stays put, otherwise the editor would lose its selection and Cut/Copy would have nothing left to act on.
+**Each title-bar menu button owns its own `MenuDropdown`** (no shared `role="menubar"`): click or Down opens it, Up/Down (wrapping), Home and End move within it (`moveMenuFocus`, shared with `ContextMenu`), Right/Left open and close submenus, Escape or an outside click closes it. Only a menu opened by keyboard pulls focus into the panel — opened by mouse the focus stays put, otherwise the editor would lose its selection and Cut/Copy would have nothing left to act on.
 
 **Search field and results list form a combobox pattern** (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`): focus stays in the field, the arrow keys only move the highlight in the list. Keyboard and mouse selection are a single state (`aria-selected`), with no separate `:hover` alongside — otherwise two rows could look selected at once.
 

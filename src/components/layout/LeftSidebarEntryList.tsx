@@ -6,7 +6,7 @@ import { dashboardDateField, dashboardSort, entryDateOf, sortModeOf } from '../.
 import { sortItems } from '../../lib/sortItems';
 import { displayTitle } from '../../lib/entryTitle';
 import { CheckSquare, Square, Pencil, Trash2 } from 'lucide-react';
-import { useUIStore } from '../../store/uiStore';
+import { openInNewTab, setActiveView, useActiveView } from '../../store/tabStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useEntryStore } from '../../store/entryStore';
 import { useDashboardEntries } from '../../hooks/useDashboardEntries';
@@ -136,10 +136,7 @@ function AllList() {
  */
 function useEntriesConfig(entries: readonly Entry[], dashboardId: string): EntryListTabProps<Entry> {
   const { t } = useTranslation();
-  const { activeView, openViewInNewTab } = useUIStore(
-    useShallow((s) => ({ activeView: s.activeView, openViewInNewTab: s.openViewInNewTab }))
-  );
-  const setActiveView = useUIStore((s) => s.setActiveView);
+  const activeView = useActiveView();
   const sort = dashboardSort(useDashboardStore((s) => dashboardOrAll(s.dashboards, dashboardId)));
   const dateField = dashboardDateField({ sort });
   const rows = useEntryRows({ dashboardId, dateField });
@@ -161,7 +158,7 @@ function useEntriesConfig(entries: readonly Entry[], dashboardId: string): Entry
     },
     isActive: (e) => activeView.type === 'entry' && activeView.id === e.id,
     onOpen: (e) => setActiveView(rows.view(e)),
-    onOpenNewTab: (e) => openViewInNewTab(rows.view(e)),
+    onOpenNewTab: (e) => openInNewTab(rows.view(e)),
     onDragStart: rows.dragStart,
     onRename: rows.rename,
     contextMenuActions: rows.actions,
@@ -177,9 +174,7 @@ function DashboardList({ id }: { id: string }) {
 // ── Tasks ────────────────────────────────────────────────────────────────────
 function useTasksConfig(): EntryListTabProps<Task> {
   const { t } = useTranslation();
-  const { activeView, setActiveView } = useUIStore(
-    useShallow((s) => ({ activeView: s.activeView, setActiveView: s.setActiveView }))
-  );
+  const activeView = useActiveView();
   const { tasks, updateTask, toggleComplete } = useTaskStore(
     useShallow((s) => ({ tasks: s.tasks, updateTask: s.updateTask, toggleComplete: s.toggleComplete }))
   );

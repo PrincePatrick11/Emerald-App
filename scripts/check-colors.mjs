@@ -31,8 +31,21 @@ for (const [, name] of readFileSync('src/themes/emerald-noctis.css', 'utf8').mat
   if (!SIZES.has(name) && !derived.includes(`'${name}':`)) problems.push(`src/themes/customTheme.ts  missing token ${name}`);
 }
 
+// The tab colours' shades are written twice — in the theme files and in
+// TAB_COLOR_SHADES for custom themes (CSS cannot import them); both must agree.
+const tabShades = readFileSync('src/lib/tabColors.ts', 'utf8');
+for (const [file, kind] of [['emerald-noctis.css', 'dark'], ['emerald-parchment.css', 'light']]) {
+  const block = tabShades.match(new RegExp(`${kind}: \\{([^}]*)\\}`))?.[1] ?? '';
+  const ts = Object.fromEntries([...block.matchAll(/([a-z]+): '(#[0-9a-f]+)'/g)].map(([, n, v]) => [n, v]));
+  const css = readFileSync(`src/themes/${file}`, 'utf8');
+  const fromCss = Object.fromEntries([...css.matchAll(/--tab-color-([a-z]+):\s*([^;]+);/g)].map(([, n, v]) => [n, v.trim()]));
+  for (const name of new Set([...Object.keys(ts), ...Object.keys(fromCss)])) {
+    if (ts[name] !== fromCss[name]) problems.push(`src/themes/${file}  --tab-color-${name} is ${fromCss[name]}, TAB_COLOR_SHADES.${kind} has ${ts[name]}`);
+  }
+}
+
 if (problems.length) {
-  console.error(`✗ ${problems.length} raw colour classes; use a theme token:\n${problems.join('\n')}`);
+  console.error(`✗ ${problems.length} colour problems (raw colour classes, tokens missing for custom themes, tab shades out of step):\n${problems.join('\n')}`);
   process.exit(1);
 }
-console.log('✓ No raw colour classes in src');
+console.log('✓ Colours: no raw classes, custom-theme tokens complete, tab shades in step');

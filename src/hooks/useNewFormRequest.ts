@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { takeNewForm } from '../lib/createItem';
-import { useUIStore } from '../store/uiStore';
+import { useActiveView } from '../store/tabStore';
 
 /**
  * Runs `openNew` — the view's own "New" — when the rail's plus opened this
@@ -8,7 +8,7 @@ import { useUIStore } from '../store/uiStore';
  * already open: the plus navigates to a fresh `ActiveView` either way.
  */
 export function useNewFormRequest(openNew: () => void): void {
-  const activeView = useUIStore((s) => s.activeView);
+  const activeView = useActiveView();
   const openNewRef = useRef(openNew);
   openNewRef.current = openNew;
   useEffect(() => {

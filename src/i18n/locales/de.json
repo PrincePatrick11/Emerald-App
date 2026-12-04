@@ -1273,6 +1273,11 @@
     "entriesByCategory": "Einträge nach Kategorie",
     "includeUncategorizedHint": "Einträge ohne Kategorie und solche, deren Kategorie im Papierkorb liegt.",
     "groupTemplates": "Vorlagen",
+    "groupTabs": "Tabs",
+    "tabsSection": "Tabs",
+    "tabsSectionHint": "Legt fest, ob ein Tab, den du „in neuem Tab“ öffnest, sofort aktiv wird.",
+    "openTabsInBackground": "Neue Tabs im Hintergrund öffnen",
+    "openTabsInBackgroundHint": "Mittelklick, „In neuem Tab öffnen“ und „Duplizieren“ lassen dich bei deinem aktuellen Tab.",
     "previewEntries": "Einträge",
     "previewTemplates": "Vorlagen",
     "previewTasks": "Aufgaben",
@@ -1442,7 +1447,28 @@
   "tabBar": {
     "editing": "Wird bearbeitet",
     "closeTab": "Tab schließen",
-    "newTab": "Neuer Tab"
+    "newTab": "Neuer Tab",
+    "pin": "Anheften",
+    "unpin": "Loslösen",
+    "duplicate": "Duplizieren",
+    "color": "Farbe",
+    "noColor": "Keine Farbe",
+    "colors": {
+      "green": "Grün",
+      "violet": "Indigo",
+      "blue": "Blau",
+      "rose": "Rot",
+      "amber": "Bernstein",
+      "cyan": "Cyan",
+      "orange": "Orange",
+      "purple": "Violett",
+      "pink": "Pink",
+      "teal": "Türkis",
+      "lime": "Limette"
+    },
+    "close": "Schließen",
+    "closeOthers": "Andere schließen",
+    "closeRight": "Rechts schließen"
   },
   "templates": {
     "untitled": "Unbenannte Vorlage",

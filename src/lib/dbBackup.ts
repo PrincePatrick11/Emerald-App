@@ -71,7 +71,9 @@ import {
 } from './emerald/file';
 import { EMERALD_FORMAT_VERSION, parseVaultManifest, type EmeraldVaultManifest, type ManifestBlockDefinition } from './emerald/manifest';
 import { reloadAllStores } from '../store/moduleWiring';
-import { useUIStore } from '../store/uiStore';
+import { resetTabs } from '../store/tabStore';
+import { flushVaultTabs } from '../store/vaultTabs';
+import { clearSessionState } from '../store/sessionStore';
 import { clearAllDrafts, flushDrafts } from '../store/draftStore';
 import { resumeEditorSaves, suspendEditorSaves } from './editorLock';
 import { drainSerialized } from './serialize';
@@ -1939,10 +1941,14 @@ export async function importDatabase(
   console.log(`[backup] import complete (${mode}) into ${await getActiveDbFile()}`);
 
   // replace swaps the rows out from under the open tabs — their entry IDs
-  // come from the state before the import. merge keeps existing rows, so
-  // the tabs stay valid; add-vault goes through switchVault and cleans up there.
+  // come from the state before the import, so the vault's tabs and the lists'
+  // working state are dropped. merge keeps existing rows, so the tabs stay
+  // valid; add-vault goes through switchVault and gets that vault's tabs there.
   if (mode === 'replace') {
-    useUIStore.getState().closeAllTabs();
+    resetTabs();
+    // Written at once: tabs that survive a crash would point at the rows from before.
+    flushVaultTabs();
+    clearSessionState();
     clearAllDrafts();
     // Straight from the file, not only after the delay: an old draft
     // that survives a crash would overwrite the imported data at the next "Done".

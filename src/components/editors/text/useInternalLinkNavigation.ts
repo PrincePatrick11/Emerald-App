@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useUIStore } from '../../../store/uiStore';
+import { openInNewTab, setActiveView } from '../../../store/tabStore';
 import { isValidLinkTarget } from '../../../lib/links';
 import { viewOfLinkTarget } from '../../../store/entryViews';
 
@@ -20,8 +20,6 @@ export function useInternalLinkNavigation(
   enabled: boolean,
   getContainer: () => HTMLElement | null,
 ): void {
-  const setActiveView = useUIStore((s) => s.setActiveView);
-  const openViewInNewTab = useUIStore((s) => s.openViewInNewTab);
   const getContainerRef = useRef(getContainer);
   getContainerRef.current = getContainer;
 
@@ -38,10 +36,10 @@ export function useInternalLinkNavigation(
       // While editing, only the new-tab path may leave the entry's view.
       if (isEditing && newTab !== true) return;
       const view = viewOfLinkTarget(targetKind, id);
-      if (newTab === true) openViewInNewTab(view);
+      if (newTab === true) openInNewTab(view);
       else setActiveView(view);
     };
     document.addEventListener('internal-link-navigate', handler);
     return () => document.removeEventListener('internal-link-navigate', handler);
-  }, [isEditing, enabled, setActiveView, openViewInNewTab]);
+  }, [isEditing, enabled]);
 }

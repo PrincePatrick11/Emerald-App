@@ -46,7 +46,7 @@ src/
 ├── App.tsx, main.tsx          root; mounts AppShell and EditContextMenu
 ├── components/
 │   ├── layout/
-│   │   ├── AppShell, MainArea, TabBar          app frame, view router, tabs
+│   │   ├── AppShell, MainArea, tabs/           app frame, view router, tab strip
 │   │   ├── LeftSidebarRail, LeftSidebarEntryList   rail and entry list
 │   │   ├── RightSidebar                        properties panels, edit action bar
 │   │   ├── LeaveGuardModal, VaultPicker        leave-an-edit question, vault picker (start view)
@@ -81,7 +81,9 @@ src/
 │   ├── autoBackupStore.ts       the automatic backup's setting and what it did last, per vault
 │   ├── entryEdit.ts             entry baselines for Cancel
 │   ├── leaveGuardStore.ts       edit guards, "save / discard / keep editing"
-│   ├── uiStore.ts               tabs, active view, panels
+│   ├── uiStore.ts               panels, list preferences, edit actions
+│   ├── tabStore.ts              tabs, active view, back/forward
+│   ├── vaultTabs.ts             each vault's tabs, saved bundled
 │   ├── sessionStore.ts          per-view search/filter state (session only)
 │   ├── vaultPrefs.ts            per-vault list and layout preferences
 │   ├── settingsStore.ts         the open vault's settings.json

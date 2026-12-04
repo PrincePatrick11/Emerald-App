@@ -14,7 +14,7 @@ import { useCategoryStore } from '../store/categoryStore';
 import { useEntryStore } from '../store/entryStore';
 import { deleteEntryWithUndo } from '../store/entryActions';
 import { entryView } from '../store/entryViews';
-import { useUIStore } from '../store/uiStore';
+import { setActiveView } from '../store/tabStore';
 import ContextMenu, { type ContextMenuAction } from '../components/ui/ContextMenu';
 import DashboardItem, { CardContent, ItemGlyph, RENAME_INPUT_CLASS, RowContent } from '../components/ui/DashboardItem';
 import RenameField from '../components/ui/RenameField';
@@ -73,7 +73,6 @@ export function useEntryRows({ dashboardId, dateField }: EntryRowOptions): Entry
   const { t } = useTranslation();
   const openInNewTabAction = useOpenInNewTabAction();
   const saveAsTemplateAction = useSaveAsTemplateAction();
-  const setActiveView = useUIStore((s) => s.setActiveView);
   const duplicateEntry = useEntryStore((s) => s.duplicateEntry);
   const updateEntry = useEntryStore((s) => s.updateEntry);
   const categories = useCategoryStore((s) => s.categories);

@@ -253,6 +253,9 @@ export default function EntryListTab<T>({
                     dragHandler(item);
                   } : undefined}
                   onClick={onOpen ? () => onOpen(item) : undefined}
+                  // Chromium starts autoscroll on the middle `mousedown` in the scrolling
+                  // list and then sends no `auxclick` — the same trap as on a tab pill.
+                  onMouseDown={onOpenNewTab ? (e) => { if (e.button === 1) e.preventDefault(); } : undefined}
                   onAuxClick={onOpenNewTab ? (e) => {
                     if (e.button === 1) {
                       e.preventDefault();

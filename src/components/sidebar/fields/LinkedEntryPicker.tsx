@@ -13,7 +13,7 @@ import { linkItemKey, resolveLink, type SuggestionItem } from '../../../lib/link
 import type { LineChip } from '../../ui/ChipLine';
 import type { TFunction } from 'i18next';
 import { useLinkTarget } from '../../../hooks/useLinkItems';
-import { useUIStore } from '../../../store/uiStore';
+import { setActiveView } from '../../../store/tabStore';
 import { viewOfLinkTarget } from '../../../store/entryViews';
 
 /** The icon of a link target in chips and hit rows: image, emoji, or the entry/task default. */
@@ -260,7 +260,6 @@ export function LinkTarget({ target, onRemove, openable = !onRemove, onOpen, fro
   fromText?: string;
 }) {
   const { t } = useTranslation();
-  const setActiveView = useUIStore((s) => s.setActiveView);
   // In the trash or deleted for good: the stored title, struck through, no jump.
   const { item, gone } = useLinkTarget(target);
   const open = () => {

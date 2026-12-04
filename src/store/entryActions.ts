@@ -4,7 +4,7 @@ import { dashboardOrAll, useDashboardStore } from './dashboardStore';
 import { useEntryStore } from './entryStore';
 import { useTaskStore } from './taskStore';
 import { useUndoStore } from './undoStore';
-import { useUIStore } from './uiStore';
+import { getActiveView, setActiveView } from './tabStore';
 
 /**
  * An entry into the trash, with Undo — from every list and from the entry
@@ -24,7 +24,7 @@ export async function deleteEntryWithUndo(id: string): Promise<void> {
     description: i18n.t('undo.entryDeleted'),
     undo: () => useEntryStore.getState().restoreEntry(id),
   });
-  const { activeView, setActiveView } = useUIStore.getState();
+  const activeView = getActiveView();
   if (activeView.type === 'entry' && activeView.id === id) {
     // A dashboard deleted meanwhile falls back to "All entries", as on the page.
     const dashboard = dashboardOrAll(useDashboardStore.getState().dashboards, activeView.dashboard ?? 'all');

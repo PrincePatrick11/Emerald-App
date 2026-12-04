@@ -97,6 +97,17 @@ html[data-theme='test-garish'] {
   --tab-pill-active: hsl(300, 80%, 28%);
   --tab-pill-hover: hsl(240, 80%, 30%);
   --tab-close-hover-bg: hsl(240, 80%, 30%);
+  --tab-color-green: hsl(150, 100%, 60%);
+  --tab-color-violet: hsl(260, 100%, 60%);
+  --tab-color-blue: hsl(210, 100%, 60%);
+  --tab-color-rose: hsl(350, 100%, 60%);
+  --tab-color-amber: hsl(40, 100%, 60%);
+  --tab-color-cyan: hsl(185, 100%, 60%);
+  --tab-color-orange: hsl(25, 100%, 60%);
+  --tab-color-purple: hsl(280, 100%, 60%);
+  --tab-color-pink: hsl(320, 100%, 60%);
+  --tab-color-teal: hsl(170, 100%, 60%);
+  --tab-color-lime: hsl(85, 100%, 60%);
   --search-bg: hsl(240, 80%, 22%);
   --search-border: hsl(190, 90%, 45%);
   --search-inset: inset 0 1px 0 hsla(240, 90%, 70%, 0.2);

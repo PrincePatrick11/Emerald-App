@@ -108,7 +108,7 @@ Top-level keys of `en.json`, with the conventions worth knowing:
 | `emptyState` | Per-dashboard and per-collection empty states (`title`, `description`, `action`), including `allEntries`, `dashboard` (every dashboard made by hand), `categories` and `symbols` |
 | `contextMenu` | Context menu actions, including `openInNewTab` |
 | `trash` | Trash view: section labels per kind (`entries`, `dashboards`, `categories`, …), `confirmEmptyAction`/`confirmDeleteSelected` (the primary button's own in-place confirmation label) |
-| `tabBar` | Tab strip (`editing`, `closeTab`, `newTab`); tab titles fall back to `nav.*` and the modules' `untitled` keys |
+| `tabBar` | Tab strip (`editing`, `closeTab`, `newTab`) and the tab menu (`pin` … `closeRight`, `color`, `noColor`, `colors.*`); tab titles fall back to `nav.*` and the modules' `untitled` keys |
 | `linkPicker` | Internal link picker modal |
 | `importWindow` | The import window: drop zone, what a file is (`kind`, `contains`), existing items, the destination for entries without a category, Markdown's dashboard; the level switch reuses `exportMenu.level` |
 | `menu` | Application menu labels, used by both menus: macOS's native menu (labels pushed into Rust via `update_menu_labels`) and the HTML menu bar on Windows/Linux. `rail`/`entryList`/`properties` are the only toggles for the three sidebars. `cut`/`copy`/`paste`/`selectAll` exist only for the HTML menu — on macOS those are `PredefinedMenuItem`s labelled by the OS |

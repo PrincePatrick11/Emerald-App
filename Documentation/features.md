@@ -222,21 +222,26 @@ Emerald has browser-like tabs, so you can keep several things open at once — f
 
 - Open entries and any other view in tabs, and switch between them.
 - Close tabs individually, or with a middle-click on the tab.
-- Drag tabs left/right to reorder them.
+- Right-click a tab — or press the context-menu key or Shift+F10 on it — for its menu: Pin/Unpin, Duplicate, Colour, Close, Close others, Close to the right. The arrow keys move through the menu, Enter picks, Escape closes it.
+- Pin tabs: a pinned tab sits at the far left, shows only its icon (the title appears on hover), has no close button and is not closed by a middle-click; Close others and Close to the right leave it open. Pinned tabs stay pinned across restarts and vault switches.
+- Mark a tab with a colour (eleven colours, or none): a thin stripe at the bottom of the tab, also under a pinned tab's icon — full on the active tab, muted on the others. The colour is kept across restarts and vault switches. A thin divider separates the pinned tabs from the others.
+- Duplicate a tab: the copy opens right beside it with the same page and the same Back/Forward history. A pinned tab's copy is pinned too, and the copy keeps the colour; an entry being edited opens in read mode in the copy.
+- Closing several tabs at once asks about unsaved changes first, as closing one does; "Keep editing" keeps all of them open.
+- Drag tabs left/right to reorder them — pinned tabs among the pinned ones, the others among the others.
 - Scroll the mouse wheel over the tab bar once more tabs are open than fit.
-- Open an entry in a new tab with middle-click.
+- Open an entry in a new tab with middle-click. Whether such a tab opens in the background (the default, as in a browser: you stay where you are, and the new tab scrolls into view and lights up briefly) or becomes active at once is a setting under Settings → General → Tabs, kept per vault.
 - Create a new empty tab from the tab bar.
-- Reopen the app and continue with the same tabs in the same order.
+- Reopen the app and continue with the same tabs in the same order. Every vault keeps its own tabs: switching vaults brings back the tabs you had open there.
 - Use Back/Forward per tab — every tab has its own history. The mouse's back and forward buttons do the same as the two arrows in the title bar, also when mouse software such as Logi Options+ remaps them. So do a keyboard's browser back/forward keys and, on macOS outside text fields, ⌘[ / ⌘]; while a dialog is open, they do nothing. Back or Forward at the end of the history does nothing, and does not ask about unsaved changes.
 
-Opening an item in a new tab (middle-click, "Open in new tab", Ctrl/Cmd+Enter in the search) always makes a new tab, even if the item is open elsewhere.
+Opening an item in a new tab (middle-click, "Open in new tab", Ctrl/Cmd+Enter in the search, Duplicate) always makes a new tab, even if the item is open elsewhere.
 
 **What Emerald remembers.** Two kinds of things, with one rule each:
 
 - **Preferences stay, per vault** — how each list looks (view, sort, grouping — the dashboards, Journal, Practice and Knowledge included, stored with the dashboard), which groups and sections are collapsed, Tasks' "Show completed". A vault opened for the first time starts from the defaults.
 - **Working state lasts for the session** — searches, filters and the Trash selection. Switching to another module and back finds them as you left them; a restart, a vault switch or restoring a backup starts clean.
 
-The window layout — open tabs, which sidebars are open, their widths — belongs to the app rather than to a vault; settings live in the vault (see [Settings](#settings)).
+The window layout — which sidebars are open, their widths — belongs to the app rather than to a vault; the open tabs belong to the vault, kept on this computer (they do not travel with a backup); settings live in the vault (see [Settings](#settings)).
 
 ## Templates
 
@@ -419,13 +424,13 @@ An encrypted vault's entries, images, drafts and backups are unreadable without 
 
 **Remember on this device** (a switch in the password dialog and in Settings → Security) keeps the vault's key in the operating system's keychain, so the vault opens without a password on this computer. The files in the vault folder stay encrypted either way. The switch is missing where the system has no keychain.
 
-**Settings → Security** shows, for an unencrypted vault, only **Encrypt vault**: a new password, entered twice. Everything in the vault is encrypted under a new key, with a progress bar as for a password change, open tabs close, and you get the recovery key. This cannot be undone. Backups the vault made before stay unencrypted, which the page says; delete them if no one should read them.
+**Settings → Security** shows, for an unencrypted vault, only **Encrypt vault**: a new password, entered twice. Everything in the vault is encrypted under a new key, with a progress bar as for a password change, the open tabs come back afterwards, and you get the recovery key. This cannot be undone. Backups the vault made before stay unencrypted, which the page says; delete them if no one should read them.
 
 For an encrypted vault it covers three things:
 
 - **Remember on this device** — on or off.
-- **Lock now** — closes the vault and asks for the password again, even if it is remembered. While the password is asked, no content stays on screen.
-- **Change password** — enter the current password and a new one. The vault is re-encrypted under a new key and you get a new recovery key. Depending on its size this takes a moment; a progress bar shows how far it is, and if the volume does not have enough free space for the copy, Emerald says how much is needed and how much is free before it writes anything. An interruption — a crash, a power cut — leaves the vault usable and finishes or discards the work on the next start. Open tabs close, and the window stays open until the new recovery key is confirmed. Backups made earlier still open with the password they were made with.
+- **Lock now** — closes the vault and asks for the password again, even if it is remembered. While the password is asked, no content stays on screen; once unlocked, the vault's tabs come back.
+- **Change password** — enter the current password and a new one. The vault is re-encrypted under a new key and you get a new recovery key. Depending on its size this takes a moment; a progress bar shows how far it is, and if the volume does not have enough free space for the copy, Emerald says how much is needed and how much is free before it writes anything. An interruption — a crash, a power cut — leaves the vault usable and finishes or discards the work on the next start. The open tabs come back afterwards, and the window stays open until the new recovery key is confirmed. Backups made earlier still open with the password they were made with.
 
 **What encryption does not do.**
 
@@ -516,7 +521,7 @@ The whole vault can be backed up and restored as one self-contained file (`.vaul
 **Export.** **Export → Whole database** in the title bar exports the vault's content. Under **Normal** everything goes except the Trash; **Advanced** offers the choices below.
 
 - "Entries by category" picks the entries: one box per category, and "Uncategorized" (entries without a category, and those whose category is in the Trash). What a chosen entry needs travels with it — its category, its pictures. A "What to include" row adds Tasks, Tags, Lexicon and Settings. Templates, your own blocks and the dashboards travel whenever entries do.
-- The Settings chip (on by default) exports the vault's settings — fonts, sizes, trash retention, sidebar, emoji defaults, image limits, tag rule — independently of the content chips. Language and theme belong to the installation and are not part of it; custom themes a backup still carries join this installation's list when it is imported.
+- The Settings chip (on by default) exports the vault's settings — fonts, sizes, trash retention, sidebar, emoji defaults, image limits, tag rule, automatic formatting, templates, tabs — independently of the content chips. Language and theme belong to the installation and are not part of it; custom themes a backup still carries join this installation's list when it is imported.
 - Optional from/to dates restrict entries to those created in that window, counted in whole local days as in a collection; a range entered backwards is read the right way round (tags, categories, blocks, templates, languages and settings are not date-filtered).
 - Trashed items are left out unless **Include deleted** is ticked — tags included, since trashed entries carry their ids.
 - Images and icons referenced by exported entries travel in the file, as they are.
@@ -532,7 +537,7 @@ The whole vault can be backed up and restored as one self-contained file (`.vaul
 - Three modes, from least to most invasive: **Add Vault** (into a new vault, then switch to it — the default, since it can't touch existing data), **Merge** (imported entries and tasks are added as copies under new ids, so nothing existing is overwritten; categories and tags are matched to the vault's own), and **Replace** (overwrite the selected content in the current vault, with a warning).
 - Add Vault asks for the new vault's name **and folder**, with the same folder row as creating a vault (default `Documents/Emerald Vaults/{name}`). The folder is checked before anything is touched: it must be empty or not exist yet, must not hold a vault, and must be readable. The new vault then asks for its own password; cancelling that cancels the import and removes the empty vault again — the folder too, but only if the import created it and it is still empty; a folder that existed before stays, without the subfolders and settings file the import added.
 - A failed import — a corrupt file, a crash partway — leaves the vault exactly as it was: every mode fills a hidden copy of the database and swaps it in only once the import succeeded. The dialog then says what went wrong; another attempt starts with opening the file again.
-- If the file carries settings, Add Vault and Replace apply them; Merge lists them as checkboxes (appearance, trash, sidebar, emoji, images, tag rule, automatic formatting, journal, templates) so only the ticked groups come in.
+- If the file carries settings, Add Vault and Replace apply them; Merge lists them as checkboxes (appearance, trash, sidebar, emoji, images, tag rule, automatic formatting, templates, tabs) so only the ticked groups come in.
 - No import touches the vault's `backups/` or `export/` folder.
 
 **Automatic backup.** It is set on the [start page](#vaults), once for all vaults.
@@ -579,7 +584,7 @@ Right-click any entry in the left sidebar or in any list view (List, Cards, Card
 
 Settings are **per vault** — stored in the vault's own `settings.json`. Switching vaults switches the whole configuration, and a vault folder copied to another machine keeps its settings; a new vault starts with the defaults. Language, theme, updates, About and the automatic backup belong to the installation and live on the [start page](#vaults). The window has six pages:
 
-- **General** — the two fonts, interface size and editor text size (see [Typography](#typography), [Sizing](#sizing)).
+- **General** — the two fonts, interface size and editor text size, and whether "in a new tab" opens in the background (see [Tabs & Workspace](#tabs--workspace), [Typography](#typography), [Sizing](#sizing)).
 - **Sidebar** — which list the left entry list shows (All entries, one dashboard's entries, or the tasks), and how many entries it lists before "Show more".
 - **Entries** — the emoji picker's default set, how inserted images are stored (photos as JPEG, size limits), whether new tags may appear on the spot (typed, from a template, from an import), **Automatic formatting** (Markdown shortcuts such as `# ` or `**bold**`; typography such as curly quotes, dashes, arrows and fractions; auto-links for typed or pasted addresses — each its own switch, applying to editors opened afterwards).
 - **Security** — remember on this device, lock now, change password (see [Vault Encryption](#vault-encryption)).

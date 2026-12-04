@@ -11,7 +11,7 @@ import { save, message } from '@tauri-apps/plugin-dialog';
 import { exportFilename } from './helpers';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { useUIStore } from '../store/uiStore';
+import { setActiveView } from '../store/tabStore';
 import { useEntryStore } from '../store/entryStore';
 import { liveTagNames, useTagStore } from '../store/tagStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -777,8 +777,8 @@ async function discardEntry(id: string): Promise<void> {
 export async function showImportedItems(result: EmeraldImportResult, target: ImportTarget = { kind: 'none' }): Promise<void> {
   await reloadModules(['entries']);
   const [firstEntry] = result.entries;
-  if (firstEntry) useUIStore.getState().setActiveView(entryView(firstEntry, dashboardOf(target)));
-  else if (result.templates[0]) useUIStore.getState().setActiveView({ type: 'templates', id: result.templates[0] });
+  if (firstEntry) setActiveView(entryView(firstEntry, dashboardOf(target)));
+  else if (result.templates[0]) setActiveView({ type: 'templates', id: result.templates[0] });
   const counts = { entries: result.entries.length, templates: result.templates.length, skipped: result.skipped };
   await message(
     i18n.t(result.skipped > 0 ? 'emeraldImport.doneSkipped' : 'emeraldImport.done', counts),
@@ -948,5 +948,5 @@ export async function importMarkdown(file: MarkdownFile, target: ImportTarget): 
     throw err;
   }
   await reloadModules(['entries']);
-  useUIStore.getState().setActiveView(entryView(entry.id, byName ? 'all' : dashboardOf(target)));
+  setActiveView(entryView(entry.id, byName ? 'all' : dashboardOf(target)));
 }

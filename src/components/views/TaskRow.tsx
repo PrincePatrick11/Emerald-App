@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Flag, Link2, Plus } from 'lucide-react';
 import { useTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
-import { useUIStore } from '../../store/uiStore';
+import { selectActiveView, useTabStore } from '../../store/tabStore';
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { displayTitle } from '../../lib/entryTitle';
 import { categoryLabel } from '../../lib/categories';
@@ -65,7 +65,10 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
   const { t } = useTranslation();
   // Like `.sidebar-item.active`: the mark hangs on the active view — it stays
   // while the deep link points at this row.
-  const isTarget = useUIStore((s) => s.activeView.type === 'tasks' && s.activeView.id === task.id);
+  const isTarget = useTabStore((s) => {
+    const view = selectActiveView(s);
+    return view.type === 'tasks' && view.id === task.id;
+  });
   const allTasks = useTaskStore((s) => s.tasks);
   const links = useTaskStore((s) => s.links);
   const updateTask = useTaskStore((s) => s.updateTask);

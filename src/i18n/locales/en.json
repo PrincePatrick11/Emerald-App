@@ -1273,6 +1273,11 @@
     "entriesByCategory": "Entries by category",
     "includeUncategorizedHint": "Entries without a category, and those whose category is in the trash.",
     "groupTemplates": "Templates",
+    "groupTabs": "Tabs",
+    "tabsSection": "Tabs",
+    "tabsSectionHint": "Whether a tab you open “in a new tab” becomes active at once.",
+    "openTabsInBackground": "Open new tabs in the background",
+    "openTabsInBackgroundHint": "Middle click, “Open in New Tab” and “Duplicate” leave you on your current tab.",
     "previewEntries": "Entries",
     "previewTemplates": "Templates",
     "previewTasks": "Tasks",
@@ -1442,7 +1447,28 @@
   "tabBar": {
     "editing": "Editing",
     "closeTab": "Close tab",
-    "newTab": "New tab"
+    "newTab": "New tab",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "duplicate": "Duplicate",
+    "color": "Colour",
+    "noColor": "No colour",
+    "colors": {
+      "green": "Green",
+      "violet": "Violet",
+      "blue": "Blue",
+      "rose": "Red",
+      "amber": "Amber",
+      "cyan": "Cyan",
+      "orange": "Orange",
+      "purple": "Purple",
+      "pink": "Pink",
+      "teal": "Teal",
+      "lime": "Lime"
+    },
+    "close": "Close",
+    "closeOthers": "Close others",
+    "closeRight": "Close to the right"
   },
   "templates": {
     "untitled": "Untitled template",

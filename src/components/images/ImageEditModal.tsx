@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useImageStore } from '../../store/imageStore';
 import { deletePicture, placesShowing } from '../../store/imageActions';
 import { useUndoStore } from '../../store/undoStore';
-import { useUIStore } from '../../store/uiStore';
+import { setActiveView } from '../../store/tabStore';
 import { imageSrc } from '../../lib/images';
 import { imageRoleLabelKey, type ImageUse } from '../../lib/imageUsage';
 import { displayTitle } from '../../lib/entryTitle';
@@ -51,7 +51,6 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
 }) {
   const { t } = useTranslation();
   const pushUndo = useUndoStore((s) => s.push);
-  const setActiveView = useUIStore((s) => s.setActiveView);
   const uses = useImageStore((s) => s.uses.get(file)) ?? [];
   const [name, setName] = useState(image?.name ?? '');
   const [tags, setTags] = useState<string[]>(image?.tags ?? []);

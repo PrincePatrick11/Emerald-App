@@ -33,6 +33,7 @@ import { useMouseNavigation } from '../../hooks/useMouseNavigation';
 import { hasOpenEdits, settleBeforeExit } from '../../lib/openEdits';
 import { restoreDrafts } from '../../store/draftStore';
 import { loadVaultPrefs } from '../../store/vaultPrefs';
+import { loadVaultTabs } from '../../store/vaultTabs';
 import { startAutoBackup } from '../../lib/autoBackup';
 
 // No props, everything through their own store subscriptions: `memo` keeps them
@@ -146,11 +147,13 @@ export default function AppShell() {
       return ensureVaultReady(active).then(() => {
         // As in `openActiveVault`: the settings before the database. Before
         // that, whatever drafts a crash left behind — before a page looks for
-        // them — and how this vault's lists should look.
+        // them — and how this vault's lists should look. Its tabs come last,
+        // over the loaded records.
         loadVaultPrefs(vaultState.activeVaultId);
         return restoreDrafts(vaultState.activeVaultId)
           .then(() => useSettingsStore.getState().loadForVault(vaultState.activeVaultId))
-          .then(reloadAllStores);
+          .then(reloadAllStores)
+          .then(() => loadVaultTabs(vaultState.activeVaultId));
       }).catch(async (err: unknown) => {
         // Cancelled, or the vault would not open (folder gone, from another
         // version): the picker comes up instead, and says why unless it

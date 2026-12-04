@@ -1273,6 +1273,11 @@
     "entriesByCategory": "Entradas por categoría",
     "includeUncategorizedHint": "Entradas sin categoría y aquellas cuya categoría está en la papelera.",
     "groupTemplates": "Plantillas",
+    "groupTabs": "Pestañas",
+    "tabsSection": "Pestañas",
+    "tabsSectionHint": "Si una pestaña abierta «en nueva pestaña» se activa al instante.",
+    "openTabsInBackground": "Abrir pestañas nuevas en segundo plano",
+    "openTabsInBackgroundHint": "El clic central, «Abrir en nueva pestaña» y «Duplicar» te dejan en tu pestaña actual.",
     "previewEntries": "Entradas",
     "previewTemplates": "Plantillas",
     "previewTasks": "Tareas",
@@ -1442,7 +1447,28 @@
   "tabBar": {
     "editing": "Editando",
     "closeTab": "Cerrar pestaña",
-    "newTab": "Nueva pestaña"
+    "newTab": "Nueva pestaña",
+    "pin": "Fijar",
+    "unpin": "Desfijar",
+    "duplicate": "Duplicar",
+    "color": "Color",
+    "noColor": "Sin color",
+    "colors": {
+      "green": "Verde",
+      "violet": "Violeta",
+      "blue": "Azul",
+      "rose": "Rojo",
+      "amber": "Ámbar",
+      "cyan": "Cian",
+      "orange": "Naranja",
+      "purple": "Morado",
+      "pink": "Rosa",
+      "teal": "Turquesa",
+      "lime": "Lima"
+    },
+    "close": "Cerrar",
+    "closeOthers": "Cerrar otras pestañas",
+    "closeRight": "Cerrar pestañas a la derecha"
   },
   "templates": {
     "untitled": "Plantilla sin título",

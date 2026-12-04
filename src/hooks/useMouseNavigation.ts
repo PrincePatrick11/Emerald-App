@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { isMacOS, isTauri } from '../lib/platform';
 import { HISTORY_BUTTON_STEPS, isHistoryButton } from '../lib/mouseButtons';
 import { hasOpenModal } from '../components/ui/Modal';
-import { useUIStore } from '../store/uiStore';
+import { navigateBack, navigateForward } from '../store/tabStore';
 
 /** Multimedia keyboards — and mouse drivers that send these keys instead of a click. */
 const KEY_STEPS: Partial<Record<string, -1 | 1>> = { BrowserBack: -1, BrowserForward: 1 };
@@ -36,7 +36,6 @@ function step(delta: -1 | 1): void {
   // Above a modal the page behind it is not visible: a step there
   // would only be noticed once it closes.
   if (hasOpenModal()) return;
-  const { navigateBack, navigateForward } = useUIStore.getState();
   if (delta < 0) navigateBack();
   else navigateForward();
 }
