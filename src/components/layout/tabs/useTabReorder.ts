@@ -43,7 +43,7 @@ function clearStyles(el: HTMLElement): void {
 }
 
 /**
- * The click that ends a drag selects nothing — as the click ending a rail dashboard drag opens nothing.
+ * The click that ends a drag selects nothing — as the click ending a rail view drag opens nothing.
  * Whether the browser sends it at all depends on whether the dropped pill's
  * node moved, so it is caught once in the capture phase, right after release.
  */

@@ -11,7 +11,7 @@ import { markAutoBackupErrorSeen } from '../../lib/autoBackup';
 import { asUpdateError, checkForUpdate, updateSettings } from '../../lib/updates';
 import { openVaultPicker } from '../../store/vaultPickerStore';
 import CreateItemModal from './CreateItemModal';
-import { useRailDashboards } from './RailDashboards';
+import { useRailViews } from './RailViews';
 import { RAIL_WIDTH } from '../../lib/areaLayout';
 import { FoldedAreasRail } from './areas/FoldedAreas';
 
@@ -66,7 +66,7 @@ export default function LeftSidebarRail() {
   const activeViewType = useTabStore((s) => selectActiveView(s).type);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const railDashboards = useRailDashboards();
+  const railViews = useRailViews();
 
   // The check at startup lives here and not in App.tsx because its only
   // visible result is the dot on the start page button below. Found or not:
@@ -121,14 +121,14 @@ export default function LeftSidebarRail() {
           <RailButton onClick={() => setCreateOpen(true)} title={t('createItem.title')}>
             <Plus size={18} />
           </RailButton>
-          {/* "All entries": the dashboard without a filter, so nothing can
-              become unfindable. Every dashboard button carries `data-dashboard-id`
+          {/* "All entries": the view without a filter, so nothing can
+              become unfindable. Every view button carries `data-view-id`
               for selectors that outlive a session. */}
-          {railDashboards.allButton}
+          {railViews.allButton}
         </div>
-        {/* The dashboards in their order (drag to move), then the tasks. */}
+        {/* The views in their order (drag to move), then the tasks. */}
         <div className={RAIL_GROUP}>
-          {railDashboards.group}
+          {railViews.group}
           {viewButton('tasks', TASKS_VIEW)}
         </div>
         <div className={RAIL_GROUP}>
@@ -187,7 +187,7 @@ export default function LeftSidebarRail() {
       </div>
 
       {createOpen && <CreateItemModal onClose={() => setCreateOpen(false)} />}
-      {railDashboards.menu}
+      {railViews.menu}
       {settingsOpen && (
         <Suspense fallback={null}>
           <SettingsModal onClose={() => setSettingsOpen(false)} />

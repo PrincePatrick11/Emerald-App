@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 
 /**
  * An on/off switch with track and knob. For settings that take effect
- * immediately and have no third state: in the dashboard sidebar,
+ * immediately and have no third state: in the view sidebar,
  * grouping and display. A block's yes/no field (`ToggleSwitch` in the
  * yes/no kind's views) is deliberately something else: there the value is content, with
  * a label, not a control.
@@ -40,7 +40,7 @@ function Switch({ checked, onChange, disabled, title }: {
  * above it, in a block's settings below its row and in the
  * sections of the settings window.
  */
-export function SwitchRow({ icon: Icon, label, hint, checked, onChange, disabled, title, variant = 'dashboard' }: {
+export function SwitchRow({ icon: Icon, label, hint, checked, onChange, disabled, title, variant = 'view' }: {
   icon?: LucideIcon;
   label: string;
   /** Sits quietly below the label and may wrap. */
@@ -50,13 +50,13 @@ export function SwitchRow({ icon: Icon, label, hint, checked, onChange, disabled
   disabled?: boolean;
   /** Tooltip, e.g. why the switch is currently disabled. */
   title?: string;
-  variant?: 'dashboard' | 'sidebar' | 'panel';
+  variant?: 'view' | 'sidebar' | 'panel';
 }) {
   const sidebar = variant === 'sidebar';
   return (
     <label
       title={title}
-      // Dashboard: px-3 like the trigger of the select above it (FieldDropdown)
+      // View: px-3 like the trigger of the select above it (FieldDropdown)
       // and the filter rows below; icon and switch line up with the icon
       // and chevron of the sorting. One line is 30px tall like the other
       // controls in the sidebar; if the label wraps, it stays tight.

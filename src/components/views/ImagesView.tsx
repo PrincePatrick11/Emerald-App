@@ -16,7 +16,7 @@ import ImageEditModal from '../images/ImageEditModal';
 import AddImagesModal from '../images/AddImagesModal';
 import { isImportPath } from '../../lib/importPaths';
 import { useImportWindowStore } from '../../store/importWindowStore';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 
 type ImageItem = PictureItem;
 
@@ -65,7 +65,7 @@ export default function ImagesView() {
 
   return (
     <>
-      <CollectionDashboard<ImageItem>
+      <CollectionList<ImageItem>
         state={state}
         title={t('nav.images')}
         primaryAction={{ label: t('images.add'), onClick: () => setAdding(true) }}

@@ -87,7 +87,7 @@ html[data-theme='emerald-parchment'] {
   --danger-soft-text: #b63f32;
   --danger-soft-border: rgba(182, 63, 50, 0.5);
   /* Frame + sheet (design.md, Shell Layout): title bar, rail and left
-     sidebar are the frame, content and right sidebar the sheet on top of it. */
+     sidebar are the frame, the areas with tabs the sheets on top of it. */
   --shell-bg: #ecdec7;
   --sheet-bg: #faf3e6;
   --sheet-border: rgba(145, 108, 70, 0.28);

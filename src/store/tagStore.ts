@@ -4,10 +4,10 @@ import { registerTagLookup } from '../lib/templateTags';
 import { getDb } from '../lib/db';
 import { fromRow, type DbRow } from '../lib/row';
 import { replaceTagId, tagNameKey, unlinkTags } from '../lib/tagRefs';
-import { replaceTagsInDashboards } from '../lib/schema';
+import { replaceTagsInViews } from '../lib/schema';
 import { dropBlockTagStatements, retagBlocks, type BlockOwner } from '../lib/blockStore';
 import { retagContent } from '../lib/blocks/blockRemap';
-import { useDashboardStore } from './dashboardStore';
+import { useViewStore } from './viewStore';
 import { useEntryStore } from './entryStore';
 import { useTemplateStore } from './templateStore';
 import { useImageStore } from './imageStore';
@@ -108,7 +108,7 @@ async function reviveTrashedNamesake(name: string): Promise<Tag | null> {
 /**
  * Deletes tags permanently: the rows, their links with them (CASCADE), the
  * blocks' references to them (blocks still naming one give no tag), and their
- * place in the dashboards' filters.
+ * place in the views' filters.
  */
 async function purgeTags(ids: string[]): Promise<void> {
   if (!ids.length) return;
@@ -117,8 +117,8 @@ async function purgeTags(ids: string[]): Promise<void> {
     ...ids.map((id) => ['DELETE FROM tags WHERE id=$1', [id]] as [string, unknown[]]),
     ...dropBlockTagStatements(ids),
   ]);
-  await replaceTagsInDashboards(db, ids);
-  await useDashboardStore.getState().fetchDashboards();
+  await replaceTagsInViews(db, ids);
+  await useViewStore.getState().fetchViews();
   dropFromStores(ids);
 }
 
@@ -249,8 +249,8 @@ export const useTagStore = create<TagState>((set, get) => {
         // The blocks that give it give the namesake from now on.
         const owners = await retagBlocks(db, id, namesake.id);
         await db.execute('DELETE FROM tags WHERE id=$1', [id]);
-        await replaceTagsInDashboards(db, [id], namesake.id);
-        await useDashboardStore.getState().fetchDashboards();
+        await replaceTagsInViews(db, [id], namesake.id);
+        await useViewStore.getState().fetchViews();
         dropFromStores([id], namesake.id);
         retagInStores(owners, id, namesake.id);
         return;

@@ -44,7 +44,7 @@ export interface GlyphPickerProps {
 }
 
 /**
- * The popover behind `EmojiPicker` and `DashboardSymbolPicker`: open state, outside
+ * The popover behind `EmojiPicker` and `ViewSymbolPicker`: open state, outside
  * click and Escape in the capture phase, a search above a grid of cells, the
  * chosen cell in jade. The pickers only bring their cells. The `emoji-picker-*`
  * classes are the emoji picker's by history and style every cell alike.

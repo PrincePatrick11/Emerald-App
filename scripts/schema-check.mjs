@@ -132,7 +132,7 @@ const entry = join(workDir, 'entry.ts');
 writeFileSync(
   entry,
   `export { runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks } from '${root}/src/lib/db';
-   export { TABLES, TABLE_DDL, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames, collectUsedIconFilenames, replaceTagsInDashboards } from '${root}/src/lib/schema';
+   export { TABLES, TABLE_DDL, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames, collectUsedIconFilenames, replaceTagsInViews } from '${root}/src/lib/schema';
    export { readTagLinks, replaceTagId, tagStatements } from '${root}/src/lib/tagRefs';
    export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
@@ -179,7 +179,7 @@ globalThis.localStorage ??= {
 const {
   runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks,
   TABLES, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames,
-  collectUsedIconFilenames, replaceTagsInDashboards, readTagLinks, replaceTagId, tagStatements,
+  collectUsedIconFilenames, replaceTagsInViews, readTagLinks, replaceTagId, tagStatements,
   assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, insertBlockDefinitions,
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
@@ -442,17 +442,17 @@ console.log('\n3. checkIntegrity finds what foreign keys do not cover\n');
   const circle = (await checkIntegrity(db)).filter((o) => o.table === 'tasks').map((o) => o.id).sort().join();
   check('checkIntegrity reports the tasks of a circle of parent tasks, not the one merely hanging under it', circle === 'ca,cb', circle);
   await db.execute("UPDATE tasks SET parent_task_id=NULL WHERE id IN ('ca','cb','cc')");
-  // A dashboard filtering by a tag that is gone points nowhere.
+  // A view filtering by a tag that is gone points nowhere.
   await db.execute("INSERT INTO tags (id,name) VALUES ('tg1','Da')");
   await db.execute(
-    `INSERT INTO dashboards (id,name,filter,created_at,updated_at) VALUES ('dt','T',$1,$2,$2)`,
+    `INSERT INTO views (id,name,filter,created_at,updated_at) VALUES ('dt','T',$1,$2,$2)`,
     [JSON.stringify({ tags: ['tg1', 'weg'] }), now],
   );
-  check('checkIntegrity reports a dashboard filtering by a missing tag',
-    (await checkIntegrity(db)).some((o) => o.table === 'dashboards' && o.missingTarget === 'tags.weg'));
-  await replaceTagsInDashboards(db, ['weg']);
-  check('replaceTagsInDashboards drops a tag that is gone from the filters',
-    JSON.parse((await db.select("SELECT filter FROM dashboards WHERE id='dt'"))[0].filter).tags.join() === 'tg1');
+  check('checkIntegrity reports a view filtering by a missing tag',
+    (await checkIntegrity(db)).some((o) => o.table === 'views' && o.missingTarget === 'tags.weg'));
+  await replaceTagsInViews(db, ['weg']);
+  check('replaceTagsInViews drops a tag that is gone from the filters',
+    JSON.parse((await db.select("SELECT filter FROM views WHERE id='dt'"))[0].filter).tags.join() === 'tg1');
   db.close();
 }
 
@@ -635,7 +635,7 @@ console.log('\n6. Insertion order during import\n');
   db.close();
 }
 
-console.log('\n7. Seeds: built-in categories, starter set, built-in templates and dashboards\n');
+console.log('\n7. Seeds: built-in categories, starter set, built-in templates and views\n');
 
 {
   const cats = await baseline.select('SELECT id, name, is_builtin, sort_order FROM categories ORDER BY sort_order');
@@ -695,42 +695,42 @@ console.log('\n7. Seeds: built-in categories, starter set, built-in templates an
       row?.name === name && blocks.map((b) => b.type).join() === types && JSON.stringify(named) === JSON.stringify(fields),
       JSON.stringify({ name: row?.name, types: blocks.map((b) => b.type), named }));
   }
-  const dashboards = await baseline.select('SELECT id, builtin, position, filter, sort FROM dashboards ORDER BY position');
-  const filterOf = (id) => JSON.parse(dashboards.find((d) => d.id === id)?.filter ?? 'null');
-  check('four built-in dashboards, "all" first, each with its key as ID',
-    dashboards.map((d) => d.id).join() === 'all,journal,practice,knowledge' && dashboards.every((d) => d.builtin === d.id), JSON.stringify(dashboards));
+  const savedViews = await baseline.select('SELECT id, builtin, position, filter, sort FROM views ORDER BY position');
+  const filterOf = (id) => JSON.parse(savedViews.find((d) => d.id === id)?.filter ?? 'null');
+  check('four built-in views, "all" first, each with its key as ID',
+    savedViews.map((d) => d.id).join() === 'all,journal,practice,knowledge' && savedViews.every((d) => d.builtin === d.id), JSON.stringify(savedViews));
   check('"all" has no filter; journal, practice and knowledge filter by their starter categories',
     JSON.stringify(filterOf('all')) === '{}'
       && JSON.stringify(filterOf('journal')) === JSON.stringify({ categories: ['journal', 'dreams'] })
       && JSON.stringify(filterOf('practice')) === JSON.stringify({ categories: ['sigils', 'altars', 'ritual', 'bindrunes'] })
       && JSON.stringify(filterOf('knowledge')) === JSON.stringify({ categories: ['deities', 'crystals'] }),
-    JSON.stringify(dashboards));
-  check('every category of a dashboard exists', (await checkIntegrity(baseline)).filter((o) => o.table === 'dashboards').length === 0);
+    JSON.stringify(savedViews));
+  check('every category of a view exists', (await checkIntegrity(baseline)).filter((o) => o.table === 'views').length === 0);
 }
 
 console.log('\n8. Templates and the lexicon\n');
 
 {
-  // Dashboard filters: detect orphans, clean them up when a category is permanently deleted.
+  // View filters: detect orphans, clean them up when a category is permanently deleted.
   const db = await freshVault('templates.db');
   await db.execute(
     `INSERT INTO categories (id,name,emoji,sort_order,is_builtin) VALUES ('weg','Weg','x',99,0)`
   );
   await db.execute(
-    `INSERT INTO dashboards (id,name,filter,created_at,updated_at) VALUES ('d1','Eigen',$1,$2,$2)`, // lang-ok
+    `INSERT INTO views (id,name,filter,created_at,updated_at) VALUES ('d1','Eigen',$1,$2,$2)`, // lang-ok
     [JSON.stringify({ categories: ['weg', 'crystals', 'fehlt'] }), now],
   );
   await insertWithStack(db, 'templates', { id: 't1', name: 'Vorlage', created_at: now, updated_at: now }, `<p><img src="${'d'.repeat(64)}.png"></p>`);
   const orphans = await checkIntegrity(db);
   check(
-    'checkIntegrity reports a dashboard filtering by a missing category',
-    orphans.length === 1 && orphans[0].table === 'dashboards' && orphans[0].missingTarget === 'categories.fehlt',
+    'checkIntegrity reports a view filtering by a missing category',
+    orphans.length === 1 && orphans[0].table === 'views' && orphans[0].missingTarget === 'categories.fehlt',
     JSON.stringify(orphans)
   );
   await reassignCategoryContent(db, 'weg');
-  const [d1] = await db.select("SELECT filter FROM dashboards WHERE id='d1'");
+  const [d1] = await db.select("SELECT filter FROM views WHERE id='d1'");
   check(
-    'reassignCategoryContent removes the category from the dashboards\' filters',
+    'reassignCategoryContent removes the category from the views\' filters',
     !d1.filter.includes('"weg"') && d1.filter.includes('"crystals"'),
     d1.filter
   );
@@ -753,18 +753,18 @@ console.log('\n8. Templates and the lexicon\n');
     (await collectUsedImageFilenames(db)).has(`${'e'.repeat(64)}.webp`)
   );
 
-  // Merging: the dashboards name the surviving category, once.
+  // Merging: the views name the surviving category, once.
   await db.execute(`INSERT INTO categories (id,name,emoji,sort_order,is_builtin) VALUES ('alt','Alt','x',100,0), ('neu','Neu','x',101,0)`);
   await db.execute(
-    `INSERT INTO dashboards (id,name,filter,created_at,updated_at) VALUES ('d2','A',$1,$3,$3), ('d3','B',$2,$3,$3)`,
+    `INSERT INTO views (id,name,filter,created_at,updated_at) VALUES ('d2','A',$1,$3,$3), ('d3','B',$2,$3,$3)`,
     [JSON.stringify({ categories: ['alt'] }), JSON.stringify({ categories: ['alt', 'neu'] }), now],
   );
   await reassignCategoryContent(db, 'alt', 'neu');
-  const merged = Object.fromEntries((await db.select("SELECT id, filter FROM dashboards WHERE id IN ('d2','d3')"))
+  const merged = Object.fromEntries((await db.select("SELECT id, filter FROM views WHERE id IN ('d2','d3')"))
     .map((r) => [r.id, JSON.parse(r.filter).categories]));
-  check('merging: a dashboard of the old category shows the surviving one',
+  check('merging: a view of the old category shows the surviving one',
     JSON.stringify(merged.d2) === '["neu"]', JSON.stringify(merged));
-  check('merging: a dashboard with both categories names the survivor once',
+  check('merging: a view with both categories names the survivor once',
     JSON.stringify(merged.d3) === '["neu"]', JSON.stringify(merged));
   check('merging: no orphans', (await checkIntegrity(db)).filter((o) => o.missingTarget !== 'categories.fehlt').length === 0);
   db.close();
@@ -1016,12 +1016,12 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     ...tagStatements('image', 'img1', ['t-b']),
   ]);
   globalThis.harnessIconFiles = [ico('a'), ico('b'), ico('c')];
-  // A dashboard's line symbol is neither file nor emoji; one this version does not know is dropped on the way in.
+  // A view's line symbol is neither file nor emoji; one this version does not know is dropped on the way in.
   await src.execute(
-    `INSERT INTO dashboards (id,name,icon,filter,created_at,updated_at) VALUES ('dsym','S','symbol:telescope','{}',$1,$1), ('dgone','G','symbol:no-such-symbol','{}',$1,$1)`,
+    `INSERT INTO views (id,name,icon,filter,created_at,updated_at) VALUES ('dsym','S','symbol:telescope','{}',$1,$1), ('dgone','G','symbol:no-such-symbol','{}',$1,$1)`,
     [now],
   );
-  // A symbol only belongs on a dashboard: on an entry a restore drops it.
+  // A symbol only belongs on a view: on an entry a restore drops it.
   await src.execute("UPDATE entries SET icon = 'symbol:moon' WHERE id = $1", [J]);
   await src.execute(`INSERT INTO tasks (id,title,created_at,updated_at) VALUES ($1,'Aufgabe',$2,$2)`, [TASK, now]); // lang-ok
   // A task with all its fields: a description with a picture and a link chip, a due date, tags, a subtask.
@@ -1086,9 +1086,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const [wRow] = await dst.select('SELECT icon, cover_image FROM entries WHERE id = $1', [W]);
   const [tRow] = await dst.select('SELECT icon FROM templates WHERE id = $1', [TPL]);
   check('restore: icons are stored anew and the rows name them', wRow.icon === iconNames.get(ico('b')) && tRow.icon === iconNames.get(ico('c')), { wRow, tRow });
-  const symbolIcons = Object.fromEntries((await dst.select("SELECT id, icon FROM dashboards WHERE id IN ('dsym','dgone')")).map((r) => [r.id, r.icon]));
+  const symbolIcons = Object.fromEntries((await dst.select("SELECT id, icon FROM views WHERE id IN ('dsym','dgone')")).map((r) => [r.id, r.icon]));
   const [jRow] = await dst.select('SELECT icon FROM entries WHERE id = $1', [J]);
-  check("restore: a dashboard keeps its line symbol, an unknown symbol or one on an entry falls back to the default, and none travels as an icon file",
+  check("restore: a view keeps its line symbol, an unknown symbol or one on an entry falls back to the default, and none travels as an icon file",
     symbolIcons.dsym === 'symbol:telescope' && !symbolIcons.dgone && !jRow.icon && !collected.icons.some((n) => n.startsWith('symbol:')), { symbolIcons, jRow, icons: collected.icons });
   check('restore: the cover names the picture stored here', wRow.cover_image === names.get(pic('7')), wRow);
   check("restore: the block copy's icon is renamed and referenced as an icon",
@@ -1208,7 +1208,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
 
   // A starter category renamed here (or named in another app language there)
   // is still the same category: matched by ID, no duplicate, and the built-in
-  // dashboards keep pointing at it.
+  // views keep pointing at it.
   const dreamsSrc = await freshVault('backup-starter-src.db');
   clearSavedBlocks();
   await insertWithStack(dreamsSrc, 'entries', { id: 'dream-1', title: 'Tower', category_id: 'dreams', created_at: now, updated_at: now }, '<p>Tower</p>');
@@ -1222,10 +1222,10 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   await doReplace(dreamsDst, dreamsFile.content, dreamsFile.files);
   const categoriesAfter = (await dreamsDst.select('SELECT COUNT(*) AS n FROM categories'))[0].n;
   const [dreamEntry] = await dreamsDst.select("SELECT category_id FROM entries WHERE id = 'dream-1'");
-  const journalFilter = JSON.parse((await dreamsDst.select("SELECT filter FROM dashboards WHERE id = 'journal'"))[0].filter);
+  const journalFilter = JSON.parse((await dreamsDst.select("SELECT filter FROM views WHERE id = 'journal'"))[0].filter);
   check('replace after renaming a starter category: no duplicate category is created',
     categoriesAfter === categoriesBefore, { categoriesBefore, categoriesAfter });
-  check('replace after renaming a starter category: its entries stay in it and the Journal dashboard still shows it',
+  check('replace after renaming a starter category: its entries stay in it and the Journal view still shows it',
     dreamEntry?.category_id === 'dreams' && journalFilter.categories?.includes('dreams'), { dreamEntry, journalFilter });
   dreamsDst.close();
 
@@ -1246,7 +1246,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const swapFile = asFile(swapBackup);
   await doReplace(swapDst, swapFile.content, swapFile.files);
   const swapped = await swapDst.select("SELECT e.id, c.name FROM entries e JOIN categories c ON c.id = e.category_id WHERE e.id IN ('vision-1', 'own-1') ORDER BY e.id");
-  const swapJournal = JSON.parse((await swapDst.select("SELECT filter FROM dashboards WHERE id = 'journal'"))[0].filter);
+  const swapJournal = JSON.parse((await swapDst.select("SELECT filter FROM views WHERE id = 'journal'"))[0].filter);
   const [visionsRow] = await swapDst.select("SELECT id FROM categories WHERE name = 'Visions'");
   check("replace: a renamed starter and a category with the starter's old name stay two categories",
     localDreams === dreamsName && swapped.map((r) => `${r.id}:${r.name}`).join() === `own-1:${dreamsName},vision-1:Visions`

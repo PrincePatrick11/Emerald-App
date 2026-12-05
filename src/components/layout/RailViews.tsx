@@ -3,49 +3,49 @@ import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, SlidersHorizontal, Trash2 } from 'lucide-react';
 import RailButton from '../ui/RailButton';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
-import DashboardGlyph from '../ui/DashboardGlyph';
+import ViewGlyph from '../ui/ViewGlyph';
 import { DRAG_THRESHOLD_PX, trackPointerDrag } from '../../lib/pointerDrag';
-import { dashboardLabel } from '../../lib/dashboards';
-import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
-import { openDashboardSettings } from '../../store/dashboardSettingsStore';
-import { deleteDashboardWithUndo } from '../../store/dashboardActions';
+import { viewLabel } from '../../lib/views';
+import { viewOrAll, useViewStore } from '../../store/viewStore';
+import { openViewSettings } from '../../store/viewSettingsStore';
+import { deleteViewWithUndo } from '../../store/viewActions';
 import { setActiveView, useActiveView } from '../../store/tabStore';
-import type { ActiveView, Dashboard } from '../../types';
+import type { ActiveView, View } from '../../types';
 
-/** Where a dashboard's rail button leads: its list. */
-function viewOfDashboard(d: Dashboard): ActiveView {
-  return { type: 'dashboard', id: d.id };
+/** Where a view's rail button leads: its list. */
+function viewOfSavedView(d: View): ActiveView {
+  return { type: 'view', id: d.id };
 }
 
-/** Is the open page this dashboard's list? An unknown dashboard ID shows "All entries" (`DashboardView`). */
-function useIsActive(): (d: Dashboard) => boolean {
+/** Is the open page this view's list? An unknown view ID shows "All entries" (`ViewPage`). */
+function useIsActive(): (d: View) => boolean {
   const view = useActiveView();
-  const dashboards = useDashboardStore((s) => s.dashboards);
-  // The dashboard the page shows — its list, or an entry opened from it;
+  const savedViews = useViewStore((s) => s.savedViews);
+  // The view the page shows — its list, or an entry opened from it;
   // a gone one shows "All entries".
-  const shownId = view.type === 'dashboard' ? view.id ?? 'all' : view.type === 'entry' ? view.dashboard ?? 'all' : undefined;
-  const shown = shownId === undefined ? undefined : dashboardOrAll(dashboards, shownId)?.id;
+  const shownId = view.type === 'view' ? view.id ?? 'all' : view.type === 'entry' ? view.savedView ?? 'all' : undefined;
+  const shown = shownId === undefined ? undefined : viewOrAll(savedViews, shownId)?.id;
   return (d) => d.id === shown;
 }
 
 /**
- * The rail's dashboards: "All entries" on its own at the top, the others as
+ * The rail's views: "All entries" on its own at the top, the others as
  * a group in their order. A drag moves a button within the group (the order
  * is saved); right-click opens the settings, moves up or down, deletes.
  */
-export function useRailDashboards() {
+export function useRailViews() {
   const { t } = useTranslation();
-  const dashboards = useDashboardStore((s) => s.dashboards);
-  const reorder = useDashboardStore((s) => s.reorderDashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
+  const reorder = useViewStore((s) => s.reorderViews);
   const isActive = useIsActive();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<{ id: string; over: number } | null>(null);
   const groupRef = useRef<HTMLDivElement>(null);
-  /** The click that ends a drag must not open the dashboard. */
+  /** The click that ends a drag must not open the view. */
   const swallowClick = useRef(false);
 
-  const all = dashboards.find((d) => d.builtin === 'all');
-  const others = dashboards.filter((d) => d.builtin !== 'all');
+  const all = savedViews.find((d) => d.builtin === 'all');
+  const others = savedViews.filter((d) => d.builtin !== 'all');
 
   const shown = (() => {
     if (!drag) return others;
@@ -55,9 +55,9 @@ export function useRailDashboards() {
     return list;
   })();
 
-  const saveOrder = (ordered: Dashboard[]) => {
+  const saveOrder = (ordered: View[]) => {
     const ids = [...(all ? [all.id] : []), ...ordered.map((d) => d.id)];
-    reorder(ids).catch((e: unknown) => console.error('[RailDashboards] reordering failed:', e));
+    reorder(ids).catch((e: unknown) => console.error('[RailViews] reordering failed:', e));
   };
 
   const move = (id: string, step: -1 | 1) => {
@@ -70,7 +70,7 @@ export function useRailDashboards() {
   };
 
   const overIndex = (clientY: number): number => {
-    const buttons = Array.from(groupRef.current?.querySelectorAll<HTMLElement>('[data-dashboard-id]') ?? []);
+    const buttons = Array.from(groupRef.current?.querySelectorAll<HTMLElement>('[data-view-id]') ?? []);
     let best = 0;
     let bestDist = Infinity;
     buttons.forEach((button, i) => {
@@ -106,29 +106,29 @@ export function useRailDashboards() {
     });
   };
 
-  const button = (d: Dashboard, draggable: boolean) => (
+  const button = (d: View, draggable: boolean) => (
     <RailButton
       key={d.id}
-      data-dashboard-id={d.id}
+      data-view-id={d.id}
       active={isActive(d)}
-      onClick={() => { if (!swallowClick.current) setActiveView(viewOfDashboard(d)); }}
+      onClick={() => { if (!swallowClick.current) setActiveView(viewOfSavedView(d)); }}
       onPointerDown={draggable ? (e) => startDrag(e, d.id) : undefined}
       onContextMenu={(e) => { e.preventDefault(); setMenu({ id: d.id, x: e.clientX, y: e.clientY }); }}
-      title={dashboardLabel(t, d)}
+      title={viewLabel(t, d)}
       className={drag?.id === d.id ? 'opacity-60' : undefined}
     >
-      <DashboardGlyph dashboard={d} size={18} />
+      <ViewGlyph savedView={d} size={18} />
     </RailButton>
   );
 
-  const menuTarget = menu ? dashboards.find((d) => d.id === menu.id) : undefined;
+  const menuTarget = menu ? savedViews.find((d) => d.id === menu.id) : undefined;
   const menuIndex = menuTarget ? others.findIndex((d) => d.id === menuTarget.id) : -1;
   const menuActions: ContextMenuAction[] = menuTarget ? [
-    { label: t('dashboards.settings'), icon: <SlidersHorizontal size={12} />, onClick: () => openDashboardSettings(menuTarget.id) },
+    { label: t('views.settings'), icon: <SlidersHorizontal size={12} />, onClick: () => openViewSettings(menuTarget.id) },
     ...(menuTarget.builtin === 'all' ? [] : [
-      { label: t('dashboards.moveUp'), icon: <ArrowUp size={12} />, onClick: () => move(menuTarget.id, -1), disabled: menuIndex <= 0, separator: true },
-      { label: t('dashboards.moveDown'), icon: <ArrowDown size={12} />, onClick: () => move(menuTarget.id, 1), disabled: menuIndex >= others.length - 1 },
-      { label: t('common.delete'), icon: <Trash2 size={12} />, onClick: () => void deleteDashboardWithUndo(menuTarget.id), danger: true, separator: true },
+      { label: t('views.moveUp'), icon: <ArrowUp size={12} />, onClick: () => move(menuTarget.id, -1), disabled: menuIndex <= 0, separator: true },
+      { label: t('views.moveDown'), icon: <ArrowDown size={12} />, onClick: () => move(menuTarget.id, 1), disabled: menuIndex >= others.length - 1 },
+      { label: t('common.delete'), icon: <Trash2 size={12} />, onClick: () => void deleteViewWithUndo(menuTarget.id), danger: true, separator: true },
     ]),
   ] : [];
 

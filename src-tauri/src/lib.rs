@@ -441,13 +441,13 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
-    // Check items rather than plain ones: the rail, the side areas and the
+    // Check items rather than plain ones: the rail, the side area and the
     // properties window are a visible-or-not state, and a tick reads better
     // than a label that flips between "Show …" and "Hide …".
     // `set_view_menu_checked` keeps them in sync with the frontend, where a
     // vault switch brings its own layout.
     //
-    // All four start ticked because the frontend's default layout
+    // All of them start ticked because the frontend's default layout
     // (`defaultLayout` in `areaLayout.ts`) shows all of them. That is a second
     // copy of a frontend default — each vault restores its own layout, which
     // can start otherwise — and what keeps it honest is `AppShell`'s mount-time
@@ -464,14 +464,6 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
         app,
         "toggle-left-list",
         "Entry List",
-        true,
-        true,
-        None::<&str>,
-    )?;
-    let toggle_right_item = CheckMenuItem::with_id(
-        app,
-        "toggle-right-sidebar",
-        "Right Sidebar",
         true,
         true,
         None::<&str>,
@@ -494,7 +486,7 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
         None::<&str>,
     )?;
     // Starts unchecked, the frontend's default; `set_view_menu_checked`
-    // corrects it on the first render like the five above.
+    // corrects it on the first render like the four above.
     let lock_view_item = CheckMenuItem::with_id(
         app,
         "toggle-view-lock",
@@ -516,7 +508,6 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
     let view_submenu = Submenu::with_id_and_items(app, "view-submenu", "View", true, &[
         &toggle_rail_item,
         &toggle_left_item,
-        &toggle_right_item,
         &toggle_properties_item,
         &toggle_tab_bar_item,
         &PredefinedMenuItem::separator(app)?,
@@ -536,7 +527,6 @@ fn install_native_menu(app: &tauri::App) -> tauri::Result<()> {
             "check-updates"        => { app.emit("check-updates", ()).ok(); }
             "toggle-rail"          => { app.emit("toggle-rail", ()).ok(); }
             "toggle-left-list"     => { app.emit("toggle-left-list", ()).ok(); }
-            "toggle-right-sidebar" => { app.emit("toggle-right-sidebar", ()).ok(); }
             "toggle-properties"    => { app.emit("toggle-properties", ()).ok(); }
             "toggle-tab-bar"       => { app.emit("toggle-tab-bar", ()).ok(); }
             "toggle-view-lock"     => { app.emit("toggle-view-lock", ()).ok(); }
@@ -712,7 +702,7 @@ fn install_app_command_hook(window: &tauri::WebviewWindow) {
     }
 }
 
-/// Mirrors the frontend's layout — rail, side areas, properties window, the
+/// Mirrors the frontend's layout — rail, side area, properties window, the
 /// focused area's tab strip — and view lock onto the View menu's check items;
 /// "Properties" is enabled only while the focused area shows a properties window. Called on every change, because
 /// a vault switch or the properties window's own button can flip the same
@@ -720,7 +710,7 @@ fn install_app_command_hook(window: &tauri::WebviewWindow) {
 // One argument per check item: the frontend passes them by name.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
-fn set_view_menu_checked(app: tauri::AppHandle, rail: bool, left_list: bool, right_sidebar: bool, properties: bool, properties_available: bool, tab_bar: bool, view_locked: bool) {
+fn set_view_menu_checked(app: tauri::AppHandle, rail: bool, left_list: bool, properties: bool, properties_available: bool, tab_bar: bool, view_locked: bool) {
     use tauri::menu::MenuItemKind;
     let Some(menu) = app.menu() else { return };
 
@@ -732,7 +722,6 @@ fn set_view_menu_checked(app: tauri::AppHandle, rail: bool, left_list: bool, rig
                     match item.id().0.as_str() {
                         "toggle-rail" => { item.set_checked(rail).ok(); }
                         "toggle-left-list" => { item.set_checked(left_list).ok(); }
-                        "toggle-right-sidebar" => { item.set_checked(right_sidebar).ok(); }
                         "toggle-properties" => {
                             item.set_checked(properties).ok();
                             item.set_enabled(properties_available).ok();
@@ -759,7 +748,6 @@ fn update_menu_labels(
     show_splash: String,
     rail: String,
     entry_list: String,
-    right_sidebar: String,
     properties: String,
     tab_bar: String,
     switch_vault: String,
@@ -791,7 +779,6 @@ fn update_menu_labels(
                     let new_check_text = match item.id().0.as_str() {
                         "toggle-rail" => Some(rail.as_str()),
                         "toggle-left-list" => Some(entry_list.as_str()),
-                        "toggle-right-sidebar" => Some(right_sidebar.as_str()),
                         "toggle-properties" => Some(properties.as_str()),
                         "toggle-tab-bar" => Some(tab_bar.as_str()),
                         "toggle-view-lock" => Some(lock_view.as_str()),

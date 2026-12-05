@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { useTranslation } from 'react-i18next';
 import { useUIStore } from '../../store/uiStore';
@@ -13,7 +13,6 @@ import { hideSplash } from '../../lib/splash';
 import TitleBar from './titlebar/TitleBar';
 import LeftSidebarRailBase from './LeftSidebarRail';
 import LeftSidebarEntryListBase from './LeftSidebarEntryList';
-import RightSidebarBase, { showsListTools } from './RightSidebar';
 import AreaNodeView from './areas/AreaNodeView';
 import VaultPicker from './VaultPicker';
 import VaultKeyDialog from './VaultKeyDialog';
@@ -23,7 +22,7 @@ import { keyErrorOf, lockVault } from '../../lib/vaultKeys';
 import { vaultOpenErrorKey } from '../../lib/db';
 import UndoToast from '../ui/UndoToast';
 import SaveNoticeToast from '../ui/SaveNoticeToast';
-import { DashboardSettingsHost } from '../views/DashboardSettingsModal';
+import { ViewSettingsHost } from '../views/ViewSettingsModal';
 import ImageNoticeModal from '../ui/ImageNoticeModal';
 import { ImagePickerHost } from '../images/ImagePickerModal';
 import PreviewHost from '../preview/PreviewHost';
@@ -36,9 +35,9 @@ import { restoreDrafts } from '../../store/draftStore';
 import { loadVaultPrefs } from '../../store/vaultPrefs';
 import { loadVaultWorkspace } from '../../store/vaultWorkspace';
 import { setAreaWidth, useLayoutStore } from '../../store/layoutStore';
-import { focusArea, selectAreaView, useTabStore } from '../../store/tabStore';
+import { focusArea, useTabStore } from '../../store/tabStore';
 import {
-  AREA_MIN_WIDTH, centreOf, clampSideWidth, findArea, LEFT_AREA, MAIN_MIN_WIDTH, RAIL_WIDTH, RIGHT_AREA, tabAreaIds,
+  AREA_MIN_WIDTH, centreOf, clampSideWidth, findArea, LEFT_AREA, MAIN_MIN_WIDTH, RAIL_WIDTH, tabAreaIds,
   type AreaLeaf, type AreaNode,
 } from '../../lib/areaLayout';
 import { areasToFold, minWidthOf, topEdgeLeaves, withoutLeaves } from '../../lib/areaTree';
@@ -49,11 +48,10 @@ import { useViewMenuChecks } from '../../hooks/useViewMenuChecks';
 import { startAutoBackup } from '../../lib/autoBackup';
 
 // No props, everything through their own store subscriptions: `memo` keeps them
-// out of the shell's re-renders — otherwise dragging a side area would push every
-// mouse move through the list, the sheet with its editors and the list tools.
+// out of the shell's re-renders — otherwise dragging the side area would push
+// every mouse move through the list and the sheet with its editors.
 const LeftSidebarRail = memo(LeftSidebarRailBase);
 const LeftSidebarEntryList = memo(LeftSidebarEntryListBase);
-const RightSidebar = memo(RightSidebarBase);
 
 /* The width transition of the side areas. A class in `index.css`, not a
    `style={{ transition: … }}` built from SIDEBAR_ANIM_MS: an inline style
@@ -94,11 +92,9 @@ function useWindowWidth(): number {
   return width;
 }
 
-/** A side area being dragged to a new width: the width lives here until the drag ends. */
+/** The side area being dragged to a new width: the width lives here until the drag ends. */
 interface SideDrag {
   id: string;
-  /** +1: dragging rightwards widens it (the left side), -1: leftwards (the right side). */
-  direction: 1 | -1;
   startX: number;
   startWidth: number;
   width: number;
@@ -113,11 +109,9 @@ export default function AppShell() {
   const vaultLocked = useVaultStore((s) => s.locked);
   const pickerOpen = useVaultPickerStore((s) => s.open);
   const viewLocked = useUIStore((s) => s.viewLocked);
-  const dashboardMounted = useUIStore((s) => s.dashboardMounted);
   const layout = useLayoutStore((s) => s.layout);
   const main = layout.main;
   const focused = useTabStore((s) => s.focused);
-  const listToolsArea = useUIStore((s) => s.listToolsArea);
   const floating = useFoldStore((s) => s.floating);
   const windowWidth = useWindowWidth();
   const viewChecks = useViewMenuChecks();
@@ -132,90 +126,44 @@ export default function AppShell() {
   const [bootSettled, setBootSettled] = useState(false);
 
   const left = findArea(layout.root, LEFT_AREA);
-  const right = findArea(layout.root, RIGHT_AREA);
   const centre = centreOf(layout.root);
   const widthOf = (area: AreaLeaf | undefined) => (drag && area && drag.id === area.id ? drag.width : area?.width ?? 0);
   const railOpen = layout.rail;
   const entryListWidth = widthOf(left);
-  const rightWidth = widthOf(right);
-  // The right side only stands beside a list — the one worked with last
-  // (`listToolsArea`): an entry floats its own properties. The menu tick
-  // follows `right.open` alone, not whether it is shown.
-  //
-  // For folding it counts as wanted while any centre area shows a list,
-  // drawn or folded: a folded area's list is not mounted, so what it showed
-  // when last drawn stands for it. Otherwise folding the list's area would
-  // free the right side's width and unfold it again, round and round.
-  const appliedFolded = useFoldStore((s) => s.folded);
-  const centreIds = tabAreaIds(centre);
-  const listyKey = useTabStore((s) =>
-    centreIds.filter((id) => showsListTools(selectAreaView(s, id), !!dashboardMounted[id])).join(' '));
-  const lastListy = useRef<Record<string, boolean>>({});
-  const listyNow = listyKey ? listyKey.split(' ') : [];
-  const anyList = centreIds.some((id) =>
-    appliedFolded.includes(id) && id !== floating ? !!lastListy.current[id] : listyNow.includes(id));
-  useEffect(() => {
-    for (const id of centreIds) {
-      if (!appliedFolded.includes(id) || id === floating) lastListy.current[id] = listyNow.includes(id);
-    }
-  });
-  const rightWanted = !!right?.open && anyList;
 
   // A window too narrow for the layout folds areas away to the rail: the
-  // other areas with tabs one after the other, then the right side, then the
-  // entry list — never the main area. Worked out, not saved: the layout
-  // stays as it is and is back once the window is wide enough.
+  // other areas with tabs one after the other, then the side area — never the
+  // main area. Worked out, not saved: the layout stays as it is and is back
+  // once the window is wide enough.
   const folded = useMemo(() => {
     const gap = SHEET_GAP;
     const leafMin = (leaf: AreaLeaf) => (leaf.id === main ? MAIN_MIN_WIDTH : AREA_MIN_WIDTH);
     const leftWidth = (railOpen ? RAIL_WIDTH : 0) + (left?.open ? left.width ?? 0 : 0);
-    let room = windowWidth - leftWidth - (rightWanted ? right?.width ?? 0 : 0) - 2 * gap;
+    const room = windowWidth - leftWidth - 2 * gap;
     const ids = areasToFold(centre, main, room, leafMin, gap);
     const rest = withoutLeaves(centre, ids);
     const need = rest ? minWidthOf(rest, leafMin, gap) : 0;
-    if (need > room && rightWanted) {
-      ids.push(RIGHT_AREA);
-      room += right?.width ?? 0;
-    }
     if (need > room && left?.open) ids.push(LEFT_AREA);
     return ids;
-  }, [centre, main, windowWidth, railOpen, left, right, rightWanted]);
+  }, [centre, main, windowWidth, railOpen, left]);
   const foldedKey = folded.join(' ');
   useEffect(() => setFolded(folded), [foldedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The centre as drawn: without the areas folded away. The same object
   // while nothing folds, so the memoised tree does not render again.
   const drawnCentre = useMemo(
-    () => withoutLeaves(centre, folded.filter((id) => id !== LEFT_AREA && id !== RIGHT_AREA)) ?? centre,
+    () => withoutLeaves(centre, folded.filter((id) => id !== LEFT_AREA)) ?? centre,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [centre, foldedKey],
   );
   const leftFolded = folded.includes(LEFT_AREA);
-  const rightFolded = folded.includes(RIGHT_AREA);
   const leftListOpen = !!left?.open && !leftFolded;
-  const rightShown = !!right?.open && listToolsArea !== null && !rightFolded;
   const drawnAreas = tabAreaIds(drawnCentre);
   const several = drawnAreas.length > 1;
   // The areas that border the title bar carry their tabs there.
   const topAreas = topEdgeLeaves(drawnCentre).filter((leaf) => leaf.tabBar !== false).map((leaf) => leaf.id);
   const topKey = topAreas.join(' ');
   const titleBarAreas = useMemo(() => topAreas, [topKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Which list the right side serves: the one worked with last, among the
-  // areas one sees. Before paint, so the side does not flash empty.
-  const visibleAreas = floating && !drawnAreas.includes(floating) && floating !== LEFT_AREA && floating !== RIGHT_AREA
-    ? [...drawnAreas, floating] : drawnAreas;
-  const listAreasKey = useTabStore((s) =>
-    visibleAreas.filter((id) => showsListTools(selectAreaView(s, id), !!dashboardMounted[id])).join(' '));
-  useLayoutEffect(() => {
-    const showing = listAreasKey ? listAreasKey.split(' ') : [];
-    const previous = useUIStore.getState().listToolsArea;
-    const next = showing.includes(focused) ? focused
-      : previous && showing.includes(previous) ? previous
-        : showing.includes(main) ? main
-          : showing[0] ?? null;
-    useUIStore.getState().setListToolsArea(next);
-  }, [listAreasKey, focused, main]);
 
   // The area worked in folded away, or put away after floating: the work
   // goes on in the main area, not in one nobody sees.
@@ -226,7 +174,6 @@ export default function AppShell() {
   useCloseFloatingOnOutside();
 
   const leftListMounted = useDeferredUnmount(leftListOpen);
-  const rightSidebarMounted = useDeferredUnmount(rightShown);
 
   const needsVault = !hasActiveVault({ vaults, activeVaultId });
 
@@ -327,7 +274,6 @@ export default function AppShell() {
       showSplash:      t('menu.showSplash'),
       rail:            t('menu.rail'),
       entryList:       t('menu.entryList'),
-      rightSidebar:    t('menu.rightSidebar'),
       properties:      t('menu.properties'),
       tabBar:          t('menu.tabBar'),
       switchVault:     t('menu.switchVault'),
@@ -342,7 +288,7 @@ export default function AppShell() {
   useEffect(() => {
     invoke('set_view_menu_checked', { ...viewChecks })
       .catch(() => {/* desktop-only, ignore in browser preview */});
-  }, [viewChecks.rail, viewChecks.leftList, viewChecks.rightSidebar, viewChecks.properties, viewChecks.propertiesAvailable, viewChecks.tabBar, viewChecks.viewLocked]);
+  }, [viewChecks.rail, viewChecks.leftList, viewChecks.properties, viewChecks.propertiesAvailable, viewChecks.tabBar, viewChecks.viewLocked]);
 
   useMouseNavigation();
 
@@ -355,15 +301,15 @@ export default function AppShell() {
     return () => { unlisteners.forEach((p) => p.then((fn) => fn())); };
   }, []);
 
-  const startDrag = (area: AreaLeaf | undefined, direction: 1 | -1) => (e: React.PointerEvent) => {
+  const startDrag = (area: AreaLeaf | undefined) => (e: React.PointerEvent) => {
     if (!area?.width) return;
-    setDrag({ id: area.id, direction, startX: e.clientX, startWidth: area.width, width: area.width });
+    setDrag({ id: area.id, startX: e.clientX, startWidth: area.width, width: area.width });
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     if (!drag) return;
-    const width = clampSideWidth(drag.startWidth + drag.direction * (e.clientX - drag.startX));
+    const width = clampSideWidth(drag.startWidth + e.clientX - drag.startX);
     if (width !== drag.width) setDrag({ ...drag, width });
   };
 
@@ -413,10 +359,6 @@ export default function AppShell() {
   // edge there too — it always floats, instead of sticking to the edge with a
   // rounded-md corner.
   const leftFrameEmpty = leftSidebarWidth === 0;
-  // Tied to the deferred unmount instead of `rightShown`: when collapsing, the
-  // main area only gets its right edge once the side is gone, instead of
-  // drawing a double line next to it.
-  const sheetJoined = rightSidebarMounted;
 
   return (
     <div className="app-shell flex flex-col h-screen w-screen overflow-hidden relative">
@@ -424,9 +366,9 @@ export default function AppShell() {
       <TitleBar tabAreas={titleBarAreas} leadWidth={leftSidebarWidth} animate={!resizing} />
 
       {/* The tree of areas right of the rail (`lib/areaLayout.ts`): the left
-          side area, the centre, the right side area. The resize handles live
-          in here, so the pointer handlers that drive them do too.
-          Both side areas animate their width and clip their content instead of
+          side area and the centre. The resize handle lives in here, so the
+          pointer handlers that drive it do too.
+          The side area animates its width and clips its content instead of
           letting it shrink along: the inner container keeps its pixel width,
           the <aside> cuts it off. Otherwise the content squeezes together
           during the animation. During a resize drag no transition runs.
@@ -468,63 +410,32 @@ export default function AppShell() {
           </div>
         </aside>
 
-        <AreaNodeView node={drawnCentre} joined={sheetJoined} top several={several} />
+        <AreaNodeView node={drawnCentre} top several={several} />
 
-        {/* Resize handles — here in the frame and not in their side areas, which clip:
-            they reach over onto the sheet. A closed side has none, or it would
-            sit as a strip at the edge of the main area. With "Lock view" neither
-            exists. */}
+        {/* The resize handle — here in the frame and not in the side area, which clips:
+            it reaches over onto the sheet. A closed side has none, or it would
+            sit as a strip at the edge of the main area. With "Lock view" it does
+            not exist. */}
         {leftListOpen && !viewLocked && (
           <div
-            onPointerDown={startDrag(left, 1)}
+            onPointerDown={startDrag(left)}
             className="sidebar-resize-handle"
             style={{ left: leftSidebarWidth - 3 }}
           />
         )}
-        {rightShown && !viewLocked && (
-          <div
-            onPointerDown={startDrag(right, -1)}
-            className="sidebar-resize-handle sidebar-resize-handle--right"
-            style={{ right: `calc(var(--sheet-inset) + ${rightWidth}px - 8px)` }}
-          />
-        )}
-
-        {/* The right side area — content anchored to the right edge, so it slides in
-            from there when opening instead of unfolding from the left. */}
-        <aside
-          className={`app-sidebar app-sidebar-right flex-shrink-0 relative overflow-hidden${
-            resizing ? '' : ` ${SIDEBAR_ANIM_CLASS}`
-          }`}
-          style={{ width: rightShown ? rightWidth : 0 }}
-        >
-          {/* The sheet, right half. Surface, border and radius sit on the
-              content, not on the <aside>: there the borders would remain as
-              a 2px line at width 0. This way they move out with the content
-              and are clipped along with it. */}
-          <div
-            className="app-sheet-side absolute top-0 right-0 h-full"
-            style={{ width: rightWidth }}
-            inert={!rightShown}
-            aria-hidden={!rightShown}
-          >
-            {rightSidebarMounted && <RightSidebar />}
-          </div>
-        </aside>
-
         {/* A folded area opened from its rail button floats over the others. */}
         {floating && (
           <FloatingArea
             id={floating}
             leftInset={leftSidebarWidth}
             entryListWidth={entryListWidth}
-            rightWidth={rightWidth}
             centre={centre}
           />
         )}
       </div>
 
       <TabDockOverlay />
-      <DashboardSettingsHost />
+      <ViewSettingsHost />
       <UndoToast />
       <SaveNoticeToast />
       <ImageNoticeModal />
@@ -539,15 +450,14 @@ export default function AppShell() {
 
 /**
  * An area folded away for a narrow window, floating over the others: an area
- * with tabs with its strip in its own head, the entry list at the left, the
- * list tools at the right. It is the same area — what it shows, its tabs and
- * its properties window stay its own.
+ * with tabs with its strip in its own head, or the side area at the left. It
+ * is the same area — what it shows, its tabs and its properties window stay
+ * its own.
  */
-function FloatingArea({ id, leftInset, entryListWidth, rightWidth, centre }: {
+function FloatingArea({ id, leftInset, entryListWidth, centre }: {
   id: string;
   leftInset: number;
   entryListWidth: number;
-  rightWidth: number;
   centre: AreaNode;
 }) {
   if (id === LEFT_AREA) {
@@ -557,18 +467,11 @@ function FloatingArea({ id, leftInset, entryListWidth, rightWidth, centre }: {
       </div>
     );
   }
-  if (id === RIGHT_AREA) {
-    return (
-      <div className="area-floating area-floating--side app-sheet-side-floating" style={{ right: SHEET_GAP, width: rightWidth }}>
-        <RightSidebar />
-      </div>
-    );
-  }
   const leaf = findArea(centre, id);
   if (!leaf) return null;
   return (
     <div className="area-floating" style={{ left: leftInset + SHEET_GAP, width: `min(640px, calc(100% - ${leftInset + 4 * SHEET_GAP}px))` }}>
-      <AreaNodeView node={leaf} joined={false} top={false} several />
+      <AreaNodeView node={leaf} top={false} several />
     </div>
   );
 }

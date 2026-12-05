@@ -1,5 +1,4 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { LeftListTabId } from './modules';
 import { oneOf, isRecord, asRecord } from './helpers';
 import {
   DEFAULT_EDITOR_FONT_ID, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_UI_FONT_ID, DEFAULT_UI_SCALE,
@@ -41,9 +40,6 @@ type LeftListLimit = (typeof LEFT_LIST_LIMIT_OPTIONS)[number];
 const DEFAULT_LEFT_LIST_LIMIT: LeftListLimit = null;
 
 export interface LeftListSettings {
-  /** Which list the entry list shows: `all` (every entry and task), `tasks`,
-   *  or a dashboard by ID — one that is gone shows `all`. */
-  list: LeftListTabId;
   limit: LeftListLimit;
 }
 
@@ -73,7 +69,7 @@ export interface ImageSettings {
 export interface TagSettings {
   /** Whether unknown names become new tags — typed into the tag field, from
    *  a template, from a `.emerald` import. Off: new tags only in the
-   *  tags dashboard. A backup always brings its tags along. */
+   *  tags view. A backup always brings its tags along. */
   createInline: boolean;
 }
 
@@ -144,7 +140,6 @@ export const DEFAULT_VAULT_SETTINGS: VaultSettings = {
     retentionDays: DEFAULT_TRASH_RETENTION,
   },
   leftList: {
-    list: 'all',
     limit: DEFAULT_LEFT_LIST_LIMIT,
   },
   emojis: {
@@ -177,11 +172,6 @@ function normalizeEmojiList(raw: unknown): string[] | null {
   const valid = raw.filter((e): e is string => typeof e === 'string' && e.length > 0 && e.length <= MAX_EMOJI_LENGTH);
   // Empty would mean: every picker opens without a selection. Better the built-in one then.
   return valid.length ? [...new Set(valid)].slice(0, MAX_EMOJI_DEFAULTS) : null;
-}
-
-/** A list ID as the settings file carries it: any short non-empty string — whether the dashboard still exists is the list's business. */
-function listId(value: unknown): LeftListTabId {
-  return typeof value === 'string' && value !== '' && value.length <= 100 ? value : DEFAULT_VAULT_SETTINGS.leftList.list;
 }
 
 /**
@@ -221,7 +211,6 @@ export function normalizeVaultSettings(raw: unknown): VaultSettings {
     },
     leftList: {
       ...leftList,
-      list: listId(leftList.list),
       limit: oneOf(leftList.limit, LEFT_LIST_LIMIT_OPTIONS, DEFAULT_LEFT_LIST_LIMIT),
     },
     emojis: {

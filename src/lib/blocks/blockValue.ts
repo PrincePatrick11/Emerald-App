@@ -30,7 +30,7 @@ function sortKey(value: BlockValue, titleOf?: LinkTitleOf): string | number {
 }
 
 /**
- * The order of two values under the same key, ascending — what a dashboard
+ * The order of two values under the same key, ascending — what a view
  * sorts by (interface 9, the controls come with #117). A missing value goes
  * last; values of different kinds keep their order.
  */

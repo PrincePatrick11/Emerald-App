@@ -15,7 +15,7 @@ import TranslatePanel from '../lexicon/TranslatePanel';
 import type { Language } from '../../types';
 import { createItem } from '../../lib/createItem';
 import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 
 /**
  * The rail view "Lexicon", a collection like the others: the languages,
@@ -98,7 +98,7 @@ function LanguageList({ onCreate, onDelete }: {
   }, [entries]);
 
   return (
-    <CollectionDashboard<Language>
+    <CollectionList<Language>
       state={state}
       title={t('nav.lexicon')}
       primaryAction={{ label: t('lexicon.newLanguage'), onClick: onCreate }}

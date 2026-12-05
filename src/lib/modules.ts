@@ -33,10 +33,10 @@ import {
   Wand2,
   type LucideIcon,
 } from 'lucide-react';
-import type { ActiveView, BuiltinDashboard, Dashboard } from '../types';
+import type { ActiveView, BuiltinView, View } from '../types';
 
 /**
- * The content modules: the entries (one store, shown by the dashboards) and
+ * The content modules: the entries (one store, shown by the views) and
  * the tasks. What `moduleWiring` reloads; an entry has no module of its own
  * beyond that — what it is follows from its category.
  */
@@ -44,18 +44,18 @@ export const CONTENT_MODULE_IDS = ['entries', 'tasks'] as const;
 export type ContentModuleId = (typeof CONTENT_MODULE_IDS)[number];
 
 /**
- * `dashboard` is a dashboard's list by its ID (`{ type: 'dashboard', id }`):
+ * `view` is a view's list by its ID (`{ type: 'view', id }`):
  * "All entries" (`id: 'all'`), the built-ins and the user's own. `entry` is
- * the one entry page (`{ type: 'entry', id, dashboard }`), shown inside the
- * dashboard it was opened from. `stack` is a stack of views by its ID
+ * the one entry page (`{ type: 'entry', id, view }`), shown inside the
+ * view it was opened from. `stack` is a stack of views by its ID
  * (`{ type: 'stack', id }`, `lib/viewStacks.ts`).
  */
-const AUX_VIEW_IDS = ['dashboard', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash', 'stack'] as const;
+const AUX_VIEW_IDS = ['view', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash', 'stack'] as const;
 export type AuxViewId = (typeof AUX_VIEW_IDS)[number];
 
 /**
  * The collections — everything that is not an entry (tasks included), each shown by
- * `CollectionDashboard` with its own view, sorting and grouping (`uiStore.collectionPrefs`).
+ * `CollectionList` with its own view, sorting and grouping (`uiStore.collectionPrefs`).
  * Each keeps its own table; "collection" is a word of the display only.
  */
 export const COLLECTION_IDS = ['tasks', 'tags', 'categories', 'images', 'templates', 'blocks', 'lexicon', 'symbols'] as const;
@@ -83,11 +83,11 @@ export function isLibraryView(viewType: string): viewType is LibraryViewId {
  */
 export type CreatableViewId = 'tasks' | LibraryViewId | 'categories' | 'tags' | 'images';
 
-/** The rail's "All entries" — the one dashboard that cannot go. */
+/** The rail's "All entries" — the one view that cannot go. */
 export const ALL_ENTRIES_ICON: LucideIcon = LayoutList;
 
-/** The rail glyph of a dashboard without an icon of its own. */
-export const DEFAULT_DASHBOARD_ICON: LucideIcon = LayoutDashboard;
+/** The rail glyph of a view without an icon of its own. */
+export const DEFAULT_VIEW_ICON: LucideIcon = LayoutDashboard;
 
 /** The glyph of "an entry" where no entry icon is drawn — the same as `TRASH_KIND_ICONS.entry`. */
 export const ENTRY_ICON: LucideIcon = FileText;
@@ -95,17 +95,11 @@ export const ENTRY_ICON: LucideIcon = FileText;
 /** Everything `ActiveView.type` can be. */
 export type ViewId = 'tasks' | AuxViewId;
 
-/**
- * Which list the left sidebar shows: `all` (every entry and task), `tasks`, or
- * a dashboard by ID. A dashboard that is gone falls back to `all`.
- */
-export type LeftListTabId = string;
-
 /** The tasks view in the rail and the plus. */
 export const TASKS_VIEW: { icon: LucideIcon; navLabelKey: string } = { icon: CheckSquare, navLabelKey: 'nav.tasks' };
 
 export const AUX_VIEWS: Record<Exclude<AuxViewId, 'entry'>, { icon: LucideIcon; navLabelKey: string }> = {
-  dashboard: { icon: ALL_ENTRIES_ICON, navLabelKey: 'nav.allEntries' },
+  view: { icon: ALL_ENTRIES_ICON, navLabelKey: 'nav.allEntries' },
   tags: { icon: Tag, navLabelKey: 'nav.tags' },
   // The same glyph as `TRASH_KIND_ICONS.category`: a deleted category
   // in the trash and its management should read as the same thing.
@@ -139,10 +133,10 @@ export const CREATABLE_VIEWS: ReadonlyArray<{ id: CreatableViewId; icon: LucideI
 ];
 
 /**
- * The glyphs of the built-in dashboards — of the dashboard rows, not of the
+ * The glyphs of the built-in views — of the view rows, not of the
  * entries they show.
  */
-const BUILTIN_DASHBOARD_ICONS: Record<BuiltinDashboard, LucideIcon> = {
+const BUILTIN_VIEW_ICONS: Record<BuiltinView, LucideIcon> = {
   all: ALL_ENTRIES_ICON,
   journal: BookOpen,
   knowledge: Library,
@@ -150,12 +144,12 @@ const BUILTIN_DASHBOARD_ICONS: Record<BuiltinDashboard, LucideIcon> = {
 };
 
 /**
- * The rail glyph of a dashboard without an icon of its own: a built-in's
- * glyph, or the dashboard glyph. Its caller, `DashboardGlyph`, draws an own
+ * The rail glyph of a view without an icon of its own: a built-in's
+ * glyph, or the view glyph. Its caller, `ViewGlyph`, draws an own
  * icon first — and falls back here for a line symbol this version does not know.
  */
-export function dashboardIcon(dashboard: Pick<Dashboard, 'builtin'>): LucideIcon {
-  return dashboard.builtin ? BUILTIN_DASHBOARD_ICONS[dashboard.builtin] : DEFAULT_DASHBOARD_ICON;
+export function viewIcon(savedView: Pick<View, 'builtin'>): LucideIcon {
+  return savedView.builtin ? BUILTIN_VIEW_ICONS[savedView.builtin] : DEFAULT_VIEW_ICON;
 }
 
 const VIEW_ID_SET: ReadonlySet<string> = new Set<string>(['tasks', ...AUX_VIEW_IDS]);
@@ -178,13 +172,13 @@ export function isContentView(view: Pick<ActiveView, 'type' | 'id'>): boolean {
 
 /** All trash item types (`TrashedItem['type']`). Entries are one kind: they have no type of their own. */
 export const TRASH_KINDS = [
-  'entry', 'dashboard', 'tag', 'task', 'category', 'blockDefinition', 'template', 'language', 'image',
+  'entry', 'view', 'tag', 'task', 'category', 'blockDefinition', 'template', 'language', 'image',
 ] as const;
 export type TrashKind = (typeof TRASH_KINDS)[number];
 
 export const TRASH_KIND_ICONS: Record<TrashKind, LucideIcon> = {
   entry: FileText,
-  dashboard: LayoutDashboard,
+  view: LayoutDashboard,
   tag: Tag,
   // Deliberately ListTodo instead of the rail icon CheckSquare: in the trash it is
   // the list that stands, not the single completed task.

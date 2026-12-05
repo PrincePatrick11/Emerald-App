@@ -41,10 +41,10 @@ check('stamped at a baseline version', typeof version === 'number' && version > 
 check('exactly one schema_version row', one('SELECT COUNT(*) AS n FROM schema_version').n === 1);
 check('no foreign key violations', q('PRAGMA foreign_key_check').length === 0);
 
-// Entries have no type: a dashboard shows the categories of its filter.
-const inDashboard = (id) =>
-  `entries WHERE category_id IN (SELECT j.value FROM dashboards d, json_each(d.filter, '$.categories') j WHERE d.id = '${id}')`;
-const dashboards = ['journal', 'knowledge', 'practice'].map((id) => [id, inDashboard(id)]);
+// Entries have no type: a view shows the categories of its filter.
+const inView = (id) =>
+  `entries WHERE category_id IN (SELECT j.value FROM views d, json_each(d.filter, '$.categories') j WHERE d.id = '${id}')`;
+const savedViews = ['journal', 'knowledge', 'practice'].map((id) => [id, inView(id)]);
 
 /** Entries with a block of this type. */
 const withBlock = (type, where = '1') =>
@@ -74,9 +74,9 @@ check('a template of its own is there', one("SELECT COUNT(*) AS n FROM templates
 check('a canvas block is there', withBlock('core.canvas') >= 1);
 check('a painting block is there', withBlock('core.paint') >= 1);
 
-// A dashboard without entries renders an empty screen, which is exactly what
+// A view without entries renders an empty screen, which is exactly what
 // the seed exists to avoid.
-for (const [label, from] of dashboards) {
+for (const [label, from] of savedViews) {
   const n = one(`SELECT COUNT(*) AS n FROM ${from}`).n;
   check(`${label} has content`, n > 0, `${n} rows`);
 }
@@ -87,7 +87,7 @@ for (const table of ['tasks', 'tags', 'categories']) {
 
 // Trash needs something in it, or the trash view cannot be tested without
 // deleting something first.
-for (const [label, from] of dashboards) {
+for (const [label, from] of savedViews) {
   const n = one(`SELECT COUNT(*) AS n FROM ${from} AND deleted_at IS NOT NULL`).n;
   check(`${label} has a trashed row`, n >= 1, `${n}`);
 }

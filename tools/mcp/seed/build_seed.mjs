@@ -345,17 +345,17 @@ export function withFreshTrash(fixture, now = Date.now()) {
     [key, !key.startsWith('_') && Array.isArray(rows) ? fresh(rows) : rows]));
 }
 
-/* -- dashboards -------------------------------------------------------- */
+/* -- views -------------------------------------------------------- */
 
-/** Adds the fixture's own categories to the filters of the built-in dashboards (`dashboard_categories`). */
-async function fitDashboards(db, fixture) {
-  for (const [dashboard, categories] of Object.entries(fixture.dashboard_categories ?? {})) {
+/** Adds the fixture's own categories to the filters of the built-in views (`view_categories`). */
+async function fitViews(db, fixture) {
+  for (const [savedView, categories] of Object.entries(fixture.view_categories ?? {})) {
     if (!categories.length) continue;
-    const rows = await db.select('SELECT filter FROM dashboards WHERE id = $1', [dashboard]);
-    if (!rows.length) throw new Error(`fixture names a dashboard the app does not seed: ${dashboard}`);
+    const rows = await db.select('SELECT filter FROM views WHERE id = $1', [savedView]);
+    if (!rows.length) throw new Error(`fixture names a view the app does not seed: ${savedView}`);
     const filter = JSON.parse(rows[0].filter || '{}');
     filter.categories = [...new Set([...(filter.categories ?? []), ...categories])];
-    await db.execute('UPDATE dashboards SET filter = $1 WHERE id = $2', [JSON.stringify(filter), dashboard]);
+    await db.execute('UPDATE views SET filter = $1 WHERE id = $2', [JSON.stringify(filter), savedView]);
   }
 }
 
@@ -385,7 +385,7 @@ export async function buildSeed(opts) {
 
     await app.createSchema(db);
     // What a fresh vault of the app starts with (`runMigrations` in db.ts): the
-    // categories and dashboards, then the built-in templates, each the start
+    // categories and views, then the built-in templates, each the start
     // template of its category - without them a new sigil would start empty.
     const t = localeText(opts.checkout, opts.locale);
     await app.seedBuiltins(db, (key) => t(`categories.starter.${key}`));
@@ -406,7 +406,7 @@ export async function buildSeed(opts) {
       await insertRows(db, table, fixture[table], chipHtml, report, app);
     }
 
-    await fitDashboards(db, fixture);
+    await fitViews(db, fixture);
 
     await db.execute(
       'INSERT INTO schema_version (version, name, applied_at) VALUES ($1, $2, $3)',

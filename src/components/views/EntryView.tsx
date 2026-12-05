@@ -9,9 +9,9 @@ import { imageSrc } from '../../lib/images';
 import { formatEntryDate } from '../../lib/formatDate';
 import { displayTitle } from '../../lib/entryTitle';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
-import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
+import { viewOrAll, useViewStore } from '../../store/viewStore';
 import { entryView } from '../../store/entryViews';
-import { dashboardDateField, entryDateOf } from '../../lib/dashboards';
+import { viewDateField, entryDateOf } from '../../lib/views';
 import { EDIT_ENDED, useEntryEditor } from '../../hooks/useEntryEditor';
 import { useEntryContentReady } from '../../hooks/useEntryContentReady';
 import { useEditActions } from '../../hooks/useEditActions';
@@ -20,26 +20,26 @@ import { findEntry, useEntryStore } from '../../store/entryStore';
 import { deleteEntryWithUndo } from '../../store/entryActions';
 import BlockStack from '../blocks/BlockStack';
 import EntryDetailFrame from '../ui/EntryDetailFrame';
-import DashboardView from './DashboardView';
+import ViewPage from './ViewPage';
 import { FaviconGlyph } from '../sidebar/fields/Favicon';
 
 /**
- * The one entry page (`{ type: 'entry', id, dashboard }`): every entry opens
- * here, whatever its category, inside the dashboard it was opened from —
- * "All entries" when that is unset or gone. The dashboard decides only where
+ * The one entry page (`{ type: 'entry', id, view }`): every entry opens
+ * here, whatever its category, inside the view it was opened from —
+ * "All entries" when that is unset or gone. The view decides only where
  * "back" leads and which date the header shows (the one it sorts by); what is
  * special about an entry comes from its category and its blocks (the icon a
  * block suggests beside the date, the cover it suggests).
  *
  * An entry that does not exist (deleted in another tab) shows the
- * dashboard's list instead.
+ * view's list instead.
  */
 export default function EntryView() {
   const { t } = useTranslation();
   const activeView = useOwnView();
   const setActiveView = useShowHere();
-  const dashboard = useDashboardStore((s) => dashboardOrAll(s.dashboards, activeView.dashboard ?? 'all'));
-  const dashboardId = dashboard?.id ?? 'all';
+  const savedView = useViewStore((s) => viewOrAll(s.savedViews, activeView.savedView ?? 'all'));
+  const viewId = savedView?.id ?? 'all';
   const { updateEntry, getEntry } = useEntryStore(
     useShallow((s) => ({ updateEntry: s.updateEntry, getEntry: s.getEntry }))
   );
@@ -122,7 +122,7 @@ export default function EntryView() {
     if (!entry) return;
     cancelAutoSave();
     await updateEntry(entry.id, { title, content: contentRef.current, tags });
-    setActiveView(entryView(entry.id, dashboardId));
+    setActiveView(entryView(entry.id, viewId));
   };
 
   const handleCancel = async () => {
@@ -143,7 +143,7 @@ export default function EntryView() {
       setTags(from.tags);
       contentRef.current = from.content;
       setEditorEpoch((e) => e + 1);
-      setActiveView(entryView(entry.id, dashboardId));
+      setActiveView(entryView(entry.id, viewId));
     }
   };
 
@@ -163,14 +163,14 @@ export default function EntryView() {
     } : undefined,
   });
 
-  if (!entry) return <DashboardView dashboardId={dashboardId} />;
+  if (!entry) return <ViewPage listOf={viewId} />;
 
-  // The date the dashboard sorts by — the same the list shows.
-  const date = entryDateOf(entry, dashboardDateField(dashboard));
+  // The date the view sorts by — the same the list shows.
+  const date = entryDateOf(entry, viewDateField(savedView));
 
   return (
     <EntryDetailFrame
-      dashboard={dashboard}
+      savedView={savedView}
       isEditing={isEditing}
       meta={(
         <>

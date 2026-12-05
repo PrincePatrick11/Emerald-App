@@ -19,12 +19,12 @@ describe('history', () => {
     expect(h.index).toBe(1);
   });
 
-  it('does not count the same page again, but takes over its dashboard', () => {
-    const h = pushHistory(freshHistory(entry('a')), entry('b', { dashboard: 'journal' }));
-    expect(pushHistory(h, entry('b', { dashboard: 'journal', mode: 'edit' }))).toBe(h);
-    const moved = pushHistory(h, entry('b', { dashboard: 'knowledge' }));
+  it('does not count the same page again, but takes over its view', () => {
+    const h = pushHistory(freshHistory(entry('a')), entry('b', { savedView: 'journal' }));
+    expect(pushHistory(h, entry('b', { savedView: 'journal', mode: 'edit' }))).toBe(h);
+    const moved = pushHistory(h, entry('b', { savedView: 'knowledge' }));
     expect(moved.views).toHaveLength(2);
-    expect(moved.views[1].dashboard).toBe('knowledge');
+    expect(moved.views[1].savedView).toBe('knowledge');
   });
 
   it('stays within its limit', () => {

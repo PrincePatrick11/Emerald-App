@@ -79,7 +79,7 @@ export function entryBlockSummary(entry: SummaryEntry, today = localIsoDay()): E
 
 /**
  * The values an entry's blocks offer to filter and sort by (interfaces 4
- * and 9) — for the dashboard's filter and sort controls (#117), later a
+ * and 9) — for the view's filter and sort controls (#117), later a
  * calendar.
  */
 export function entryBlockValues(entry: SummaryEntry): EntryBlockSummary['values'] {

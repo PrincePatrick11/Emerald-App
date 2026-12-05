@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import {
-  centreOf, clampPanelHeight, clampPanelWidth, clampSideWidth, createAreaId, defaultLayout, findArea, isTabArea, panelOf,
-  withArea, withCentre, withValidMarks, type AreaLeaf, type Layout, type PropertiesPanel,
+  centreOf, clampPanelHeight, clampPanelWidth, clampSideWidth, createAreaId, defaultLayout, findArea, isTabArea,
+  LEFT_AREA, panelOf, SIDE_DEFAULT_VIEW, toSideView, withArea, withCentre, withValidMarks, type AreaLeaf, type Layout, type PropertiesPanel,
 } from '../lib/areaLayout';
+import type { ActiveView } from '../types';
 import { insertBeside, removeLeaf, withLeaf, withSizes, type SplitSide } from '../lib/areaTree';
 import {
   createStackId, EMPTY_STACK, withSection, withSectionCollapsed, withSectionMoved, withoutSection, type Stack, type StackContent,
@@ -61,6 +62,22 @@ export function toggleArea(id: string): void {
   const area = findArea(layout.root, id);
   if (!area || area.open === undefined) return;
   setLayout({ ...layout, root: withArea(layout.root, id, { open: !area.open }) });
+}
+
+/** What the left side area shows: a view's list or the tasks — the switch at the top of the bar. */
+export function setSideView(view: ActiveView): void {
+  const next = toSideView(view);
+  if (!next) return;
+  const layout = get();
+  const current = findArea(layout.root, LEFT_AREA)?.view;
+  if (current?.type === next.type && current.id === next.id) return;
+  const root = withArea(layout.root, LEFT_AREA, { view: next });
+  if (root !== layout.root) setLayout({ ...layout, root });
+}
+
+/** The view the left side area shows, as a subscription. */
+export function useSideView(): ActiveView {
+  return useLayoutStore((s) => findArea(s.layout.root, LEFT_AREA)?.view ?? SIDE_DEFAULT_VIEW);
 }
 
 export function setAreaWidth(id: string, width: number): void {

@@ -8,11 +8,11 @@ import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
 import { getOpeningArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
-import { dashboardById, useDashboardStore } from '../store/dashboardStore';
+import { viewById, useViewStore } from '../store/viewStore';
 import { entryView } from '../store/entryViews';
 import type { ActiveView } from '../types';
 import type { CreatableViewId } from './modules';
-import { filterCanMatch, firstCategoryOf, firstTagOf } from './dashboards';
+import { filterCanMatch, firstCategoryOf, firstTagOf } from './views';
 import { useTagStore } from '../store/tagStore';
 
 /**
@@ -43,55 +43,55 @@ function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images'): () =>
  * Where a new entry opens: for editing — unless its template brought a block
  * that locks the entry (a loaded sigil), which can only be read until it is lifted.
  */
-function newEntryView(dashboard: string, entry: { id: string; content: string; created_at: string }): ActiveView {
+function newEntryView(savedView: string, entry: { id: string; content: string; created_at: string }): ActiveView {
   return entryBlockSummary(entry).effects.lockEntry
-    ? entryView(entry.id, dashboard)
-    : { ...entryView(entry.id, dashboard, 'edit'), isNew: true };
+    ? entryView(entry.id, savedView)
+    : { ...entryView(entry.id, savedView, 'edit'), isNew: true };
 }
 
 /**
- * The category a new entry created in a dashboard starts in: the first one
- * of the dashboard's filter that is live — the Journal for the journal.
- * `null` if there is none (the dashboard filters by no category, or is gone).
+ * The category a new entry created in a view starts in: the first one
+ * of the view's filter that is live — the Journal for the journal.
+ * `null` if there is none (the view filters by no category, or is gone).
  * The built-ins' IDs are their keys, so `'journal'` works as well.
  */
-export function startCategoryOf(dashboardId: string): string | null {
+export function startCategoryOf(viewId: string): string | null {
   const live = new Set(useCategoryStore.getState().categories.map((c) => c.id));
-  return firstCategoryOf(dashboardById(useDashboardStore.getState().dashboards, dashboardId), live);
+  return firstCategoryOf(viewById(useViewStore.getState().savedViews, viewId), live);
 }
 
-/** The tags a new entry created in a dashboard starts with: the first live one of its filter. */
-export function startTagsOf(dashboardId: string): string[] {
+/** The tags a new entry created in a view starts with: the first live one of its filter. */
+export function startTagsOf(viewId: string): string[] {
   const live = new Set(useTagStore.getState().tags.map((t) => t.id));
-  const tag = firstTagOf(dashboardById(useDashboardStore.getState().dashboards, dashboardId), live);
+  const tag = firstTagOf(viewById(useViewStore.getState().savedViews, viewId), live);
   return tag ? [tag] : [];
 }
 
 /**
- * The dashboard a new entry made in `dashboardId` opens in: that one — unless its
- * filter names only categories or tags that are gone. Such a dashboard shows
+ * The view a new entry made in `viewId` opens in: that one — unless its
+ * filter names only categories or tags that are gone. Such a view shows
  * nothing, so the entry would not appear in it: it opens in "All entries".
  */
-export function dashboardShowing(dashboardId: string): string {
-  const dashboard = dashboardById(useDashboardStore.getState().dashboards, dashboardId);
+export function viewShowing(viewId: string): string {
+  const savedView = viewById(useViewStore.getState().savedViews, viewId);
   const live = {
     categories: new Set(useCategoryStore.getState().categories.map((c) => c.id)),
     tags: new Set(useTagStore.getState().tags.map((tag) => tag.id)),
   };
-  return !dashboard || filterCanMatch(dashboard.filter, live) ? dashboardId : 'all';
+  return !savedView || filterCanMatch(savedView.filter, live) ? viewId : 'all';
 }
 
 /**
- * A new entry in the dashboard `dashboardId` — in `categoryId` if given, else
+ * A new entry in the view `viewId` — in `categoryId` if given, else
  * in its first category, and with the first tag of its filter. It opens on the
- * entry page inside that dashboard (`dashboardShowing`).
+ * entry page inside that view (`viewShowing`).
  */
-async function createInDashboard(dashboardId: string, categoryId?: string): Promise<ActiveView> {
+async function createInView(viewId: string, categoryId?: string): Promise<ActiveView> {
   const entry = await useEntryStore.getState().createEntry({
-    categoryId: categoryId ?? startCategoryOf(dashboardId),
-    tagIds: startTagsOf(dashboardId),
+    categoryId: categoryId ?? startCategoryOf(viewId),
+    tagIds: startTagsOf(viewId),
   });
-  return newEntryView(dashboardShowing(dashboardId), entry);
+  return newEntryView(viewShowing(viewId), entry);
 }
 
 /** Creates the item and returns where it opens. */
@@ -131,10 +131,10 @@ export async function createItem(view: CreatableViewId, options: { categoryId?: 
   setAreaView(areaId, target, { focus: true });
 }
 
-/** "New entry" in a dashboard: the rail's plus, its own button and its category headers' "+". */
-export async function createEntryIn(dashboardId: string, options: { categoryId?: string; areaId?: string } = {}): Promise<void> {
+/** "New entry" in a view: the rail's plus, its own button and its category headers' "+". */
+export async function createEntryIn(viewId: string, options: { categoryId?: string; areaId?: string } = {}): Promise<void> {
   const areaId = options.areaId ?? getOpeningArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
-  const target = await createInDashboard(dashboardId, options.categoryId);
+  const target = await createInView(viewId, options.categoryId);
   setAreaView(areaId, target, { focus: true });
 }

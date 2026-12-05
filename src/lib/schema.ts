@@ -13,17 +13,19 @@ import type Database from './sqlite';
  * schema history, which is gone: such a vault is recognised and
  * refused, not changed (`VAULT_OUTDATED` in `db.ts`). So are v100, the first
  * fresh schema, which still told entries apart by a type, v101, which kept
- * tags as JSON and icons as data URLs in the rows, and v102/v103, whose tasks
- * had neither description, due date nor tags: none of them was released.
+ * tags as JSON and icons as data URLs in the rows, v102/v103, whose tasks
+ * had neither description, due date nor tags, and v104, which kept the views
+ * in a table `dashboards`: none of them was released. Their data comes over
+ * only through the converter (#115), which writes this schema.
  */
-export const FRESH_START_VERSION = 104;
+export const FRESH_START_VERSION = 105;
 
 /**
  * What a fresh vault is stamped with. Equals the last step in `MIGRATIONS`
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 104;
+export const BASELINE_VERSION = 105;
 
 /**
  * Tables in dependency order: parents before children.
@@ -39,7 +41,7 @@ export const TABLES = [
   // Before `categories`: a category names its start template.
   'templates',
   'categories',
-  'dashboards',
+  'views',
   'block_definitions',
   'entries',
   'blocks',
@@ -97,13 +99,13 @@ export const TABLE_DDL: Record<TableName, string> = {
       deleted_at TEXT
     )`,
 
-  // Views over entries by filter rules (`lib/dashboards.ts`). The built-in
-  // ones carry their key in `builtin` and as ID (`BUILTIN_DASHBOARDS`), so
+  // Views over entries by filter rules (`lib/views.ts`). The built-in
+  // ones carry their key in `builtin` and as ID (`BUILTIN_VIEWS`), so
   // that vaults and backups agree on them. `filter`, `sort` and
   // `display` are JSON. The category IDs in `filter` have no foreign key:
   // `reassignCategoryContent` drops or moves them with the category.
-  dashboards: `
-    CREATE TABLE dashboards (
+  views: `
+    CREATE TABLE views (
       id TEXT PRIMARY KEY,
       builtin TEXT,
       name TEXT NOT NULL DEFAULT '',
@@ -137,7 +139,7 @@ export const TABLE_DDL: Record<TableName, string> = {
       deleted_at TEXT
     )`,
 
-  // The templates of the templates dashboard: title, block stack and
+  // The templates of the templates view: title, block stack and
   // tags that an entry receives as a copy on creation or insertion. The block
   // stack is in `blocks`. Like
   // `block_definitions` without a foreign key — entries remember nothing of it.
@@ -156,7 +158,7 @@ export const TABLE_DDL: Record<TableName, string> = {
     )`,
 
   // All entries in one table, without a type: what an entry is follows from
-  // its category, which dashboards show it (`lib/dashboards.ts`) and its
+  // its category, which views show it (`lib/views.ts`) and its
   // blocks (rows of `blocks`).
   // - `category_id`: at most one category, NULL for none.
   // - `entry_number` runs over all entries (`nextEntryNumber`), unique
@@ -392,7 +394,7 @@ const INDEX_DDL: readonly string[] = [
   // The grouping by due date (Overdue, Today, …).
   'CREATE INDEX idx_tasks_due ON tasks(due_date)',
   'CREATE INDEX idx_categories_template ON categories(template_id)',
-  ...(['tags', 'categories', 'dashboards', 'tasks', 'block_definitions', 'templates', 'languages', 'images'] as const)
+  ...(['tags', 'categories', 'views', 'tasks', 'block_definitions', 'templates', 'languages', 'images'] as const)
     .map((t) => `CREATE INDEX idx_${t}_deleted ON ${t}(deleted_at)`),
   'CREATE INDEX idx_lexicon_entries_language ON lexicon_entries(language_id)',
   ...ENTRIES_INDEX_DDL,
@@ -401,7 +403,7 @@ const INDEX_DDL: readonly string[] = [
   // What is pointed at, by kind ("Images", linked entries, a block's tags).
   'CREATE INDEX idx_block_refs_target ON block_refs(target_kind, target)',
   // The other side of the tag links: what carries a tag (`TagsView`, a
-  // dashboard filter by tag, merging tags).
+  // view filter by tag, merging tags).
   'CREATE INDEX idx_entry_tags_tag ON entry_tags(tag_id)',
   'CREATE INDEX idx_template_tags_tag ON template_tags(tag_id)',
   'CREATE INDEX idx_task_tags_tag ON task_tags(tag_id)',
@@ -410,7 +412,7 @@ const INDEX_DDL: readonly string[] = [
 
 
 /**
- * Built in: the journal. A dashboard of the same name shows it; a new entry
+ * Built in: the journal. A view of the same name shows it; a new entry
  * in it starts with the built-in template `core-journal` (moon phase and text).
  */
 export const JOURNAL_CATEGORY_ID = 'journal';
@@ -469,12 +471,12 @@ const STARTER_CATEGORIES: readonly [string, string][] = [
 export const STARTER_CATEGORY_IDS: ReadonlySet<string> = new Set(STARTER_CATEGORIES.map(([key]) => key));
 
 /**
- * The built-in dashboards of a fresh vault, in the order of the rail: key
+ * The built-in views of a fresh vault, in the order of the rail: key
  * (= ID), the categories their filter starts with, and their order. "All
  * entries" has no filter, so that no entry can become unfindable. Renaming
  * and changing the filters is the user's business afterwards.
  */
-const BUILTIN_DASHBOARDS: readonly {
+const BUILTIN_VIEWS: readonly {
   key: 'all' | 'journal' | 'practice' | 'knowledge';
   categories: readonly string[] | null;
   sort: { by: 'created' | 'title' | 'updated'; dir: 'asc' | 'desc' };
@@ -502,7 +504,7 @@ export async function createSchema(db: Database): Promise<void> {
 
 /**
  * Creates the built-in categories, the starter set and the built-in
- * dashboards. Only for fresh vaults. `starterName` translates a
+ * views. Only for fresh vaults. `starterName` translates a
  * STARTER_CATEGORIES key into the app language — the caller passes `i18n.t`
  * through so that this file stays free of i18n. The start templates of the
  * categories are set by their seeds (`lib/templateRows.ts`).
@@ -528,12 +530,12 @@ export async function seedBuiltins(
     );
   }
   const now = new Date().toISOString();
-  for (const [i, dashboard] of BUILTIN_DASHBOARDS.entries()) {
-    const filter = dashboard.categories ? { categories: [...dashboard.categories] } : {};
+  for (const [i, savedView] of BUILTIN_VIEWS.entries()) {
+    const filter = savedView.categories ? { categories: [...savedView.categories] } : {};
     await db.execute(
-      `INSERT INTO dashboards (id, builtin, position, filter, sort, display, created_at, updated_at)
+      `INSERT INTO views (id, builtin, position, filter, sort, display, created_at, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$7)`,
-      [dashboard.key, dashboard.key, i, JSON.stringify(filter), JSON.stringify(dashboard.sort), JSON.stringify(dashboard.display), now]
+      [savedView.key, savedView.key, i, JSON.stringify(filter), JSON.stringify(savedView.sort), JSON.stringify(savedView.display), now]
     );
   }
 }
@@ -549,13 +551,13 @@ export async function purgeCategory(db: Database, categoryId: string): Promise<v
  * were. To be called **before** every permanent deletion of a category: ON
  * DELETE RESTRICT makes the delete fail otherwise, and this ensures that
  * deleting is allowed without any content disappearing — the contents simply
- * become categoryless. It also takes the category out of every dashboard's
- * filter (`dropCategoryFromDashboards`) — both cleanup jobs belong to the
+ * become categoryless. It also takes the category out of every view's
+ * filter (`dropCategoryFromViews`) — both cleanup jobs belong to the
  * same permanent deletion.
  *
  * With `to` the contents move into that category instead — when a
  * restored one merges into the one of the same name (`categoryStore.restoreCategory`)
- * — and the dashboards name `to` where they named it.
+ * — and the views name `to` where they named it.
  */
 export async function reassignCategoryContent(db: Database, categoryId: string, to: string | null = null): Promise<number> {
   let moved = 0;
@@ -566,7 +568,7 @@ export async function reassignCategoryContent(db: Database, categoryId: string, 
     );
     moved += result.rowsAffected ?? 0;
   }
-  await replaceCategoryInDashboards(db, categoryId, to);
+  await replaceCategoryInViews(db, categoryId, to);
   return moved;
 }
 
@@ -581,7 +583,7 @@ interface Orphan {
 /**
  * Checks the relationships for which no foreign key can be declared: the
  * polymorphic `task_links`, circles of parent tasks, and the category and tag
- * IDs in the dashboards' filters. Foreign keys cover the rest — the tag links
+ * IDs in the views' filters. Foreign keys cover the rest — the tag links
  * of entries, templates, tasks and pictures too —, which
  * `PRAGMA foreign_key_check` checks.
  *
@@ -630,25 +632,25 @@ export async function checkIntegrity(db: Database): Promise<Orphan[]> {
     return new Set(rows.map((r) => r.id));
   };
 
-  // Category and tag IDs in the dashboards' filters, the trash included: an
+  // Category and tag IDs in the views' filters, the trash included: an
   // ID without a row points nowhere.
   const categoryIds = await idsOf('categories');
   const tagIds = await idsOf('tags');
-  const dashboards = await db.select<{ id: string; filter: string | null }[]>('SELECT id, filter FROM dashboards');
-  for (const r of dashboards) {
+  const savedViews = await db.select<{ id: string; filter: string | null }[]>('SELECT id, filter FROM views');
+  for (const r of savedViews) {
     const filter = rawFilter(r.filter);
     if (!filter) {
-      orphans.push({ table: 'dashboards', column: 'filter', id: r.id, missingTarget: '(invalid JSON)' });
+      orphans.push({ table: 'views', column: 'filter', id: r.id, missingTarget: '(invalid JSON)' });
       continue;
     }
     for (const category of filterCategories(filter)) {
       if (!categoryIds.has(category)) {
-        orphans.push({ table: 'dashboards', column: 'filter', id: r.id, missingTarget: `categories.${category}` });
+        orphans.push({ table: 'views', column: 'filter', id: r.id, missingTarget: `categories.${category}` });
       }
     }
     for (const tag of filterIds(filter, 'tags')) {
       if (!tagIds.has(tag)) {
-        orphans.push({ table: 'dashboards', column: 'filter', id: r.id, missingTarget: `tags.${tag}` });
+        orphans.push({ table: 'views', column: 'filter', id: r.id, missingTarget: `tags.${tag}` });
       }
     }
   }
@@ -656,7 +658,7 @@ export async function checkIntegrity(db: Database): Promise<Orphan[]> {
   return orphans;
 }
 
-/** The raw `filter` JSON of a dashboard row as an object — `null` if it is not one. */
+/** The raw `filter` JSON of a view row as an object — `null` if it is not one. */
 function rawFilter(json: string | null): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(json ?? '{}');
@@ -667,8 +669,8 @@ function rawFilter(json: string | null): Record<string, unknown> | null {
 }
 
 /**
- * The category IDs of a raw filter. The same reading as `parseDashboardFilter`
- * in `lib/dashboards.ts`, which this file does not import.
+ * The category IDs of a raw filter. The same reading as `parseViewFilter`
+ * in `lib/views.ts`, which this file does not import.
  */
 function filterCategories(filter: Record<string, unknown>): string[] {
   return filterIds(filter, 'categories');
@@ -681,33 +683,33 @@ function filterIds(filter: Record<string, unknown>, key: 'categories' | 'tags'):
 }
 
 /**
- * Drops tags that are gone for good from every dashboard's filter, the trash
- * included — the counterpart of `replaceCategoryInDashboards` for tags. A
+ * Drops tags that are gone for good from every view's filter, the trash
+ * included — the counterpart of `replaceCategoryInViews` for tags. A
  * merged tag is replaced by the one it merged into (`to`).
  */
-export async function replaceTagsInDashboards(db: Database, from: Iterable<string>, to: string | null = null): Promise<void> {
+export async function replaceTagsInViews(db: Database, from: Iterable<string>, to: string | null = null): Promise<void> {
   const gone = new Set(from);
   if (!gone.size) return;
-  const rows = await db.select<{ id: string; filter: string | null }[]>('SELECT id, filter FROM dashboards');
+  const rows = await db.select<{ id: string; filter: string | null }[]>('SELECT id, filter FROM views');
   for (const row of rows) {
     const filter = rawFilter(row.filter);
     if (!filter || !Array.isArray(filter.tags)) continue;
     const tags = filterIds(filter, 'tags');
     if (!tags.some((t) => gone.has(t))) continue;
     const next = [...new Set(tags.map((t) => (gone.has(t) ? to : t)).filter((t): t is string => t !== null))];
-    await db.execute('UPDATE dashboards SET filter=$1 WHERE id=$2', [JSON.stringify({ ...filter, tags: next }), row.id]);
+    await db.execute('UPDATE views SET filter=$1 WHERE id=$2', [JSON.stringify({ ...filter, tags: next }), row.id]);
   }
 }
 
 /**
- * Replaces category `from` in every dashboard's filter by `to`, or drops it
+ * Replaces category `from` in every view's filter by `to`, or drops it
  * (`to` null) — the trash included. `reassignCategoryContent` calls it; do
  * not call it in addition. A filter naming a category that no longer exists
  * would match nothing, and one naming it twice after a merge would be noise.
  */
-async function replaceCategoryInDashboards(db: Database, from: string, to: string | null): Promise<void> {
+async function replaceCategoryInViews(db: Database, from: string, to: string | null): Promise<void> {
   const rows = await db.select<{ id: string; filter: string | null }[]>(
-    'SELECT id, filter FROM dashboards WHERE instr(filter, $1) > 0',
+    'SELECT id, filter FROM views WHERE instr(filter, $1) > 0',
     [from]
   );
   for (const row of rows) {
@@ -716,7 +718,7 @@ async function replaceCategoryInDashboards(db: Database, from: string, to: strin
     const categories = filterCategories(filter);
     if (!categories.includes(from)) continue;
     const next = [...new Set(categories.map((c) => (c === from ? to : c)).filter((c): c is string => c !== null))];
-    await db.execute('UPDATE dashboards SET filter=$1 WHERE id=$2', [JSON.stringify({ ...filter, categories: next }), row.id]);
+    await db.execute('UPDATE views SET filter=$1 WHERE id=$2', [JSON.stringify({ ...filter, categories: next }), row.id]);
   }
 }
 
@@ -748,8 +750,8 @@ export const IMAGE_FIELDS: {
 
 /**
  * The columns that hold an icon: an emoji, or the stored name of a file in the
- * vault's `icons/` folder (`lib/icons.ts`) — never a data URL; `dashboards.icon`
- * may also hold a line symbol, `symbol:<name>` (`lib/dashboardSymbols.ts`),
+ * vault's `icons/` folder (`lib/icons.ts`) — never a data URL; `views.icon`
+ * may also hold a line symbol, `symbol:<name>` (`lib/viewSymbols.ts`),
  * which is no file and which `storedImageName` passes by. A custom
  * block's copies carry its icon in `blocks.config` and name it in
  * `block_refs` (`target_kind` 'icon'). `collectUsedIconFilenames` and the
@@ -760,7 +762,7 @@ export const ICON_FIELDS: readonly { table: string; column: string }[] = [
   { table: 'templates', column: 'icon' },
   { table: 'block_definitions', column: 'icon' },
   { table: 'languages', column: 'icon' },
-  { table: 'dashboards', column: 'icon' },
+  { table: 'views', column: 'icon' },
 ];
 
 /**

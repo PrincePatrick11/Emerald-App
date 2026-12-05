@@ -14,7 +14,7 @@ export function defaultLinkIcon(kind: string): string {
 
 /**
  * The icon of an entry — in lists, tabs, the entry's header, link chips, the
- * left list and the export. One rule for every entry, whatever dashboard
+ * left list and the export. One rule for every entry, whatever view
  * shows it, in the order of the properties (`resolveProperty`): its own
  * (emoji or uploaded icon), else the one a block suggests
  * (`BlockProperties.icon`, e.g. the moon phase of its day — before the own

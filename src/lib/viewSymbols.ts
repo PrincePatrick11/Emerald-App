@@ -1,15 +1,15 @@
 /**
- * The line symbols a dashboard can take as its icon — the rail's own style
- * (lucide), as the built-in dashboards have them.
+ * The line symbols a view can take as its icon — the rail's own style
+ * (lucide), as the built-in views have them.
  *
- * A chosen symbol is stored in `dashboards.icon` as `symbol:` plus its lucide
+ * A chosen symbol is stored in `views.icon` as `symbol:` plus its lucide
  * name (`symbol:book-open`), beside the two other icon kinds of that column: an
  * emoji, or the stored name of a file in `icons/`. The prefix keeps the three
  * apart — a symbol value is never a file name (`storedImageName`) and never
  * shown as text. Only the names listed here are symbols; any other `symbol:`
- * value is no icon at all, and the dashboard falls back to its default glyph.
+ * value is no icon at all, and the view falls back to its default glyph.
  *
- * The labels live under `dashboardSymbols.<name>` in the locale files; the
+ * The labels live under `viewSymbols.<name>` in the locale files; the
  * picker searches them in the app's language and the English name besides.
  */
 import {
@@ -29,7 +29,7 @@ import {
  * The curated selection, in the order the picker shows it: writing and
  * knowledge first, then sky, nature, the esoteric, life and things.
  */
-export const DASHBOARD_SYMBOLS = {
+export const VIEW_SYMBOLS = {
   'book-open': BookOpen,
   library: Library,
   notebook: Notebook,
@@ -130,14 +130,14 @@ export const DASHBOARD_SYMBOLS = {
   code: Code,
 } as const satisfies Record<string, LucideIcon>;
 
-export type DashboardSymbolName = keyof typeof DASHBOARD_SYMBOLS;
+export type ViewSymbolName = keyof typeof VIEW_SYMBOLS;
 
-export const DASHBOARD_SYMBOL_NAMES = Object.keys(DASHBOARD_SYMBOLS) as DashboardSymbolName[];
+export const VIEW_SYMBOL_NAMES = Object.keys(VIEW_SYMBOLS) as ViewSymbolName[];
 
 const PREFIX = 'symbol:';
 
 /** The icon value that stores a symbol. */
-export function symbolIconValue(name: DashboardSymbolName): string {
+export function symbolIconValue(name: ViewSymbolName): string {
   return `${PREFIX}${name}`;
 }
 
@@ -147,8 +147,8 @@ export function isSymbolIconValue(icon: string | null | undefined): boolean {
 }
 
 /** The symbol an icon value names; `null` for an emoji, a file, or a `symbol:` value naming none of the list. */
-export function dashboardSymbol(icon: string | null | undefined): LucideIcon | null {
+export function viewSymbol(icon: string | null | undefined): LucideIcon | null {
   if (!isSymbolIconValue(icon)) return null;
   const name = icon!.slice(PREFIX.length);
-  return Object.prototype.hasOwnProperty.call(DASHBOARD_SYMBOLS, name) ? DASHBOARD_SYMBOLS[name as DashboardSymbolName] : null;
+  return Object.prototype.hasOwnProperty.call(VIEW_SYMBOLS, name) ? VIEW_SYMBOLS[name as ViewSymbolName] : null;
 }

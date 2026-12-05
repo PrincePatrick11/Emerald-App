@@ -18,7 +18,7 @@ interface Props<T extends string> {
   /** Text of the trigger, if it should not come from the chosen option. */
   triggerText?: string;
   align?: 'left' | 'right';
-  /** `sidebar`: the dashboard sidebar's select (SortSelect): the
+  /** `sidebar`: the view sidebar's select (SortSelect): the
    *  icon of the chosen option at the front, 13px like the filter rows, up/down
    *  chevron; icon and chevron line up with the `SwitchRow`s below. */
   variant?: 'field' | 'sidebar';
@@ -30,7 +30,7 @@ interface Props<T extends string> {
  * A select menu in the look of the property fields: full width, field border,
  * chevron. The menu is portalled: the sidebars scroll, and an absolutely
  * positioned menu would be clipped there. User: the sorting of the
- * dashboard sidebar (`SortSelect`, `variant="sidebar"`).
+ * view sidebar (`SortSelect`, `variant="sidebar"`).
  */
 export default function FieldDropdown<T extends string>({ value, options, onChange, triggerText, align, variant = 'field', ariaLabel }: Props<T>) {
   const sidebar = variant === 'sidebar';

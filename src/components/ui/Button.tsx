@@ -39,7 +39,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    *  Icons in it belong on the 12px size. */
   small?: boolean;
   /** Stretches to fill the row instead of sizing to its content — the primary
-   *  action in a dedicated action bar (e.g. a dashboard's "New"). */
+   *  action in a dedicated action bar (e.g. a view's "New"). */
   fill?: boolean;
   active?: boolean;
 }

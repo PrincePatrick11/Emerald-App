@@ -25,7 +25,7 @@ type SortOptions<T> = BaseSortOptions<T> & TitleOption<T>;
 /** Byte comparison for ISO 8601 strings — sorts chronologically without building Dates. */
 const compareIso = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The one SortMode comparator for all dashboards. Grouping is not done
+/** The one SortMode comparator for all views. Grouping is not done
  *  here, but via its own axis `GroupingMode` — see uiStore. */
 export function sortItems<T extends object>(
   items: readonly T[],

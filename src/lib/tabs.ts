@@ -40,8 +40,8 @@ export interface Tab extends Page {
   color?: TabColor;
 }
 
-/** Where the app starts, and where it lands without a tab: the dashboard "All entries". */
-export const ALL_ENTRIES_VIEW: ActiveView = { type: 'dashboard', id: 'all' };
+/** Where the app starts, and where it lands without a tab: the view "All entries". */
+export const ALL_ENTRIES_VIEW: ActiveView = { type: 'view', id: 'all' };
 
 /** Upper limit per history: it is saved along with the tabs. */
 export const MAX_HISTORY_LENGTH = 50;
@@ -74,15 +74,15 @@ export function freshPage(view: ActiveView): Page {
 /**
  * Appends a page after the current position and cuts off whatever lay ahead of it.
  * The same page (same type, same id) — e.g. switching into
- * edit mode — is not a new step. Only the dashboard an entry is shown in is
+ * edit mode — is not a new step. Only the view an entry is shown in is
  * taken over, so Back and Forward come back to it as it was left.
  */
 export function pushHistory(history: NavHistory, view: ActiveView): NavHistory {
   const current = history.views[history.index];
   if (current && current.type === view.type && current.id === view.id) {
-    if (current.dashboard === view.dashboard) return history;
+    if (current.savedView === view.savedView) return history;
     const views = history.views.slice();
-    views[history.index] = { ...current, dashboard: view.dashboard };
+    views[history.index] = { ...current, savedView: view.savedView };
     return { ...history, views };
   }
   const views = [...history.views.slice(0, history.index + 1), stripSessionFlags(view)]

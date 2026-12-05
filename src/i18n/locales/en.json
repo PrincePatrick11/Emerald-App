@@ -52,12 +52,12 @@
     "startTemplateDefaultNone": "Default template (none set)",
     "startTemplateMeta": "Start template: {{name}}",
     "shownIn": "Shown in",
-    "shownInHint": "Dashboards whose filter includes this category. Change that in a dashboard's settings.",
-    "shownInNone": "No dashboard filters by this category.",
-    "shownEverywhere": "Also in every dashboard without a category filter:"
+    "shownInHint": "Views whose filter includes this category. Change that in a view's settings.",
+    "shownInNone": "No view filters by this category.",
+    "shownEverywhere": "Also in every view without a category filter:"
   },
   "listView": {
-    "view": "View",
+    "view": "Display",
     "sort": "Sort",
     "list": "List",
     "cards": "Cards",
@@ -89,7 +89,7 @@
     "templateDeleted": "Template deleted",
     "languageDeleted": "Language deleted",
     "imageDeleted": "Image deleted",
-    "dashboardDeleted": "Dashboard deleted"
+    "viewDeleted": "View deleted"
   },
   "createItem": {
     "title": "Create new",
@@ -132,7 +132,7 @@
     "tasksEmpty": "No tasks yet",
     "showMore": "Show {{count}} more",
     "showMore_other": "Show {{count}} more",
-    "dashboardEmpty": "No entries here yet"
+    "viewEmpty": "No entries here yet"
   },
   "entries": {
     "label": "Entries",
@@ -270,11 +270,11 @@
       "uses": {
         "label": "Show outside the block",
         "info": "Info line",
-        "infoHint": "Show the value in lists and dashboards next to the date",
+        "infoHint": "Show the value in lists and views next to the date",
         "panel": "Sidebar",
         "panelHint": "Show “Field: value” in the entry’s properties",
         "values": "Filter and sort",
-        "valuesHint": "Offer the value to dashboards for filtering and sorting",
+        "valuesHint": "Offer the value to views for filtering and sorting",
         "unavailable": "not possible for this kind of field"
       }
     },
@@ -959,7 +959,7 @@
     "unused": "unused",
     "unusedHint": "No entry carries this tag yet.",
     "createNamed": "+ Create “{{name}}”",
-    "unknownOpenDashboard": "No tag “{{name}}” — create it in Tags",
+    "unknownOpenView": "No tag “{{name}}” — create it in Tags",
     "usage": "Usage",
     "inEntries": "In entries",
     "unusedFilter": "Nowhere",
@@ -968,10 +968,10 @@
     "placeTemplates": "templates",
     "placeImages": "images",
     "placeTasks": "tasks",
-    "placeDashboards": "dashboard filters",
-    "placeDashboardsNamed": "the filter of {{names}}",
+    "placeViews": "view filters",
+    "placeViewsNamed": "the filter of {{names}}",
     "onlyElsewhereFilter": "Only elsewhere",
-    "onlyElsewhereHint": "No entries, but in templates, images or dashboard filters",
+    "onlyElsewhereHint": "No entries, but in templates, images or view filters",
     "deleteWarning_one": "This tag is on {{count}} entry – delete anyway?",
     "deleteWarning_other": "This tag is on {{count}} entries – delete anyway?",
     "entrySort": "Entry sorting"
@@ -1212,7 +1212,6 @@
     "trashRetentionNever": "Never",
     "groupTrash": "Trash",
     "pageSidebar": "Sidebar",
-    "sidebarList": "List in the sidebar",
     "sidebarLimit": "Entries per list",
     "sidebarLimitAll": "All",
     "groupLeftList": "Sidebar",
@@ -1231,12 +1230,11 @@
     "imageMaxSizeUnlimited": "Unlimited",
     "tagCreation": "Creating new tags",
     "tagCreateInline": "Also in the tag field",
-    "tagCreateDashboardOnly": "Only in Tags",
+    "tagCreateViewOnly": "Only in Tags",
     "groupTags": "Tags",
     "groupEditor": "Formatting",
     "uiScaleHint": "Scales the whole interface — text, icons and spacing.",
     "editorFontSizeHint": "Text size in entries and field values, independent of the UI size.",
-    "sidebarListHint": "Which entries the left sidebar shows: all of them, or those of one dashboard.",
     "sidebarLimitHint": "How many entries a list shows at first. The rest loads below via “Show more”.",
     "emojiDefaultsHint": "The emojis every emoji picker in this vault offers before you search. Click to remove, drag to reorder, search to add new ones.",
     "imagesHint": "Applies to newly inserted images. Larger ones are scaled down first and only rejected if they are still too large.",
@@ -1248,7 +1246,7 @@
     "imageMaxSizeUnlimitedHint": "No file size limit",
     "tagCreationHint": "Where new tags may be created — typing, templates, and importing .emerald files. A backup always brings its tags along.",
     "tagCreateInlineHint": "An unknown name — typed, from a template or from an import — becomes a new tag",
-    "tagCreateDashboardOnlyHint": "The tag field, templates and imports only take existing tags. Create new tags in Tags.",
+    "tagCreateViewOnlyHint": "The tag field, templates and imports only take existing tags. Create new tags in Tags.",
     "editorFormatting": "Automatic formatting",
     "editorFormattingHint": "What the editor converts on its own while you type or paste. Applies to every editor opened afterwards.",
     "markdownShortcuts": "Markdown shortcuts",
@@ -1352,7 +1350,7 @@
     "confirmDeleteSelected": "Yes, delete {{count}}",
     "retentionNoteNever": "Items stay until you delete them permanently.",
     "entries": "Entries",
-    "dashboards": "Dashboards"
+    "views": "Views"
   },
   "leaveGuard": {
     "title": "Unsaved changes",
@@ -1371,7 +1369,6 @@
     "import": "Import",
     "rail": "Navigation Rail",
     "entryList": "Entry List",
-    "rightSidebar": "Right Sidebar",
     "properties": "Properties",
     "resetLayout": "Reset Layout",
     "lockView": "Lock View",
@@ -1620,9 +1617,9 @@
       "title": "No entries yet",
       "description": "Every entry of the vault shows up here, whatever its category."
     },
-    "dashboard": {
+    "view": {
       "title": "Nothing here yet",
-      "description": "This dashboard shows the entries its filter lets through. Change the filter in its settings."
+      "description": "This view shows the entries its filter lets through. Change the filter in its settings."
     },
     "categories": {
       "title": "No categories yet",
@@ -1712,10 +1709,10 @@
     },
     "source": {
       "label": "Selection",
-      "dashboard": "Dashboard",
+      "view": "View",
       "filter": "Own filter"
     },
-    "dashboard": "Dashboard",
+    "view": "View",
     "period": {
       "label": "Period",
       "last7": "Last 7 days",
@@ -1819,12 +1816,12 @@
     "open": "Open",
     "wrongPassword": "The password does not fit this file."
   },
-  "dashboards": {
-    "unnamed": "Unnamed dashboard",
-    "defaultName": "New dashboard",
-    "dashboard": "Dashboard",
+  "views": {
+    "unnamed": "Unnamed view",
+    "defaultName": "New view",
+    "view": "View",
     "newEntry": "New entry",
-    "settings": "Dashboard settings",
+    "settings": "View settings",
     "name": "Name",
     "infoLine": "Info line",
     "infoLineHint": "What blocks add to rows and cards, such as a sigil's target date. The list on the left always shows it short.",
@@ -1835,8 +1832,8 @@
     "filterCategoriesHint": "Shows entries of the ticked categories. “All” shows every category.",
     "filterTags": "Tags",
     "filterTagsHint": "If set, only entries with at least one of these tags.",
-    "categoriesGone": "The categories of this filter are deleted – the dashboard shows nothing. Pick new categories or “All”.",
-    "tagsGone": "The tags of this filter are deleted – the dashboard shows nothing. Pick new tags or remove the filter.",
+    "categoriesGone": "The categories of this filter are deleted – the view shows nothing. Pick new categories or “All”.",
+    "tagsGone": "The tags of this filter are deleted – the view shows nothing. Pick new tags or remove the filter.",
     "removeTagFilter": "Remove filter",
     "newCategory": "New category",
     "addCategory": "Add",
@@ -1891,20 +1888,20 @@
     },
     "target": {
       "label": "Destination for entries without a category",
-      "hint": "Applies to entries that bring no category. A dashboard gives them its first category and its start tag.",
+      "hint": "Applies to entries that bring no category. A view gives them its first category and its start tag.",
       "none": "No category",
-      "dashboard": "Dashboard: {{name}}"
+      "view": "View: {{name}}"
     },
     "markdown": {
-      "dashboard": "Destination dashboard",
-      "hint": "The file names no category. The entry starts in the dashboard’s first category and opens inside it.",
+      "view": "Destination view",
+      "hint": "The file names no category. The entry starts in the view’s first category and opens inside it.",
       "ownCategory": "The file names its category “{{name}}” – the entry goes there.",
       "target": "Destination"
     },
     "total_one": "{{count}} to import",
     "total_other": "{{count}} to import"
   },
-  "dashboardSymbols": {
+  "viewSymbols": {
     "book-open": "Open book",
     "library": "Library",
     "notebook": "Notebook",
@@ -2046,5 +2043,9 @@
       "backlinks": "Linked here",
       "moon": "Moon phase"
     }
+  },
+  "viewHeader": {
+    "filter": "Filter",
+    "switchView": "Switch view"
   }
 }

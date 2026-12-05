@@ -1,23 +1,23 @@
 /**
  * The export menu's rules, without React: what it remembers, which entries a
  * collective export takes, and in which order. The selection by categories
- * and tags is the dashboards' own (`matchesFilter`); the period counts from
+ * and tags is the views' own (`matchesFilter`); the period counts from
  * the day an entry was created.
  *
  * "Normal" fixes what "Advanced" lets one choose (`effectiveSettings`):
  * pictures balanced, linked entries only direct, oldest first, custom blocks
- * along, the collective export by a dashboard, PDF and HTML in the app's
+ * along, the collective export by a view, PDF and HTML in the app's
  * editor font and text size, the whole head of each entry shown — the choices
  * made under "Advanced" stay remembered for the next time.
  */
 import { format, isValid, parseISO, startOfDay, startOfMonth, subDays } from 'date-fns';
-import { matchesFilter, type LiveIds } from './dashboards';
+import { matchesFilter, type LiveIds } from './views';
 import { asRecord, oneOf } from './helpers';
 import { FULL_BACKUP_OPTIONS, type BackupOptions } from './dbBackup';
 import { IMAGE_MODES, type ImageMode } from './emerald/manifest';
 import { EXPORT_FONT_SIZES, type ExportTypography } from './exportFonts';
 import { parseFontChoice, type FontChoice } from '../themes/theme';
-import type { DashboardFilter, Entry } from '../types';
+import type { ViewFilter, Entry } from '../types';
 
 export type ExportScope = 'entry' | 'bulk' | 'vault';
 export type ExportLevel = 'normal' | 'advanced';
@@ -25,8 +25,8 @@ export type ExportLevel = 'normal' | 'advanced';
 export type ExportFormat = 'pdf' | 'html' | 'markdown' | 'emerald';
 export type ExportPeriod = 'last7' | 'last30' | 'thisMonth' | 'all' | 'custom';
 export type ExportOrder = 'asc' | 'desc';
-/** Where a collective export's entries come from: what a dashboard shows, or a filter of its own (Advanced). */
-export type BulkSource = 'dashboard' | 'filter';
+/** Where a collective export's entries come from: what a view shows, or a filter of its own (Advanced). */
+export type BulkSource = 'view' | 'filter';
 export type ProtectionChoice = 'vaultKey' | 'password' | 'none';
 
 export const EXPORT_FORMATS: readonly ExportFormat[] = ['pdf', 'html', 'markdown', 'emerald'];
@@ -46,7 +46,7 @@ export interface ExportPrefs {
   format: ExportFormat;
   includeLinked: boolean;
   protection: ProtectionChoice;
-  dashboardId: string;
+  viewId: string;
   period: ExportPeriod;
   /** The custom period, as yyyy-MM-dd; empty is open. */
   from: string;
@@ -72,15 +72,15 @@ export interface ExportPrefs {
   vault: BackupOptions;
 }
 
-/** The choices any vault shares; those naming a vault's dashboards, categories and tags are kept per vault. */
+/** The choices any vault shares; those naming a vault's views, categories and tags are kept per vault. */
 const PREFS_KEY = 'export-menu-prefs';
 const vaultPrefsKey = (vaultId: string) => `${PREFS_KEY}:${vaultId}`;
 /** The fields that hold IDs of one vault — stored under `vaultPrefsKey`. */
-const VAULT_FIELDS = ['dashboardId', 'filter', 'vault'] as const;
+const VAULT_FIELDS = ['viewId', 'filter', 'vault'] as const;
 
 /** What Normal fixes; also what Advanced starts with. */
 const NORMAL_FIXED = {
-  source: 'dashboard', recursive: false, order: 'asc',
+  source: 'view', recursive: false, order: 'asc',
   images: 'balanced', linkedImagesOwn: false, linkedImages: 'balanced', blockDefinitions: true,
   vault: DEFAULT_VAULT_OPTIONS,
 } as const satisfies Partial<ExportPrefs>;
@@ -88,7 +88,7 @@ const NORMAL_FIXED = {
 function defaultPrefs(): ExportPrefs {
   return {
     level: 'normal', scope: 'entry', format: 'pdf', includeLinked: false, protection: 'vaultKey',
-    dashboardId: 'all', period: 'last30', from: '', to: '',
+    viewId: 'all', period: 'last30', from: '', to: '',
     filter: { categories: [], tags: [] },
     font: null, fontSize: null, showDate: true, showEmoji: true, showProperties: true,
     ...NORMAL_FIXED,
@@ -129,11 +129,11 @@ export function loadExportPrefs(vaultId: string): ExportPrefs {
     format: oneOf(stored.format, EXPORT_FORMATS, base.format),
     includeLinked: bool(stored.includeLinked, base.includeLinked),
     protection: protection === 'none' ? 'vaultKey' : protection,
-    dashboardId: typeof stored.dashboardId === 'string' ? stored.dashboardId : base.dashboardId,
+    viewId: typeof stored.viewId === 'string' ? stored.viewId : base.viewId,
     period: oneOf(stored.period, PERIODS, base.period),
     from: isDay(stored.from) ? stored.from : '',
     to: isDay(stored.to) ? stored.to : '',
-    source: oneOf(stored.source, ['dashboard', 'filter'] as const, base.source),
+    source: oneOf(stored.source, ['view', 'filter'] as const, base.source),
     filter: { categories: strings(filter.categories), tags: strings(filter.tags) },
     recursive: bool(stored.recursive, base.recursive),
     order: oneOf(stored.order, ['asc', 'desc'] as const, base.order),
@@ -241,13 +241,13 @@ export function byCreated<T extends Pick<Entry, 'created_at' | 'entry_number'>>(
 /**
  * A collective export's entries: those the filter lets through, created within
  * the range, in the chosen order. `live` is the IDs of the categories and tags
- * that exist, as for a dashboard's list (`dashboardEntries`). For the own filter
+ * that exist, as for a view's list (`viewEntries`). For the own filter
  * `liveFilter` has already dropped deleted categories and tags, so one with none left
  * does not narrow.
  */
 export function bulkEntries(
   entries: readonly Entry[],
-  filter: DashboardFilter,
+  filter: ViewFilter,
   range: { from: Date | null; to: Date | null },
   order: ExportOrder,
   live: LiveIds,
@@ -255,8 +255,8 @@ export function bulkEntries(
   return byCreated(entries.filter((e) => matchesFilter(e, filter, live) && createdWithin(e, range)), order);
 }
 
-/** A free filter as a dashboard filter: an empty list is no rule. */
-export function freeFilter(filter: ExportPrefs['filter']): DashboardFilter {
+/** A free filter as a view filter: an empty list is no rule. */
+export function freeFilter(filter: ExportPrefs['filter']): ViewFilter {
   return {
     categories: filter.categories.length ? filter.categories : undefined,
     tags: filter.tags.length ? filter.tags : undefined,

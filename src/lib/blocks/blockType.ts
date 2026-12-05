@@ -167,7 +167,7 @@ export type BlockPropertyRow = BlockValueLabel & {
  * the user's (`resolveProperty` says where each one comes from).
  *
  * Tags of a block hold only while the block is there: they are never
- * written into the entry's own tags, but count in dashboard filters and the
+ * written into the entry's own tags, but count in view filters and the
  * tags view. They are reported with the block's references (`block_refs`,
  * kind `tag`), which is why `tags` reads the block alone, without context.
  * A hidden block is still there: it keeps giving its tags, while its rows,
@@ -204,9 +204,9 @@ export interface BlockInstanceName {
 
 /* ---------------- 4 / 9 Filter, sort, date ---------------- */
 
-/** A value a block offers dashboards to filter or sort by (later a calendar). */
+/** A value a block offers views to filter or sort by (later a calendar). */
 export type BlockFieldValue = BlockValueLabel & {
-  /** The same key in every entry for the same value (`sigil.targetDate`, a custom block's field): what a dashboard filters and sorts by. */
+  /** The same key in every entry for the same value (`sigil.targetDate`, a custom block's field): what a view filters and sorts by. */
   key: string;
   value: BlockValue | null;
   filter: boolean;
@@ -360,7 +360,7 @@ export interface BlockTypeDef {
   export?: (block: BlockInstance, ctx: ExportContext) => BlockExportPart[] | Promise<BlockExportPart[]>;
   /** 3 — rows and suggested values for the entry's properties; the panel shows them, a suggested value marked as the block's. */
   properties?: BlockProperties;
-  /** 4 / 9 — values to filter and sort dashboards by; the dashboard's controls for them come with #117. */
+  /** 4 / 9 — values to filter and sort views by; the view's controls for them come with #117. */
   values?: BlockValues;
   /** 6 — what the block does to the whole entry: lock it, lock or conceal blocks or parts. */
   entryEffect?: BlockEntryEffects;

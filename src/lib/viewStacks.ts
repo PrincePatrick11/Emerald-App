@@ -2,7 +2,7 @@ import { isRecord } from './helpers';
 
 /**
  * Stacks: one tab that shows several views one above the other, each under a
- * head of its own that folds it away — a dashboard's list, the tasks, or a
+ * head of its own that folds it away — a view's list, the tasks, or a
  * context view. A tab shows a stack as `{ type: 'stack', id }`; what is in it
  * lives here, in the layout (`Layout.stacks`), so it is kept with the layout
  * per vault on this machine. Without React and without a store.
@@ -18,7 +18,7 @@ export type ContextKind = (typeof CONTEXT_KINDS)[number];
 
 /** What one section of a stack shows. */
 export type StackContent =
-  | { type: 'dashboard'; id: string }
+  | { type: 'view'; id: string }
   | { type: 'tasks' }
   | { type: 'context'; id: ContextKind };
 
@@ -87,7 +87,7 @@ export function withSectionMoved(stack: Stack, sectionId: string, delta: -1 | 1)
 function savedContent(raw: unknown): StackContent | null {
   if (!isRecord(raw)) return null;
   if (raw.type === 'tasks') return { type: 'tasks' };
-  if (raw.type === 'dashboard' && typeof raw.id === 'string' && raw.id) return { type: 'dashboard', id: raw.id };
+  if (raw.type === 'view' && typeof raw.id === 'string' && raw.id) return { type: 'view', id: raw.id };
   if (raw.type === 'context' && isContextKind(raw.id)) return { type: 'context', id: raw.id };
   return null;
 }

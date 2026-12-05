@@ -47,8 +47,7 @@ src/
 ├── components/
 │   ├── layout/
 │   │   ├── AppShell, MainArea, tabs/           app frame, view router, tab strip
-│   │   ├── LeftSidebarRail, LeftSidebarEntryList   rail and entry list
-│   │   ├── RightSidebar                        right side area: host of the open list's tools
+│   │   ├── LeftSidebarRail, LeftSidebarEntryList   rail and the left side area's view
 │   │   ├── LeaveGuardModal, VaultPicker        leave-an-edit question, vault picker (start view)
 │   │   ├── VaultKeyDialog, BackupUnlockDialog, RecoveryKeyBox, vaultKeyParts   password, unlock, recovery key
 │   │   ├── moduleViews.ts                      ViewId → lazy view (MainArea only)
@@ -63,7 +62,7 @@ src/
 │   ├── blocks/       BlockStack, block views, fields, sigil, canvas and painting blocks, block editor
 │   ├── images/       picture tile, picker, add and edit dialogs, the strip below a canvas
 │   ├── preview/      the preview window's host and the tag window (TagPreview)
-│   ├── views/        one view per module and aux view (Dashboard … Trash)
+│   ├── views/        one view per module and aux view (ViewPage … TrashView)
 │   ├── sidebar/
 │   │   ├── panels/   the entry properties panel
 │   │   └── fields/   sidebar sections, property rows, tags, links
@@ -74,7 +73,7 @@ src/
 │   ├── entryStore.ts            all entries, one list
 │   ├── taskStore.ts, tagStore.ts, categoryStore.ts
 │   ├── previewStore.ts          the open preview window (a tag)
-│   ├── dashboardStore.ts, dashboardActions.ts, dashboardSettingsStore.ts, entryViews.ts   dashboards; where an entry opens
+│   ├── viewStore.ts, viewActions.ts, viewSettingsStore.ts, entryViews.ts   views; where an entry opens
 │   ├── blockDefinitionStore.ts  user-built blocks
 │   ├── blockSessionStore.ts     BlockStack ↔ sidebar block manager bridge
 │   ├── templateStore.ts, templateApply.ts   templates; applying one
@@ -124,7 +123,7 @@ src/
 │   ├── blocks/                  block format, types, fields, sigils, canvas, painting, definitions, templates;
 │   │                            a block as a row (`blockRows.ts`), its references (`blockRefs.ts`, asked of each type: the interfaces in `blockType.ts`, the types in `kinds/`, the registry in `blockTypes.ts`, the toolkit in `toolkit.ts`; the fields block's kinds of field in `fieldKinds/`, registered in `fieldKinds.ts`), positions (`position.ts`), an imported block pointed at this vault (`blockRemap.ts`), the values blocks deliver (`blockValue.ts`)
 │   ├── blockStore.ts            blocks as rows: loading, writing only what changed, replacing a whole stack
-│   ├── entryTitle.ts, dashboards.ts, moonPhase.ts, astro.ts
+│   ├── entryTitle.ts, views.ts, moonPhase.ts, astro.ts
 │   ├── categories.ts
 │   ├── tagRefs.ts, templateTags.ts, templateRows.ts, blockDefinitionRows.ts, icons.ts
 │   ├── lexicon.ts, lexiconRows.ts
@@ -280,7 +279,7 @@ All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from Ty
 | `close_request_seen()` | The frontend's acknowledgement of a close request — see [Closing the window](architecture/shell.md#closing-the-window). |
 | `update_menu_labels(...)` | Translate the native menu's labels. macOS only in effect — see [Window Chrome](architecture/shell.md#window-chrome). |
 | `set_dock_icon(png?)` | Show a custom theme's Dock icon, or with none the one the app started with. Lasts while the app runs. macOS only in effect. |
-| `set_view_menu_checked(rail, left_list, right_sidebar, properties, properties_available, tab_bar, view_locked)` | Mirror the rail, the side areas, the properties window, the focused area's tab strip and the view lock onto the View menu's check items, and enable "Properties" only where a properties window exists, on every change (not only menu-triggered ones). macOS only in effect. |
+| `set_view_menu_checked(rail, left_list, properties, properties_available, tab_bar, view_locked)` | Mirror the rail, the side area, the properties window, the focused area's tab strip and the view lock onto the View menu's check items, and enable "Properties" only where a properties window exists, on every change (not only menu-triggered ones). macOS only in effect. |
 | `update_settings()` / `set_update_settings(endpoint, auto_check)` | Read/write `{appDataDir}/update.json`, an installation-level setting like the automatic backup's `auto-backup.json`; the endpoint must be a complete `https` URL. See [`security.md` → In-App Updates](security.md#in-app-updates). |
 | `system_font_families()` | The family names of the fonts installed on this machine, sorted, without duplicates or the system's hidden ones; read once per start (DirectWrite on Windows, Core Text on macOS, nothing on Linux). See [Font System](architecture/appearance.md#font-system). |
 | `check_for_update()` / `install_update()` | Reach the network for updates — `tauri-plugin-updater`, driven from `updates.rs` rather than the plugin's JS API so the CSP needs no update host. `install_update` installs only the result `check_for_update` holds, then restarts. See [`security.md` → In-App Updates](security.md#in-app-updates). |
@@ -291,15 +290,14 @@ Tauri menu events (not `invoke`) come from the native menu and are received in `
 |---|---|
 | `toggle-rail` | View > Navigation Rail |
 | `toggle-left-list` | View > Entry List |
-| `toggle-right-sidebar` | View > Right Sidebar |
 | `toggle-properties` | View > Properties — the floating properties window of the focused area |
 | `toggle-tab-bar` | View > Tab Bar — show or hide the focused area's tab strip |
-| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and side areas back, the properties windows open (with the rail hidden, Settings and the start page would otherwise be unreachable) |
-| `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on either side area and the properties window no grab areas; hiding and showing them and Reset Layout still work |
+| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and entry list back, the entry list on "All entries", the properties windows open (with the rail hidden, Settings and the start page would otherwise be unreachable) |
+| `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on the entry list and the properties window no grab areas; hiding and showing them and Reset Layout still work |
 | `show-splash` | View > Show Loading Screen |
 | `navigate-back` | Mouse back, from Rust rather than a menu: macOS NSEvent monitor; on Windows mouse software's `WM_APPCOMMAND`, via `install_app_command_hook`. A raw button press on Windows and Linux never becomes this event — the page reads it directly, see [Navigation History](architecture/navigation.md#navigation-history) |
 | `navigate-forward` | Mouse forward button (same) |
 
 The HTML menu emits none of them: it runs the same actions directly through `runMenuAction`.
 
-The layout toggles (rail, entry list, right side area, properties window), `reset-layout`, `toggle-view-lock`, `show-splash` and `switch-vault` are handled at the very top of `runMenuAction`, above its guard against running without an open vault or over the vault picker: none touches a database, and the loading screen should be viewable in the picker too. For the five check items there is a second reason: muda (Tauri's menu crate) flips a native check item's tick *itself* before emitting the event, and falling through to the guard would leave macOS showing a tick with no state behind it, which the visibility-keyed sync effect would never correct.
+The layout toggles (rail, entry list, properties window), `reset-layout`, `toggle-view-lock`, `show-splash` and `switch-vault` are handled at the very top of `runMenuAction`, above its guard against running without an open vault or over the vault picker: none touches a database, and the loading screen should be viewable in the picker too. For the five check items there is a second reason: muda (Tauri's menu crate) flips a native check item's tick *itself* before emitting the event, and falling through to the guard would leave macOS showing a tick with no state behind it, which the visibility-keyed sync effect would never correct.

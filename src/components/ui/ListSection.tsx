@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import CollapsibleGroupHeader from './CollapsibleGroupHeader';
 
-/** A second area below a dashboard's list: a heading that collapses it, remembered per `storageKey`. */
-export default function DashboardSection({ storageKey, label, children }: {
+/** A second area below a view's list: a heading that collapses it, remembered per `storageKey`. */
+export default function ListSection({ storageKey, label, children }: {
   storageKey: string;
   label: string;
   children: ReactNode;

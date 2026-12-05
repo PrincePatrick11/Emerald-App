@@ -22,7 +22,7 @@
     "check:i18n": "node scripts/i18n-check.mjs",
     "check:blocks": "node scripts/check-blocks.mjs",
     "check:docs": "node scripts/check-docs.mjs",
-    "check:filter": "node scripts/check-dashboard-filter.mjs",
+    "check:filter": "node scripts/check-view-filter.mjs",
     "check:english": "node scripts/check-english.mjs",
     "check:colors": "node scripts/check-colors.mjs",
     "agents:link": "node scripts/link-agents.mjs",

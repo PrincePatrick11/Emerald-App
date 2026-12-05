@@ -12,7 +12,7 @@
  */
 import type { AlphabetPair, Language, LexiconEntry } from '../types';
 
-/** What a new language starts with — the emoji of the lexicon dashboard. */
+/** What a new language starts with — the emoji of the lexicon view. */
 export const DEFAULT_LANGUAGE_ICON = '🗣️';
 
 /**
@@ -425,7 +425,7 @@ function toResult(segments: TranslationSegment[], wordCount: number, unknownCoun
 /**
  * The words of a language in display order — `sort_order`, ties broken
  * alphabetically by term. One source of truth for the table on the
- * language page, the translation and the count in the dashboard.
+ * language page, the translation and the count in the view.
  */
 export function entriesOfLanguage(
   entries: readonly LexiconEntry[],

@@ -89,7 +89,7 @@ export default function TitleBar({ tabAreas, leadWidth = 0, animate = true, pick
         }`}
         style={showTabs ? { minWidth: leadWidth } : undefined}
       >
-        {/* A pure logo, not a control: the way to the dashboard now sits in the
+        {/* A pure logo, not a control: the way to the view now sits in the
             rail, and `data-tauri-drag-region` gives the window corner back to
             dragging instead of binding it to a click.
 

@@ -1,6 +1,6 @@
 import i18n from '../i18n';
 import { generateId } from '../lib/helpers';
-import { dashboardOrAll, useDashboardStore } from './dashboardStore';
+import { viewOrAll, useViewStore } from './viewStore';
 import { useEntryStore } from './entryStore';
 import { useTaskStore } from './taskStore';
 import { useUndoStore } from './undoStore';
@@ -8,7 +8,7 @@ import { areasShowing, getAreaView, setAreaView } from './tabStore';
 
 /**
  * An entry into the trash, with Undo — from every list and from the entry
- * page itself. A page showing the entry goes back to the dashboard it was
+ * page itself. A page showing the entry goes back to the view it was
  * opened from, in every area. Whoever holds unsaved edits of the entry writes them first
  * (the entry page does), so the trash holds the latest state.
  */
@@ -26,10 +26,10 @@ export async function deleteEntryWithUndo(id: string): Promise<void> {
   });
   // Every area showing it — one edits it, others may read it.
   for (const areaId of areasShowing((view) => view.type === 'entry' && view.id === id)) {
-    // A dashboard deleted meanwhile falls back to "All entries", as on the page.
+    // A view deleted meanwhile falls back to "All entries", as on the page.
     const view = getAreaView(areaId);
-    const dashboard = dashboardOrAll(useDashboardStore.getState().dashboards, view.dashboard ?? 'all');
-    setAreaView(areaId, { type: 'dashboard', id: dashboard?.id ?? 'all' });
+    const savedView = viewOrAll(useViewStore.getState().savedViews, view.savedView ?? 'all');
+    setAreaView(areaId, { type: 'view', id: savedView?.id ?? 'all' });
   }
 }
 

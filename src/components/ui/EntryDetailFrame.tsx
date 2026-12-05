@@ -3,16 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
 import { useShowHere } from '../layout/areas/AreaContext';
 import { displayTitle } from '../../lib/entryTitle';
-import { dashboardLabel } from '../../lib/dashboards';
-import type { Dashboard } from '../../types';
+import { viewLabel } from '../../lib/views';
+import type { View } from '../../types';
 import TagInput from './TagInput';
 import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
 import { EntryEditActions } from './EditActions';
 import EntryPropertiesPanel from '../sidebar/panels/EntryPropertiesPanel';
 import BlockSidebarArea, { BlockAddActions } from '../blocks/BlockSidebarArea';
 
-/** The page title as a heading: entries and dashboards
- *  (`Dashboard`) are deliberately the same size. One class chain. */
+/** The page title as a heading: entries and views
+ *  (`View`) are deliberately the same size. One class chain. */
 export const ENTRY_TITLE_HEADING_CLASSES = 'entry-view-title text-2xl font-semibold text-primary';
 
 /** The title line as an input: entries when editing and the libraries' pages (`LibraryPageFrame`). */
@@ -21,7 +21,7 @@ export const ENTRY_TITLE_INPUT_CLASSES =
 
 /**
  * The head of a page, above the title: on the left the way back to the
- * overview (chevron and dashboard name), on the right the date, or when
+ * overview (chevron and view name), on the right the date, or when
  * editing the status (`EntryStatus`) instead, and after it the page's actions
  * — Edit, or Done/Delete/Cancel, and the button that brings the folded
  * properties window back. Shared by `EntryDetailFrame` and `LibraryPageFrame`.
@@ -62,8 +62,8 @@ export function EntryStatus({ tone, children }: { tone: 'accent' | 'warning'; ch
 }
 
 interface EntryDetailFrameProps {
-  /** The dashboard the entry is shown in — back target and label; `undefined` = "All entries". */
-  dashboard: Pick<Dashboard, 'id' | 'name' | 'builtin'> | undefined;
+  /** The view the entry is shown in — back target and label; `undefined` = "All entries". */
+  savedView: Pick<View, 'id' | 'name' | 'builtin'> | undefined;
   isEditing: boolean;
   /** Top right above the title when reading, usually the date. When editing, the status is there. */
   meta?: ReactNode;
@@ -81,7 +81,7 @@ interface EntryDetailFrameProps {
 /**
  * The frame of the entry page (`EntryView`): title block (input ↔ h1),
  * optional tag row, body container. Above it the header row
- * (`EntryHeaderRow`): back to the dashboard's list, on the right the date
+ * (`EntryHeaderRow`): back to the view's list, on the right the date
  * (`meta`) or, when editing, the status, and the editing buttons. Beside it
  * the floating properties window (`PropertiesFrame`): the blocks to add while
  * editing, the properties and the blocks' outline. `useEntryEditor`,
@@ -89,7 +89,7 @@ interface EntryDetailFrameProps {
  * shows.
  */
 export default function EntryDetailFrame({
-  dashboard, isEditing, meta,
+  savedView, isEditing, meta,
   title, onTitleChange, aboveTitle, tags, children,
 }: EntryDetailFrameProps) {
   const { t } = useTranslation();
@@ -100,8 +100,8 @@ export default function EntryDetailFrame({
       <div className="h-full flex flex-col">
         <EntryHeaderRow
           back={{
-            label: dashboard ? dashboardLabel(t, dashboard) : t('nav.allEntries'),
-            onClick: () => setActiveView({ type: 'dashboard', id: dashboard?.id ?? 'all' }),
+            label: savedView ? viewLabel(t, savedView) : t('nav.allEntries'),
+            onClick: () => setActiveView({ type: 'view', id: savedView?.id ?? 'all' }),
           }}
           meta={isEditing ? <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus> : meta}
           actions={ENTRY_ACTIONS}

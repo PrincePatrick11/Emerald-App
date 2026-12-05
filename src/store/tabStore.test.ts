@@ -176,7 +176,7 @@ describe('tabs', () => {
     expect(getActiveView().id).toBe('c');
     closeTabs(openTabs().map((tab) => tab.id));
     expect(openTabs()).toEqual([]);
-    expect(getActiveView()).toEqual({ type: 'dashboard', id: 'all' });
+    expect(getActiveView()).toEqual({ type: 'view', id: 'all' });
     expect(a).toBeTruthy();
   });
 
@@ -452,7 +452,7 @@ describe('areas', () => {
     const a = openTab(entry('a'));
     const side = splitWithTab(a, MAIN_AREA, 'bottom')!;
     expect(areas()).toEqual([MAIN_AREA, side]);
-    expect(selectAreaPage(useTabStore.getState(), MAIN_AREA).view.type).toBe('dashboard');
+    expect(selectAreaPage(useTabStore.getState(), MAIN_AREA).view.type).toBe('view');
   });
 
   it('an area other than the main one goes with its last tab, and the focus goes to the main area', () => {

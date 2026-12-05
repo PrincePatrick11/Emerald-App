@@ -39,7 +39,7 @@ Size is a fixed scale. 11px is the floor; weights are 400, 500 and 600, and bold
 
 | Style | Size / line | Weight | Font | For |
 | --- | --- | --- | --- | --- |
-| `text-2xl` | 24 / 32 | 600 | editor | entry and dashboard titles (`.entry-view-title`) |
+| `text-2xl` | 24 / 32 | 600 | editor | entry and view titles (`.entry-view-title`) |
 | `text-lg` | 18 / 28 | 600 | editor | empty-state title |
 | `text-sm` | 14 / 20 | 400 | UI | list rows, modal text |
 | `text-[13px]` | 13 / 18 | 400 | UI | sidebar values, empty-state sentence |
@@ -99,9 +99,9 @@ Colour is inherited from the surrounding text colour, not set through a `color` 
 **Bar heights:**
 
 - `h-10` (40px) — window chrome: the title bar, which also holds the tab strip.
-- `h-14` (56px) — content bars: the right sidebar's `SidebarActionBar`.
+- A list's head (`.view-header`, see [Shell Layout](#shell-layout)) is no fixed bar: at least 44px (38px in a stack section, 36px in the left side area), growing with its 30px buttons.
 
-The split is deliberate: the title bar is window chrome, not a content header, and 56px feels heavy for that. Because it sits *above* the frame-and-sheet shell, it does not collide with the 56px bar below.
+The split is deliberate: the title bar is window chrome, the list's head a slim tool row inside the sheet; neither borrows the other's height.
 
 The frame beside the sheet has no bar: the entry list's search field and the rail's first button start at the sheet's top edge, on one centre line.
 
@@ -114,12 +114,12 @@ Size tokens in both theme files: `--tab-pill-h` (30px, `TabBar`) and `--control-
 - Dragging a tab moves the pills by `transform` only (`useTabReorder`): the others step aside with `SHIFT_TRANSITION` (230 ms ease-out), the dropped pill glides into its place; the drag adds no other motion.
 - Focus rings sit *inset*, since the scrolling list clips anything beyond a pill.
 
-**Dashboards share one structure.** Whatever a dashboard lists, the same four rules apply:
+**Views share one structure.** Whatever a view lists, the same four rules apply:
 
-- **One row:** symbol and name on the left, metadata on the right, 44px tall (`h-11`, `DashboardItem`/`DashboardRow` with `RowContent`), 6px apart. A row's second line does not exist; what would go there is metadata.
+- **One row:** symbol and name on the left, metadata on the right, 44px tall (`h-11`, `ListItem`/`ListRow` with `RowContent`), 6px apart. A row's second line does not exist; what would go there is metadata.
 - **One group heading:** `CollapsibleGroupHeader`, 24px, for a category, a month and a whole section alike.
 - **Actions in the context menu:** rename, duplicate, delete. No row carries a permanently visible amber or red button. A permanent delete asks in the row (`InlineConfirm`).
-- **One sidebar order:** action, view, sort, grouping, filter. What a dashboard does not have falls away; preferences of the view (`displayToggles`) belong to the view section.
+- **One head order:** search, Display (layout, preferences, grouping), Sort, Filter, extra actions, the primary action. What a list does not have falls away; preferences of the view (`displayToggles`) belong to the Display menu, under the layout.
 
 The exceptions, each for a reason:
 
@@ -129,9 +129,9 @@ The exceptions, each for a reason:
 - **Built-in blocks** are rows without hover, since nothing opens from them.
 - The **"+"** in a group heading stays visible: it is jade, creates rather than alters, and belongs to the group.
 
-**Horizontal padding has exactly one source per column.** The column's outer container sets it; the panels inside add no `px-*` of their own. In the right sidebar that is `SidebarColumn`'s scrolling body (`p-3`, with a comment in place), in the properties window its body (`.properties-float-body`, `p-3`) — if a panel adds its own padding again, its rows end up visibly indented differently from the buttons above them.
+**Horizontal padding has exactly one source per column.** The column's outer container sets it; the panels inside add no `px-*` of their own. In the properties window that is its body (`.properties-float-body`, `p-3`) — if a panel adds its own padding again, its rows end up visibly indented differently from the buttons above them.
 
-**Spacing scale:** 2, 4, 6, 8, 10, 12, 16, 20, 24 and 32px (Tailwind `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `4`, `5`, `6`, `8`). `2.5` is for icon-to-label in menu and list rows. An arbitrary value needs a comment. Usual places: `px-8` for main-area content columns (`Dashboard`'s content, `EntryDetailFrame`), `px-3`/`p-3` in the sidebars, `px-5 py-2.5` in modal bars (`.modal-header`, `.modal-footer`), `.modal-body` (`px-3.5 py-4`) in modal bodies.
+**Spacing scale:** 2, 4, 6, 8, 10, 12, 16, 20, 24 and 32px (Tailwind `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `4`, `5`, `6`, `8`). `2.5` is for icon-to-label in menu and list rows. An arbitrary value needs a comment. Usual places: `px-8` for main-area content columns (`View`'s content, `EntryDetailFrame`), `px-3`/`p-3` in the sidebars, `px-5 py-2.5` in modal bars (`.modal-header`, `.modal-footer`), `.modal-body` (`px-3.5 py-4`) in modal bodies.
 
 ### States
 
@@ -218,7 +218,7 @@ Consequence: a new "active" variant on a `.panel` card needs either a selector t
 
 ### Overlays and Portals
 
-**Everything floating that can sit inside a sidebar or scroller hangs off `document.body` via `createPortal`** and positions itself with `position: fixed` in viewport coordinates: `Modal` (global search's `SearchModal`/`SearchResultList` render inside its body rather than portalling separately), `ContextMenu`, and `GlyphPicker` (`EmojiPicker`, `DashboardSymbolPicker`). `Dropdown` does so only with its `portal` prop, and `UndoToast`, which is global, renders in place with `position: fixed`. `MenuDropdown` is the deliberate exception: it renders in place with `absolute` + `z-[9999]`, which works because the title bar sits above both stacking contexts described below.
+**Everything floating that can sit inside a sidebar or scroller hangs off `document.body` via `createPortal`** and positions itself with `position: fixed` in viewport coordinates: `Modal` (global search's `SearchModal`/`SearchResultList` render inside its body rather than portalling separately), `ContextMenu`, and `GlyphPicker` (`EmojiPicker`, `ViewSymbolPicker`). `Dropdown` does so only with its `portal` prop, and `UndoToast`, which is global, renders in place with `position: fixed`. `MenuDropdown` is the deliberate exception: it renders in place with `absolute` + `z-[9999]`, which works because the title bar sits above both stacking contexts described below.
 
 The reason is the same for all of them: `.app-sidebar` and `.app-main` carry `position: relative; z-index: 1` in both themes and are therefore **sibling stacking contexts**. An overlay rendered inline in the sidebar loses against the later-painted main area no matter how high its `z-index`. On top of that, the nearest ancestor with `overflow` clips the popover — in the vault picker, for instance, its scrolling list.
 
@@ -231,7 +231,7 @@ Two things follow that are easy to forget:
 
 ### Keyboard
 
-**Escape is caught in the capture phase inside `GlyphPicker` (behind `EmojiPicker` and `DashboardSymbolPicker`), with `stopPropagation()`.** `Modal` registers its own Escape handler on the document as well, but in the bubble phase, and it is always already mounted when the picker mounts. Without the interception, an Escape inside an open picker would always be won by the modal — closing the whole dialog along with the edit in progress instead of just the picker.
+**Escape is caught in the capture phase inside `GlyphPicker` (behind `EmojiPicker` and `ViewSymbolPicker`), with `stopPropagation()`.** `Modal` registers its own Escape handler on the document as well, but in the bubble phase, and it is always already mounted when the picker mounts. Without the interception, an Escape inside an open picker would always be won by the modal — closing the whole dialog along with the edit in progress instead of just the picker.
 
 **Global search has no outside-click listener of its own.** `SearchModal` is a plain `Modal`, so dismissal is `Modal`'s job; there is no drag region inside the modal for Tauri's `drag.js` to race against, so no capture-phase `mousedown` trick is needed.
 
@@ -241,9 +241,9 @@ Two things follow that are easy to forget:
 
 ### Shell Layout
 
-**Frame and sheet.** The title bar, the rail and the left entry list all sit on `--shell-bg` with no dividers between them and no gradients — together they read as one frame. Each area with tabs is a rounded "sheet" (`--sheet-bg`, `--sheet-border`, `--sheet-radius: 10px`) on top of that frame, the last one at the right joined with the right sidebar, inset by `--sheet-inset` (6px) on the right and bottom; between two areas a gap of the same 6px is the divider (`.area-divider`), showing a rounded 4px `--accent-wash-strong` strip on hover like the sidebars' handles. With more than one area, the one worked in carries a 2px `--accent` line along its top, between the corners. A tab dragged to dock shows the target as an `--accent-wash` surface with an `--accent` edge (`.tab-dock-zone`) and itself as a small raised pill at the pointer (`.tab-dock-ghost`); an area folded away for a narrow window floats with `--menu-shadow` (`.area-floating`). The radius is one step under `rounded-xl` on purpose: the sheet is window surface, not a panel sitting on one, and a softer radius would balloon the corners against the frame.
+**Frame and sheet.** The title bar, the rail and the left entry list all sit on `--shell-bg` with no dividers between them and no gradients — together they read as one frame. Each area with tabs is a rounded "sheet" (`--sheet-bg`, `--sheet-border`, `--sheet-radius: 10px`) on top of that frame, inset by `--sheet-inset` (6px) on the right and bottom; between two areas a gap of the same 6px is the divider (`.area-divider`), showing a rounded 4px `--accent-wash-strong` strip on hover like the entry list's handle. With more than one area, the one worked in carries a 2px `--accent` line along its top, between the corners. A tab dragged to dock shows the target as an `--accent-wash` surface with an `--accent` edge (`.tab-dock-zone`) and itself as a small raised pill at the pointer (`.tab-dock-ghost`); an area folded away for a narrow window floats with `--menu-shadow` (`.area-floating`). The radius is one step under `rounded-xl` on purpose: the sheet is window surface, not a panel sitting on one, and a softer radius would balloon the corners against the frame.
 
-- `.app-sheet-main`/`.app-sheet-side` carry the sheet's background and border; `.app-sheet-main-joined` drops the main area's right border and radius when the right sidebar sits next to it, so the two read as one surface split only by the sidebar's own divider.
+- `.app-sheet-main` carries the sheet's background, border and radius.
 - The left inset applies only when nothing sits left of the sheet — once the rail and the entry list are both collapsed (`.app-sheet-frame-free-left`); otherwise the frame's own left edge provides it.
 - The splash and pre-paint colours match `--shell-bg` (see [Typography](#typography)), so the loading screen hands off to the frame without a visible seam.
 
@@ -253,9 +253,11 @@ Global search opens as `SearchModal` (`w-[560px]`, fixed `h-[70vh]`, matching `L
 
 **Window buttons** (`WindowControls.tsx`, Windows and Linux only): 46×40px, square, no gap, flush into the window corner — the Windows Fluent geometry. The glyphs are inline SVG on a 10×10 grid with a 1px stroke rather than lucide icons, because lucide has no correct "restore" symbol (two offset squares, the rear one clipped).
 
-**Left sidebar** (see [Left Sidebar](architecture/navigation.md#left-sidebar-rail--entry-list)): the 44px rail is part of the frame, with no divider against the entry list. `RAIL_WIDTH` is defined once in `lib/areaLayout.ts` and never repeated as a literal — the right sidebar's default width and the title bar's logo box derive from it, so a mismatch would produce a clipped rail *and* wrong widths elsewhere. `.app-sidebar-left-with-rail` trims the entry list's left padding next to the rail, which already carries 6px of breathing room; otherwise the list's icons would sit further from the rail's icons than the title bar's alignment suggests.
+**View header** (`ViewHeader.tsx`, `.view-header` in `index.css`; behaviour in [View Header](architecture/editing.md#view-header)). One slim row at the top of every list, on the sheet, divided from the list by a 1px `--sheet-border` line: `6px 32px` padding (the list's `px-8` inset) and at least 44px high on a page, `4px 8px 4px 12px` and 38px in a stack section, `4px 6px` and 36px without a line in the left side area (`--side`, icons only). The search (`ListSearchField`) grows up to 260px; the tools sit at the right edge with a 4px gap. A menu button (`.view-header-button`) is 30px high like `Button` beside it, `text-xs`, `--text-secondary` with a 14px icon, label and a 12px chevron at 60% opacity; hover and open (`data-open`) take `--menu-item-hover-bg`/`--menu-item-hover-text`, a deviating menu (`data-active`) colours it `--accent-text`, focus shows the 2px `--focus-ring`. The filter count is a 16px round badge (`.view-header-badge`, 10px mono). The head is a size container (`container-name: view-header`): under 520px its labels and chevrons go and the icons stay. The exception is the red primary action (`.view-header-label--kept`), which keeps its text. The menus are `.menu-surface` with `.view-header-menu` (`py-1`, scrolling); their sections (`.view-menu-section`) are separated by a `--menu-border` line and headed by `.context-menu-label`; rows are `.menu-item`, the current one in `--text-primary` with a check (`.menu-item--checked`); toggles and the layout bar sit in `px-3 py-1.5`, the filter panel in `px-3 py-2`. The left side area's view switch (`.view-header-button--named`) fills the row and shows the view's name in `text-sm font-medium` `--text-primary`, truncated.
 
-**Resizing a sidebar.** Its drag handle (`.sidebar-resize-handle`) is an 8px grab area in the frame that shows on hover a rounded 4px strip in `--accent-wash-strong`, stopping short of the sheet's corners. The left one lies mostly on the sheet; the right one grabs on the sidebar's side only, so the main area's scrollbar stays usable, while its strip still reaches over onto the main area.
+**Left sidebar** (see [Left Sidebar](architecture/navigation.md#left-sidebar-rail--entry-list)): the 44px rail is part of the frame, with no divider against the entry list. `RAIL_WIDTH` is defined once in `lib/areaLayout.ts` and never repeated as a literal — the title bar's logo box derives from it, so a mismatch would produce a clipped rail *and* wrong widths elsewhere. `.app-sidebar-left-with-rail` trims the entry list's left padding next to the rail, which already carries 6px of breathing room; otherwise the list's icons would sit further from the rail's icons than the title bar's alignment suggests.
+
+**Resizing the entry list.** Its drag handle (`.sidebar-resize-handle`) is an 8px grab area in the frame that shows on hover a rounded 4px strip in `--accent-wash-strong`, stopping short of the sheet's corners; it lies mostly on the sheet.
 
 **Showing and hiding the sidebars is animated** (200ms). The content keeps its pixel width and is clipped by the `<aside>` rather than squeezing together mid-transition; the transition is a class (`.app-sidebar-animated`), not an inline style, so the `prefers-reduced-motion` opt-out after it still wins; `AppShell` removes the class during a resize drag so the edge doesn't lag the pointer.
 

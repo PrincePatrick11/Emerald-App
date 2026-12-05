@@ -52,12 +52,12 @@
     "startTemplateDefaultNone": "Modèle par défaut (aucun)",
     "startTemplateMeta": "Modèle de départ : {{name}}",
     "shownIn": "Apparaît dans",
-    "shownInHint": "Tableaux de bord dont le filtre inclut cette catégorie. Cela se modifie dans les réglages du tableau de bord.",
-    "shownInNone": "Aucun tableau de bord ne filtre sur cette catégorie.",
-    "shownEverywhere": "Aussi dans tous les tableaux de bord sans filtre de catégories :"
+    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie dans les réglages de la vue.",
+    "shownInNone": "Aucune vue ne filtre sur cette catégorie.",
+    "shownEverywhere": "Aussi dans toutes les vues sans filtre de catégories :"
   },
   "listView": {
-    "view": "Vue",
+    "view": "Affichage",
     "sort": "Tri",
     "list": "Liste",
     "cards": "Cartes",
@@ -89,7 +89,7 @@
     "templateDeleted": "Modèle supprimé",
     "languageDeleted": "Langue supprimée",
     "imageDeleted": "Image supprimée",
-    "dashboardDeleted": "Tableau de bord supprimé"
+    "viewDeleted": "Vue supprimée"
   },
   "createItem": {
     "title": "Créer",
@@ -132,7 +132,7 @@
     "tasksEmpty": "Aucune tâche pour l'instant",
     "showMore": "Afficher {{count}} de plus",
     "showMore_other": "Afficher {{count}} de plus",
-    "dashboardEmpty": "Pas encore d’entrées ici"
+    "viewEmpty": "Pas encore d’entrées ici"
   },
   "entries": {
     "label": "Entrées",
@@ -270,11 +270,11 @@
       "uses": {
         "label": "Afficher hors du bloc",
         "info": "Ligne d’information",
-        "infoHint": "Afficher la valeur dans les listes et les tableaux de bord, à côté de la date",
+        "infoHint": "Afficher la valeur dans les listes et les vues, à côté de la date",
         "panel": "Barre latérale",
         "panelHint": "Afficher « Champ : valeur » dans les propriétés de l’entrée",
         "values": "Filtrer et trier",
-        "valuesHint": "Proposer la valeur aux tableaux de bord pour filtrer et trier",
+        "valuesHint": "Proposer la valeur aux vues pour filtrer et trier",
         "unavailable": "impossible pour ce type de champ"
       }
     },
@@ -959,7 +959,7 @@
     "unused": "inutilisée",
     "unusedHint": "Aucune entrée ne porte encore cette étiquette.",
     "createNamed": "+ Créer « {{name}} »",
-    "unknownOpenDashboard": "Aucune étiquette « {{name}} » — la créer dans Étiquettes",
+    "unknownOpenView": "Aucune étiquette « {{name}} » — la créer dans Étiquettes",
     "usage": "Utilisation",
     "inEntries": "Dans des entrées",
     "unusedFilter": "Nulle part",
@@ -968,10 +968,10 @@
     "placeTemplates": "des modèles",
     "placeImages": "des images",
     "placeTasks": "des tâches",
-    "placeDashboards": "des filtres de tableaux de bord",
-    "placeDashboardsNamed": "le filtre de {{names}}",
+    "placeViews": "des filtres de vues",
+    "placeViewsNamed": "le filtre de {{names}}",
     "onlyElsewhereFilter": "Seulement ailleurs",
-    "onlyElsewhereHint": "Sans entrée, mais dans des modèles, des images ou des filtres de tableaux de bord",
+    "onlyElsewhereHint": "Sans entrée, mais dans des modèles, des images ou des filtres de vues",
     "deleteWarning_one": "Attribuée à {{count}} entrée – la supprimer quand même ?",
     "deleteWarning_other": "Attribuée à {{count}} entrées – la supprimer quand même ?",
     "entrySort": "Tri des entrées"
@@ -1212,7 +1212,6 @@
     "trashRetentionNever": "Jamais",
     "groupTrash": "Corbeille",
     "pageSidebar": "Barre latérale",
-    "sidebarList": "Liste de la barre latérale",
     "sidebarLimit": "Entrées par liste",
     "sidebarLimitAll": "Toutes",
     "groupLeftList": "Barre latérale",
@@ -1231,12 +1230,11 @@
     "imageMaxSizeUnlimited": "Illimitée",
     "tagCreation": "Création de nouvelles étiquettes",
     "tagCreateInline": "Aussi dans le champ d'étiquettes",
-    "tagCreateDashboardOnly": "Uniquement dans Étiquettes",
+    "tagCreateViewOnly": "Uniquement dans Étiquettes",
     "groupTags": "Étiquettes",
     "groupEditor": "Mise en forme",
     "uiScaleHint": "Met à l'échelle toute l'interface — texte, icônes et espacements.",
     "editorFontSizeHint": "Taille du texte dans les entrées et les valeurs de champ, indépendante de la taille de l'interface.",
-    "sidebarListHint": "Les entrées qu'affiche la barre latérale gauche : toutes, ou celles d'un tableau de bord.",
     "sidebarLimitHint": "Nombre d'entrées affichées au départ. Le reste se charge en dessous via « Afficher plus ».",
     "emojiDefaultsHint": "Les emojis proposés par chaque sélecteur de ce vault avant toute recherche. Cliquer pour retirer, glisser pour trier, rechercher pour en ajouter.",
     "imagesHint": "S'applique aux images nouvellement insérées. Les plus grandes sont d'abord réduites et refusées seulement si elles restent trop lourdes.",
@@ -1248,7 +1246,7 @@
     "imageMaxSizeUnlimitedHint": "Aucune limite de taille de fichier",
     "tagCreationHint": "Où de nouvelles étiquettes peuvent être créées : à la saisie, depuis les modèles et à l’import de fichiers .emerald. Une sauvegarde apporte toujours ses étiquettes.",
     "tagCreateInlineHint": "Un nom inconnu — saisi, venant d’un modèle ou d’un import — devient une nouvelle étiquette",
-    "tagCreateDashboardOnlyHint": "Le champ d’étiquettes, les modèles et les imports ne prennent que des étiquettes existantes. Créez-en de nouvelles dans Étiquettes.",
+    "tagCreateViewOnlyHint": "Le champ d’étiquettes, les modèles et les imports ne prennent que des étiquettes existantes. Créez-en de nouvelles dans Étiquettes.",
     "editorFormatting": "Mise en forme automatique",
     "editorFormattingHint": "Ce que l’éditeur convertit de lui-même à la saisie ou au collage. S’applique à chaque éditeur ouvert ensuite.",
     "markdownShortcuts": "Raccourcis Markdown",
@@ -1352,7 +1350,7 @@
     "confirmDeleteSelected": "Oui, supprimer {{count}}",
     "retentionNoteNever": "Les éléments restent jusqu'à ce que vous les supprimiez définitivement.",
     "entries": "Entrées",
-    "dashboards": "Tableaux de bord"
+    "views": "Vues"
   },
   "leaveGuard": {
     "title": "Modifications non enregistrées",
@@ -1371,7 +1369,6 @@
     "import": "Importer",
     "rail": "Barre de navigation",
     "entryList": "Liste des entrées",
-    "rightSidebar": "Barre latérale droite",
     "properties": "Propriétés",
     "resetLayout": "Réinitialiser la disposition",
     "lockView": "Verrouiller la vue",
@@ -1620,9 +1617,9 @@
       "title": "Pas encore d’entrées",
       "description": "Chaque entrée du vault apparaît ici, quelle que soit sa catégorie."
     },
-    "dashboard": {
+    "view": {
       "title": "Rien ici pour l’instant",
-      "description": "Ce tableau de bord montre les entrées que son filtre laisse passer. Modifiez le filtre dans ses réglages."
+      "description": "Cette vue montre les entrées que son filtre laisse passer. Modifiez le filtre dans ses réglages."
     },
     "categories": {
       "title": "Pas encore de catégories",
@@ -1712,10 +1709,10 @@
     },
     "source": {
       "label": "Sélection",
-      "dashboard": "Tableau de bord",
+      "view": "Vue",
       "filter": "Filtre propre"
     },
-    "dashboard": "Tableau de bord",
+    "view": "Vue",
     "period": {
       "label": "Période",
       "last7": "7 derniers jours",
@@ -1819,12 +1816,12 @@
     "open": "Ouvrir",
     "wrongPassword": "Le mot de passe ne correspond pas à ce fichier."
   },
-  "dashboards": {
-    "unnamed": "Tableau de bord sans nom",
-    "defaultName": "Nouveau tableau de bord",
-    "dashboard": "Tableau de bord",
+  "views": {
+    "unnamed": "Vue sans nom",
+    "defaultName": "Nouvelle vue",
+    "view": "Vue",
     "newEntry": "Nouvelle entrée",
-    "settings": "Réglages du tableau de bord",
+    "settings": "Réglages de la vue",
     "name": "Nom",
     "infoLine": "Ligne d’informations",
     "infoLineHint": "Ce que les blocs ajoutent aux lignes et aux cartes, comme la date cible d’un sigil. La liste de gauche l’affiche toujours en bref.",
@@ -1835,8 +1832,8 @@
     "filterCategoriesHint": "Montre les entrées des catégories cochées. « Toutes » montre chaque catégorie.",
     "filterTags": "Étiquettes",
     "filterTagsHint": "Si renseignées, seulement les entrées avec au moins une de ces étiquettes.",
-    "categoriesGone": "Les catégories de ce filtre ont été supprimées : le tableau de bord ne montre rien. Choisissez d’autres catégories ou « Toutes ».",
-    "tagsGone": "Les étiquettes de ce filtre ont été supprimées : le tableau de bord ne montre rien. Choisissez d’autres étiquettes ou retirez le filtre.",
+    "categoriesGone": "Les catégories de ce filtre ont été supprimées : la vue ne montre rien. Choisissez d’autres catégories ou « Toutes ».",
+    "tagsGone": "Les étiquettes de ce filtre ont été supprimées : la vue ne montre rien. Choisissez d’autres étiquettes ou retirez le filtre.",
     "removeTagFilter": "Retirer le filtre",
     "newCategory": "Nouvelle catégorie",
     "addCategory": "Ajouter",
@@ -1891,20 +1888,20 @@
     },
     "target": {
       "label": "Destination des entrées sans catégorie",
-      "hint": "S’applique aux entrées qui n’apportent pas de catégorie. Un tableau de bord leur donne sa première catégorie et son étiquette de départ.",
+      "hint": "S’applique aux entrées qui n’apportent pas de catégorie. Une vue leur donne sa première catégorie et son étiquette de départ.",
       "none": "Sans catégorie",
-      "dashboard": "Tableau de bord : {{name}}"
+      "view": "Vue : {{name}}"
     },
     "markdown": {
-      "dashboard": "Tableau de bord de destination",
-      "hint": "Le fichier ne nomme aucune catégorie. L’entrée commence dans la première catégorie du tableau de bord et s’y ouvre.",
+      "view": "Vue de destination",
+      "hint": "Le fichier ne nomme aucune catégorie. L’entrée commence dans la première catégorie de la vue et s’y ouvre.",
       "ownCategory": "Le fichier nomme sa catégorie « {{name}} » – l’entrée y sera placée.",
       "target": "Destination"
     },
     "total_one": "{{count}} à importer",
     "total_other": "{{count}} à importer"
   },
-  "dashboardSymbols": {
+  "viewSymbols": {
     "book-open": "Livre ouvert",
     "library": "Bibliothèque",
     "notebook": "Carnet",
@@ -2046,5 +2043,9 @@
       "backlinks": "Liés ici",
       "moon": "Phase lunaire"
     }
+  },
+  "viewHeader": {
+    "filter": "Filtre",
+    "switchView": "Changer de vue"
   }
 }

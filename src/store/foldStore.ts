@@ -8,7 +8,7 @@ import { create } from 'zustand';
  * from its button in the rail.
  */
 interface FoldState {
-  /** Area ids — areas with tabs and the side areas (`LEFT_AREA`, `RIGHT_AREA`) — in folding order. */
+  /** Area ids — areas with tabs and the side area (`LEFT_AREA`) — in folding order. */
   folded: readonly string[];
   floating: string | null;
 }

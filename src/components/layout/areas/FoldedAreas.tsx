@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ListTree, PanelRight } from 'lucide-react';
-import { LEFT_AREA, RIGHT_AREA } from '../../../lib/areaLayout';
+import { ListTree } from 'lucide-react';
+import { LEFT_AREA } from '../../../lib/areaLayout';
 import { closeFloating, toggleFloating, useFoldStore } from '../../../store/foldStore';
 import { selectAreaView, useTabStore } from '../../../store/tabStore';
 import { FALLBACK_TAB_LABEL, TAB_LABELS } from '../moduleTabLabels';
@@ -17,7 +17,7 @@ function ViewLabel({ view, children }: { view: ActiveView; children: (title: str
 /**
  * One button per area folded away for a narrow window, in the rail: a click
  * lets it float over the others, another puts it away. An area with tabs
- * shows the icon of the page it shows, the side areas their own.
+ * shows the icon of the page it shows, the side area its own.
  */
 export function FoldedAreasRail() {
   const { t } = useTranslation();
@@ -27,11 +27,10 @@ export function FoldedAreasRail() {
   return (
     <div className="w-full flex flex-col items-center gap-1" data-folded-areas>
       {folded.map((id) => {
-        if (id === LEFT_AREA || id === RIGHT_AREA) {
-          const label = id === LEFT_AREA ? t('menu.entryList') : t('menu.rightSidebar');
+        if (id === LEFT_AREA) {
           return (
-            <RailButton key={id} active={floating === id} onClick={() => toggleFloating(id)} title={label} data-folded-area={id}>
-              {id === LEFT_AREA ? <ListTree size={18} /> : <PanelRight size={18} />}
+            <RailButton key={id} active={floating === id} onClick={() => toggleFloating(id)} title={t('menu.entryList')} data-folded-area={id}>
+              <ListTree size={18} />
             </RailButton>
           );
         }

@@ -1,9 +1,9 @@
 /**
  * The one category list for entries and tasks (table `categories`).
  *
- * Import rule: this store may import the content stores, the dashboard store
+ * Import rule: this store may import the content stores, the view store
  * and `entryEdit` — after permanently deleting a category it also reassigns
- * its contents, the dashboards' filters and the baselines of running edits in
+ * its contents, the views' filters and the baselines of running edits in
  * memory; none of them imports back. All access goes
  * through `getState()` at runtime.
  */
@@ -17,7 +17,7 @@ import type { Category } from '../types';
 import { useEntryStore } from './entryStore';
 import { reassignBaselineCategories } from './entryEdit';
 import { useTaskStore } from './taskStore';
-import { reassignDashboardCategoriesInMemory } from './dashboardStore';
+import { reassignViewCategoriesInMemory } from './viewStore';
 
 /** Error message from addCategory/updateCategory when the name is already taken. */
 export const CATEGORY_NAME_TAKEN = 'CATEGORY_NAME_TAKEN';
@@ -64,7 +64,7 @@ function nameTaken(categories: Category[], name: string, exceptId?: string): boo
  * Reassigns contents that point at one of the `ids` to `to` in the loaded
  * stores (`null` = no category) — the in-memory counterpart to
  * `reassignCategoryContent`. Also used when emptying the trash;
- * the store shapes should live in one place only. The dashboards' filters
+ * the store shapes should live in one place only. The views' filters
  * follow the same way.
  */
 export function reassignCategoriesInMemory(ids: ReadonlySet<string>, to: string | null = null): void {
@@ -74,12 +74,12 @@ export function reassignCategoriesInMemory(ids: ReadonlySet<string>, to: string 
   useTaskStore.setState((s) => ({ tasks: s.tasks.map(move) }));
   // Also what a running edit would write back with Cancel.
   reassignBaselineCategories(ids, to);
-  reassignDashboardCategoriesInMemory(ids, to);
+  reassignViewCategoriesInMemory(ids, to);
 }
 
 /**
  * A name belongs to one category: `from` merges into `to` — its content and
- * its place in the dashboards' filters move over, the row disappears. `to`
+ * its place in the views' filters move over, the row disappears. `to`
  * keeps its own start template.
  */
 async function mergeCategory(db: Awaited<ReturnType<typeof getDb>>, from: string, to: string): Promise<void> {

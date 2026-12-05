@@ -8,7 +8,7 @@ import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import type { Template } from '../../lib/blocks/templates';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 import { useTagStore } from '../../store/tagStore';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
 import BlockGlyph from '../blocks/BlockGlyph';
@@ -20,7 +20,7 @@ import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
 
 /**
  * The rail view "Templates", built like "Blocks": the list of templates in the
- * shared dashboard scaffold, a click opens the template as a page of its own
+ * shared view scaffold, a click opens the template as a page of its own
  * (`{ type: 'templates', id }`). Below it the vault's default template
  * (`DefaultTemplateSection`) and every category's start template
  * (`CategoryStartTemplatesSection`). Deleting moves a template to the trash (with
@@ -90,7 +90,7 @@ function TemplateList({ onCreate, onDelete }: {
   const usedTags = tags.filter((tag) => templates.some((tpl) => tpl.tags.includes(tag.id)));
 
   return (
-    <CollectionDashboard<Template>
+    <CollectionList<Template>
       state={state}
       title={t('nav.templates')}
       primaryAction={{ label: t('templates.newTemplate'), onClick: onCreate }}

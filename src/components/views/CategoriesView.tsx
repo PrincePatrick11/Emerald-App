@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { GripVertical, Pencil, Trash2 } from 'lucide-react';
 import { AUX_VIEWS, CONTENT_MODULE_IDS } from '../../lib/modules';
 import { categoryLabel, categoryUsageCounts, emptyCategoryUsage } from '../../lib/categories';
-import { dashboardLabel } from '../../lib/dashboards';
+import { viewLabel } from '../../lib/views';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import { useCategoryStore } from '../../store/categoryStore';
-import { useDashboardStore } from '../../store/dashboardStore';
+import { useViewStore } from '../../store/viewStore';
 import { useEntryStore } from '../../store/entryStore';
 import { useTaskStore } from '../../store/taskStore';
 import { useTemplateStore } from '../../store/templateStore';
@@ -15,11 +15,11 @@ import { useDeepLink } from '../../hooks/useDeepLink';
 import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import { usePointerReorder } from '../../hooks/usePointerReorder';
 import { generateId } from '../../lib/helpers';
-import DashboardItem, { RowContent } from '../ui/DashboardItem';
+import ListItem, { RowContent } from '../ui/ListItem';
 import ModuleCounts from '../ui/ModuleCounts';
 import CategoryEditModal from '../categories/CategoryEditModal';
 import type { Category } from '../../types';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 
 /** How long the row jumped to via deep link stays highlighted. */
 const HIGHLIGHT_MS = 2000;
@@ -28,7 +28,7 @@ const HIGHLIGHT_MS = 2000;
 type Editing = { category?: Category } | null;
 
 /**
- * The categories as a collection: search, a filter by the dashboards that
+ * The categories as a collection: search, a filter by the views that
  * show them, sorting (their own hand-dragged order, name, frequency), list or
  * cards. A click opens the dialog with name, emoji and start template
  * (`CategoryEditModal`). In the list under "Custom order", without search and
@@ -41,7 +41,7 @@ export default function CategoriesView() {
   const deleteCategory = useCategoryStore((s) => s.deleteCategory);
   const restoreCategory = useCategoryStore((s) => s.restoreCategory);
   const reorderCategories = useCategoryStore((s) => s.reorderCategories);
-  const dashboards = useDashboardStore((s) => s.dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
   const templates = useTemplateStore((s) => s.templates);
   const pushUndo = useUndoStore((s) => s.push);
   const state = useCollectionState('categories');
@@ -135,7 +135,7 @@ export default function CategoriesView() {
         title={cat.is_builtin ? t('categories.builtinHint') : undefined}
         className={`relative rounded-xl ${isDragging || highlightId === cat.id ? 'row-target' : ''} ${isDragging ? 'opacity-50' : ''}`}
       >
-        <DashboardItem layout="row" onOpen={() => setEditing({ category: cat })} onContextMenu={(e) => openMenu(cat, e)}>
+        <ListItem layout="row" onOpen={() => setEditing({ category: cat })} onContextMenu={(e) => openMenu(cat, e)}>
           {/* The handle is why this row has more than symbol and name: under
               "Custom order" the order of this list is the hand-dragged one.
               Elsewhere the space is held so names line up. */}
@@ -151,17 +151,17 @@ export default function CategoriesView() {
           ) : <span className="w-3 flex-shrink-0" />)}
           <RowContent icon={cat.emoji} title={categoryLabel(t, cat)} meta={startTemplateMeta(cat)} />
           <ModuleCounts modules={CONTENT_MODULE_IDS} counts={countsOf(cat)} />
-        </DashboardItem>
+        </ListItem>
       </div>
     );
   };
 
-  /** The dashboards with a category filter: each a filter value "shows it". */
-  const filteringDashboards = dashboards.filter((d) => d.filter.categories?.length);
+  /** The views with a category filter: each a filter value "shows it". */
+  const filteringViews = savedViews.filter((d) => d.filter.categories?.length);
 
   return (
     <>
-      <CollectionDashboard<Category>
+      <CollectionList<Category>
         state={state}
         title={t('nav.categories')}
         primaryAction={{ label: t('categories.add'), onClick: () => setEditing({}) }}
@@ -172,10 +172,10 @@ export default function CategoriesView() {
         itemCount={usage}
         manualOrder
         filter={{
-          label: t('dashboards.dashboard'),
-          chips: filteringDashboards.map((d) => ({
+          label: t('views.view'),
+          chips: filteringViews.map((d) => ({
             value: d.id,
-            label: dashboardLabel(t, d),
+            label: viewLabel(t, d),
             test: (cat) => !!d.filter.categories?.includes(cat.id),
           })),
         }}

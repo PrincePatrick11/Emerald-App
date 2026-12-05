@@ -22,7 +22,7 @@ export default function IconToggleGroup<T extends string>({ label, options, icon
   /** Tooltip addition for disabled options ("No effect in the timeline"). */
   disabledHint?: string;
   /** Full width, segments equally wide: the view bar of the
-   *  dashboard sidebar. */
+   *  view sidebar. */
   fill?: boolean;
 }) {
   return (

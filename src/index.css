@@ -47,9 +47,7 @@
 
   /* ── Frame + sheet ──────────────────────────────────────────────────────
      Title bar, rail and entry list form one continuous frame
-     without dividers; the main area and the right sidebar sit on it as a
-     single rounded sheet. The edge between the two halves of the sheet
-     is drawn by the right sidebar (`.app-sheet-side`), not the main area. */
+     without dividers; each area with tabs sits on it as a rounded sheet. */
   .app-shell,
   .titlebar,
   .app-sidebar-left {
@@ -66,25 +64,10 @@
     padding-left: var(--sheet-inset);
   }
 
-  .app-sheet-main,
-  .app-sheet-side {
+  .app-sheet-main {
     background: var(--sheet-bg);
     border: 1px solid var(--sheet-border);
-  }
-
-  .app-sheet-main {
     border-radius: var(--sheet-radius);
-  }
-
-  /* With the right sidebar beside it: straight on the right and without its own border. */
-  .app-sheet-main-joined {
-    border-right-width: 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
-  .app-sheet-side {
-    border-radius: 0 var(--sheet-radius) var(--sheet-radius) 0;
   }
 
   /* Icon buttons of the title bar: 30x30, small radius — `.rail-button`
@@ -110,12 +93,6 @@
     background: transparent;
     pointer-events: none;
     transition: background-color 150ms ease-out;
-  }
-
-  /* The right one grabs on the sidebar's side only: the main area's scrollbar
-     runs along that edge. Its strip still reaches over onto the main area. */
-  .sidebar-resize-handle--right::after {
-    left: -3px;
   }
 
   .sidebar-resize-handle:hover::after,
@@ -428,10 +405,6 @@
     border: 1px solid var(--sheet-border);
   }
 
-  .app-sheet-side-floating {
-    background: var(--sheet-bg);
-  }
-
   /* A tab pulled out of its strip: the pill at the pointer, and where it
      would land — the part of an area or the place among the tabs. */
   .tab-dock-layer {
@@ -554,6 +527,120 @@
   .menu-separator {
     @apply my-1 h-px;
     background: var(--menu-border);
+  }
+
+  /* ── A view's head (`ViewHeader`) ──────────────────────────────────────
+     One slim row over every list, in the list's own area: search, then
+     Display, Sort, Filter, extra actions and New. The head is a size
+     container: in a narrow area the buttons drop their labels. */
+
+  .view-header {
+    @apply flex items-center gap-2 flex-shrink-0;
+    container-type: inline-size;
+    container-name: view-header;
+    min-height: 44px;
+    /* The page's own inset (`px-8` of the list below): search and title share an edge. */
+    padding: 6px 32px;
+    border-bottom: 1px solid var(--sheet-border);
+  }
+
+  .view-header--section {
+    min-height: 38px;
+    padding: 4px 8px 4px 12px;
+  }
+
+  .view-header--side {
+    @apply gap-1;
+    min-height: 36px;
+    padding: 4px 6px;
+    border-bottom: 0;
+  }
+
+  .view-header-search {
+    @apply flex-1 min-w-0;
+    max-width: 260px;
+  }
+
+  .view-header-tools {
+    @apply flex items-center gap-1 ml-auto flex-shrink-0;
+  }
+
+  .view-header-button {
+    @apply inline-flex items-center gap-1.5 h-[30px] px-2 rounded-md text-xs transition-colors duration-150 flex-shrink-0;
+    color: var(--text-secondary);
+  }
+
+  .view-header-button:hover,
+  .view-header-button[data-open] {
+    background: var(--menu-item-hover-bg);
+    color: var(--menu-item-hover-text);
+  }
+
+  .view-header-button[data-active] {
+    color: var(--accent-text);
+  }
+
+  .view-header-button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  .view-header-chevron {
+    opacity: 0.6;
+  }
+
+  /* The view switch of the side area: the current view's name, as wide as there is room. */
+  .view-header-button--named {
+    @apply flex-1 min-w-0 justify-start;
+    color: var(--text-primary);
+  }
+
+  .view-header-text {
+    @apply flex-1 min-w-0 truncate text-left text-sm font-medium;
+  }
+
+  .view-header-badge {
+    @apply inline-flex items-center justify-center rounded-full text-[10px] font-mono leading-none;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background: var(--menu-item-hover-bg);
+    color: var(--text-primary);
+  }
+
+  /* The side area and narrow areas: icons only, the label in title/aria-label. */
+  .view-header--side .view-header-label:not(.view-header-label--kept),
+  .view-header--side .view-header-button:not(.view-header-button--named) .view-header-chevron {
+    display: none;
+  }
+
+  @container view-header (max-width: 520px) {
+    .view-header-label:not(.view-header-label--kept),
+    .view-header-button:not(.view-header-button--named) .view-header-chevron {
+      display: none;
+    }
+  }
+
+  .view-header-menu {
+    @apply py-1 overflow-y-auto;
+  }
+
+  .view-menu-section + .view-menu-section {
+    @apply mt-1 pt-1 border-t;
+    border-color: var(--menu-border);
+  }
+
+  .view-menu-section > .switch-row,
+  .view-menu-row {
+    @apply px-3 py-1.5;
+  }
+
+  .menu-item--checked {
+    color: var(--text-primary);
+  }
+
+  .view-header-filter {
+    @apply px-3 py-2;
   }
 
   /* The result list of the global search (`SearchModal`). It borrows the
@@ -983,7 +1070,7 @@
     color: var(--text-primary);
   }
 
-  /* A group's heading above its tiles: the dashboard, "More categories", "Collections". */
+  /* A group's heading above its tiles: the view, "More categories", "Collections". */
   .create-item-group {
     @apply flex items-center gap-1.5 mb-2 px-0.5;
   }
@@ -1159,7 +1246,7 @@
   /* ── Start page (the vault picker) ─────────────────────────────────────
      The whole window, as the shell is: the brand on the frame at the left,
      one sheet beside it. On the sheet the vaults as tiles across the width,
-     server and appearance side by side below, each headed as a dashboard heads its
+     server and appearance side by side below, each headed as a view heads its
      groups, and at its foot language and updates. Tiles and panels take
      the tokens of `.panel-interactive` rather than the class: it carries
      per-theme overrides (html[data-theme=…] .panel-interactive, 0-2-1) that
@@ -1569,7 +1656,7 @@
     background-color: var(--menu-item-hover-bg);
   }
 
-  /* Filter rows of the dashboard sidebar (FilterList): icon, name,
+  /* Filter rows of the view sidebar (FilterList): icon, name,
      count. Active in the jade fill of the menus, like a chosen option.
      Theme variables only — Noctis and Parchment need no rule of their own. */
   .filter-row {
@@ -2201,7 +2288,7 @@
   color: var(--text-subtle);
 }
 
-/* Title of a section in the right sidebar — SidebarSectionHeader
+/* Title of a section in the properties window — SidebarSectionHeader
    and SidebarSection (both collapsible). Via theme variables instead of
    stone-* classes: this way Parchment needs no bridge of its own, not even for
    the hover. */
@@ -2229,7 +2316,7 @@ button.sidebar-section-title:focus-visible {
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
-/* The read view of an entry in the right sidebar (`SidebarSection`):
+/* The read view of an entry in the properties window (`SidebarSection`):
    section header with counter, below it property and list rows. Like the
    title via theme variables, so that Parchment gets by without a bridge. */
 .sidebar-section-count {
@@ -3343,7 +3430,7 @@ html[data-theme] .color-swatch.color-swatch--active {
 
 /* The task dialog (`TaskDialog`): two columns on the modal's sheet, each
    scrolling on its own — title, description and subtasks; the properties
-   beside them, divided like the right sidebar from the main area. */
+   beside them, divided by the quiet border of the sheet. */
 .task-dialog-body {
   display: flex;
   flex: 1;
@@ -5050,7 +5137,7 @@ html[data-theme] .create-item-tile.is-default {
   background-color: var(--link-chip-bg-hover);
 }
 
-/* Brief highlight when the links field of the right sidebar
+/* Brief highlight when the links field of the properties window
    has jumped to this chip. The ring sits on the outside (box-shadow instead of
    border), so that the chip does not shift in the row when it flashes.
 
@@ -5408,14 +5495,7 @@ html[data-theme] .entry-list-nav .sidebar-item.active {
   color: var(--menu-item-active-text);
 }
 
-/* The horizontal dividers of the right sidebar — below the bar
-   (`SidebarActionBar`) and between the sections below it. As quiet as the
-   border of the sheet. */
-html[data-theme] .sidebar-divider {
-  border-color: var(--sheet-border);
-}
-
-/* The search field of a dashboard in the main area (`ListSearchField`): the
+/* The search field of a view in the main area (`ListSearchField`): the
    light fill of the entry list search with the quiet border of the sheet.
    */
 html[data-theme] .list-search-field {
@@ -5426,6 +5506,7 @@ html[data-theme] .list-search-field {
 /* Both themes: the ring of the back link above the title and of the clear-X
    in the search field — above Parchment's generic button:focus-visible rule. */
 html[data-theme] .list-toolbar-clear:focus-visible,
+html[data-theme] .view-header-button:focus-visible,
 html[data-theme] .entry-back-link:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--focus-ring);
@@ -5483,7 +5564,7 @@ html[data-theme='emerald-noctis'] .panel-interactive:hover {
   border-color: var(--panel-hover-border);
 }
 
-/* Dashboard entries (DashboardItem) are buttons and need a focus ring of their
+/* View entries (ListItem) are buttons and need a focus ring of their
    own. Panels are deliberately shadowless — edge and fill carry them. */
 html[data-theme='emerald-noctis'] .panel-interactive:focus-visible {
   outline: none;
@@ -5701,7 +5782,6 @@ html[data-theme] .link-picker-row:focus-visible .link-picker-label {
    of both themes is guaranteed by construction. */
 html[data-theme='emerald-noctis'] .settings-nav-item-active,
 html[data-theme='emerald-noctis'] .right-sidebar-tab-active,
-html[data-theme='emerald-noctis'] .app-sidebar-right .bg-well-active.text-secondary,
 html[data-theme='emerald-noctis'] .app-sidebar-left .bg-well-active.text-secondary {
   background: rgba(0, 138, 87, 0.24);
   color: #b8ffe2;
@@ -5715,7 +5795,6 @@ html[data-theme='emerald-noctis'] .right-sidebar-tab-idle {
 
 html[data-theme='emerald-noctis'] .settings-nav-item-idle:hover,
 html[data-theme='emerald-noctis'] .right-sidebar-tab-idle:hover:not(:disabled),
-html[data-theme='emerald-noctis'] .app-sidebar-right .text-subtle.hover\:text-raise:hover,
 html[data-theme='emerald-noctis'] .app-sidebar-left .text-subtle.hover\:text-raise:hover,
 html[data-theme='emerald-noctis'] .editor-toolbar-btn-idle:hover {
   color: #eadfce;
@@ -5888,13 +5967,11 @@ html[data-theme='emerald-parchment'] .right-sidebar-tab-idle {
 
 html[data-theme='emerald-parchment'] .settings-nav-item-idle:hover,
 html[data-theme='emerald-parchment'] .right-sidebar-tab-idle:hover:not(:disabled),
-html[data-theme='emerald-parchment'] .app-sidebar-right .text-subtle.hover\:text-raise:hover,
 html[data-theme='emerald-parchment'] .app-sidebar-left .text-subtle.hover\:text-raise:hover {
   color: #2f2114;
   background: rgba(136, 97, 57, 0.12);
 }
 
-html[data-theme='emerald-parchment'] .app-sidebar-right .bg-well-active.text-secondary,
 html[data-theme='emerald-parchment'] .app-sidebar-left .bg-well-active.text-secondary {
   background: #d8efe3;
   color: #0b5a3a;
@@ -6022,7 +6099,6 @@ html[data-theme='custom'] .rail-button.active,
 html[data-theme='custom'] .rail-button.active:hover,
 html[data-theme='custom'] .settings-nav-item-active,
 html[data-theme='custom'] .right-sidebar-tab-active,
-html[data-theme='custom'] .app-sidebar-right .bg-well-active.text-secondary,
 html[data-theme='custom'] .app-sidebar-left .bg-well-active.text-secondary {
   background: var(--menu-item-active-bg);
   border-color: var(--accent-edge);
@@ -6057,7 +6133,7 @@ html[data-theme='custom'] .sidebar-search-input::placeholder {
   color: var(--text-subtle);
 }
 
-/* A selected dashboard row (trash). With a class more than the themes'
+/* A selected view row (trash). With a class more than the themes'
    `.panel-interactive` rules, hover included, or they would win. */
 html[data-theme] .panel-interactive.row-selected,
 html[data-theme] .panel-interactive.row-selected:hover {

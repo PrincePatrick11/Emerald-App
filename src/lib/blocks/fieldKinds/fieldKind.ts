@@ -180,7 +180,7 @@ export interface FieldKindDef<E extends ElementDef = ElementDef> {
   sortable: boolean;
   /** A `value` kind's value as readable HTML for the fallback (search, an app that does not know the type); asked only when not empty. */
   fallbackHtml?: (field: FieldRead<E>, text: FallbackText) => string | null;
-  /** Its value for the info line, the panel and the dashboards — asked only when not empty; `null` for none. */
+  /** Its value for the info line, the panel and the views — asked only when not empty; `null` for none. */
   value: (field: FieldRead<E>) => BlockValue | null;
   /** Its value in PDF, HTML and Markdown where it is not `value` (markup, a picture) — asked only when not empty. */
   exportValue?: (field: FieldRead<E>) => BlockExportValue | null;

@@ -7,13 +7,13 @@ import ContextView from './stack/ContextView';
 import { stackContentTitle } from './stack/stackTitles';
 import { CONTEXT_KINDS, MAX_STACK_SECTIONS, type ContextKind, sameContent, type StackContent, type StackSection } from '../../lib/viewStacks';
 import { AUX_VIEWS, TASKS_VIEW } from '../../lib/modules';
-import { useDashboardStore } from '../../store/dashboardStore';
+import { useViewStore } from '../../store/viewStore';
 import {
   addStackSection, moveStackSection, removeStackSection, setStackSectionCollapsed, useStack,
 } from '../../store/layoutStore';
 import type { ActiveView } from '../../types';
 
-const DashboardView = lazy(() => import('./DashboardView'));
+const ViewPage = lazy(() => import('./ViewPage'));
 const TasksView = lazy(() => import('./TasksView'));
 
 /** The glyph of each context view in "Add view". */
@@ -23,7 +23,7 @@ const CONTEXT_ICONS: Record<ContextKind, LucideIcon> = { links: Link2, backlinks
  * A stack (`{ type: 'stack', id }`, `lib/viewStacks.ts`): several views in one
  * tab, one above the other, each under a head that folds it away, moves it or
  * takes it out. The open sections share the height; a folded one keeps its
- * head. Below them, "Add view" offers the dashboards, the tasks and the
+ * head. Below them, "Add view" offers the views, the tasks and the
  * context views.
  *
  * A list in a section is a list of its own (`StackSectionContext`): what is
@@ -77,7 +77,7 @@ export default function StackView() {
 
 /** The view a list section shows, as its own page would read it. */
 function sectionView(content: StackContent): ActiveView | null {
-  if (content.type === 'dashboard') return { type: 'dashboard', id: content.id };
+  if (content.type === 'view') return { type: 'view', id: content.id };
   if (content.type === 'tasks') return { type: 'tasks' };
   return null;
 }
@@ -90,8 +90,8 @@ function StackSectionView({ stackId, areaId, section, first, last }: {
   last: boolean;
 }) {
   const { t } = useTranslation();
-  const dashboards = useDashboardStore((s) => s.dashboards);
-  const title = stackContentTitle(t, section.content, dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
+  const title = stackContentTitle(t, section.content, savedViews);
   const open = !section.collapsed;
   const { content } = section;
   // One object per section content: the views inside compare their own view by identity (`takeNewForm`).
@@ -134,7 +134,7 @@ function StackSectionView({ stackId, areaId, section, first, last }: {
             <StackSectionContext.Provider value={view}>
               {/* Fallback null: the chunks are local, a spinner would only flicker. */}
               <Suspense fallback={null}>
-                {content.type === 'dashboard' ? <DashboardView /> : <TasksView />}
+                {content.type === 'view' ? <ViewPage /> : <TasksView />}
               </Suspense>
             </StackSectionContext.Provider>
           )}
@@ -144,7 +144,7 @@ function StackSectionView({ stackId, areaId, section, first, last }: {
   );
 }
 
-/** What a stack can take: every dashboard, the tasks, the context views — those it shows already greyed out. */
+/** What a stack can take: every view, the tasks, the context views — those it shows already greyed out. */
 function AddSectionMenu({ stackId, sections, x, y, keyboard, onClose }: {
   stackId: string;
   sections: readonly StackSection[];
@@ -154,21 +154,21 @@ function AddSectionMenu({ stackId, sections, x, y, keyboard, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const dashboards = useDashboardStore((s) => s.dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
   const shown = (content: StackContent) => sections.some((section) => sameContent(section.content, content));
   const entry = (content: StackContent, icon: ReactNode, separator = false): ContextMenuEntry => ({
-    label: stackContentTitle(t, content, dashboards),
+    label: stackContentTitle(t, content, savedViews),
     icon,
     disabled: shown(content),
     separator,
     onClick: () => addStackSection(stackId, content),
   });
-  const DashboardIcon = AUX_VIEWS.dashboard.icon;
+  const ViewIcon = AUX_VIEWS.view.icon;
   const TaskIcon = TASKS_VIEW.icon;
   const actions: ContextMenuEntry[] = [
-    ...dashboards
-      .filter((dashboard) => !dashboard.deleted_at)
-      .map((dashboard) => entry({ type: 'dashboard', id: dashboard.id }, <DashboardIcon size={12} />)),
+    ...savedViews
+      .filter((savedView) => !savedView.deleted_at)
+      .map((savedView) => entry({ type: 'view', id: savedView.id }, <ViewIcon size={12} />)),
     entry({ type: 'tasks' }, <TaskIcon size={12} />, true),
     ...CONTEXT_KINDS.map((kind, index) => {
       const Icon = CONTEXT_ICONS[kind];

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { isImeComposing } from '../../lib/helpers';
-import { DashboardRow, RENAME_INPUT_CLASS } from './DashboardItem';
+import { ListRow, RENAME_INPUT_CLASS } from './ListItem';
 
 /**
  * A field that creates something by its name: type, Enter adds it and
@@ -25,7 +25,7 @@ export default function AddField({ onAdd, placeholder, icon, className = '', aut
    */
   onDone?: () => void;
   /**
-   * Looks like a task row beside it (`DashboardRow`) instead of the sidebar's
+   * Looks like a task row beside it (`ListRow`) instead of the sidebar's
    * inset: the "+" in the tick's column, the text where the titles start.
    * The subtasks in the task list and in the task dialog.
    */
@@ -94,11 +94,11 @@ export default function AddField({ onAdd, placeholder, icon, className = '', aut
   );
   if (asRow) {
     return (
-      <DashboardRow className={className}>
+      <ListRow className={className}>
         <span className="text-muted flex-shrink-0">{icon ?? <Plus size={16} />}</span>
         {titleSpacer && <span className="w-3.5 flex-shrink-0" />}
         <div className="flex-1 min-w-0">{input}</div>
-      </DashboardRow>
+      </ListRow>
     );
   }
   return (

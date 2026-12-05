@@ -1,7 +1,7 @@
 /**
  * The lexicon: the languages (table `languages`) and their vocabulary
  * (`lexicon_entries`). One store for both, because the vocabulary is nothing
- * without its language and every view always needs both — the dashboard
+ * without its language and every view always needs both — the view
  * counts them, the language page lists them, the translate field reads them.
  *
  * Saving happens with "Done" on the language page, like an entry: the page

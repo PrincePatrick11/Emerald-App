@@ -20,8 +20,8 @@ import { isRecord, oneOf } from '../lib/helpers';
  * the tabs, which are per vault too but kept apart (`vaultWorkspace`).
  */
 /**
- * The lists with view, sorting and grouping (`ListPrefs`). Every dashboard
- * keeps its own in the dashboard's row; the collections keep theirs together
+ * The lists with view, sorting and grouping (`ListPrefs`). Every view
+ * keeps its own in the view's row; the collections keep theirs together
  * in `collectionPrefs`.
  */
 const LIST_PREF_KEYS = ['trashPrefs', 'tagEntriesPrefs'] as const;

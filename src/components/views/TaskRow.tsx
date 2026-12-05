@@ -13,7 +13,7 @@ import {
   linksOfTask, priorityLabel, PRIORITIES_HIGH_FIRST, subtasksOf, TASK_PRIORITY_COLORS, taskLinkTarget, type DueFrame,
 } from '../../lib/tasks';
 import type { Task, TaskPriority } from '../../types';
-import { DashboardRow, RENAME_INPUT_CLASS } from '../ui/DashboardItem';
+import { ListRow, RENAME_INPUT_CLASS } from '../ui/ListItem';
 import AddField from '../ui/AddField';
 import GiveWaySlot from '../ui/GiveWaySlot';
 import ChipLine, { tagLineChip } from '../ui/ChipLine';
@@ -92,7 +92,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
 
   return (
     <div>
-      <DashboardRow
+      <ListRow
         data-task-id={task.id}
         className={`${task.completed ? 'opacity-50' : ''} ${isTarget ? 'row-target' : ''}`}
         onContextMenu={(e) => ctx.openMenu(task, e)}
@@ -186,7 +186,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
             </button>
           )}
         />
-      </DashboardRow>
+      </ListRow>
 
       {isExpanded && (subtasks.length > 0 || ctx.addingSubtask?.parentId === task.id) && (
         <div className="ml-6 mt-1.5 space-y-1.5">

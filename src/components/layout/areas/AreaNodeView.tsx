@@ -20,8 +20,6 @@ const DIVIDER_MIN_PX = 160;
 
 interface Props {
   node: AreaNode;
-  /** The right side area stands beside it: its right edge is straight and drawn by that side. */
-  joined: boolean;
   /** It borders the title bar: its tabs stand there, not in its own head. */
   top: boolean;
   /** More than one area with tabs is drawn: the focused one is marked. */
@@ -31,27 +29,26 @@ interface Props {
 /**
  * Draws a node of the centre of the area tree: a split as a row or column of
  * its children with a divider between each two, an area with tabs as a sheet
- * showing its active page. The side areas themselves (`entryList`,
- * `listTools`) are drawn by `AppShell`, which animates and clips them.
+ * showing its active page. The side area itself (an area of one view) is
+ * drawn by `AppShell`, which animates and clips it.
  *
  * A `memo`: the node object stays the same until the layout changes, so a
  * width drag of a side area re-renders none of the pages, and neither does a
  * divider drag — it moves the children's `flex-grow` in the DOM and stores
  * the shares once, on release.
  */
-const AreaNodeView = memo(function AreaNodeView({ node, joined, top, several }: Props) {
-  if (node.kind === 'split') return <SplitView node={node} joined={joined} top={top} several={several} />;
+const AreaNodeView = memo(function AreaNodeView({ node, top, several }: Props) {
+  if (node.kind === 'split') return <SplitView node={node} top={top} several={several} />;
   if (node.content !== 'tabs') return null;
-  return <AreaSheet id={node.id} tabBar={node.tabBar !== false} joined={joined} top={top} several={several} />;
+  return <AreaSheet id={node.id} tabBar={node.tabBar !== false} top={top} several={several} />;
 });
 
 export default AreaNodeView;
 
-function SplitView({ node, joined, top, several }: Props & { node: AreaSplit }) {
+function SplitView({ node, top, several }: Props & { node: AreaSplit }) {
   const ref = useRef<HTMLDivElement>(null);
   const row = node.direction === 'row';
   const sizes = sizesOf(node);
-  const last = node.children.length - 1;
   return (
     <div ref={ref} className={`area-split flex flex-1 min-w-0 min-h-0 ${row ? 'flex-row' : 'flex-col'}`}>
       {node.children.map((child, index) => (
@@ -60,8 +57,6 @@ function SplitView({ node, joined, top, several }: Props & { node: AreaSplit }) 
           <div className="area-cell flex min-w-0 min-h-0" style={{ flex: `${sizes[index]} 1 0px` }} data-area-cell>
             <AreaNodeView
               node={child}
-              // Across a row only the last child reaches the right edge, down a column every child does.
-              joined={joined && (!row || index === last)}
               top={top && (row || index === 0)}
               several={several}
             />
@@ -137,19 +132,17 @@ function Divider({ split, index, container }: { split: AreaSplit; index: number;
 }
 
 /** One area with tabs: its sheet, its own tab strip unless that stands in the title bar, its page. */
-function AreaSheet({ id, tabBar, joined, top, several }: { id: string; tabBar: boolean; joined: boolean; top: boolean; several: boolean }) {
+function AreaSheet({ id, tabBar, top, several }: { id: string; tabBar: boolean; top: boolean; several: boolean }) {
   const focused = useTabStore((s) => s.focused === id);
   const hasTabs = useTabStore((s) => (s.areas[id]?.order.length ?? 0) > 0);
   // An area alone without tabs needs no empty head; beside others it keeps its "+" and menu.
   const ownHead = tabBar && !top && (hasTabs || several);
   return (
-    // The sheet. With the right side next to it, it is straight and
-    // borderless on the right — the side draws the edge between them.
-    // Pressing or focusing anything in it makes it the area worked in.
+    // The sheet. Pressing or focusing anything in it makes it the area worked in.
     <main
       data-area-id={id}
       data-focused={several && focused ? '' : undefined}
-      className={`app-main app-sheet-main relative flex-1 min-w-0 overflow-hidden flex flex-col${joined ? ' app-sheet-main-joined' : ''}`}
+      className="app-main app-sheet-main relative flex-1 min-w-0 overflow-hidden flex flex-col"
       onPointerDownCapture={() => focusArea(id)}
       onFocusCapture={() => focusArea(id)}
     >

@@ -1,24 +1,23 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDown10, ArrowDownAZ, ArrowDownZA, CalendarArrowDown, CalendarArrowUp, CalendarClock, CalendarRange,
-  GripVertical, Layers, LayoutGrid, List, Search, StretchHorizontal, X, type LucideIcon,
+  Check, GripVertical, Layers, LayoutGrid, List, Search, StretchHorizontal, X, type LucideIcon,
 } from 'lucide-react';
 import type { ViewMode, SortMode } from '../../store/uiStore';
-import type { DashboardGroupBy } from './Dashboard';
+import type { ListGroupBy } from './ListPage';
 import IconToggleGroup from './IconToggleGroup';
-import FieldDropdown from './FieldDropdown';
 import { SwitchRow } from './Switch';
-import { SidebarGroup } from './SidebarColumn';
 
-/* Icon per mode: the view appears as an icon bar (label in
-   title/aria-label), the sorting as a select with icon and text. */
-const VIEW_ICONS: Record<ViewMode, LucideIcon> = {
+/* Icon per mode: the layout appears as an icon bar (label in
+   title/aria-label), the sorting as menu rows with icon and text. */
+export const VIEW_ICONS: Record<ViewMode, LucideIcon> = {
   list: List,
   cards: LayoutGrid,
   cards_wide: StretchHorizontal,
   timeline: CalendarRange,
 };
-/** Order of the sort select when the caller specifies no `sortModes`.
+/** Order of the sort choice when the caller specifies no `sortModes`.
  *  `count_desc` and `manual` are deliberately missing: only some collections
  *  have anything to count or an order of their own. */
 const DEFAULT_SORT_MODES: readonly SortMode[] = ['date_desc', 'date_asc', 'alpha_asc', 'alpha_desc'];
@@ -45,7 +44,7 @@ const SORT_DATE_KEYS: Record<SortDateField, string> = {
 
 /**
  * A second sort below the list's own: the order of what is listed under each
- * item (the entries under a tag). Its own heading; the same select.
+ * item (the entries under a tag). Its own heading; the same rows.
  */
 export interface SubSort {
   label: string;
@@ -65,29 +64,9 @@ export interface DisplayToggle {
   onChange: (next: boolean) => void;
 }
 
-interface Props {
-  /** View and sorting are axes like `groupBy`: if the handler is missing,
-   *  the section is omitted. The categories view has neither the one nor
-   *  the other; its order is the hand-dragged one. */
-  view?: ViewMode;
-  sort?: SortMode;
-  onView?: (v: ViewMode) => void;
-  onSort?: (s: SortMode) => void;
-  viewOptions?: { value: ViewMode; label: string }[];
-  /** Which sort modes are on offer, in this order. */
-  sortModes?: readonly SortMode[];
-  /** Which date the date sort compares; default `created`. */
-  sortDate?: SortDateField;
-  /** Under the view's layout buttons, in the same section. */
-  displayToggles?: DisplayToggle[];
-  /** The grouping axis; if it is missing, its section is omitted. See DashboardGroupBy. */
-  groupBy?: DashboardGroupBy;
-  subSort?: SubSort;
-}
-
 /**
- * The search field of a list, in the main area to the right of the title
- * (`Dashboard`); the caller sets the width via `className`.
+ * The search field of a list, in its head (`ViewHeader`); the caller sets the
+ * width via `className`.
  */
 export function ListSearchField({ value, onChange, placeholder, className = '' }: {
   value: string;
@@ -101,6 +80,7 @@ export function ListSearchField({ value, onChange, placeholder, className = '' }
       <input
         type="text"
         placeholder={placeholder}
+        aria-label={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="list-toolbar-input bg-transparent outline-none w-full min-w-0 selectable text-sm"
@@ -120,25 +100,52 @@ export function ListSearchField({ value, onChange, placeholder, className = '' }
  *  timeline disables grouping entirely: there the months group. */
 const sortBlockedInTimeline = (v: SortMode) => v !== 'date_desc' && v !== 'date_asc';
 
-/**
- * The sort select of the dashboard sidebar: full width, with icon
- * and label of the chosen mode in the trigger ("Created · newest"), a
- * `FieldDropdown` with `variant="sidebar"`.
- */
-function SortSelect<S extends SortMode>({ label, value, modes, onChange, dateField = 'created', isDisabled, disabledHint }: {
-  /** aria-label of the trigger, before the chosen mode. */
+/** A section of a head menu, under a heading in the look of the context menus' section labels. */
+export function MenuSection({ label, showLabel = true, children }: {
   label: string;
-  value: S;
-  modes: readonly S[];
-  onChange: (s: S) => void;
-  dateField?: SortDateField;
-  isDisabled?: (s: S) => boolean;
-  /** Tooltip of disabled modes ("Not available in the timeline"). */
-  disabledHint?: string;
+  /** Off where the heading would only repeat the button that opened the menu. */
+  showLabel?: boolean;
+  children: ReactNode;
 }) {
+  return (
+    <div role="group" aria-label={label} className="view-menu-section">
+      {showLabel && <div className="context-menu-label" aria-hidden>{label}</div>}
+      {children}
+    </div>
+  );
+}
+
+/** One choice of a head menu: a row with its icon, ticked while it is the current one. */
+export function MenuChoice({ icon, label, checked, disabled, title, onPick }: {
+  icon?: ReactNode;
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  title?: string;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitemradio"
+      aria-checked={checked}
+      disabled={disabled}
+      title={title}
+      onClick={onPick}
+      className={`menu-item${checked ? ' menu-item--checked' : ''}`}
+    >
+      {icon}
+      <span className="flex-1 min-w-0 truncate">{label}</span>
+      <span className="w-3 flex-shrink-0 inline-flex">{checked && <Check size={12} />}</span>
+    </button>
+  );
+}
+
+/** The label of every sort mode, the date ones naming the date they compare ("Created · newest"). */
+function useSortLabels(dateField: SortDateField = 'created'): Record<SortMode, string> {
   const { t } = useTranslation();
   const field = t(SORT_DATE_KEYS[dateField]);
-  const labels: Record<SortMode, string> = {
+  return {
     date_desc: t('listView.sortNewest', { field }),
     date_asc: t('listView.sortOldest', { field }),
     alpha_asc: t('listView.sortAlphaAsc'),
@@ -147,117 +154,101 @@ function SortSelect<S extends SortMode>({ label, value, modes, onChange, dateFie
     manual: t('listView.sortManual'),
     due_asc: t('listView.sortDueAsc'),
   };
-  const options = modes.map((mode) => {
-    const Icon: LucideIcon = SORT_ICONS[mode];
-    const disabled = isDisabled?.(mode) ?? false;
-    return {
-      value: mode,
-      label: labels[mode],
-      icon: <Icon size={14} className="flex-shrink-0" />,
-      disabled,
-      title: disabled ? disabledHint : undefined,
-    };
-  });
+}
+
+/** The sort modes as menu rows; in the timeline the ones that would scramble the months are dimmed. */
+function SortChoices<S extends SortMode>({ value, modes, onChange, dateField, isDisabled, disabledHint }: {
+  value: S;
+  modes: readonly S[];
+  onChange: (s: S) => void;
+  dateField?: SortDateField;
+  isDisabled?: (s: S) => boolean;
+  disabledHint?: string;
+}) {
+  const labels = useSortLabels(dateField);
   return (
-    <FieldDropdown
-      value={value}
-      options={options}
-      onChange={onChange}
-      variant="sidebar"
-      ariaLabel={`${label}: ${labels[value]}`}
-    />
+    <>
+      {modes.map((mode) => {
+        const Icon: LucideIcon = SORT_ICONS[mode];
+        const disabled = isDisabled?.(mode) ?? false;
+        return (
+          <MenuChoice
+            key={mode}
+            icon={<Icon size={14} className="flex-shrink-0" />}
+            label={labels[mode]}
+            checked={value === mode}
+            disabled={disabled}
+            title={disabled ? disabledHint : undefined}
+            onPick={() => onChange(mode)}
+          />
+        );
+      })}
+    </>
   );
 }
 
-/**
- * View, sorting and grouping as labelled sections, always in this order, for
- * the header in the right sidebar (dashboard portal). What a dashboard does not
- * have falls away. The search is in the main area (`ListSearchField`).
- */
-export default function ListToolbar({
-  view, sort, onView, onSort, viewOptions: viewOptionsProp, sortModes = DEFAULT_SORT_MODES, sortDate, displayToggles = [], groupBy, subSort,
-}: Props) {
-  const { t } = useTranslation();
+export interface DisplayOptionsProps {
+  view?: ViewMode;
+  onView?: (v: ViewMode) => void;
+  viewOptions?: { value: ViewMode; label: string }[];
+  /** Under the layout buttons, in the same section. */
+  displayToggles?: DisplayToggle[];
+  /** The grouping axis; if it is missing, its section is omitted. See ListGroupBy. */
+  groupBy?: ListGroupBy;
+}
 
+/** Whether the "Display" menu has anything to offer. */
+export function hasDisplayOptions({ view, onView, viewOptions, displayToggles = [], groupBy }: DisplayOptionsProps): boolean {
+  const layouts = view !== undefined && onView !== undefined && (viewOptions?.length ?? 4) > 1;
+  return layouts || displayToggles.length > 0 || !!groupBy;
+}
+
+/**
+ * The "Display" menu of a list's head: the layout (list, cards, wide cards,
+ * timeline), the view's preferences below it, then the grouping. What a list
+ * does not have falls away.
+ */
+export function DisplayOptions({ view, onView, viewOptions: viewOptionsProp, displayToggles = [], groupBy }: DisplayOptionsProps) {
+  const { t } = useTranslation();
   const viewOptions = viewOptionsProp ?? [
     { value: 'list' as const, label: t('listView.list') },
     { value: 'cards' as const, label: t('listView.cards') },
     { value: 'cards_wide' as const, label: t('listView.cardsWide') },
     { value: 'timeline' as const, label: t('listView.timeline') },
   ];
-
   const inTimeline = view === 'timeline';
   const showLayouts = view !== undefined && onView !== undefined && viewOptions.length > 1;
-  const showSort = sort !== undefined && onSort !== undefined;
   const timelineHint = t('listView.notAvailableInTimeline');
-  const sortHeading = t('listView.sort');
-
-  const showViewSection = showLayouts || displayToggles.length > 0;
-
-  if (!showViewSection && !showSort && !groupBy && !subSort) return null;
 
   return (
-    // Without strip chrome of its own: the sidebar's p-3 column provides
-    // the indentation (one indentation source per column, design.md).
-    <div className="flex flex-col gap-4">
-      {showViewSection && (
-        <SidebarGroup label={t('listView.view')}>
+    <>
+      {(showLayouts || displayToggles.length > 0) && (
+        <MenuSection label={t('listView.view')} showLabel={!!groupBy}>
           {showLayouts && (
-            <IconToggleGroup
-              fill
-              label={t('listView.view')}
-              options={viewOptions}
-              icons={VIEW_ICONS}
-              value={view!}
-              onChange={onView!}
-            />
+            <div className="view-menu-row">
+              <IconToggleGroup fill label={t('listView.view')} options={viewOptions} icons={VIEW_ICONS} value={view!} onChange={onView!} />
+            </div>
           )}
           {displayToggles.map((toggle) => <SwitchRow key={toggle.label} {...toggle} />)}
-        </SidebarGroup>
+        </MenuSection>
       )}
-      {showSort && (
-        <SidebarGroup label={sortHeading}>
-          <SortSelect
-            label={sortHeading}
-            // In the timeline a date applies (`groupByMonth`); the saved
-            // sorting stays and applies again as soon as it is left.
-            value={inTimeline && sortBlockedInTimeline(sort!) ? 'date_desc' : sort!}
-            modes={sortModes}
-            onChange={onSort!}
-            dateField={sortDate}
-            isDisabled={inTimeline ? sortBlockedInTimeline : undefined}
-            disabledHint={timelineHint}
-          />
-        </SidebarGroup>
-      )}
-      {subSort && (
-        <SidebarGroup label={subSort.label}>
-          <SortSelect
-            label={subSort.label}
-            value={subSort.sort}
-            modes={subSort.sortModes ?? DEFAULT_SORT_MODES}
-            onChange={subSort.onSort}
-            dateField={subSort.sortDate}
-          />
-        </SidebarGroup>
-      )}
-      {/* In the timeline the months group; the toggle has no effect there
-          and stays disabled instead of disappearing. */}
       {groupBy?.options && (
-        <SidebarGroup label={t('listView.grouping')}>
-          <FieldDropdown
-            value={groupBy.value}
-            options={groupBy.options.map(({ value, label, icon: Icon }) => ({
-              value, label, icon: <Icon size={14} className="flex-shrink-0" />,
-            }))}
-            onChange={groupBy.onChange}
-            variant="sidebar"
-            ariaLabel={`${t('listView.grouping')}: ${groupBy.options.find((o) => o.value === groupBy.value)?.label ?? ''}`}
-          />
-        </SidebarGroup>
+        <MenuSection label={t('listView.grouping')}>
+          {groupBy.options.map(({ value, label, icon: Icon }) => (
+            <MenuChoice
+              key={value}
+              icon={<Icon size={14} className="flex-shrink-0" />}
+              label={label}
+              checked={groupBy.value === value}
+              onPick={() => groupBy.onChange(value)}
+            />
+          ))}
+        </MenuSection>
       )}
+      {/* In the timeline the months group; the switch has no effect there
+          and stays disabled instead of disappearing. */}
       {groupBy && !groupBy.options && (
-        <SidebarGroup label={t('listView.grouping')}>
+        <MenuSection label={t('listView.grouping')}>
           <SwitchRow
             icon={Layers}
             label={t('listView.groupBy', { label: groupBy.label ?? t('listView.category') })}
@@ -266,8 +257,57 @@ export default function ListToolbar({
             disabled={inTimeline}
             title={inTimeline ? timelineHint : undefined}
           />
-        </SidebarGroup>
+        </MenuSection>
       )}
-    </div>
+    </>
+  );
+}
+
+export interface SortOptionsProps {
+  sort?: SortMode;
+  onSort?: (s: SortMode) => void;
+  /** Which sort modes are on offer, in this order. */
+  sortModes?: readonly SortMode[];
+  /** Which date the date sort compares; default `created`. */
+  sortDate?: SortDateField;
+  /** The timeline shows: name and count sorts are dimmed, a date applies. */
+  inTimeline?: boolean;
+  subSort?: SubSort;
+}
+
+export function hasSortOptions({ sort, onSort, subSort }: SortOptionsProps): boolean {
+  return (sort !== undefined && onSort !== undefined) || !!subSort;
+}
+
+/** The "Sort" menu of a list's head: the list's own sort, then a second one for what is listed under each item. */
+export function SortOptions({ sort, onSort, sortModes = DEFAULT_SORT_MODES, sortDate, inTimeline, subSort }: SortOptionsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {sort !== undefined && onSort && (
+        <MenuSection label={t('listView.sort')} showLabel={!!subSort}>
+          <SortChoices
+            // In the timeline a date applies (`groupByMonth`); the saved
+            // sorting stays and applies again as soon as it is left.
+            value={inTimeline && sortBlockedInTimeline(sort) ? 'date_desc' : sort}
+            modes={sortModes}
+            onChange={onSort}
+            dateField={sortDate}
+            isDisabled={inTimeline ? sortBlockedInTimeline : undefined}
+            disabledHint={t('listView.notAvailableInTimeline')}
+          />
+        </MenuSection>
+      )}
+      {subSort && (
+        <MenuSection label={subSort.label}>
+          <SortChoices
+            value={subSort.sort}
+            modes={subSort.sortModes ?? DEFAULT_SORT_MODES}
+            onChange={subSort.onSort}
+            dateField={subSort.sortDate}
+          />
+        </MenuSection>
+      )}
+    </>
   );
 }

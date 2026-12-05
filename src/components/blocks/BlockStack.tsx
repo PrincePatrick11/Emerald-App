@@ -397,9 +397,9 @@ export default function BlockStack({
   const undoTemplate = (template: Template) => {
     if (!templateTarget) return;
     commit([createTextBlock()]);
-    // The dashboard's start tag was there before the template: Undo leaves it.
+    // The view's start tag was there before the template: Undo leaves it.
     const view = getAreaView(areaId);
-    const keep = view.type === 'entry' && view.id === entryId ? startTagsOf(view.dashboard ?? 'all') : [];
+    const keep = view.type === 'entry' && view.id === entryId ? startTagsOf(view.savedView ?? 'all') : [];
     const { flush } = templateTarget;
     void flush()
       .then(() => undoTemplateFields(entryId, template, keep))

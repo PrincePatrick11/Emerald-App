@@ -49,7 +49,7 @@ export async function applyTemplateFields(
 /**
  * Undo after an automatically applied template (`fieldsWithoutTemplate`)
  * — for a freshly created entry it carried none of the template's tags beforehand,
- * and a dashboard's start tag (`keep`) stays even if the template has it too.
+ * and a view's start tag (`keep`) stays even if the template has it too.
  * The stack clears the blocks.
  */
 export async function undoTemplateFields(

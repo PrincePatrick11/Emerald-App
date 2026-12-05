@@ -7,7 +7,7 @@ export default function MainArea({ areaId }: { areaId: string }) {
   const activeType = useTabStore((s) => selectAreaPage(s, areaId).view.type);
   // Fall back to "All entries" instead of crashing, should an unknown type ever slip through —
   // parseSavedTabs filters saved tabs, but this is the last line of defence.
-  const View = VIEW_COMPONENTS[activeType] ?? VIEW_COMPONENTS.dashboard;
+  const View = VIEW_COMPONENTS[activeType] ?? VIEW_COMPONENTS.view;
 
   // Fallback null: the chunks are local and load in single-digit
   // milliseconds — a spinner would only flicker.

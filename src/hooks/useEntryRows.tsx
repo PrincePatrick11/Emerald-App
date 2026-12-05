@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { categoryLabel, lookupCategory } from '../lib/categories';
-import { entryDateOf } from '../lib/dashboards';
+import { entryDateOf } from '../lib/views';
 import { entryIcon } from '../lib/entryIcon';
 import { displayTitle } from '../lib/entryTitle';
 import { formatEntryDate } from '../lib/formatDate';
@@ -17,7 +17,7 @@ import { entryView } from '../store/entryViews';
 import { setAreaView } from '../store/tabStore';
 import { useNewItemArea } from '../components/layout/areas/AreaContext';
 import ContextMenu, { type ContextMenuAction } from '../components/ui/ContextMenu';
-import DashboardItem, { CardContent, ItemGlyph, RENAME_INPUT_CLASS, RowContent } from '../components/ui/DashboardItem';
+import ListItem, { CardContent, ItemGlyph, RENAME_INPUT_CLASS, RowContent } from '../components/ui/ListItem';
 import RenameField from '../components/ui/RenameField';
 import { useOpenInNewTabAction } from './useOpenInNewTabAction';
 import { useSaveAsTemplateAction } from './useSaveAsTemplateAction';
@@ -25,8 +25,8 @@ import { useLinkTitle } from './useLinkItems';
 import type { ActiveView, Entry } from '../types';
 
 interface EntryRowOptions {
-  /** The dashboard the entries open in; without one, "All entries". */
-  dashboardId?: string;
+  /** The view the entries open in; without one, "All entries". */
+  viewId?: string;
   /** The date the row shows — the one its list sorts by. */
   dateField: 'created' | 'updated';
 }
@@ -67,10 +67,10 @@ function ShortInfo({ part, text }: { part: ShownListInfoPart; text: string }) {
 }
 
 /**
- * The one row of an entry — in the left list, on a dashboard and under a tag:
+ * The one row of an entry — in the left list, on a view and under a tag:
  * icon, title, the info line, where it opens and its context menu.
  */
-export function useEntryRows({ dashboardId, dateField }: EntryRowOptions): EntryRows {
+export function useEntryRows({ viewId, dateField }: EntryRowOptions): EntryRows {
   const { t } = useTranslation();
   const openInNewTabAction = useOpenInNewTabAction();
   const saveAsTemplateAction = useSaveAsTemplateAction();
@@ -83,7 +83,7 @@ export function useEntryRows({ dashboardId, dateField }: EntryRowOptions): Entry
   const linkTitle = useLinkTitle();
 
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
-  const view = (e: Entry) => entryView(e.id, dashboardId);
+  const view = (e: Entry) => entryView(e.id, viewId);
   const date = (e: Entry) => entryDateOf(e, dateField);
 
   const parts = (e: Entry, form: InfoForm) => entryBlockSummary(e).info[form];
@@ -137,10 +137,10 @@ export function useEntryRows({ dashboardId, dateField }: EntryRowOptions): Entry
 }
 
 /**
- * The entry rows of the main area — a dashboard, the entries under a tag: each
- * a `DashboardItem` as row or card, renamed in place, with the shared context
- * menu. `menu` goes into the view once (a `Dashboard`'s `contextMenuSlot`).
- * `form` is the info line's (`InfoForm`): a dashboard's setting, long elsewhere.
+ * The entry rows of the main area — a view, the entries under a tag: each
+ * a `ListItem` as row or card, renamed in place, with the shared context
+ * menu. `menu` goes into the view once (a `View`'s `contextMenuSlot`).
+ * `form` is the info line's (`InfoForm`): a view's setting, long elsewhere.
  */
 export function useEntryItems(rows: EntryRows, entries: readonly Entry[], form: InfoForm = 'long') {
   // Keyed by the row (`place`), not the entry: under tags one entry can stand
@@ -169,7 +169,7 @@ export function useEntryItems(rows: EntryRows, entries: readonly Entry[], form: 
           onCancel={() => setRenaming(null)} className={RENAME_INPUT_CLASS} />
       : rows.title(e);
     return (
-      <DashboardItem
+      <ListItem
         view={rows.view(e)}
         layout={layout}
         editing={isRenaming}
@@ -178,7 +178,7 @@ export function useEntryItems(rows: EntryRows, entries: readonly Entry[], form: 
         {layout === 'card'
           ? <CardContent icon={<ItemGlyph icon={rows.icon(e)} large />} title={title} meta={rows.meta(e)} info={rows.info(e, form)}>{below}</CardContent>
           : <RowContent icon={<ItemGlyph icon={rows.icon(e)} />} title={title} meta={rows.meta(e)} info={rows.info(e, form)} />}
-      </DashboardItem>
+      </ListItem>
     );
   };
 

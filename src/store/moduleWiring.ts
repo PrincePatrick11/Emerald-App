@@ -12,7 +12,7 @@ import { useEntryStore } from './entryStore';
 import { useTaskStore } from './taskStore';
 import { useTagStore } from './tagStore';
 import { useCategoryStore } from './categoryStore';
-import { useDashboardStore } from './dashboardStore';
+import { useViewStore } from './viewStore';
 import { useBlockDefinitionStore } from './blockDefinitionStore';
 import { useTemplateStore } from './templateStore';
 import { useLexiconStore } from './lexiconStore';
@@ -38,9 +38,9 @@ export const trashWiring: Record<TrashKind, {
     restore: (id) => useEntryStore.getState().restoreEntry(id),
     permanentlyDelete: (id) => useEntryStore.getState().permanentlyDeleteEntry(id),
   },
-  dashboard: {
-    restore: (id) => useDashboardStore.getState().restoreDashboard(id),
-    permanentlyDelete: (id) => useDashboardStore.getState().permanentlyDeleteDashboard(id),
+  view: {
+    restore: (id) => useViewStore.getState().restoreView(id),
+    permanentlyDelete: (id) => useViewStore.getState().permanentlyDeleteView(id),
   },
   category: {
     restore: async (id) => { await useCategoryStore.getState().restoreCategory(id); },
@@ -87,7 +87,7 @@ export async function reloadAllStores(): Promise<void> {
   await Promise.all([
     useTagStore.getState().fetchTags(),
     useCategoryStore.getState().fetchCategories(),
-    useDashboardStore.getState().fetchDashboards(),
+    useViewStore.getState().fetchViews(),
     useBlockDefinitionStore.getState().fetchDefinitions(),
     useTemplateStore.getState().fetchTemplates(),
     useLexiconStore.getState().fetchLexicon(),
@@ -106,7 +106,7 @@ export async function reloadModules(ids: readonly ContentModuleId[]): Promise<vo
   await Promise.all([
     useTagStore.getState().fetchTags(),
     useCategoryStore.getState().fetchCategories(),
-    useDashboardStore.getState().fetchDashboards(),
+    useViewStore.getState().fetchViews(),
     useBlockDefinitionStore.getState().fetchDefinitions(),
     useTemplateStore.getState().fetchTemplates(),
     useLexiconStore.getState().fetchLexicon(),

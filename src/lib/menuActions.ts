@@ -1,7 +1,7 @@
 import { hasPropertiesFrame, useUIStore } from '../store/uiStore';
 import { resetLayout, setTabBarShown, toggleArea, togglePropertiesPanel, toggleRail, useLayoutStore } from '../store/layoutStore';
 import { resetAreas, useTabStore } from '../store/tabStore';
-import { centreOf, defaultLayout, findArea, LEFT_AREA, RIGHT_AREA, tabAreaIds } from './areaLayout';
+import { centreOf, defaultLayout, findArea, LEFT_AREA, tabAreaIds } from './areaLayout';
 import { hasActiveVault, useVaultStore } from '../store/vaultStore';
 import { openVaultPicker, useVaultPickerStore } from '../store/vaultPickerStore';
 import { showSplash } from './splash';
@@ -19,7 +19,6 @@ type MenuActionId =
   | 'reset-layout'
   | 'toggle-rail'
   | 'toggle-left-list'
-  | 'toggle-right-sidebar'
   | 'toggle-properties'
   | 'toggle-tab-bar'
   | 'toggle-view-lock'
@@ -42,7 +41,6 @@ const NATIVE_EVENTS: Record<Exclude<MenuActionId, TitleBarOnlyMenuActionId>, tru
   'reset-layout': true,
   'toggle-rail': true,
   'toggle-left-list': true,
-  'toggle-right-sidebar': true,
   'toggle-properties': true,
   'toggle-tab-bar': true,
   'toggle-view-lock': true,
@@ -69,9 +67,6 @@ export async function runMenuAction(id: MenuActionId): Promise<void> {
     case 'toggle-left-list':
       toggleArea(LEFT_AREA);
       return;
-    case 'toggle-right-sidebar':
-      toggleArea(RIGHT_AREA);
-      return;
     // The properties window of the area one works in — if it shows one.
     case 'toggle-properties': {
       const { focused } = useTabStore.getState();
@@ -86,7 +81,7 @@ export async function runMenuAction(id: MenuActionId): Promise<void> {
       return;
     }
     // The way back: the default layout of the open vault — the hidden
-    // rail and side areas come back, with them settings and the vault button.
+    // rail and side area come back, with them settings and the vault button.
     // One area again: the tabs of every area go into it, none is closed.
     case 'reset-layout': {
       const areaIds = tabAreaIds(centreOf(useLayoutStore.getState().layout.root));

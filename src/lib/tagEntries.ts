@@ -1,6 +1,6 @@
 import type { SortMode } from '../store/uiStore';
 import type { Entry } from '../types';
-import { entryDateOf, entryTagIds } from './dashboards';
+import { entryDateOf, entryTagIds } from './views';
 import { sortItems } from './sortItems';
 
 /** The date the entries under a tag show and sort by. */

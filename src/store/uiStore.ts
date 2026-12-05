@@ -4,7 +4,7 @@ import type { CollectionId } from '../lib/modules';
 export const VIEW_MODES = ['list', 'cards', 'cards_wide', 'timeline'] as const;
 export type ViewMode = (typeof VIEW_MODES)[number];
 /** `count_desc` = "most frequent first" — only collections with something to
- *  count offer it (`CollectionDashboard`'s `itemCount`). `manual` = the
+ *  count offer it (`CollectionList`'s `itemCount`). `manual` = the
  *  hand-dragged order of the categories. `due_asc` = "due soonest first",
  *  undated last — only collections with a due date (`itemDue`). */
 export const SORT_MODES = ['date_desc', 'date_asc', 'alpha_asc', 'alpha_desc', 'count_desc', 'manual', 'due_asc'] as const;
@@ -43,22 +43,6 @@ export interface EditActions {
  * wide is the layout's (`layoutStore`).
  */
 interface UIState {
-  /** The portal target that the right side area provides in list views.
-   *  Dashboard portals its header (actions, toolbar, filters) into it;
-   *  `null` means the side area is closed or no area shows a list —
-   *  then Dashboard has no header there. Invariant: exactly ONE writer (the
-   *  host div in RightSidebar) and exactly one reader at a time: the
-   *  `Dashboard` of `listToolsArea` (`SidebarPortal`). Deliberately not persisted (DOM node). */
-  listHeaderHost: HTMLElement | null;
-  /** The area whose list the right side area serves: the list worked with
-   *  last (`pickListToolsArea`); `null` while no area shows one. */
-  listToolsArea: string | null;
-  /** Per area: whether a `Dashboard` is mounted there — it registers itself.
-   *  The right side area follows this, instead of guessing from
-   *  `activeView.id`: tasks show their list even with an id (jump target, no
-   *  open entry), and the id of a deleted entry makes the entry page
-   *  fall back to its dashboard's list. */
-  dashboardMounted: Readonly<Record<string, boolean>>;
   /** How many properties windows (`PropertiesFrame`) are mounted per area —
    *  they register themselves. The View menu's "Properties" is only enabled
    *  where one is: an entry or a library page, not a list. A count, since a
@@ -94,9 +78,6 @@ interface UIState {
   /** Puts the ids into the set of a scope — the counterpart to removeCollapsedGroups. */
   addCollapsedGroups: (scope: string, ids: string[]) => void;
   setFlag: (key: string, value: boolean) => void;
-  setListHeaderHost: (el: HTMLElement | null) => void;
-  setDashboardMounted: (areaId: string, mounted: boolean) => void;
-  setListToolsArea: (areaId: string | null) => void;
   countPropertiesFrame: (areaId: string, delta: 1 | -1) => void;
   setEditActions: (areaId: string, actions: EditActions | null) => void;
   toggleViewLock: () => void;
@@ -110,17 +91,14 @@ const VIEW_LOCKED_KEY = 'view-locked';
 
 
 export const useUIStore = create<UIState>((set) => ({
-  listHeaderHost: null,
-  listToolsArea: null,
-  dashboardMounted: {},
   propertiesFrames: {},
   editActions: {},
   editLocked: false,
   // Off as long as nothing is saved.
   viewLocked: localStorage.getItem(VIEW_LOCKED_KEY) === '1',
   searchQuery: '',
-  // Dashboards keep view, sorting and grouping in their
-  // dashboard's row (`useDashboardPrefs`), not here.
+  // Views keep view, sorting and grouping in their
+  // view's row (`useViewPrefs`), not here.
   trashPrefs: { view: 'list', sort: 'date_desc', grouping: 'flat' },
   tagEntriesPrefs: { view: 'list', sort: 'date_desc', grouping: 'flat' },
   collectionPrefs: DEFAULT_COLLECTION_PREFS,
@@ -152,15 +130,6 @@ export const useUIStore = create<UIState>((set) => ({
     return { collapsedGroups: { ...s.collapsedGroups, [scope]: next } };
   }),
 
-  // Meant as a ref callback: React calls it with `null` on unmount,
-  // whereby the dashboard header disappears with the side area.
-  setListHeaderHost: (el) => set((s) => (s.listHeaderHost === el ? s : { listHeaderHost: el })),
-  setDashboardMounted: (areaId, mounted) => set((s) => {
-    if (!!s.dashboardMounted[areaId] === mounted) return s;
-    const { [areaId]: _was, ...rest } = s.dashboardMounted;
-    return { dashboardMounted: mounted ? { ...rest, [areaId]: true } : rest };
-  }),
-  setListToolsArea: (areaId) => set((s) => (s.listToolsArea === areaId ? s : { listToolsArea: areaId })),
   countPropertiesFrame: (areaId, delta) => set((s) => {
     const count = Math.max(0, (s.propertiesFrames[areaId] ?? 0) + delta);
     return { propertiesFrames: { ...s.propertiesFrames, [areaId]: count } };

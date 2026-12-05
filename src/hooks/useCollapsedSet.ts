@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
 import { useUIStore } from '../store/uiStore';
 
-type CollapseScope = 'tasks' | 'tags' | `dashboard:${string}`;
+type CollapseScope = 'tasks' | 'tags' | `view:${string}`;
 
 const EMPTY: ReadonlySet<string> = new Set();
 
 /**
- * Collapsed state of a list's category groups (tasks, dashboards, tags).
+ * Collapsed state of a list's category groups (tasks, views, tags).
  *
  * The state lives in the uiStore, not in the view: MainArea unmounts the views
  * on a module switch, so a useState would be empty again after every rail

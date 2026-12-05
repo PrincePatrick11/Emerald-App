@@ -6,31 +6,31 @@ import { middleClickHandlers } from '../../lib/mouseButtons';
 import { iconSrc } from '../../lib/icons';
 import type { ActiveView } from '../../types';
 
-/** The one row of every dashboard: 44px, whatever it holds. */
+/** The one row of every view: 44px, whatever it holds. */
 export const ROW_GEOMETRY_CLASS = 'w-full text-left flex items-center gap-3 px-4 h-11';
 
 /** `group` for the hover details in a row's content. */
 const ROW_CLASS = `panel-interactive ${ROW_GEOMETRY_CLASS} group`;
 
 /** Frame per presentation; the card's `w-full` is for the grid cell. */
-const LAYOUT_CLASS: Record<DashboardItemLayout, string> = {
+const LAYOUT_CLASS: Record<ListItemLayout, string> = {
   row: ROW_CLASS,
   // A column from the top: a button centres its content, and cards of one
   // grid row stretch to the tallest — a shorter one would sit lower.
   card: 'panel-interactive w-full text-left px-4 py-4 flex flex-col justify-start',
 };
 
-type DashboardItemLayout = 'row' | 'card';
+type ListItemLayout = 'row' | 'card';
 
-type DashboardItemTarget =
+type ListItemTarget =
   /** Where click (this tab) and middle click (new tab) lead. */
   | { view: ActiveView; onOpen?: undefined }
   /** What a click does instead, for items that open a dialog rather than a
    *  page (a category, a picture, a symbol); no middle click then. */
   | { view?: undefined; onOpen: () => void };
 
-type DashboardItemProps = DashboardItemTarget & {
-  layout: DashboardItemLayout;
+type ListItemProps = ListItemTarget & {
+  layout: ListItemLayout;
   onContextMenu?: (event: MouseEvent) => void;
   /** Rename in place: the same frame as a plain `div`, without
    *  click, middle click and context menu; the input field inside it (`RenameField`)
@@ -40,13 +40,13 @@ type DashboardItemProps = DashboardItemTarget & {
 };
 
 /**
- * A clickable entry on a dashboard: `panel-interactive` frame,
+ * A clickable entry on a view: `panel-interactive` frame,
  * click opens `view` in the main area — or in the area the list's area is
  * linked to —, middle click in a new tab there (`openFromList`) — or, with
  * `onOpen` instead of `view`, a click runs that. The content
  * is `RowContent` or `CardContent`.
  */
-export default function DashboardItem({ view, onOpen, layout, onContextMenu, editing, children }: DashboardItemProps) {
+export default function ListItem({ view, onOpen, layout, onContextMenu, editing, children }: ListItemProps) {
   const areaId = useAreaId();
 
   if (editing) return <div className={LAYOUT_CLASS[layout]}>{children}</div>;
@@ -68,7 +68,7 @@ export default function DashboardItem({ view, onOpen, layout, onContextMenu, edi
  * trashed item. Whatever a click does here is the caller's; without an
  * `onClick` the pointer stays an arrow.
  */
-export function DashboardRow({ className = '', onClick, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+export function ListRow({ className = '', onClick, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div onClick={onClick} className={`${ROW_CLASS} ${onClick ? '' : 'cursor-default'} ${className}`} {...rest}>
       {children}

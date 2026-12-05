@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import Dashboard, { type DashboardEmptyState, type DashboardGroup, type DashboardPrimaryAction } from '../ui/Dashboard';
-import DashboardItem, { CardContent, RowContent } from '../ui/DashboardItem';
+import ListPage, { type ListEmptyState, type ListGroup, type ListPrimaryAction } from '../ui/ListPage';
+import ListItem, { CardContent, RowContent } from '../ui/ListItem';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import EmptyState, { NoResults } from '../ui/EmptyState';
 import type { DisplayToggle, SortDateField, SubSort } from '../ui/ListToolbar';
-import type { DashboardGroupBy } from '../ui/Dashboard';
+import type { ListGroupBy } from '../ui/ListPage';
 import { sortItems } from '../../lib/sortItems';
 import { groupByMonth } from '../../lib/groupBy';
 import { isCardView } from '../../lib/viewMode';
@@ -18,14 +18,14 @@ import type { ActiveView } from '../../types';
 /**
  * One collection's working state: view, sorting and grouping (per vault, through
  * `collectionPrefs`, so they survive a restart), search and filter (for the
- * session, like a dashboard's). A hook of its own so that a view can clear
+ * session, like a view's). A hook of its own so that a view can clear
  * search and filter itself (`reset`) — a deep link, a newly created item they
  * would hide.
  */
 export function useCollectionState(id: CollectionId) {
   const prefs = useUIStore((s) => s.collectionPrefs[id]);
   const setCollectionPrefs = useUIStore((s) => s.setCollectionPrefs);
-  // In a stack the list shows no search or filter: it keeps its own, empty, apart from the full view's.
+  // In a stack the list has its own search and filter, apart from the full view's.
   const scope = `${useInStack() ? 'stack:' : ''}collection:${id}`;
   const [search, setSearch] = useSessionState(`${scope}.search`, '');
   const [filter, setFilter] = useSessionState<string[]>(`${scope}.filter`, []);
@@ -77,7 +77,7 @@ type CollectionItemLook = {
   trailing?: ReactNode;
 } & ({ view: ActiveView; onOpen?: undefined } | { view?: undefined; onOpen: () => void });
 
-interface CollectionDashboardProps<T extends object> {
+interface CollectionListProps<T extends object> {
   state: CollectionState;
   title: string;
   items: readonly T[];
@@ -105,17 +105,17 @@ interface CollectionDashboardProps<T extends object> {
   /** Preferences of the view under its layout buttons (tasks: "Show completed"). */
   displayToggles?: DisplayToggle[];
   /** The ways the list can be grouped; `groupItems` makes the groups. Without it there is no grouping section. */
-  groupings?: DashboardGroupBy['options'];
+  groupings?: ListGroupBy['options'];
   describe: (item: T) => CollectionItemLook;
   /** The item as a whole, for collections whose item is not a plain row or card
    *  (images, a tag being renamed); `undefined` falls back to `describe`. */
   renderItem?: (item: T, layout: 'row' | 'card', openMenu: (item: T, event: React.MouseEvent) => void, sort: SortMode) => ReactNode | undefined;
   /** The groups of the list view for the chosen `grouping`, in their order; `null` leaves it
-   *  ungrouped. `Dashboard` draws them — header (`renderGroupHeader`), folding
-   *  (`isGroupCollapsed`), and empty groups dropped — as in the entry dashboards. */
-  groupItems?: (items: T[], grouping: GroupingMode) => DashboardGroup<T>[] | null;
-  renderGroupHeader?: (group: DashboardGroup<T>) => ReactNode;
-  isGroupCollapsed?: (group: DashboardGroup<T>) => boolean;
+   *  ungrouped. `ListPage` draws them — header (`renderGroupHeader`), folding
+   *  (`isGroupCollapsed`), and empty groups dropped — as in the entry views. */
+  groupItems?: (items: T[], grouping: GroupingMode) => ListGroup<T>[] | null;
+  renderGroupHeader?: (group: ListGroup<T>) => ReactNode;
+  isGroupCollapsed?: (group: ListGroup<T>) => boolean;
   /** The list view drawn by the collection itself (tags: rows that expand; categories: drag handles).
    *  Gets the searched, filtered and sorted items; empty and "No results" are handled here. */
   renderList?: (items: T[], openMenu: (item: T, event: React.MouseEvent) => void, sort: SortMode) => ReactNode;
@@ -127,8 +127,8 @@ interface CollectionDashboardProps<T extends object> {
   /** Items to mark as the target (a deep link's) with `row-target`. */
   highlighted?: (item: T) => boolean;
   contextActions?: (item: T) => ContextMenuAction[];
-  primaryAction?: DashboardPrimaryAction;
-  emptyState: DashboardEmptyState;
+  primaryAction?: ListPrimaryAction;
+  emptyState: ListEmptyState;
   /** A collapsible heading above the list: collapsed shows nothing below it. */
   collapsed?: boolean;
   /** Still loading: neither the empty state nor "No results" yet. */
@@ -140,16 +140,16 @@ interface CollectionDashboardProps<T extends object> {
 
 /**
  * The one display of every collection — tags, categories, images, templates,
- * blocks, lexicon, symbols — on the same `Dashboard` as the entries: search,
+ * blocks, lexicon, symbols — on the same `ListPage` as the entries: search,
  * filter chips, sorting and view (list, cards, timeline where there is a date)
- * in the right sidebar. An item opens its editor — a page or a dialog — as
+ * in the view's head (`ViewHeader`). An item opens its editor — a page or a dialog — as
  * `describe` says.
  */
-export default function CollectionDashboard<T extends object>({
+export default function CollectionList<T extends object>({
   state, title, items, itemKey, itemTitle, itemDate, dateField = 'updated', noTimeline, itemCount, manualOrder,
   matchesSearch, filter, itemDue, listOnly, displayToggles, groupings, groupItems, renderGroupHeader, isGroupCollapsed, describe, renderItem, renderList, subSort, itemAttribute, highlighted, contextActions, primaryAction, emptyState,
   collapsed = false, loading = false, contentHeader, contentFooter, cardsClassName,
-}: CollectionDashboardProps<T>) {
+}: CollectionListProps<T>) {
   const { t } = useTranslation();
   // Kept with the key: an item drawn nested inside another (a subtask) is not in `items`.
   const [ctxMenu, setCtxMenu] = useState<{ key: string; item: T; x: number; y: number } | null>(null);
@@ -231,7 +231,7 @@ export default function CollectionDashboard<T extends object>({
     const onContextMenu = contextActions ? (e: React.MouseEvent) => openMenu(item, e) : undefined;
     const look = { icon, cardIcon, title: itemName, meta, trailing };
     return (
-      <DashboardItem {...target} layout={layout} onContextMenu={onContextMenu}>
+      <ListItem {...target} layout={layout} onContextMenu={onContextMenu}>
         {cards ? (
           <CardContent icon={look.cardIcon ?? look.icon} title={look.title} meta={look.meta}>
             {!!look.trailing && <div className="mt-1">{look.trailing}</div>}
@@ -242,7 +242,7 @@ export default function CollectionDashboard<T extends object>({
             {look.trailing}
           </>
         )}
-      </DashboardItem>
+      </ListItem>
     );
   };
 
@@ -302,7 +302,7 @@ export default function CollectionDashboard<T extends object>({
 
   if (custom) {
     return (
-      <Dashboard<T>
+      <ListPage<T>
         {...common}
         subSort={subSort}
         grouping={{
@@ -327,7 +327,7 @@ export default function CollectionDashboard<T extends object>({
   }
 
   return (
-    <Dashboard<T>
+    <ListPage<T>
       {...common}
       renderItem={renderOne}
       isEmpty={!hidden && items.length === 0}

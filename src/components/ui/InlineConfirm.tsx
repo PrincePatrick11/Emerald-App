@@ -18,8 +18,8 @@ interface InlineConfirmProps {
   variant?: 'inline' | 'banner';
   /** The 24px buttons for dense rows. */
   small?: boolean;
-  /** Question and buttons may wrap, for narrow header rows (the right
-   *  sidebar is as narrow as 180px). It stays off in rows, where the
+  /** Question and buttons may wrap, for narrow spots (a card, a side
+   *  area as narrow as 180px). It stays off in rows, where the
    *  confirmation should not shrink. */
   wrap?: boolean;
 }

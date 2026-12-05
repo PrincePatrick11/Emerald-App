@@ -99,7 +99,7 @@ Method:
 
 - Read `Documentation/design.md` and `Documentation/components.md` first and measure the change against `Binding Rules` and the `Catalogue`, not against your own taste.
 
-- Push new/changed buttons, panels, and modals onto the shared building block the catalogue names (`Button`, `Modal`, `ContextMenu`, `EmojiPicker`, `Dashboard`, `EntryDashboard`, `CollectionDashboard`, `EntryListTab`) or onto the semantic class in `src/index.css`, instead of an ad-hoc reimplementation.
+- Push new/changed buttons, panels, and modals onto the shared building block the catalogue names (`Button`, `Modal`, `ContextMenu`, `EmojiPicker`, `ListPage`, `ViewHeader`, `ViewEntryList`, `CollectionList`, `EntryListTab`) or onto the semantic class in `src/index.css`, instead of an ad-hoc reimplementation.
 
 - Compare new UI against nearby existing Emerald screens/components for everything the two docs do not cover.
 

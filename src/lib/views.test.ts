@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { filterCanMatch, matchesFilter, parseDashboardFilter } from './dashboards';
+import { filterCanMatch, matchesFilter, parseViewFilter } from './views';
 
 const live = { categories: new Set(['c1']), tags: new Set(['t1']) };
 const entry = (category_id: string | null, tags: string[]) => ({ category_id, tags });
 
-describe('tag rule of a dashboard filter', () => {
+describe('tag rule of a view filter', () => {
   it('lets through entries with a live tag of the rule', () => {
     expect(matchesFilter(entry('c1', ['t1']), { tags: ['t1'] }, live)).toBe(true);
   });
@@ -15,7 +15,7 @@ describe('tag rule of a dashboard filter', () => {
   });
 
   it('keeps an empty tag list when read: it means nothing', () => {
-    expect(parseDashboardFilter({ tags: [] })).toEqual({ tags: [] });
+    expect(parseViewFilter({ tags: [] })).toEqual({ tags: [] });
   });
 
   it('shows everything without a rule', () => {

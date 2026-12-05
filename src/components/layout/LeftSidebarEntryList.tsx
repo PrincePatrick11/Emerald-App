@@ -1,52 +1,124 @@
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
 import { lookupCategory } from '../../lib/categories';
-import type { LeftListTabId } from '../../lib/modules';
-import { dashboardDateField, dashboardSort, entryDateOf, sortModeOf } from '../../lib/dashboards';
+import { ALL_ENTRIES_ICON, TASKS_VIEW } from '../../lib/modules';
+import { viewDateField, viewSort, entryDateOf, sortModeOf, viewLabel } from '../../lib/views';
 import { sortItems } from '../../lib/sortItems';
 import { displayTitle } from '../../lib/entryTitle';
-import { CheckSquare, Square, Pencil, Trash2 } from 'lucide-react';
+import { createEntryIn, createItem } from '../../lib/createItem';
+import { CheckSquare, Square, Pencil, Plus, Trash2 } from 'lucide-react';
 import { openFromList, openFromListNewTab, useActiveView } from '../../store/tabStore';
+import { setSideView, useSideView } from '../../store/layoutStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useEntryStore } from '../../store/entryStore';
-import { useDashboardEntries } from '../../hooks/useDashboardEntries';
-import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
+import { useViewEntries } from '../../hooks/useViewEntries';
+import { useViewPrefs } from '../../hooks/useViewPrefs';
+import { viewOrAll, useViewStore } from '../../store/viewStore';
 import { useTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
 import { setDragItem } from '../../lib/dragState';
 import { isImageIcon } from '../../lib/helpers';
 import { iconSrc } from '../../lib/icons';
-import type { Entry, Task } from '../../types';
+import type { ActiveView, Entry, Task, View } from '../../types';
 import EntryListTab, { type EntryListTabProps } from '../ui/EntryListTab';
+import ViewHeader, { HeaderMenuButton } from '../ui/ViewHeader';
+import { MenuChoice, SortOptions } from '../ui/ListToolbar';
+import ViewGlyph from '../ui/ViewGlyph';
 import { useEntryRows } from '../../hooks/useEntryRows';
 
 /**
- * The entry list on the left: the search on top, the list below it. Which list —
- * All entries, one dashboard's entries or the tasks — is determined by the
- * vault's setting (Settings → Sidebar); there is no switcher in the bar.
+ * The left side area: one view at a time — "All entries", a view's entries
+ * or the tasks — under a compact head that switches it (the area's `view` in
+ * the layout), creates in it and sorts it; the search and the list below.
+ * Fixed, without tabs; the layout keeps the view like any area's, so the bar
+ * can become a full area later without a new model.
  */
 export default function LeftSidebarEntryList() {
-  const list = useSettingsStore((s) => s.settings.leftList.list);
+  const sideView = useSideView();
   // Re-rendered per vault: "Show more" starts again at the limit there.
   const vaultId = useSettingsStore((s) => s.vaultId);
+  const showsTasks = sideView.type === 'tasks';
+  // A view that is gone shows "All entries"; until the views are loaded there is none.
+  const savedView = useViewStore((s) => (showsTasks ? undefined : viewOrAll(s.savedViews, sideView.id ?? 'all')));
 
   // `flex-1 min-w-0`: the list fills the column and shrinks with it —
   // without `min-w-0` it would stay as wide as its longest title and run
   // under the sheet when narrowed.
   return (
     <div className="flex flex-col h-full flex-1 min-w-0">
-      <ActiveList key={vaultId} list={list} />
+      <SideHeader showsTasks={showsTasks} savedView={savedView} />
+      {/* The rest of the column: the list's own `h-full` would otherwise add the head's height and push the column out of the bar. */}
+      <div className="flex-1 min-h-0">
+        <ActiveList key={`${vaultId}:${showsTasks ? 'tasks' : savedView?.id ?? 'all'}`} showsTasks={showsTasks} savedView={savedView} />
+      </div>
     </div>
   );
 }
 
-function ActiveList({ list }: { list: LeftListTabId }) {
-  const isOwnList = useDashboardStore((s) => s.dashboards.some((d) => d.id === list && d.builtin !== 'all'));
-  if (list === 'tasks') return <TasksList />;
-  // A dashboard that is gone, and "All entries" itself, show every entry and task.
-  if (!isOwnList) return <AllList />;
-  return <DashboardList id={list} />;
+/** The head of the side area: the view switch, the view's sorting, New. */
+function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView: View | undefined }) {
+  const { t } = useTranslation();
+  const savedViews = useViewStore((s) => s.savedViews);
+  const dateField = viewDateField(savedView);
+  const [{ sort }, setPrefs] = useViewPrefs(savedView, dateField);
+  const TasksIcon = TASKS_VIEW.icon;
+  // "All entries" first, then the views in rail order, then the tasks — as in the rail.
+  const choices = [...savedViews.filter((d) => d.builtin === 'all'), ...savedViews.filter((d) => d.builtin !== 'all')];
+  const pick = (next: ActiveView, close: () => void) => { setSideView(next); close(); };
+
+  const onNew = () => {
+    const created = showsTasks ? createItem('tasks') : createEntryIn(savedView?.id ?? 'all');
+    created.catch((e: unknown) => console.error('[LeftSidebar] creating failed:', e));
+  };
+
+  return (
+    <ViewHeader
+      variant="side"
+      lead={(
+        <HeaderMenuButton
+          icon={showsTasks ? <TasksIcon size={14} /> : savedView ? <ViewGlyph savedView={savedView} size={14} /> : <ALL_ENTRIES_ICON size={14} />}
+          label={t('viewHeader.switchView')}
+          text={showsTasks ? t('nav.tasks') : savedView ? viewLabel(t, savedView) : t('nav.allEntries')}
+          wide
+        >
+          {(close) => (
+            <>
+              {choices.map((d) => (
+                <MenuChoice
+                  key={d.id}
+                  icon={<ViewGlyph savedView={d} size={14} />}
+                  label={viewLabel(t, d)}
+                  checked={!showsTasks && savedView?.id === d.id}
+                  onPick={() => pick({ type: 'view', id: d.id }, close)}
+                />
+              ))}
+              <MenuChoice
+                icon={<TasksIcon size={14} className="flex-shrink-0" />}
+                label={t('nav.tasks')}
+                checked={showsTasks}
+                onPick={() => pick({ type: 'tasks' }, close)}
+              />
+            </>
+          )}
+        </HeaderMenuButton>
+      )}
+      sort={!showsTasks && savedView && (
+        <SortOptions sort={sort} onSort={(s) => setPrefs({ sort: s })} sortDate={dateField} />
+      )}
+      extraActions={[{
+        label: showsTasks ? t('tasks.newTask') : t('views.newEntry'),
+        icon: <Plus size={14} />,
+        onClick: onNew,
+      }]}
+    />
+  );
+}
+
+function ActiveList({ showsTasks, savedView }: { showsTasks: boolean; savedView: View | undefined }) {
+  if (showsTasks) return <TasksList />;
+  if (!savedView || savedView.builtin === 'all') return <AllList />;
+  return <ViewList id={savedView.id} />;
 }
 
 // ── All ──────────────────────────────────────────────────────────────────────
@@ -93,8 +165,8 @@ function AllList() {
   const entryConfig = useEntriesConfig(entries, 'all');
   const tasks = useTasksConfig();
   // In the order of "All entries"; tasks by the same date.
-  const sort = dashboardSort(useDashboardStore((s) => dashboardOrAll(s.dashboards, 'all')));
-  const dateField = dashboardDateField({ sort });
+  const sort = viewSort(useViewStore((s) => viewOrAll(s.savedViews, 'all')));
+  const dateField = viewDateField({ sort });
 
   const allRows = sortItems([
     // An entry is labelled by its category (in its own subtitle), a task as a task.
@@ -102,7 +174,7 @@ function AllList() {
     ...toAllRows('task', () => t('nav.tasks'), tasks, (task) => entryDateOf(task, dateField)),
   ], sortModeOf(sort), {
     date: (r) => r.sortDate,
-    // The stored title, like the dashboard: an untitled one sorts as empty, not as "Untitled …".
+    // The stored title, like the view: an untitled one sorts as empty, not as "Untitled …".
     title: (r) => (r.src.cfg.getEditTitle ?? r.src.cfg.getTitle)(r.item),
   });
 
@@ -131,18 +203,18 @@ function AllList() {
 // ── Entries ──────────────────────────────────────────────────────────────────
 /**
  * One config for every list of entries: each entry as the shared entry row
- * (`useEntryRows`), in the order and with the date of the dashboard
- * `dashboardId`. It opens on the entry page inside that dashboard.
+ * (`useEntryRows`), in the order and with the date of the view
+ * `viewId`. It opens on the entry page inside that view.
  */
-function useEntriesConfig(entries: readonly Entry[], dashboardId: string): EntryListTabProps<Entry> {
+function useEntriesConfig(entries: readonly Entry[], viewId: string): EntryListTabProps<Entry> {
   const { t } = useTranslation();
   const activeView = useActiveView();
-  const sort = dashboardSort(useDashboardStore((s) => dashboardOrAll(s.dashboards, dashboardId)));
-  const dateField = dashboardDateField({ sort });
-  const rows = useEntryRows({ dashboardId, dateField });
+  const sort = viewSort(useViewStore((s) => viewOrAll(s.savedViews, viewId)));
+  const dateField = viewDateField({ sort });
+  const rows = useEntryRows({ viewId, dateField });
 
   return {
-    // In the dashboard's own order: the same list as in the main area.
+    // In the view's own order: the same list as in the main area.
     items: sortItems(entries, sortModeOf(sort), { date: rows.date }),
     getId: (e) => e.id,
     getTitle: rows.title,
@@ -162,13 +234,13 @@ function useEntriesConfig(entries: readonly Entry[], dashboardId: string): Entry
     onDragStart: rows.dragStart,
     onRename: rows.rename,
     contextMenuActions: rows.actions,
-    emptyMessage: t('sidebar.dashboardEmpty'),
+    emptyMessage: t('sidebar.viewEmpty'),
   };
 }
 
-/** The entries of one dashboard; they open inside it. */
-function DashboardList({ id }: { id: string }) {
-  return <EntryListTab {...useEntriesConfig(useDashboardEntries(id), id)} />;
+/** The entries of one view; they open inside it. */
+function ViewList({ id }: { id: string }) {
+  return <EntryListTab {...useEntriesConfig(useViewEntries(id), id)} />;
 }
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
