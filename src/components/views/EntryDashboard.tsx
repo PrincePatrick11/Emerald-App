@@ -15,6 +15,7 @@ import { countByCategory, groupByCategory, groupByMonth, UNCATEGORIZED_KEY } fro
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useSessionState } from '../../store/sessionStore';
+import { useInStack } from '../layout/areas/AreaContext';
 import { openDashboardSettings } from '../../store/dashboardSettingsStore';
 import type { Dashboard as DashboardRow, Entry } from '../../types';
 
@@ -46,16 +47,19 @@ export default function EntryDashboard({ dashboard, title, newLabel, onNew, empt
   const entries = useDashboardEntries(dashboard?.id);
   const categories = useCategoryStore((s) => s.categories);
 
-  // Keys the session's search and category selection and the collapsed groups.
+  // Keys the collapsed groups; search and filter use `sessionScope`.
   const scope = `dashboard:${dashboard?.id ?? 'all'}` as const;
+  // A list in a stack shows no search or filter: it keeps its own, empty,
+  // apart from the same list's elsewhere, so nothing filters it unseen.
+  const sessionScope = `${useInStack() ? 'stack:' : ''}${scope}`;
   const dateField = dashboardDateField(dashboard);
   const [{ view, sort, grouping }, setPrefs] = useDashboardPrefs(dashboard, dateField);
   const rows = useEntryRows({ dashboardId: dashboard?.id, dateField });
   const dateOf = rows.date;
   // Short or long info line: the dashboard's setting.
   const { render, menu } = useEntryItems(rows, entries, (dashboard?.display ?? DEFAULT_DISPLAY).info);
-  const [search, setSearch] = useSessionState(`${scope}.search`, '');
-  const [filterCatIds, setFilterCatIds] = useSessionState<string[]>(`${scope}.filter`, []);
+  const [search, setSearch] = useSessionState(`${sessionScope}.search`, '');
+  const [filterCatIds, setFilterCatIds] = useSessionState<string[]>(`${sessionScope}.filter`, []);
   const { isCollapsed: isCatCollapsed, toggle: toggleCatCollapse } = useCollapsedSet(scope);
 
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));

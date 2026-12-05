@@ -15,12 +15,12 @@ vi.hoisted(() => {
 
 import {
   areaOfTab, closeArea, closeTab, closeTabs, closeTabsBeside, duplicateTab, editInArea, endEditInTab, focusArea, getActiveTabId,
-  getActiveView, getAreaView, isInEdit, moveTab, moveTabToArea, navigateBack, navigateForward, openInMain, openInNewTab, openTab,
-  openTabs, resetAreas, resetTabs, restoreTabs, selectActivePage, selectArea, selectAreaPage, selectFocusedArea, selectTab,
+  getActiveView, getAreaView, isInEdit, moveTab, moveTabToArea, navigateBack, navigateForward, openFromList, openFromListNewTab, openInNewTab, openTab,
+  openTabs, resetAreas, resetTabs, restoreTabs, selectActivePage, selectArea, selectAreaPage, selectContextSource, selectFocusedArea, selectTab,
   setActiveView, setAreaView, setTabColor, setTabPinned, splitWithTab, useTabStore,
 } from './tabStore';
-import { resetLayout, setMainArea, useLayoutStore } from './layoutStore';
-import { centreOf, MAIN_AREA, tabAreaIds } from '../lib/areaLayout';
+import { addStackSection, resetLayout, setAreaLink, setAreaLocked, setMainArea, useLayoutStore } from './layoutStore';
+import { centreOf, linkGroups, MAIN_AREA, openingAreaOf, tabAreaIds } from '../lib/areaLayout';
 import { useSettingsStore } from './settingsStore';
 import { DEFAULT_VAULT_SETTINGS } from '../lib/vaultSettings';
 import { useUIStore } from './uiStore';
@@ -489,7 +489,7 @@ describe('areas', () => {
     const side = splitWithTab(a, MAIN_AREA, 'right')!;
     setActiveView(entry('c'));
     expect(getAreaView(side).id).toBe('c');
-    openInMain(entry('d'));
+    openFromList(entry('d'), side);
     expect(getAreaView(MAIN_AREA).id).toBe('d');
     expect(useTabStore.getState().focused).toBe(MAIN_AREA);
   });
@@ -593,5 +593,124 @@ describe('areas', () => {
     restoreTabs(saved, MAIN_AREA);
     expect(selectArea(useTabStore.getState(), side).order).toEqual([a]);
     expect(useTabStore.getState().focused).toBe(side);
+  });
+});
+
+describe('locked and linked areas', () => {
+  /** The main area with tab `b`, and an area beside it with tab `a`. */
+  function twoAreas(): string {
+    const a = openTab(entry('a'));
+    openTab(entry('b'));
+    return splitWithTab(a, MAIN_AREA, 'left')!;
+  }
+
+  it('a locked area stays as it is: links and new tabs from it open in the main area', () => {
+    const side = twoAreas();
+    setAreaLocked(side, true);
+    focusArea(side);
+    setActiveView(entry('c'));
+    expect(getAreaView(side).id).toBe('a');
+    expect(getAreaView(MAIN_AREA).id).toBe('c');
+    expect(useTabStore.getState().focused).toBe(MAIN_AREA);
+    focusArea(side);
+    openTab(entry('d'));
+    expect(selectArea(useTabStore.getState(), side).order).toHaveLength(1);
+    expect(getAreaView(MAIN_AREA).id).toBe('d');
+  });
+
+  it('a linked area opens what its lists open in the area it is linked to — and, locked, its links too', () => {
+    const side = twoAreas();
+    const third = splitWithTab(openTab(entry('x'), { area: MAIN_AREA }), MAIN_AREA, 'right')!;
+    setAreaLink(side, third);
+    openFromList(entry('d'), side);
+    expect(getAreaView(third).id).toBe('d');
+    expect(useTabStore.getState().focused).toBe(third);
+    openFromListNewTab(entry('e'), side);
+    expect(selectArea(useTabStore.getState(), third).order.map((id) => useTabStore.getState().byId[id].view.id)).toContain('e');
+    setAreaLocked(side, true);
+    focusArea(side);
+    setActiveView(entry('f'));
+    expect(getAreaView(third).id).toBe('f');
+    expect(getAreaView(side).id).toBe('a');
+  });
+
+  it('the main area is never locked, and a link goes with the area it points at', () => {
+    const side = twoAreas();
+    const leaves = (node: ReturnType<typeof centreOf>): { id: string; locked?: true; link?: string }[] =>
+      node.kind === 'area' ? [node] : node.children.flatMap(leaves);
+    setAreaLocked(MAIN_AREA, true);
+    expect(leaves(centreOf(useLayoutStore.getState().layout.root)).some((leaf) => leaf.locked)).toBe(false);
+    setAreaLocked(side, true);
+    setAreaLink(MAIN_AREA, side);
+    setMainArea(side);
+    const all = leaves(centreOf(useLayoutStore.getState().layout.root));
+    expect(all.find((leaf) => leaf.id === side)?.locked).toBeUndefined();
+    closeArea(MAIN_AREA);
+    const after = leaves(centreOf(useLayoutStore.getState().layout.root));
+    expect(after.every((leaf) => !leaf.link)).toBe(true);
+  });
+
+  it('context views follow the linked area, else the area worked in last that shows an entry', () => {
+    const side = twoAreas();
+    const third = splitWithTab(openTab(entry('x'), { area: MAIN_AREA }), MAIN_AREA, 'right')!;
+    const layout = () => useLayoutStore.getState().layout;
+    focusArea(MAIN_AREA);
+    focusArea(third);
+    expect(selectContextSource(useTabStore.getState(), layout(), third)).toBe(MAIN_AREA);
+    focusArea(side);
+    expect(selectContextSource(useTabStore.getState(), layout(), third)).toBe(side);
+    setAreaLink(third, MAIN_AREA);
+    expect(selectContextSource(useTabStore.getState(), layout(), third)).toBe(MAIN_AREA);
+  });
+
+  it('a locked area linked to a locked one sends what is new to the main area', () => {
+    const side = twoAreas();
+    const third = splitWithTab(openTab(entry('x'), { area: MAIN_AREA }), MAIN_AREA, 'right')!;
+    setAreaLink(side, third);
+    setAreaLocked(side, true);
+    expect(openingAreaOf(useLayoutStore.getState().layout, side)).toBe(third);
+    setAreaLocked(third, true);
+    expect(openingAreaOf(useLayoutStore.getState().layout, side)).toBe(MAIN_AREA);
+  });
+
+  it('areas linked to each other share one link group', () => {
+    const side = twoAreas();
+    setAreaLink(side, MAIN_AREA);
+    setAreaLink(MAIN_AREA, side);
+    const groups = linkGroups(useLayoutStore.getState().layout);
+    expect(groups.get(side)).toBe(0);
+    expect(groups.get(MAIN_AREA)).toBe(0);
+  });
+});
+
+describe('stacks', () => {
+  const stacks = () => useLayoutStore.getState().layout.stacks;
+
+  it('a duplicated stack tab gets a stack of its own', () => {
+    const id = openTab({ type: 'stack', id: 'stack-a' });
+    addStackSection('stack-a', { type: 'tasks' });
+    const copy = duplicateTab(id)!;
+    const copyStackId = useTabStore.getState().byId[copy].view.id!;
+    expect(copyStackId).not.toBe('stack-a');
+    expect(stacks()[copyStackId].sections.map((s) => s.content)).toEqual([{ type: 'tasks' }]);
+    addStackSection(copyStackId, { type: 'context', id: 'moon' });
+    expect(stacks()['stack-a'].sections).toHaveLength(1);
+  });
+
+  it('a duplicated tab copies the stacks its history leads back to', () => {
+    const id = openTab({ type: 'stack', id: 'stack-h' });
+    addStackSection('stack-h', { type: 'tasks' });
+    setActiveView(entry('e'));
+    const copy = duplicateTab(id)!;
+    const back = useTabStore.getState().byId[copy].history.views.find((v) => v.type === 'stack')!;
+    expect(back.id).not.toBe('stack-h');
+    expect(stacks()[back.id!].sections).toHaveLength(1);
+  });
+
+  it('resetting the layout keeps the stacks', () => {
+    openTab({ type: 'stack', id: 'stack-b' });
+    addStackSection('stack-b', { type: 'tasks' });
+    resetLayout();
+    expect(stacks()['stack-b'].sections).toHaveLength(1);
   });
 });

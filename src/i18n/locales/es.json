@@ -2019,6 +2019,32 @@
     "splitRight": "Dividir a la derecha",
     "splitDown": "Dividir abajo",
     "close": "Cerrar área",
-    "folded": "Área plegada: {{title}}"
+    "folded": "Área plegada: {{title}}",
+    "lock": "Bloquear para pestañas nuevas",
+    "unlock": "Desbloquear",
+    "link": "Vincular con …",
+    "unlink": "Desvincular",
+    "linkHere": "Vincular aquí",
+    "linkPickHint": "Elige el área que vincular · Esc cancela",
+    "newStack": "Nueva pila",
+    "lockedHint": "Bloqueada: lo nuevo se abre en otra área",
+    "linkedHint": "Vinculada: los clics en listas se abren en el área con el mismo punto",
+    "linkTargetHint": "Vinculada: las áreas con el mismo punto abren aquí"
+  },
+  "stacks": {
+    "title": "Pila",
+    "addView": "Añadir vista",
+    "empty": "Esta pila aún no tiene vistas.",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "remove": "Quitar de la pila",
+    "noEntry": "Ninguna entrada abierta",
+    "noEntryLinked": "No hay ninguna entrada abierta en el área vinculada",
+    "noBacklinks": "Nada enlaza aquí",
+    "context": {
+      "links": "Entradas enlazadas",
+      "backlinks": "Enlazado aquí",
+      "moon": "Fase lunar"
+    }
   }
 }

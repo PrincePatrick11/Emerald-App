@@ -1,5 +1,6 @@
 import { isRecord } from './helpers';
 import { normalizeSizes } from './areaTree';
+import { parseSavedStacks, type Stack } from './viewStacks';
 
 /**
  * The layout of the window below the title bar, without React and without a
@@ -13,6 +14,12 @@ import { normalizeSizes } from './areaTree';
  * resizes (`lib/areaTree.ts`); one of them is the main area (`Layout.main`), a
  * role that any of them can take. `isKnownShape` holds a saved tree to that.
  * The rail and the title bar are not part of the tree.
+ *
+ * Areas work together through two marks on their leaf: an area locked against
+ * new tabs stays as it is — what would open in it goes elsewhere —, and an
+ * area linked to another opens what is clicked in its lists there, and its
+ * context views follow that one's entry (`openingAreaOf`/`listTargetOf`
+ * below, used through `getOpeningArea`/`openFromList` in `tabStore`). `withValidMarks` keeps both sound whenever the tree changes.
  */
 
 /** What an area shows. */
@@ -30,6 +37,10 @@ export interface AreaLeaf {
   width?: number;
   open?: boolean;
   tabBar?: false;
+  /** Locked against new tabs: links, new items and new tabs from it open elsewhere. Never the main area. */
+  locked?: true;
+  /** Linked to this area: a click in one of its lists opens there, its context views follow that area's entry. */
+  link?: string;
 }
 
 /**
@@ -62,6 +73,8 @@ export interface Layout {
   main: string;
   /** Per area id; an area without an entry has `DEFAULT_PANEL`. */
   panels: Record<string, PropertiesPanel>;
+  /** The stacks the tabs show (`{ type: 'stack', id }`), by id (`lib/viewStacks.ts`). */
+  stacks: Record<string, Stack>;
 }
 
 export const LEFT_AREA = 'left';
@@ -117,6 +130,7 @@ export function defaultLayout(): Layout {
     },
     main: MAIN_AREA,
     panels: {},
+    stacks: {},
   };
 }
 
@@ -176,6 +190,8 @@ function savedNode(raw: unknown, seen: Set<string>): AreaNode | null {
     if (isFiniteNumber(raw.width)) leaf.width = clampSideWidth(raw.width);
     if (typeof raw.open === 'boolean') leaf.open = raw.open;
     if (raw.tabBar === false && leaf.content === 'tabs') leaf.tabBar = false;
+    if (raw.locked === true && leaf.content === 'tabs') leaf.locked = true;
+    if (typeof raw.link === 'string' && raw.link && leaf.content === 'tabs') leaf.link = raw.link;
     return leaf;
   }
   if (raw.kind !== 'split' || (raw.direction !== 'row' && raw.direction !== 'column') || !Array.isArray(raw.children)) return null;
@@ -241,5 +257,98 @@ export function parseSavedLayout(raw: unknown): Layout {
       if (panel && tabAreas.has(areaId)) panels[areaId] = panel;
     }
   }
-  return { rail: raw.rail, root, main, panels };
+  return withValidMarks({ rail: raw.rail, root, main, panels, stacks: parseSavedStacks(raw.stacks) });
+}
+
+// ---------------------------------------------------------------------------
+// Locking and linking
+
+/** `node` with every leaf passed through `patch`; `node` itself if none changes. */
+function mapLeaves(node: AreaNode, patch: (leaf: AreaLeaf) => AreaLeaf): AreaNode {
+  if (node.kind === 'area') return patch(node);
+  let changed = false;
+  const children = node.children.map((child) => {
+    const next = mapLeaves(child, patch);
+    if (next !== child) changed = true;
+    return next;
+  });
+  return changed ? { ...node, children } : node;
+}
+
+/**
+ * `layout` with its marks made sound: the main area is not locked, and a link
+ * points at another area with tabs that is still there. `layout` itself if
+ * all are — after a split, a close, a new main area, a load.
+ */
+export function withValidMarks(layout: Layout): Layout {
+  const tabAreas = new Set(tabAreaIds(layout.root));
+  const root = mapLeaves(layout.root, (leaf) => {
+    const dropLock = leaf.locked && (leaf.id === layout.main || leaf.content !== 'tabs');
+    const dropLink = leaf.link !== undefined && (leaf.link === leaf.id || !tabAreas.has(leaf.link) || leaf.content !== 'tabs');
+    if (!dropLock && !dropLink) return leaf;
+    const { locked, link, ...rest } = leaf;
+    return {
+      ...rest,
+      ...(locked && !dropLock ? { locked } : {}),
+      ...(link !== undefined && !dropLink ? { link } : {}),
+    };
+  });
+  return root === layout.root ? layout : { ...layout, root };
+}
+
+/** Is area `id` locked against new tabs? */
+export const isAreaLocked = (layout: Layout, id: string): boolean => !!findArea(layout.root, id)?.locked;
+
+/** The area `id` is linked to, `null` without a link. */
+export const linkOf = (layout: Layout, id: string): string | null => findArea(layout.root, id)?.link ?? null;
+
+/**
+ * Where a click in a list of area `from` opens: the linked area, else the
+ * main one. An area outside the tree (a side area, a window of its own) has
+ * no link: the main one.
+ */
+export function listTargetOf(layout: Layout, from: string | null): string {
+  const link = from ? linkOf(layout, from) : null;
+  return link && isTabArea(layout, link) ? link : layout.main;
+}
+
+/**
+ * Where a link, a new item or a new tab coming from area `from` opens: there,
+ * unless it is locked — then where its lists open (`listTargetOf`), or the
+ * main area if that one is locked too.
+ */
+export function openingAreaOf(layout: Layout, from: string): string {
+  if (!isAreaLocked(layout, from)) return from;
+  const target = listTargetOf(layout, from);
+  // A locked area takes nothing new, also through a link: then the main area, which is never locked.
+  return isAreaLocked(layout, target) ? layout.main : target;
+}
+
+/**
+ * The areas that take part in a link, each with the index of its link group:
+ * the areas joined by links, directly or through others, share one group.
+ * Numbered in tree order, so the colours stay put as long as the tree does.
+ */
+export function linkGroups(layout: Layout): Map<string, number> {
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    let root = id;
+    while (parent.get(root) !== undefined && parent.get(root) !== root) root = parent.get(root)!;
+    return root;
+  };
+  const leaves = areaLeaves(layout.root);
+  for (const leaf of leaves) {
+    if (!leaf.link) continue;
+    for (const id of [leaf.id, leaf.link]) if (!parent.has(id)) parent.set(id, id);
+    parent.set(find(leaf.id), find(leaf.link));
+  }
+  const groups = new Map<string, number>();
+  const numbers = new Map<string, number>();
+  for (const leaf of leaves) {
+    if (!parent.has(leaf.id)) continue;
+    const root = find(leaf.id);
+    if (!numbers.has(root)) numbers.set(root, numbers.size);
+    groups.set(leaf.id, numbers.get(root)!);
+  }
+  return groups;
 }

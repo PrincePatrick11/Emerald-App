@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useAreaId, useShowHere } from '../../layout/areas/AreaContext';
+import { useAreaId } from '../../layout/areas/AreaContext';
+import { openLinkFrom } from '../../../store/tabStore';
 import { Search } from 'lucide-react';
 import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarRowRemove } from './SidebarSection';
 import { useLinkItems } from '../../../hooks/useLinkItems';
@@ -66,7 +67,7 @@ const NO_KEYS: string[] = [];
  * chip stored, at the end of the list — like the chip in the text it stays
  * until it is removed, and comes back to life when the target is restored.
  */
-function useLinkedEntries(
+export function useLinkedEntries(
   content: string,
   pending: SuggestionItem[] = NO_ITEMS,
   removed: string[] = NO_KEYS,
@@ -108,28 +109,25 @@ function rowMeta(t: TFunction, { item, gone }: LinkedRow): string {
 
 /**
  * A click shows the place in the entry where the link stands. Only if the
- * editor does not find it does it go to the linked entry itself.
+ * editor does not find it does it go to the linked entry itself — in the
+ * entry's area, or where that one's links open if it is locked. The area is
+ * the one the rows are drawn for: a context view draws them for another.
  */
 function useRevealLink() {
   const areaId = useAreaId();
-  const showHere = useShowHere();
   return ({ item, gone }: LinkedRow) => {
     if (requestEntryLinkReveal(item, areaId)) return;
     // A gone target has no view to open.
-    if (!gone) showHere(viewOfLinkTarget(item.targetKind, item.id));
+    if (!gone) openLinkFrom(viewOfLinkTarget(item.targetKind, item.id), areaId);
   };
 }
 
-/**
- * The links in the read view: a section with a counter, one row per link:
- * icon, title, and on the right the category (entry/task if there is none).
- */
-export function LinkedEntriesSection({ content }: Props) {
+/** The rows of the links in the read view — the section's body, and the "Linked entries" context view. */
+export function LinkedEntriesRows({ linked }: { linked: LinkedRow[] }) {
   const { t } = useTranslation();
-  const linked = useLinkedEntries(content);
   const reveal = useRevealLink();
   return (
-    <SidebarSection storageKey={OPEN_KEY} label={t('properties.linkedEntries')} count={linked.length}>
+    <>
       {linked.length === 0 && <SidebarEmpty>{t('properties.noLinkedEntries')}</SidebarEmpty>}
       {linked.map((row) => (
         <SidebarItemRow
@@ -141,6 +139,20 @@ export function LinkedEntriesSection({ content }: Props) {
           onClick={() => reveal(row)}
         />
       ))}
+    </>
+  );
+}
+
+/**
+ * The links in the read view: a section with a counter, one row per link:
+ * icon, title, and on the right the category (entry/task if there is none).
+ */
+export function LinkedEntriesSection({ content }: Props) {
+  const { t } = useTranslation();
+  const linked = useLinkedEntries(content);
+  return (
+    <SidebarSection storageKey={OPEN_KEY} label={t('properties.linkedEntries')} count={linked.length}>
+      <LinkedEntriesRows linked={linked} />
     </SidebarSection>
   );
 }

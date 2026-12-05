@@ -54,8 +54,24 @@ function savedTabsOf(s: TabsState): SavedTabs {
   return { areas, focused: s.focused };
 }
 
+/**
+ * `layout` with only the stacks a saved tab leads to, on its page or through
+ * Back/Forward: a closed stack tab leaves nothing behind.
+ */
+function withUsedStacks(layout: Layout, tabs: SavedTabs): Layout {
+  const used = new Set<string>();
+  for (const area of Object.values(tabs.areas)) {
+    for (const tab of area.tabs) {
+      for (const view of [tab.view, ...tab.history.views]) if (view.type === 'stack' && view.id) used.add(view.id);
+    }
+  }
+  const ids = Object.keys(layout.stacks);
+  if (ids.every((id) => used.has(id))) return layout;
+  return { ...layout, stacks: Object.fromEntries(ids.filter((id) => used.has(id)).map((id) => [id, layout.stacks[id]])) };
+}
+
 export function serializeWorkspace(layout: Layout, tabs: SavedTabs): string {
-  return JSON.stringify({ v: SAVED_VERSION, layout, tabs: serializeTabs(tabs) });
+  return JSON.stringify({ v: SAVED_VERSION, layout: withUsedStacks(layout, tabs), tabs: serializeTabs(tabs) });
 }
 
 /** A saved workspace, checked rather than trusted: an unreadable layout is the default, unreadable tabs are none. */

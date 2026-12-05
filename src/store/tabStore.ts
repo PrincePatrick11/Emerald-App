@@ -4,14 +4,16 @@ import {
   stepPage, stripSessionFlags, successorOf, tabsToClose, type NavHistory, type Page, type SavedTabs, type Tab,
 } from '../lib/tabs';
 import type { TabColor } from '../lib/tabColors';
-import { isTabArea, MAIN_AREA, tabAreaIds } from '../lib/areaLayout';
+import {
+  isTabArea, linkOf, listTargetOf, MAIN_AREA, openingAreaOf, tabAreaIds, type Layout,
+} from '../lib/areaLayout';
 import type { SplitSide } from '../lib/areaTree';
 import { isContentView } from '../lib/modules';
 import type { ActiveView } from '../types';
 import {
   confirmLeave, guardKey, guardOf, guardRegistered, holdsOpenEdit, leaveNeedsConfirm,
 } from './leaveGuardStore';
-import { getMainArea, removeArea, splitArea, useLayoutStore } from './layoutStore';
+import { copyStack, getMainArea, removeArea, splitArea, useLayoutStore } from './layoutStore';
 import { floatArea } from './foldStore';
 import { useSettingsStore } from './settingsStore';
 import { useUIStore } from './uiStore';
@@ -40,8 +42,9 @@ export interface AreaTabs {
  * Every area keeps its own row of tabs; a tab is in exactly one. Navigating,
  * opening and Back/Forward act in the focused area (`focused`) — the one
  * worked in last; selecting a tab or clicking into an area focuses it. A page
- * acts in its own area (`setAreaView`), the lists in the main area
- * (`openInMain`). The active view is not held twice: it is the focused
+ * acts in its own area (`setAreaView`), the lists in the main area or the
+ * area theirs is linked to (`openFromList`); what would open in an area locked
+ * against new tabs opens where its lists open (`getOpeningArea`). The active view is not held twice: it is the focused
  * area's active tab's page, or its `tabless` page while it has no tab open
  * (`selectActiveView`). An area other than the main one that loses its last
  * tab goes away (`layoutStore.removeArea`).
@@ -56,6 +59,8 @@ export interface TabsState {
   focused: string;
   /** A tab just opened in the background, for the strip to point at; clears itself. Not saved. */
   attention: string | null;
+  /** The area that showed an entry when it was worked in last — what context views follow without a link. Not saved. */
+  lastEntryArea: string | null;
 }
 
 const emptyArea = (): AreaTabs => ({ order: [], activeTabId: null, tabless: freshPage(ALL_ENTRIES_VIEW) });
@@ -67,6 +72,7 @@ export const useTabStore = create<TabsState>(() => ({
   byId: {},
   focused: MAIN_AREA,
   attention: null,
+  lastEntryArea: null,
 }));
 
 const get = useTabStore.getState;
@@ -148,6 +154,35 @@ export function areasShowing(test: (view: ActiveView) => boolean): string[] {
 /** The area worked in last. */
 export function getFocusedArea(): string {
   return get().focused;
+}
+
+const layoutNow = (): Layout => useLayoutStore.getState().layout;
+
+/**
+ * Where a link, a new item or a new tab from area `from` (the one worked in by
+ * default) opens: there — unless it is locked against new tabs, then in the
+ * area it is linked to, else in the main one.
+ */
+export function getOpeningArea(from: string = get().focused): string {
+  return openingAreaOf(layoutNow(), from);
+}
+
+/** Where a click in a list of area `from` opens: the area it is linked to, else the main one. */
+export function getListTarget(from: string | null): string {
+  return listTargetOf(layoutNow(), from);
+}
+
+/**
+ * The area whose entry the context views of area `areaId` show: the area it
+ * is linked to, whatever that shows; without a link the first area other than
+ * `areaId` that shows an entry — the focused one, the one that showed an
+ * entry when last worked in, the main one, then any. `null` if none does.
+ */
+export function selectContextSource(s: TabsState, layout: Layout, areaId: string): string | null {
+  const link = linkOf(layout, areaId);
+  if (link) return link;
+  const candidates = [s.focused, s.lastEntryArea, layout.main, ...Object.keys(s.areas)];
+  return candidates.find((id): id is string => !!id && id !== areaId && !!s.areas[id] && selectAreaView(s, id).type === 'entry') ?? null;
 }
 
 /** Every open tab — area by area, each left to right. */
@@ -293,22 +328,36 @@ export function setAreaView(areaId: string, view: ActiveView, { focus = false }:
   });
 }
 
-/** Shows `view` in the area worked in last — links, new items, the rail. */
+/**
+ * Shows `view` in the area worked in last — links, new items, the rail. A
+ * locked area stays as it is: then where its lists open, which takes the focus.
+ */
 export function setActiveView(view: ActiveView): void {
-  setAreaView(get().focused, view);
+  openLinkFrom(view, get().focused);
 }
 
 /**
- * Shows `view` in the main area, which takes the focus — what a click in a
- * list opens.
+ * Shows `view` coming from area `from` — a link in its page or its
+ * properties: there, unless it is locked (`getOpeningArea`); an area it goes
+ * to instead takes the focus.
  */
-export function openInMain(view: ActiveView): void {
-  setAreaView(getMainArea(), view, { focus: true });
+export function openLinkFrom(view: ActiveView, from: string): void {
+  const areaId = getOpeningArea(from);
+  setAreaView(areaId, view, { focus: areaId !== from });
 }
 
-/** Opens `view` in a new tab of the main area — a middle click in a list. */
-export function openInMainNewTab(view: ActiveView): string {
-  return openInNewTab(view, { area: getMainArea() });
+/**
+ * Shows `view` where a click in a list of area `from` opens — the area it
+ * is linked to, else the main area —, which takes the focus. Without `from`
+ * (the entry list beside the rail, a window): the main area.
+ */
+export function openFromList(view: ActiveView, from: string | null = null): void {
+  setAreaView(listTargetOf(layoutNow(), from), view, { focus: true });
+}
+
+/** Opens `view` in a new tab where a click in a list of area `from` opens — a middle click in a list. */
+export function openFromListNewTab(view: ActiveView, from: string | null = null): string {
+  return openInNewTab(view, { area: listTargetOf(layoutNow(), from) });
 }
 
 /**
@@ -391,7 +440,7 @@ export function endEditInTab(tabId: string | null, id: string, areaId: string): 
 export interface OpenTabOptions {
   /** Insert right of this tab, in its area; at the end of its group without it (or if it is gone). */
   after?: string;
-  /** The area to open it in, without `after`; the focused one by default. */
+  /** The area to open it in, without `after`; by default the focused one, or where it opens if that is locked. */
   area?: string;
   /** Make it the active tab — the default, and always while no tab is active. */
   activate?: boolean;
@@ -438,7 +487,7 @@ export function openTab(view: ActiveView = ALL_ENTRIES_VIEW, options: OpenTabOpt
   const { after, activate = true, history, pinned = false, color } = options;
   const id = createTabId();
   set((s) => {
-    const areaId = (after && areaOfTab(s, after)) || options.area || s.focused;
+    const areaId = (after && areaOfTab(s, after)) || options.area || openingAreaOf(layoutNow(), s.focused);
     const area = selectArea(s, areaId);
     const anchor = after ? area.order.indexOf(after) : -1;
     const range = groupRange(area.order, s.byId, pinned);
@@ -504,12 +553,26 @@ function readModeOf(view: ActiveView, of: ActiveView): ActiveView {
  */
 export function duplicateTab(id: string): string | null {
   const tab = get().byId[id];
-  if (!tab) return null;
+  const from = areaOfTab(get(), id);
+  if (!tab || !from) return null;
   const page = stripSessionFlags(tab.view);
-  const view = readModeOf(page, page);
+  let view = readModeOf(page, page);
   // Histories are never changed in place, so the copy may share one that needs no change.
-  const history = view === page ? tab.history : { ...tab.history, views: tab.history.views.map((v) => readModeOf(v, page)) };
-  return openInNewTab(view, { after: id, history, pinned: !!tab.pinned, color: tab.color });
+  let history = view === page ? tab.history : { ...tab.history, views: tab.history.views.map((v) => readModeOf(v, page)) };
+  // Every stack it shows or leads back to is copied with its sections: the two tabs fold and change theirs apart.
+  const copies = new Map<string, string>();
+  for (const v of [view, ...history.views]) {
+    if (v.type === 'stack' && v.id && !copies.has(v.id)) copies.set(v.id, copyStack(v.id));
+  }
+  if (copies.size) {
+    const swap = (v: ActiveView) => (v.type === 'stack' && v.id && copies.has(v.id) ? { ...v, id: copies.get(v.id)! } : v);
+    view = swap(view);
+    history = { ...history, views: history.views.map(swap) };
+  }
+  // Beside the original — unless its area is locked: then where that one's new tabs go.
+  const area = getOpeningArea(from);
+  const place = area === from ? { after: id } : { area };
+  return openInNewTab(view, { ...place, history, pinned: !!tab.pinned, color: tab.color });
 }
 
 /**
@@ -785,7 +848,7 @@ export function restoreTabs(saved: SavedTabs, main: string = MAIN_AREA): void {
     areas[areaId] = { order: pinnedFirst(ids, byId), activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) };
   }
   const focused = saved.focused && areas[saved.focused] ? saved.focused : main;
-  set({ areas, byId, focused, attention: null });
+  set({ areas, byId, focused, attention: null, lastEntryArea: null });
   dropEmptyAreas();
 }
 
@@ -796,3 +859,9 @@ export function restoreTabs(saved: SavedTabs, main: string = MAIN_AREA): void {
 export function resetTabs(): void {
   restoreTabs({ areas: {}, focused: null }, getMainArea());
 }
+
+// The area that showed an entry when last worked in — kept for the context views.
+useTabStore.subscribe((s) => {
+  if (s.lastEntryArea === s.focused || selectAreaView(s, s.focused).type !== 'entry') return;
+  set({ lastEntryArea: s.focused });
+});

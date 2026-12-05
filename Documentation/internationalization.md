@@ -109,6 +109,8 @@ Top-level keys of `en.json`, with the conventions worth knowing:
 | `contextMenu` | Context menu actions, including `openInNewTab` |
 | `trash` | Trash view: section labels per kind (`entries`, `dashboards`, `categories`, …), `confirmEmptyAction`/`confirmDeleteSelected` (the primary button's own in-place confirmation label) |
 | `tabBar` | Tab strip (`editing`, `closeTab`, `newTab`) and the tab menu (`pin` … `closeRight`, `color`, `noColor`, `colors.*`); tab titles fall back to `nav.*` and the modules' `untitled` keys |
+| `areas` | The area menu (main area, tab strip, lock, link, new stack, splits, close), the marks in the strip (`lockedHint`, `linkedHint`, `linkTargetHint`) and the link pick (`linkHere`, `linkPickHint`) |
+| `stacks` | Stacks: `title`, `addView`, `empty`, the section tools (`moveUp`, `moveDown`, `remove`), the context views' empty texts (`noEntry`, `noEntryLinked`, `noBacklinks`) and their names (`context.*`) |
 | `linkPicker` | Internal link picker modal |
 | `importWindow` | The import window: drop zone, what a file is (`kind`, `contains`), existing items, the destination for entries without a category, Markdown's dashboard; the level switch reuses `exportMenu.level` |
 | `menu` | Application menu labels, used by both menus: macOS's native menu (labels pushed into Rust via `update_menu_labels`) and the HTML menu bar on Windows/Linux. `rail`, `entryList` and `rightSidebar` show and hide the rail and the side areas, `properties` the floating properties window of the focused area. `cut`/`copy`/`paste`/`selectAll` exist only for the HTML menu — on macOS those are `PredefinedMenuItem`s labelled by the OS |

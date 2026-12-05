@@ -6,7 +6,7 @@ import { confirmLeave } from '../store/leaveGuardStore';
 import { useLexiconStore } from '../store/lexiconStore';
 import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
-import { getFocusedArea, setAreaView } from '../store/tabStore';
+import { getOpeningArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { dashboardById, useDashboardStore } from '../store/dashboardStore';
 import { entryView } from '../store/entryViews';
@@ -125,15 +125,15 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
  */
 export async function createItem(view: CreatableViewId, options: { categoryId?: string } = {}): Promise<void> {
   // Where one works now: a click elsewhere while creating does not move it.
-  const areaId = getFocusedArea();
+  const areaId = getOpeningArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await creators[view](options.categoryId);
   setAreaView(areaId, target, { focus: true });
 }
 
 /** "New entry" in a dashboard: the rail's plus, its own button and its category headers' "+". */
-export async function createEntryIn(dashboardId: string, options: { categoryId?: string } = {}): Promise<void> {
-  const areaId = getFocusedArea();
+export async function createEntryIn(dashboardId: string, options: { categoryId?: string; areaId?: string } = {}): Promise<void> {
+  const areaId = options.areaId ?? getOpeningArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await createInDashboard(dashboardId, options.categoryId);
   setAreaView(areaId, target, { focus: true });

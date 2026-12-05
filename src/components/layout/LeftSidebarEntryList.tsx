@@ -6,7 +6,7 @@ import { dashboardDateField, dashboardSort, entryDateOf, sortModeOf } from '../.
 import { sortItems } from '../../lib/sortItems';
 import { displayTitle } from '../../lib/entryTitle';
 import { CheckSquare, Square, Pencil, Trash2 } from 'lucide-react';
-import { openInMain, openInMainNewTab, useActiveView } from '../../store/tabStore';
+import { openFromList, openFromListNewTab, useActiveView } from '../../store/tabStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useEntryStore } from '../../store/entryStore';
 import { useDashboardEntries } from '../../hooks/useDashboardEntries';
@@ -157,8 +157,8 @@ function useEntriesConfig(entries: readonly Entry[], dashboardId: string): Entry
         : <span className="text-base leading-none flex-shrink-0">{icon}</span>;
     },
     isActive: (e) => activeView.type === 'entry' && activeView.id === e.id,
-    onOpen: (e) => openInMain(rows.view(e)),
-    onOpenNewTab: (e) => openInMainNewTab(rows.view(e)),
+    onOpen: (e) => openFromList(rows.view(e)),
+    onOpenNewTab: (e) => openFromListNewTab(rows.view(e)),
     onDragStart: rows.dragStart,
     onRename: rows.rename,
     contextMenuActions: rows.actions,
@@ -184,7 +184,7 @@ function useTasksConfig(): EntryListTabProps<Task> {
 
   /** Tasks have no page of their own; the id makes `TasksView` show and
    *  highlight the row and open the task in its dialog. */
-  const openTask = (id: string) => openInMain({ type: 'tasks', id });
+  const openTask = (id: string) => openFromList({ type: 'tasks', id });
 
   // One payload for both drag spots (default config for the "All" tab and
   // the hand grip in renderRow below), so they do not drift apart.

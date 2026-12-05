@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 import {
   centreOf, clampPanelHeight, clampPanelWidth, clampSideWidth, createAreaId, defaultLayout, findArea, isTabArea, panelOf,
-  withArea, withCentre, type AreaLeaf, type Layout, type PropertiesPanel,
+  withArea, withCentre, withValidMarks, type AreaLeaf, type Layout, type PropertiesPanel,
 } from '../lib/areaLayout';
 import { insertBeside, removeLeaf, withLeaf, withSizes, type SplitSide } from '../lib/areaTree';
+import {
+  createStackId, EMPTY_STACK, withSection, withSectionCollapsed, withSectionMoved, withoutSection, type Stack, type StackContent,
+} from '../lib/viewStacks';
 
 /**
  * The window's layout: the tree of areas with the side areas' widths and open
@@ -28,6 +31,11 @@ const setLayout = (layout: Layout) => {
 /** Area `id` as a subscription — the same object until that area changes. */
 export function useArea(id: string): AreaLeaf | undefined {
   return useLayoutStore((s) => findArea(s.layout.root, id));
+}
+
+/** Is area `id` locked against new tabs, as a subscription. */
+export function useAreaLocked(id: string): boolean {
+  return useLayoutStore((s) => !!findArea(s.layout.root, id)?.locked);
 }
 
 /** The properties window of area `areaId` as a subscription. */
@@ -103,7 +111,8 @@ export function removeArea(id: string): void {
   const centre = removeLeaf(centreOf(layout.root), id);
   if (!centre) return;
   const { [id]: _gone, ...panels } = layout.panels;
-  setLayout({ ...withCentre(layout, centre), panels });
+  // Links to the area go with it.
+  setLayout(withValidMarks({ ...withCentre(layout, centre), panels }));
 }
 
 /** Sets the shares of split `splitId` — once, when a divider drag ends. */
@@ -115,8 +124,60 @@ export function setSplitSizes(splitId: string, sizes: readonly number[]): void {
 /** Makes area `id` the main area; the one before becomes an area like the others. */
 export function setMainArea(id: string): void {
   const layout = get();
-  if (layout.main !== id && isTabArea(layout, id)) setLayout({ ...layout, main: id });
+  // The main area takes everything that opens elsewhere: a locked one is unlocked.
+  if (layout.main !== id && isTabArea(layout, id)) setLayout(withValidMarks({ ...layout, main: id }));
 }
+
+/** Locks area `id` against new tabs, or unlocks it. The main area is never locked. */
+export function setAreaLocked(id: string, locked: boolean): void {
+  const layout = get();
+  if (locked && id === layout.main) return;
+  const centre = withLeaf(centreOf(layout.root), id, (leaf) => {
+    if (!!leaf.locked === locked) return leaf;
+    const { locked: _locked, ...rest } = leaf;
+    return locked ? { ...rest, locked: true } : rest;
+  });
+  setLayout(withCentre(layout, centre));
+}
+
+/** Links area `id` to area `target`, or unlinks it (`null`). Not to itself, only to an area with tabs. */
+export function setAreaLink(id: string, target: string | null): void {
+  const layout = get();
+  if (target !== null && (target === id || !isTabArea(layout, target))) return;
+  const centre = withLeaf(centreOf(layout.root), id, (leaf) => {
+    if ((leaf.link ?? null) === target) return leaf;
+    const { link: _link, ...rest } = leaf;
+    return target ? { ...rest, link: target } : rest;
+  });
+  setLayout(withCentre(layout, centre));
+}
+
+/** Stack `id` as a subscription — the empty one while it has no section yet. */
+export function useStack(id: string | undefined): Stack {
+  return useLayoutStore((s) => (id && s.layout.stacks[id]) || EMPTY_STACK);
+}
+
+function changeStack(id: string, change: (stack: Stack) => Stack): void {
+  const layout = get();
+  const current = layout.stacks[id] ?? EMPTY_STACK;
+  const next = change(current);
+  if (next !== current) setLayout({ ...layout, stacks: { ...layout.stacks, [id]: next } });
+}
+
+/** A copy of stack `id` under a new id, which it returns — for a duplicated tab. */
+export function copyStack(id: string): string {
+  const layout = get();
+  const copy = createStackId();
+  setLayout({ ...layout, stacks: { ...layout.stacks, [copy]: layout.stacks[id] ?? EMPTY_STACK } });
+  return copy;
+}
+
+export const addStackSection = (id: string, content: StackContent) => changeStack(id, (stack) => withSection(stack, content));
+export const removeStackSection = (id: string, sectionId: string) => changeStack(id, (stack) => withoutSection(stack, sectionId));
+export const setStackSectionCollapsed = (id: string, sectionId: string, collapsed: boolean) =>
+  changeStack(id, (stack) => withSectionCollapsed(stack, sectionId, collapsed));
+export const moveStackSection = (id: string, sectionId: string, delta: -1 | 1) =>
+  changeStack(id, (stack) => withSectionMoved(stack, sectionId, delta));
 
 /** Shows or hides the tab strip of area `id`. */
 export function setTabBarShown(id: string, shown: boolean): void {
@@ -136,9 +197,10 @@ export function restoreLayout(layout: Layout): void {
 
 /**
  * "Reset layout": the default — one area with tabs, rail and both sides shown,
- * default widths, the properties windows open. The tabs of the areas that go
+ * default widths, the properties windows open, no locks or links. The tabs of the areas that go
  * are the tab store's to move (`resetAreas`).
  */
 export function resetLayout(): void {
-  useLayoutStore.setState({ layout: defaultLayout() });
+  // The stacks stay: their tabs do too (`resetAreas`).
+  useLayoutStore.setState({ layout: { ...defaultLayout(), stacks: get().stacks } });
 }

@@ -30,6 +30,7 @@ import { useTemplateStore } from '../../store/templateStore';
 import { useLexiconStore } from '../../store/lexiconStore';
 import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
 import DashboardGlyph from '../ui/DashboardGlyph';
+import { useStackTitles } from '../views/stack/stackTitles';
 import type { ActiveView } from '../../types';
 
 /** What a tab shows of its page. */
@@ -118,6 +119,15 @@ const useTasksLabel: TabLabelHook = (view) => {
   };
 };
 
+/** A stack: the names of its sections, the first two; "Stack" while it has none. */
+const useStackLabel: TabLabelHook = (view) => {
+  const { t } = useTranslation();
+  const titles = useStackTitles(view.id);
+  const Icon = AUX_VIEWS.stack.icon;
+  const shown = titles.slice(0, 2).join(' · ') + (titles.length > 2 ? ' …' : '');
+  return { title: shown || t(AUX_VIEWS.stack.navLabelKey), icon: <Icon size={ICON_SIZE} />, editing: false };
+};
+
 export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
   dashboard: useDashboardLabel,
   entry: useEntryLabel,
@@ -145,6 +155,7 @@ export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
   images: plainLabel(AUX_VIEWS.images),
   symbols: plainLabel(AUX_VIEWS.symbols),
   trash: plainLabel(AUX_VIEWS.trash),
+  stack: useStackLabel,
 };
 
 /** Should a view type ever slip through unknown: a neutral tab instead of a crash. */

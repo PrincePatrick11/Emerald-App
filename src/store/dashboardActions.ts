@@ -5,7 +5,7 @@ import { useUndoStore } from './undoStore';
 import { confirmLeave } from './leaveGuardStore';
 import { openDashboardSettings } from './dashboardSettingsStore';
 import { useUIStore } from './uiStore';
-import { areasShowing, getFocusedArea, setAreaView } from './tabStore';
+import { areasShowing, getOpeningArea, setAreaView } from './tabStore';
 import { ALL_ENTRIES_VIEW } from '../lib/tabs';
 import type { ActiveView } from '../types';
 
@@ -38,7 +38,7 @@ export async function deleteDashboardWithUndo(id: string): Promise<void> {
  * filter. The question about an open edit comes first, as in `createItem`.
  */
 export async function createDashboardAndOpen(): Promise<void> {
-  const areaId = getFocusedArea();
+  const areaId = getOpeningArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const dashboard = await useDashboardStore.getState().createDashboard(i18n.t('dashboards.defaultName'));
   if (!dashboard) return;

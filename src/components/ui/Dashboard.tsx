@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Plus, type LucideIcon } from 'lucide-react';
 import Button from './Button';
 import SidebarPortal from './SidebarPortal';
-import { useAreaId } from '../layout/areas/AreaContext';
+import { useAreaId, useInStack } from '../layout/areas/AreaContext';
 import SidebarColumn, { SidebarActionBar } from './SidebarColumn';
 import CollapsibleGroupHeader from './CollapsibleGroupHeader';
 import EmptyState, { NoResults, type EmptyStateProps } from './EmptyState';
@@ -269,12 +269,16 @@ export default function Dashboard<T>({
   // before painting, otherwise an empty host would stand there for one frame.
   const setDashboardMounted = useUIStore((s) => s.setDashboardMounted);
   const areaId = useAreaId();
+  // A list in a stack is one of several there: it keeps to its section and
+  // leaves the right side area alone; its section head carries its name.
+  const inStack = useInStack();
   // The right side area serves one list: the one worked with last.
-  const servesTools = useUIStore((s) => s.listToolsArea === areaId);
+  const servesTools = useUIStore((s) => s.listToolsArea === areaId) && !inStack;
   useLayoutEffect(() => {
+    if (inStack) return;
     setDashboardMounted(areaId, true);
     return () => setDashboardMounted(areaId, false);
-  }, [areaId, setDashboardMounted]);
+  }, [areaId, inStack, setDashboardMounted]);
 
   const extraActionButtons = extraActions?.map((action) => (
     <Button
@@ -348,22 +352,24 @@ export default function Dashboard<T>({
       {/* Title and search in the main area, on one line: the title on the left, the
           search 260px wide, right-aligned. Above the scroll area, so that they stand
           independently of the indentation a view sets for its content. */}
-      <div className="px-8 pt-6 flex flex-wrap items-center gap-x-4 gap-y-2 flex-shrink-0">
-        {/* In a narrow area the search goes below the title rather than squeeze it. */}
-        <div className="flex-1 min-w-[10rem]">
-          {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate`}>{title}</h1>}
+      {!inStack && (
+        <div className="px-8 pt-6 flex flex-wrap items-center gap-x-4 gap-y-2 flex-shrink-0">
+          {/* In a narrow area the search goes below the title rather than squeeze it. */}
+          <div className="flex-1 min-w-[10rem]">
+            {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate`}>{title}</h1>}
+          </div>
+          {onSearch && (
+            <ListSearchField
+              value={search ?? ''}
+              onChange={onSearch}
+              placeholder={title ? t('search.placeholderIn', { name: title }) : t('search.placeholder')}
+              className="w-[260px] max-w-full flex-shrink-0"
+            />
+          )}
         </div>
-        {onSearch && (
-          <ListSearchField
-            value={search ?? ''}
-            onChange={onSearch}
-            placeholder={title ? t('search.placeholderIn', { name: title }) : t('search.placeholder')}
-            className="w-[260px] max-w-full flex-shrink-0"
-          />
-        )}
-      </div>
+      )}
 
-      <div className="flex-1 overflow-y-auto px-8 py-6">
+      <div className={`flex-1 overflow-y-auto ${inStack ? 'px-3 py-2' : 'px-8 py-6'}`}>
         {contentHeader}
         {renderContent()}
         {contentFooter}

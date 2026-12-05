@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useOwnView } from '../layout/areas/AreaContext';
+import { useNewItemArea, useOwnView } from '../layout/areas/AreaContext';
 import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
 import { createEntryIn } from '../../lib/createItem';
 import { dashboardLabel } from '../../lib/dashboards';
@@ -19,10 +19,11 @@ export default function DashboardView({ dashboardId }: { dashboardId?: string } 
   const id = dashboardId ?? viewId ?? 'all';
   const dashboard = useDashboardStore((s) => dashboardOrAll(s.dashboards, id));
   const isAll = dashboard?.builtin === 'all';
+  const newItemArea = useNewItemArea();
 
   const onNew = (categoryId?: string) => {
     if (!dashboard) return;
-    createEntryIn(dashboard.id, { categoryId }).catch((e: unknown) => console.error('[DashboardView] creating failed:', e));
+    createEntryIn(dashboard.id, { categoryId, areaId: newItemArea() }).catch((e: unknown) => console.error('[DashboardView] creating failed:', e));
   };
 
   return (

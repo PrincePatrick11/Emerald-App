@@ -1,6 +1,6 @@
 import { Fragment, memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MoreHorizontal } from 'lucide-react';
+import { Link2, MoreHorizontal } from 'lucide-react';
 import type { AreaNode, AreaSplit } from '../../../lib/areaLayout';
 import { sizesOf } from '../../../lib/areaTree';
 import { setSplitSizes } from '../../../store/layoutStore';
@@ -9,6 +9,8 @@ import { useUIStore } from '../../../store/uiStore';
 import MainAreaBase from '../MainArea';
 import TabBar from '../tabs/TabBar';
 import AreaMenu from './AreaMenu';
+import AreaMarks from './AreaMarks';
+import { cancelLinkPick, pickLinkTarget, useLinkPick } from './linkPick';
 import { AreaContext } from './AreaContext';
 
 const MainArea = memo(MainAreaBase);
@@ -161,6 +163,7 @@ function AreaSheet({ id, tabBar, joined, top, several }: { id: string; tabBar: b
         <div className="flex-1 min-h-0 overflow-hidden">
           <MainArea areaId={id} />
         </div>
+        <LinkPickLayer areaId={id} />
       </AreaContext.Provider>
     </main>
   );
@@ -172,6 +175,7 @@ function HiddenStripMenu({ areaId }: { areaId: string }) {
   const [menu, setMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   return (
     <>
+      <span className="area-corner-marks"><AreaMarks areaId={areaId} /></span>
       <button
         type="button"
         className="area-corner-menu"
@@ -187,5 +191,45 @@ function HiddenStripMenu({ areaId }: { areaId: string }) {
       </button>
       {menu && <AreaMenu areaId={areaId} {...menu} onClose={() => setMenu(null)} />}
     </>
+  );
+}
+
+/**
+ * While an area's link target is being picked (`linkPick`): over every other
+ * area a button that links to it, over the picking area itself a note — a
+ * click there or Escape stops the picking.
+ */
+function LinkPickLayer({ areaId }: { areaId: string }) {
+  const { t } = useTranslation();
+  const from = useLinkPick((s) => s.from);
+  const picking = from === areaId;
+
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancelLinkPick();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [picking]);
+
+  if (!from) return null;
+  if (picking) {
+    return (
+      <div className="area-link-pick area-link-pick--source" onClick={cancelLinkPick}>
+        <span className="area-link-pick-note">{t('areas.linkPickHint')}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="area-link-pick">
+      <button type="button" className="area-link-pick-button" onClick={() => pickLinkTarget(areaId)}>
+        <Link2 size={14} />
+        {t('areas.linkHere')}
+      </button>
+    </div>
   );
 }

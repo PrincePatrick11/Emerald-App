@@ -2019,6 +2019,32 @@
     "splitRight": "Diviser à droite",
     "splitDown": "Diviser en bas",
     "close": "Fermer la zone",
-    "folded": "Zone repliée : {{title}}"
+    "folded": "Zone repliée : {{title}}",
+    "lock": "Verrouiller contre les nouveaux onglets",
+    "unlock": "Déverrouiller",
+    "link": "Lier à …",
+    "unlink": "Délier",
+    "linkHere": "Lier ici",
+    "linkPickHint": "Choisissez la zone à lier · Échap annule",
+    "newStack": "Nouvelle pile",
+    "lockedHint": "Verrouillée : le nouveau s’ouvre dans une autre zone",
+    "linkedHint": "Liée : les clics dans les listes s’ouvrent dans la zone au même point",
+    "linkTargetHint": "Liée : les zones au même point s’ouvrent ici"
+  },
+  "stacks": {
+    "title": "Pile",
+    "addView": "Ajouter une vue",
+    "empty": "Aucune vue dans cette pile pour l’instant.",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "remove": "Retirer de la pile",
+    "noEntry": "Aucune entrée ouverte",
+    "noEntryLinked": "Aucune entrée ouverte dans la zone liée",
+    "noBacklinks": "Rien ne pointe ici",
+    "context": {
+      "links": "Entrées liées",
+      "backlinks": "Liés ici",
+      "moon": "Phase lunaire"
+    }
   }
 }

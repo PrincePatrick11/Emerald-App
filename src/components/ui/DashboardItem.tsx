@@ -1,5 +1,6 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { openInMain, openInMainNewTab } from '../../store/tabStore';
+import { openFromList, openFromListNewTab } from '../../store/tabStore';
+import { useAreaId } from '../layout/areas/AreaContext';
 import { isImageIcon } from '../../lib/helpers';
 import { middleClickHandlers } from '../../lib/mouseButtons';
 import { iconSrc } from '../../lib/icons';
@@ -40,19 +41,20 @@ type DashboardItemProps = DashboardItemTarget & {
 
 /**
  * A clickable entry on a dashboard: `panel-interactive` frame,
- * click opens `view` in the main area, middle click in a new tab there,
- * whichever area the list stands in — or, with
+ * click opens `view` in the main area — or in the area the list's area is
+ * linked to —, middle click in a new tab there (`openFromList`) — or, with
  * `onOpen` instead of `view`, a click runs that. The content
  * is `RowContent` or `CardContent`.
  */
 export default function DashboardItem({ view, onOpen, layout, onContextMenu, editing, children }: DashboardItemProps) {
+  const areaId = useAreaId();
 
   if (editing) return <div className={LAYOUT_CLASS[layout]}>{children}</div>;
 
   return (
     <button
-      onClick={() => (view ? openInMain(view) : onOpen?.())}
-      {...(view && middleClickHandlers(() => openInMainNewTab(view)))}
+      onClick={() => (view ? openFromList(view, areaId) : onOpen?.())}
+      {...(view && middleClickHandlers(() => openFromListNewTab(view, areaId)))}
       onContextMenu={onContextMenu}
       className={LAYOUT_CLASS[layout]}
     >

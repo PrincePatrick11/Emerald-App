@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useHorizontalWheel } from '../../../hooks/useHorizontalWheel';
 import { pinnedCount } from '../../../lib/tabs';
 import { openTab, selectArea, useTabStore } from '../../../store/tabStore';
-import { useLayoutStore } from '../../../store/layoutStore';
+import { useAreaLocked, useLayoutStore } from '../../../store/layoutStore';
+import AreaMarks from '../areas/AreaMarks';
 import { centreOf, tabAreaIds } from '../../../lib/areaLayout';
 import TabItem from './TabItem';
 import AreaMenu from '../areas/AreaMenu';
@@ -49,6 +50,8 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
   const hasTabs = order.length > 0;
   const severalAreas = useLayoutStore((s) => tabAreaIds(centreOf(s.layout.root)).length > 1);
   const [menu, setMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
+  // A locked area takes no new tab: no "+" (its menu still opens a stack there on purpose).
+  const locked = useAreaLocked(areaId);
   // Only in the title bar do the free margins drag the window; in an area's head they are just margins.
   const dragRegion = inTitleBar ? { 'data-tauri-drag-region': true } : {};
 
@@ -111,14 +114,17 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
           <TabItem key={id} id={id} areaId={areaId} onPointerDown={onPointerDown} />,
         ])}
       </ul>
-      <button
-        type="button"
-        onClick={() => openTab(undefined, { area: areaId })}
-        className="tab-add flex h-[var(--tab-pill-h)] w-[var(--tab-pill-h)] flex-shrink-0 items-center justify-center rounded-md transition-colors"
-        title={t('tabBar.newTab')}
-      >
-        <Plus size={14} />
-      </button>
+      <AreaMarks areaId={areaId} />
+      {!locked && (
+        <button
+          type="button"
+          onClick={() => openTab(undefined, { area: areaId })}
+          className="tab-add flex h-[var(--tab-pill-h)] w-[var(--tab-pill-h)] flex-shrink-0 items-center justify-center rounded-md transition-colors"
+          title={t('tabBar.newTab')}
+        >
+          <Plus size={14} />
+        </button>
+      )}
       <button
         type="button"
         onClick={(event) => {

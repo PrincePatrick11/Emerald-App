@@ -5,6 +5,7 @@ import { entryEffects, mayAffectEntry, mayShowOutside, NO_EFFECTS, resolveBlockT
 import { blockSuggestions, NO_SUGGESTIONS, type BlockSuggestions } from './entryProperties';
 import { pickListInfo, type InfoForm, type ListInfoPart, type ShownListInfoPart } from './listInfo';
 import { blockContext } from './toolkit';
+import { linkedIdsOf } from './blockRefs';
 import type { BlockInstance } from './types';
 import { localIsoDay } from '../helpers';
 
@@ -101,4 +102,19 @@ export function entryBlockValue(entry: SummaryEntry, key: string): BlockValue | 
 /** On vault switch and after an import: the earlier IDs do not come back. */
 export function clearEntrySummaryCache(): void {
   cache.clear();
+  linkCache.clear();
+}
+
+const linkCache = new Map<string, { content: string; ids: ReadonlySet<string> }>();
+
+/**
+ * What an entry links to (`linkedIdsOf`: the links its blocks show), the same
+ * content not parsed twice — for "Linked here", which asks every entry.
+ */
+export function entryLinkedIds(entry: { id: string; content: string }): ReadonlySet<string> {
+  const hit = linkCache.get(entry.id);
+  if (hit?.content === entry.content) return hit.ids;
+  const ids = linkedIdsOf(entry.content);
+  linkCache.set(entry.id, { content: entry.content, ids });
+  return ids;
 }

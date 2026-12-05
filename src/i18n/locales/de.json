@@ -2019,6 +2019,32 @@
     "splitRight": "Rechts teilen",
     "splitDown": "Unten teilen",
     "close": "Bereich schließen",
-    "folded": "Eingeklappter Bereich: {{title}}"
+    "folded": "Eingeklappter Bereich: {{title}}",
+    "lock": "Für neue Tabs sperren",
+    "unlock": "Sperre aufheben",
+    "link": "Verknüpfen mit …",
+    "unlink": "Verknüpfung lösen",
+    "linkHere": "Hiermit verknüpfen",
+    "linkPickHint": "Bereich zum Verknüpfen wählen · Esc bricht ab",
+    "newStack": "Neuer Stapel",
+    "lockedHint": "Gesperrt: Neues öffnet in einem anderen Bereich",
+    "linkedHint": "Verknüpft: Klicks in Listen öffnen im Bereich mit demselben Punkt",
+    "linkTargetHint": "Verknüpft: Bereiche mit demselben Punkt öffnen hier"
+  },
+  "stacks": {
+    "title": "Stapel",
+    "addView": "Ansicht hinzufügen",
+    "empty": "Noch keine Ansicht in diesem Stapel.",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "remove": "Aus dem Stapel nehmen",
+    "noEntry": "Kein Eintrag offen",
+    "noEntryLinked": "Im verknüpften Bereich ist kein Eintrag offen",
+    "noBacklinks": "Nichts verlinkt hierher",
+    "context": {
+      "links": "Verlinkungen",
+      "backlinks": "Verlinkt hierher",
+      "moon": "Mondphase"
+    }
   }
 }

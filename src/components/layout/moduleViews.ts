@@ -23,4 +23,5 @@ export const VIEW_COMPONENTS: Record<ViewId, LazyExoticComponent<ComponentType>>
   templates: lazy(() => import('../views/TemplatesView')),
   lexicon: lazy(() => import('../views/LexiconView')),
   tasks: lazy(() => import('../views/TasksView')),
+  stack: lazy(() => import('../views/StackView')),
 };
