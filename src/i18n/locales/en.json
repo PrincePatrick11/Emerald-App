@@ -2019,30 +2019,7 @@
     "folded": "Folded area: {{title}}",
     "lock": "Lock Against New Tabs",
     "unlock": "Unlock",
-    "link": "Link To …",
-    "unlink": "Unlink",
-    "linkHere": "Link Here",
-    "linkPickHint": "Pick the area to link to · Esc cancels",
-    "newStack": "New Stack",
-    "lockedHint": "Locked: new things open in another area",
-    "linkedHint": "Linked: clicks in lists open in the area with the same dot",
-    "linkTargetHint": "Linked: areas with the same dot open here"
-  },
-  "stacks": {
-    "title": "Stack",
-    "addView": "Add View",
-    "empty": "No view in this stack yet.",
-    "moveUp": "Move Up",
-    "moveDown": "Move Down",
-    "remove": "Remove from Stack",
-    "noEntry": "No entry open",
-    "noEntryLinked": "No entry open in the linked area",
-    "noBacklinks": "Nothing links here",
-    "context": {
-      "links": "Linked entries",
-      "backlinks": "Linked here",
-      "moon": "Moon phase"
-    }
+    "lockedHint": "Locked: new tabs open in the main area"
   },
   "viewHeader": {
     "filter": "Filter",

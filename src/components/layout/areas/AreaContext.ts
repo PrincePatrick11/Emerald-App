@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext } from 'react';
 import { MAIN_AREA } from '../../../lib/areaLayout';
-import { getListTarget, getOpeningArea, openFromList, setAreaView, useAreaView } from '../../../store/tabStore';
+import { areaOrFocused, getFocusedArea, setAreaView, useAreaView } from '../../../store/tabStore';
 import type { ActiveView } from '../../../types';
 
 /**
@@ -11,51 +11,42 @@ import type { ActiveView } from '../../../types';
  */
 export const AreaContext = createContext<string>(MAIN_AREA);
 
+/**
+ * The context value for what is drawn outside the area tree but acts on it —
+ * the entry list beside the rail, the preview windows: no area, so what they
+ * create or open through the area hooks (a copy, a new entry, a link) goes to
+ * the area worked in (`areaOrFocused`). The entry list's own clicks still open
+ * in the main area (`openInMain`).
+ */
+export const NO_AREA = '';
+
 export function useAreaId(): string {
   return useContext(AreaContext);
 }
 
-/**
- * Inside one section of a stack (`views/StackView.tsx`): the view the section
- * shows — a list of its own beside the stack's others, not the page of the
- * area. `null` outside a stack.
- */
-export const StackSectionContext = createContext<ActiveView | null>(null);
-
-/** Is this drawn in a section of a stack? A list there leaves the right side area to the area's page. */
-export function useInStack(): boolean {
-  return useContext(StackSectionContext) !== null;
-}
-
-/** The view of the area this is rendered in — what a page reads about itself; in a stack, its section's. */
+/** The view of the area this is rendered in — what a page reads about itself. */
 export function useOwnView(): ActiveView {
-  const section = useContext(StackSectionContext);
-  const areaView = useAreaView(useAreaId());
-  return section ?? areaView;
+  return useAreaView(useAreaId());
 }
 
 /**
  * Navigates the area this is rendered in — what a page's own buttons do
  * (back to the list, Done, Cancel), also when they finish after another
- * area was clicked meanwhile. A section of a stack stays as it is: what it
- * would show opens where a click in its list opens (`openFromList`).
+ * area was clicked meanwhile; an area closed by then takes nothing in.
+ * Drawn outside an area (`NO_AREA`): the area worked in.
  */
 export function useShowHere(): (view: ActiveView) => void {
   const areaId = useAreaId();
-  const inStack = useInStack();
-  return useCallback(
-    (view: ActiveView) => (inStack ? openFromList(view, areaId) : setAreaView(areaId, view)),
-    [areaId, inStack],
-  );
+  return useCallback((view: ActiveView) => setAreaView(areaId === NO_AREA ? getFocusedArea() : areaId, view), [areaId]);
 }
 
 /**
- * Where something new made from here opens — a new entry, a copy: where new
- * things from the area worked in go (`getOpeningArea`); from a list in a
- * stack, where the area's lists open, so the stack stays.
+ * Where something new made from here opens — a new entry, a copy: the area
+ * this is rendered in, in its active tab; outside an area with tabs
+ * (`NO_AREA`), the area worked in. Asked at the click, so a click
+ * elsewhere while creating does not move it.
  */
 export function useNewItemArea(): () => string {
   const areaId = useAreaId();
-  const inStack = useInStack();
-  return useCallback(() => (inStack ? getListTarget(areaId) : getOpeningArea()), [areaId, inStack]);
+  return useCallback(() => areaOrFocused(areaId), [areaId]);
 }

@@ -44,6 +44,7 @@ import { areasToFold, minWidthOf, topEdgeLeaves, withoutLeaves } from '../../lib
 import { setFolded, useFoldStore } from '../../store/foldStore';
 import { useCloseFloatingOnOutside } from './areas/FoldedAreas';
 import TabDockOverlay from './tabs/TabDockOverlay';
+import { AreaContext, NO_AREA } from './areas/AreaContext';
 import { useViewMenuChecks } from '../../hooks/useViewMenuChecks';
 import { startAutoBackup } from '../../lib/autoBackup';
 
@@ -405,7 +406,8 @@ export default function AppShell() {
               inert={!leftListOpen}
               aria-hidden={!leftListOpen}
             >
-              {leftListMounted && <LeftSidebarEntryList />}
+              {/* Outside the area tree: what it creates goes to the area worked in. */}
+              {leftListMounted && <AreaContext.Provider value={NO_AREA}><LeftSidebarEntryList /></AreaContext.Provider>}
             </div>
           </div>
         </aside>
@@ -440,7 +442,8 @@ export default function AppShell() {
       <SaveNoticeToast />
       <ImageNoticeModal />
       <ImagePickerHost />
-      <PreviewHost />
+      {/* The preview windows act where one works, not in an area of their own. */}
+      <AreaContext.Provider value={NO_AREA}><PreviewHost /></AreaContext.Provider>
       <LeaveGuardModal />
       <VaultKeyDialog />
       <BackupUnlockDialog />

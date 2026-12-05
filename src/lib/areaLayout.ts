@@ -1,6 +1,5 @@
 import { isRecord } from './helpers';
 import { normalizeSizes } from './areaTree';
-import { parseSavedStacks, type Stack } from './viewStacks';
 import type { ActiveView } from '../types';
 
 /**
@@ -16,11 +15,10 @@ import type { ActiveView } from '../types';
  * role that any of them can take. `isKnownShape` holds a saved tree to that.
  * The rail and the title bar are not part of the tree.
  *
- * Areas work together through two marks on their leaf: an area locked against
- * new tabs stays as it is — what would open in it goes elsewhere —, and an
- * area linked to another opens what is clicked in its lists there, and its
- * context views follow that one's entry (`openingAreaOf`/`listTargetOf`
- * below, used through `getOpeningArea`/`openFromList` in `tabStore`). `withValidMarks` keeps both sound whenever the tree changes.
+ * An area can be locked against new tabs (`AreaLeaf.locked`): what it shows
+ * still changes in place, but a new tab from it opens in the main area
+ * (`newTabAreaOf` below, applied in `openTab` in `tabStore`).
+ * `withValidLocks` keeps the main area unlocked whenever the tree changes.
  */
 
 /**
@@ -44,10 +42,8 @@ export interface AreaLeaf {
   /** What an area of one view shows: a view's list (`{ type: 'view', id }`) or the tasks. */
   view?: ActiveView;
   tabBar?: false;
-  /** Locked against new tabs: links, new items and new tabs from it open elsewhere. Never the main area. */
+  /** Locked against new tabs: a new tab from it opens in the main area, none is dropped into it. Never the main area. */
   locked?: true;
-  /** Linked to this area: a click in one of its lists opens there, its context views follow that area's entry. */
-  link?: string;
 }
 
 /**
@@ -76,12 +72,10 @@ export interface Layout {
   /** The rail beside the tree — fixed, but it can be hidden. */
   rail: boolean;
   root: AreaNode;
-  /** The id of the main area: never closed, never folded away, where lists open what is clicked in them. */
+  /** The id of the main area: never closed, never folded away, where the left side area opens what is clicked in it. */
   main: string;
   /** Per area id; an area without an entry has `DEFAULT_PANEL`. */
   panels: Record<string, PropertiesPanel>;
-  /** The stacks the tabs show (`{ type: 'stack', id }`), by id (`lib/viewStacks.ts`). */
-  stacks: Record<string, Stack>;
 }
 
 export const LEFT_AREA = 'left';
@@ -148,7 +142,6 @@ export function defaultLayout(): Layout {
     },
     main: MAIN_AREA,
     panels: {},
-    stacks: {},
   };
 }
 
@@ -209,7 +202,6 @@ function savedNode(raw: unknown, seen: Set<string>): AreaNode | null {
     if (typeof raw.open === 'boolean') leaf.open = raw.open;
     if (raw.tabBar === false && leaf.content === 'tabs') leaf.tabBar = false;
     if (raw.locked === true && leaf.content === 'tabs') leaf.locked = true;
-    if (typeof raw.link === 'string' && raw.link && leaf.content === 'tabs') leaf.link = raw.link;
     if (leaf.content === 'view') leaf.view = toSideView(raw.view) ?? SIDE_DEFAULT_VIEW;
     return leaf;
   }
@@ -273,11 +265,11 @@ export function parseSavedLayout(raw: unknown): Layout {
       if (panel && tabAreas.has(areaId)) panels[areaId] = panel;
     }
   }
-  return withValidMarks({ rail: raw.rail, root, main, panels, stacks: parseSavedStacks(raw.stacks) });
+  return withValidLocks({ rail: raw.rail, root, main, panels });
 }
 
 // ---------------------------------------------------------------------------
-// Locking and linking
+// Locking
 
 /** `node` with every leaf passed through `patch`; `node` itself if none changes. */
 function mapLeaves(node: AreaNode, patch: (leaf: AreaLeaf) => AreaLeaf): AreaNode {
@@ -292,22 +284,14 @@ function mapLeaves(node: AreaNode, patch: (leaf: AreaLeaf) => AreaLeaf): AreaNod
 }
 
 /**
- * `layout` with its marks made sound: the main area is not locked, and a link
- * points at another area with tabs that is still there. `layout` itself if
- * all are — after a split, a close, a new main area, a load.
+ * `layout` with its locks made sound: the main area and an area without tabs
+ * are not locked. `layout` itself if none is — after a new main area, a load.
  */
-export function withValidMarks(layout: Layout): Layout {
-  const tabAreas = new Set(tabAreaIds(layout.root));
+export function withValidLocks(layout: Layout): Layout {
   const root = mapLeaves(layout.root, (leaf) => {
-    const dropLock = leaf.locked && (leaf.id === layout.main || leaf.content !== 'tabs');
-    const dropLink = leaf.link !== undefined && (leaf.link === leaf.id || !tabAreas.has(leaf.link) || leaf.content !== 'tabs');
-    if (!dropLock && !dropLink) return leaf;
-    const { locked, link, ...rest } = leaf;
-    return {
-      ...rest,
-      ...(locked && !dropLock ? { locked } : {}),
-      ...(link !== undefined && !dropLink ? { link } : {}),
-    };
+    if (!leaf.locked || (leaf.id !== layout.main && leaf.content === 'tabs')) return leaf;
+    const { locked: _locked, ...rest } = leaf;
+    return rest;
   });
   return root === layout.root ? layout : { ...layout, root };
 }
@@ -315,56 +299,11 @@ export function withValidMarks(layout: Layout): Layout {
 /** Is area `id` locked against new tabs? */
 export const isAreaLocked = (layout: Layout, id: string): boolean => !!findArea(layout.root, id)?.locked;
 
-/** The area `id` is linked to, `null` without a link. */
-export const linkOf = (layout: Layout, id: string): string | null => findArea(layout.root, id)?.link ?? null;
-
 /**
- * Where a click in a list of area `from` opens: the linked area, else the
- * main one. An area outside the tree (a side area, a window of its own) has
- * no link: the main one.
+ * Where a new tab coming from area `from` opens — a middle click, "Open in
+ * new tab", a duplicate: there, unless it is locked — then in the main area,
+ * which is never locked.
  */
-export function listTargetOf(layout: Layout, from: string | null): string {
-  const link = from ? linkOf(layout, from) : null;
-  return link && isTabArea(layout, link) ? link : layout.main;
-}
-
-/**
- * Where a link, a new item or a new tab coming from area `from` opens: there,
- * unless it is locked — then where its lists open (`listTargetOf`), or the
- * main area if that one is locked too.
- */
-export function openingAreaOf(layout: Layout, from: string): string {
-  if (!isAreaLocked(layout, from)) return from;
-  const target = listTargetOf(layout, from);
-  // A locked area takes nothing new, also through a link: then the main area, which is never locked.
-  return isAreaLocked(layout, target) ? layout.main : target;
-}
-
-/**
- * The areas that take part in a link, each with the index of its link group:
- * the areas joined by links, directly or through others, share one group.
- * Numbered in tree order, so the colours stay put as long as the tree does.
- */
-export function linkGroups(layout: Layout): Map<string, number> {
-  const parent = new Map<string, string>();
-  const find = (id: string): string => {
-    let root = id;
-    while (parent.get(root) !== undefined && parent.get(root) !== root) root = parent.get(root)!;
-    return root;
-  };
-  const leaves = areaLeaves(layout.root);
-  for (const leaf of leaves) {
-    if (!leaf.link) continue;
-    for (const id of [leaf.id, leaf.link]) if (!parent.has(id)) parent.set(id, id);
-    parent.set(find(leaf.id), find(leaf.link));
-  }
-  const groups = new Map<string, number>();
-  const numbers = new Map<string, number>();
-  for (const leaf of leaves) {
-    if (!parent.has(leaf.id)) continue;
-    const root = find(leaf.id);
-    if (!numbers.has(root)) numbers.set(root, numbers.size);
-    groups.set(leaf.id, numbers.get(root)!);
-  }
-  return groups;
+export function newTabAreaOf(layout: Layout, from: string): string {
+  return isAreaLocked(layout, from) ? layout.main : from;
 }

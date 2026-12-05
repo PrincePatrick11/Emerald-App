@@ -5,7 +5,7 @@ import { useUndoStore } from './undoStore';
 import { confirmLeave } from './leaveGuardStore';
 import { openViewSettings } from './viewSettingsStore';
 import { useUIStore } from './uiStore';
-import { areasShowing, getOpeningArea, setAreaView } from './tabStore';
+import { areasShowing, getFocusedArea, setAreaView } from './tabStore';
 import { ALL_ENTRIES_VIEW } from '../lib/tabs';
 import type { ActiveView } from '../types';
 
@@ -38,7 +38,7 @@ export async function deleteViewWithUndo(id: string): Promise<void> {
  * filter. The question about an open edit comes first, as in `createItem`.
  */
 export async function createViewAndOpen(): Promise<void> {
-  const areaId = getOpeningArea();
+  const areaId = getFocusedArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const savedView = await useViewStore.getState().createView(i18n.t('views.defaultName'));
   if (!savedView) return;

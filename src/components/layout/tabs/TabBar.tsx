@@ -50,7 +50,7 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
   const hasTabs = order.length > 0;
   const severalAreas = useLayoutStore((s) => tabAreaIds(centreOf(s.layout.root)).length > 1);
   const [menu, setMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
-  // A locked area takes no new tab: no "+" (its menu still opens a stack there on purpose).
+  // A locked area takes no new tab: no "+".
   const locked = useAreaLocked(areaId);
   // Only in the title bar do the free margins drag the window; in an area's head they are just margins.
   const dragRegion = inTitleBar ? { 'data-tauri-drag-region': true } : {};

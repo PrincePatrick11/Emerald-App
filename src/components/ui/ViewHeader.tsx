@@ -67,8 +67,7 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, child
   }, [open]);
 
   // Under the button, kept inside the window; above it only for a head low in
-  // the window (the bottom area, the last section of a stack), where below
-  // would leave a sliver.
+  // the window (the bottom area of a split), where below would leave a sliver.
   useLayoutEffect(() => {
     if (!open || !buttonRef.current) return;
     const box = buttonRef.current.getBoundingClientRect();
@@ -156,20 +155,19 @@ export interface ViewHeaderProps {
   sort?: ReactNode;
   /** The "Filter" menu's content and how many filters are on. */
   filter?: { content: ReactNode; active: number };
-  /** `page`: above a list on its own; `section`: above a list in a stack; `side`: the left side area, icons only. */
-  variant?: 'page' | 'section' | 'side';
+  /** `page`: above a list on its own; `side`: the left side area, icons only. */
+  variant?: 'page' | 'side';
 }
 
 /** Spelled out: Tailwind drops component classes it cannot find whole in the source. */
 const VARIANT_CLASS = {
   page: 'view-header--page',
-  section: 'view-header--section',
   side: 'view-header--side',
 } as const;
 
 /**
- * The head of a view: one slim row over the list, in the list's own area —
- * so every view has its own, two stacked ones as well. The search, then
+ * The head of a view: one slim row over the list, in the list's own area, so
+ * two areas side by side or one above the other each have their own. The search, then
  * Display, Sort and Filter, each opening a menu, then the extra actions and New.
  * In a narrow area the buttons keep their icons only (a container query on
  * `.view-header`).

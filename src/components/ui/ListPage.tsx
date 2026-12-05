@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
-import { useInStack } from '../layout/areas/AreaContext';
 import CollapsibleGroupHeader from './CollapsibleGroupHeader';
 import EmptyState, { NoResults, type EmptyStateProps } from './EmptyState';
 import {
@@ -263,16 +262,12 @@ export default function ListPage<T>({
     );
   };
 
-  // A list in a stack is one of several there: its section head carries its
-  // name, so it has no title of its own, and its head is tighter.
-  const inStack = useInStack();
   const displayProps = { view, onView, viewOptions, displayToggles, groupBy };
   const sortProps = { sort, onSort, sortModes, sortDate, inTimeline: view === 'timeline', subSort };
 
   return (
     <div className="h-full flex flex-col">
       <ViewHeader
-        variant={inStack ? 'section' : 'page'}
         search={search}
         onSearch={onSearch}
         searchPlaceholder={title ? t('search.placeholderIn', { name: title }) : t('search.placeholder')}
@@ -283,8 +278,8 @@ export default function ListPage<T>({
         filter={filters ? { content: <FilterPanel {...filters.panelProps} />, active: filters.activeFilterCount } : undefined}
       />
 
-      <div className={`flex-1 overflow-y-auto ${inStack ? 'px-3 py-2' : 'px-8 pt-5 pb-6'}`}>
-        {!inStack && title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate mb-5`}>{title}</h1>}
+      <div className="flex-1 overflow-y-auto px-8 pt-5 pb-6">
+        {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate mb-5`}>{title}</h1>}
         {contentHeader}
         {renderContent()}
         {contentFooter}

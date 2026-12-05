@@ -210,17 +210,11 @@
     box-shadow: inset 0 0 0 2px var(--focus-ring);
   }
 
-  /* How an area works with the others (`AreaMarks`): a dot in the colour
-     it shares with the area it is linked to, a lock while it takes no new
-     tabs. In the strip after the tabs; with the strip hidden, in the top
-     right corner, always shown. */
+  /* An area locked against new tabs (`AreaMarks`): a lock in the strip after
+     the tabs; with the strip hidden, in the top right corner, always shown. */
   .area-marks {
     @apply flex flex-shrink-0 items-center gap-1 px-1;
     color: var(--text-subtle);
-  }
-
-  .area-link-dot {
-    @apply block w-2 h-2 rounded-full;
   }
 
   .area-lock {
@@ -229,163 +223,6 @@
 
   .area-corner-marks {
     @apply absolute top-2 right-2 z-10;
-  }
-
-  /* A stack in an area with its strip hidden: its first head makes room for
-     the corner menu on the left and the marks on the right. */
-  .app-sheet-main:has(> .area-corner-menu) .stack-section:first-child .stack-section-head {
-    padding-left: 1.75rem;
-  }
-
-  .app-sheet-main:has(> .area-corner-marks .area-marks) .stack-section:first-child .stack-section-head {
-    padding-right: 3rem;
-  }
-
-  /* Picking the area to link to: every other area offers itself, the
-     picking one says what is going on. */
-  .area-link-pick {
-    @apply absolute inset-0 z-50 flex items-center justify-center;
-    background: var(--accent-wash);
-    border: 1px dashed var(--accent);
-    border-radius: var(--sheet-radius);
-  }
-
-  .area-link-pick--source {
-    background: transparent;
-    border-style: solid;
-    cursor: pointer;
-  }
-
-  .area-link-pick-note,
-  .area-link-pick-button {
-    @apply flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md;
-    background: var(--tab-pill-active);
-    color: var(--text-primary);
-    border: 1px solid var(--menu-border);
-    box-shadow: var(--menu-shadow);
-  }
-
-  .area-link-pick-note {
-    @apply text-center;
-    max-width: calc(100% - 1.5rem);
-  }
-
-  .area-link-pick-button:hover {
-    background: var(--interactive-hover);
-  }
-
-  .area-link-pick-button:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
-  }
-
-  /* A stack: its sections one above the other, the open ones sharing the
-     height, a folded one only its head. */
-  .stack-section {
-    @apply flex flex-col min-h-0 flex-none;
-    border-bottom: 1px solid var(--sheet-border);
-  }
-
-  .stack-section--open {
-    flex: 1 1 0;
-  }
-
-  .stack-section-head {
-    @apply flex flex-shrink-0 items-center gap-1 h-8 pl-2 pr-1;
-  }
-
-  /* Type, colour and states from `.sidebar-section-title`; only the layout here. */
-  .stack-section-toggle {
-    @apply flex-1 min-w-0 h-6 text-left;
-  }
-
-  .stack-section-tool:focus-visible,
-  .stack-add:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
-  }
-
-  .stack-section-tools {
-    @apply flex flex-shrink-0 items-center gap-0.5 opacity-0 transition-opacity;
-  }
-
-  .stack-section-head:hover .stack-section-tools,
-  .stack-section-head:focus-within .stack-section-tools {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .stack-section-tools {
-      transition: none;
-    }
-  }
-
-  .stack-section-tool {
-    @apply flex items-center justify-center w-5 h-5 rounded-md;
-    color: var(--text-subtle);
-  }
-
-  .stack-section-tool:hover:not(:disabled) {
-    background: var(--tab-pill-hover);
-    color: var(--text-secondary);
-  }
-
-  /* The shared dimming of a disabled control. */
-  .stack-section-tool:disabled {
-    @apply opacity-50 cursor-not-allowed;
-  }
-
-  .stack-section-body {
-    @apply flex-1 min-h-0 overflow-hidden;
-  }
-
-  .stack-context-body {
-    @apply h-full overflow-y-auto px-1 pb-2;
-  }
-
-  .stack-add-row {
-    @apply flex-shrink-0 px-2 py-1.5;
-  }
-
-  .stack-add {
-    @apply flex items-center gap-1.5 h-7 px-2 rounded-md text-xs;
-    color: var(--text-subtle);
-  }
-
-  .stack-add:hover,
-  .stack-add[data-open] {
-    background: var(--tab-pill-hover);
-    color: var(--text-secondary);
-  }
-
-  .stack-empty {
-    @apply px-4 pt-4 pb-1 text-[13px];
-    color: var(--text-subtle);
-  }
-
-  /* The entry a context view follows, above what it shows of it. */
-  .context-view-subject {
-    @apply pl-[9px] pr-3 pb-1 text-[11px];
-    color: var(--text-subtle);
-  }
-
-  .context-moon {
-    @apply flex flex-col items-center gap-1 py-3 text-center;
-  }
-
-  .context-moon-symbol {
-    font-size: 2.5rem;
-    line-height: 1;
-  }
-
-  .context-moon-name {
-    @apply text-[13px] font-medium;
-    color: var(--text-primary);
-  }
-
-  .context-moon-day {
-    @apply text-[11px];
-    color: var(--text-subtle);
   }
 
   /* An area folded away for a narrow window, floating over the others. */
@@ -542,11 +379,6 @@
     /* The page's own inset (`px-8` of the list below): search and title share an edge. */
     padding: 6px 32px;
     border-bottom: 1px solid var(--sheet-border);
-  }
-
-  .view-header--section {
-    min-height: 38px;
-    padding: 4px 8px 4px 12px;
   }
 
   .view-header--side {

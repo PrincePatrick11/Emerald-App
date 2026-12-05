@@ -15,7 +15,6 @@ import { countByCategory, groupByCategory, groupByMonth, UNCATEGORIZED_KEY } fro
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useSessionState } from '../../store/sessionStore';
-import { useInStack } from '../layout/areas/AreaContext';
 import { openViewSettings } from '../../store/viewSettingsStore';
 import type { View as ListRow, Entry } from '../../types';
 
@@ -47,19 +46,16 @@ export default function ViewEntryList({ savedView, title, newLabel, onNew, empty
   const entries = useViewEntries(savedView?.id);
   const categories = useCategoryStore((s) => s.categories);
 
-  // Keys the collapsed groups; search and filter use `sessionScope`.
+  // Keys the session's search and category selection and the collapsed groups.
   const scope = `view:${savedView?.id ?? 'all'}` as const;
-  // A list in a stack has its own search and filter in its own head, apart
-  // from the same list's elsewhere: one does not filter the other unseen.
-  const sessionScope = `${useInStack() ? 'stack:' : ''}${scope}`;
   const dateField = viewDateField(savedView);
   const [{ view, sort, grouping }, setPrefs] = useViewPrefs(savedView, dateField);
   const rows = useEntryRows({ viewId: savedView?.id, dateField });
   const dateOf = rows.date;
   // Short or long info line: the view's setting.
   const { render, menu } = useEntryItems(rows, entries, (savedView?.display ?? DEFAULT_DISPLAY).info);
-  const [search, setSearch] = useSessionState(`${sessionScope}.search`, '');
-  const [filterCatIds, setFilterCatIds] = useSessionState<string[]>(`${sessionScope}.filter`, []);
+  const [search, setSearch] = useSessionState(`${scope}.search`, '');
+  const [filterCatIds, setFilterCatIds] = useSessionState<string[]>(`${scope}.filter`, []);
   const { isCollapsed: isCatCollapsed, toggle: toggleCatCollapse } = useCollapsedSet(scope);
 
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { SplitSide } from '../../../lib/areaTree';
-import { areaOfTab, canSplitWithTab, moveTabToArea, splitWithTab, useTabStore } from '../../../store/tabStore';
+import { areaOfTab, canSplitWithTab, canTakeTab, moveTabToArea, splitWithTab, useTabStore } from '../../../store/tabStore';
 
 /**
  * A tab dragged out of its strip: where it would land. Over a tab strip it
@@ -57,7 +57,9 @@ function targetAt(tabId: string, x: number, y: number): DockTarget | null {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
   const strip = el.closest<HTMLElement>('[data-tabbar-area]');
+  // An area locked against new tabs takes none dropped into it — beside it, it still splits.
   if (strip?.dataset.tabbarArea) {
+    if (!canTakeTab(useTabStore.getState(), tabId, strip.dataset.tabbarArea)) return null;
     const pills = Array.from(strip.querySelectorAll<HTMLElement>('li[data-tab-id]'));
     let index = pills.findIndex((pill) => {
       const r = pill.getBoundingClientRect();
@@ -78,6 +80,7 @@ function targetAt(tabId: string, x: number, y: number): DockTarget | null {
   let zone = zoneAt(box, x, y);
   // A split that would change nothing is offered as the middle.
   if (zone !== 'center' && !canSplitWithTab(useTabStore.getState(), tabId, areaId)) zone = 'center';
+  if (zone === 'center' && !canTakeTab(useTabStore.getState(), tabId, areaId)) return null;
   return { kind: 'area', areaId, zone, highlight: highlightOf(box, zone) };
 }
 

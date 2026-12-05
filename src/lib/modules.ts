@@ -23,7 +23,6 @@ import {
   LayoutDashboard,
   Languages,
   LayoutList,
-  Layers,
   Library,
   Shapes,
   Images,
@@ -47,10 +46,9 @@ export type ContentModuleId = (typeof CONTENT_MODULE_IDS)[number];
  * `view` is a view's list by its ID (`{ type: 'view', id }`):
  * "All entries" (`id: 'all'`), the built-ins and the user's own. `entry` is
  * the one entry page (`{ type: 'entry', id, view }`), shown inside the
- * view it was opened from. `stack` is a stack of views by its ID
- * (`{ type: 'stack', id }`, `lib/viewStacks.ts`).
+ * view it was opened from.
  */
-const AUX_VIEW_IDS = ['view', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash', 'stack'] as const;
+const AUX_VIEW_IDS = ['view', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash'] as const;
 export type AuxViewId = (typeof AUX_VIEW_IDS)[number];
 
 /**
@@ -114,8 +112,6 @@ export const AUX_VIEWS: Record<Exclude<AuxViewId, 'entry'>, { icon: LucideIcon; 
   templates: { icon: CopyPlus, navLabelKey: 'nav.templates' },
   // The same glyph as `TRASH_KIND_ICONS.language`.
   lexicon: { icon: Languages, navLabelKey: 'nav.lexicon' },
-  // Not in the rail: a stack is opened from an area's menu.
-  stack: { icon: Layers, navLabelKey: 'stacks.title' },
 };
 
 /**

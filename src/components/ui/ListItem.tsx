@@ -1,5 +1,5 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { openFromList, openFromListNewTab } from '../../store/tabStore';
+import { openInNewTab, showInArea } from '../../store/tabStore';
 import { useAreaId } from '../layout/areas/AreaContext';
 import { isImageIcon } from '../../lib/helpers';
 import { middleClickHandlers } from '../../lib/mouseButtons';
@@ -40,11 +40,11 @@ type ListItemProps = ListItemTarget & {
 };
 
 /**
- * A clickable entry on a view: `panel-interactive` frame,
- * click opens `view` in the main area — or in the area the list's area is
- * linked to —, middle click in a new tab there (`openFromList`) — or, with
- * `onOpen` instead of `view`, a click runs that. The content
- * is `RowContent` or `CardContent`.
+ * A clickable entry on a view, in a `panel-interactive` frame. A click opens
+ * `view` in the list's own area, in the same tab (Back returns to the list);
+ * a middle click opens a new tab there, or in the main area if this area is
+ * locked. With `onOpen` instead of `view`, a click runs that. The content is
+ * `RowContent` or `CardContent`.
  */
 export default function ListItem({ view, onOpen, layout, onContextMenu, editing, children }: ListItemProps) {
   const areaId = useAreaId();
@@ -53,8 +53,8 @@ export default function ListItem({ view, onOpen, layout, onContextMenu, editing,
 
   return (
     <button
-      onClick={() => (view ? openFromList(view, areaId) : onOpen?.())}
-      {...(view && middleClickHandlers(() => openFromListNewTab(view, areaId)))}
+      onClick={() => (view ? showInArea(view, areaId) : onOpen?.())}
+      {...(view && middleClickHandlers(() => openInNewTab(view, { area: areaId })))}
       onContextMenu={onContextMenu}
       className={LAYOUT_CLASS[layout]}
     >

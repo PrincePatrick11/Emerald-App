@@ -16,9 +16,9 @@ const storage = vi.hoisted(() => {
   return { data, writes };
 });
 
-import { areaOfTab, closeTab, getActiveView, openTab, openTabs, resetTabs, selectTab, setActiveView, setTabColor, setTabPinned, splitWithTab, useTabStore } from './tabStore';
+import { areaOfTab, getActiveView, openTab, openTabs, resetTabs, selectTab, setActiveView, setTabColor, setTabPinned, splitWithTab, useTabStore } from './tabStore';
 import { centreOf, findArea, panelOf, tabAreaIds } from '../lib/areaLayout';
-import { addStackSection, resetLayout, setAreaLink, setAreaLocked, setAreaWidth, setMainArea, setStackSectionCollapsed, setPropertiesPanel, setSideView, setSplitSizes, setTabBarShown, toggleArea, toggleRail, useLayoutStore } from './layoutStore';
+import { resetLayout, setAreaLocked, setAreaWidth, setMainArea, setPropertiesPanel, setSideView, setSplitSizes, setTabBarShown, toggleArea, toggleRail, useLayoutStore } from './layoutStore';
 import { detachVaultWorkspace, flushVaultWorkspace, forgetVaultWorkspace, loadVaultWorkspace } from './vaultWorkspace';
 
 const titles = () => openTabs().map((tab) => tab.view.id);
@@ -209,37 +209,28 @@ describe('layout per vault', () => {
     expect(areaOfTab(useTabStore.getState(), a)).toBe(side);
   });
 
-  it('brings back locks, links and stacks — and forgets a stack no tab leads to', () => {
+  it('brings back a lock', () => {
     loadVaultWorkspace('A');
     const a = openTab({ type: 'entry', id: '1' });
     openTab({ type: 'entry', id: '2' });
     const side = splitWithTab(a, 'main', 'left')!;
     setAreaLocked(side, true);
-    setAreaLink(side, 'main');
-    const stackTab = openTab({ type: 'stack', id: 'st' }, { area: side });
-    addStackSection('st', { type: 'view', id: 'journal' });
-    addStackSection('st', { type: 'context', id: 'backlinks' });
-    const sectionId = layout().stacks.st.sections[0].id;
-    setStackSectionCollapsed('st', sectionId, true);
-    addStackSection('gone', { type: 'tasks' });
     loadVaultWorkspace('B');
-    expect(layout().stacks).toEqual({});
+    expect(findArea(layout().root, side)).toBeUndefined();
     loadVaultWorkspace('A');
     expect(findArea(layout().root, side)?.locked).toBe(true);
-    expect(findArea(layout().root, side)?.link).toBe('main');
-    expect(layout().stacks.st.sections.map((s) => s.content.type)).toEqual(['view', 'context']);
-    expect(layout().stacks.st.sections[0].collapsed).toBe(true);
-    expect(layout().stacks.gone).toBeUndefined();
-    // Once its tab is closed, the stack is not written any more.
-    closeTab(stackTab);
-    vi.runAllTimers();
-    expect(saved('A').layout.stacks.st).toBeUndefined();
+    expect(areaOfTab(useTabStore.getState(), a)).toBe(side);
   });
 
-  it('drops a saved link to an area that is not there, and a lock on the main area', () => {
+  it('writes no stacks or links, and drops a lock on the main area', () => {
+    loadVaultWorkspace('A');
+    openTab({ type: 'entry', id: '1' });
+    vi.runAllTimers();
+    expect(saved('A').v).toBe(3);
+    expect(saved('A').layout).not.toHaveProperty('stacks');
     const base = { kind: 'split', id: 'root', direction: 'row' };
     storage.data.set('vault-workspace:D', JSON.stringify({
-      v: 2,
+      v: 3,
       layout: {
         rail: true, main: 'main', panels: {},
         root: { ...base, children: [
@@ -251,14 +242,28 @@ describe('layout per vault', () => {
     }));
     loadVaultWorkspace('D');
     expect(findArea(layout().root, 'main')?.locked).toBeUndefined();
-    expect(findArea(layout().root, 'main')?.link).toBeUndefined();
+    expect(findArea(layout().root, 'main')).not.toHaveProperty('link');
     // The rest of the saved layout stays: it was one this version can show.
     expect(findArea(layout().root, 'left')?.view).toEqual({ type: 'tasks' });
   });
 
+  it('drops a workspace saved before stacks and links went — with its tabs', () => {
+    storage.data.set('vault-workspace:E', JSON.stringify({
+      v: 2,
+      layout: { rail: false, main: 'main', panels: {}, stacks: { st: { sections: [] } }, root: { kind: 'split', id: 'root', direction: 'row', children: [
+        { kind: 'area', id: 'left', content: 'view', width: 300, open: true, view: { type: 'tasks' } },
+        { kind: 'area', id: 'main', content: 'tabs' },
+      ] } },
+      tabs: { areas: { main: { tabs: [{ id: 't', view: { type: 'stack', id: 'st' } }], active: 't' } }, focused: 'main' },
+    }));
+    loadVaultWorkspace('E');
+    expect(layout().rail).toBe(true);
+    expect(titles()).toEqual([]);
+  });
+
   it('starts from the default when the saved layout is not one this version can show', () => {
     storage.data.set('vault-workspace:C', JSON.stringify({
-      v: 2,
+      v: 3,
       layout: { rail: false, root: { kind: 'area', id: 'main', content: 'tabs' }, panels: {} },
       tabs: { areas: { main: { tabs: [{ id: 't', view: { type: 'entry', id: '9' } }], active: 't' } }, focused: 'main' },
     }));

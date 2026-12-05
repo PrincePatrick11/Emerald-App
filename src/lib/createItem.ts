@@ -6,7 +6,7 @@ import { confirmLeave } from '../store/leaveGuardStore';
 import { useLexiconStore } from '../store/lexiconStore';
 import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
-import { getOpeningArea, setAreaView } from '../store/tabStore';
+import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { viewById, useViewStore } from '../store/viewStore';
 import { entryView } from '../store/entryViews';
@@ -125,7 +125,7 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
  */
 export async function createItem(view: CreatableViewId, options: { categoryId?: string } = {}): Promise<void> {
   // Where one works now: a click elsewhere while creating does not move it.
-  const areaId = getOpeningArea();
+  const areaId = getFocusedArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await creators[view](options.categoryId);
   setAreaView(areaId, target, { focus: true });
@@ -133,7 +133,7 @@ export async function createItem(view: CreatableViewId, options: { categoryId?: 
 
 /** "New entry" in a view: the rail's plus, its own button and its category headers' "+". */
 export async function createEntryIn(viewId: string, options: { categoryId?: string; areaId?: string } = {}): Promise<void> {
-  const areaId = options.areaId ?? getOpeningArea();
+  const areaId = options.areaId ?? getFocusedArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await createInView(viewId, options.categoryId);
   setAreaView(areaId, target, { focus: true });

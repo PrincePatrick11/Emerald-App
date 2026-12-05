@@ -10,7 +10,6 @@ import { sortItems } from '../../lib/sortItems';
 import { groupByMonth } from '../../lib/groupBy';
 import { isCardView } from '../../lib/viewMode';
 import { useSessionState } from '../../store/sessionStore';
-import { useInStack } from '../layout/areas/AreaContext';
 import { useUIStore, type GroupingMode, type ListPrefs, type SortMode, type ViewMode } from '../../store/uiStore';
 import type { CollectionId } from '../../lib/modules';
 import type { ActiveView } from '../../types';
@@ -25,10 +24,8 @@ import type { ActiveView } from '../../types';
 export function useCollectionState(id: CollectionId) {
   const prefs = useUIStore((s) => s.collectionPrefs[id]);
   const setCollectionPrefs = useUIStore((s) => s.setCollectionPrefs);
-  // In a stack the list has its own search and filter, apart from the full view's.
-  const scope = `${useInStack() ? 'stack:' : ''}collection:${id}`;
-  const [search, setSearch] = useSessionState(`${scope}.search`, '');
-  const [filter, setFilter] = useSessionState<string[]>(`${scope}.filter`, []);
+  const [search, setSearch] = useSessionState(`collection:${id}.search`, '');
+  const [filter, setFilter] = useSessionState<string[]>(`collection:${id}.filter`, []);
   return {
     id,
     prefs,
