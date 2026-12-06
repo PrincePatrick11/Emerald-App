@@ -1,13 +1,15 @@
+import { useRef, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle, Check, FolderOpen, Loader2, Pencil, Plus, RotateCcw, Trash2, Vault, X,
+  AlertTriangle, Check, FolderOpen, Loader2, Pencil, Plus, RotateCcw, Trash2, X,
 } from 'lucide-react';
 import Button from '../ui/Button';
 import BlockCheckbox from '../blocks/BlockCheckbox';
-import EmojiPicker from '../ui/EmojiPicker';
 import InlineConfirm from '../ui/InlineConfirm';
-import { DEFAULT_EMOJI_PICKER_EMOJIS } from '../../lib/emojiSearch';
+import VaultSymbolPicker from '../ui/VaultSymbolPicker';
+import { BADGE_SIGN_SIZE, VaultBadge, VaultBanner, VaultSign, vaultColorStyle } from '../ui/VaultSign';
 import { newVaultTarget, splitPath, type Vault as VaultRecord } from '../../lib/vaultManager';
+import type { VaultLook } from '../../lib/vaultSymbols';
 
 /**
  * The tiles of the vault picker's grid, editing included, and the rows that
@@ -56,48 +58,50 @@ export function VaultLocationRow({
   );
 }
 
-/** A vault's own emoji, or the generic glyph while it has none. */
-function VaultGlyph({ icon, size }: { icon?: string; size: number }) {
-  return icon
-    ? <span className="leading-none" style={{ fontSize: size }}>{icon}</span>
-    : <Vault size={size} />;
-}
-
-/** The line under a tile's name: a fixed "only here" with its dot, the place a
- *  vault's sync state will take once sync comes back. */
-function StateLine() {
+/** The line under a tile's name: a fixed "only here" with its dot — the place a
+ *  vault's sync state will take once sync comes back — and "open" on the open one. */
+function StateLine({ isActive }: { isActive: boolean }) {
   const { t } = useTranslation();
   return (
     <span className="picker-tile-state">
       <span className="picker-tile-dot" aria-hidden />
-      <span className="truncate">{t('vault.stateLocal')}</span>
+      <span className="truncate">
+        {t('vault.stateLocal')}
+        {isActive && ` · ${t('start.opened')}`}
+      </span>
     </span>
   );
 }
 
-/** The badge doubles as the icon picker; the reset appears once one is set. */
-function IconField({ icon, onChange }: { icon?: string; onChange: (icon?: string) => void }) {
+/** The badge doubles as the trigger of the sign-and-colour picker. */
+function LookField({ look, name, onChange, anchorRef }: {
+  look: VaultLook;
+  name: string;
+  onChange: (change: Partial<VaultLook>) => void;
+  /** The tile or row it stands in — the picker opens below it, so the name stays in reach. */
+  anchorRef: RefObject<HTMLElement | null>;
+}) {
   const { t } = useTranslation();
   return (
-    <>
-      {/* The built-in selection, not the open vault's: here the icon of another
-          vault is edited too — or of one that does not exist yet. */}
-      <EmojiPicker
-        value={icon ?? ''}
-        onChange={onChange}
-        emojis={DEFAULT_EMOJI_PICKER_EMOJIS}
-        trigger={({ toggle }) => (
-          <button type="button" className="picker-badge picker-badge-interactive" title={t('vault.icon')} aria-label={t('vault.icon')} onClick={toggle}>
-            <VaultGlyph icon={icon} size={16} />
-          </button>
-        )}
-      />
-      {icon && (
-        <Button variant="ghost" title={t('vault.resetIcon')} aria-label={t('vault.resetIcon')} onClick={() => onChange(undefined)}>
-          <RotateCcw size={14} />
-        </Button>
+    <VaultSymbolPicker
+      symbol={look.symbol}
+      color={look.color}
+      name={name}
+      onChange={onChange}
+      anchorRef={anchorRef}
+      trigger={({ toggle }) => (
+        <button
+          type="button"
+          className="vault-badge vault-badge-interactive"
+          style={vaultColorStyle(look.color)}
+          title={t('vault.chooseSymbol')}
+          aria-label={t('vault.chooseSymbol')}
+          onClick={toggle}
+        >
+          <VaultSign symbol={look.symbol} size={BADGE_SIGN_SIZE} />
+        </button>
       )}
-    </>
+    />
   );
 }
 
@@ -124,35 +128,36 @@ function CommitButtons({ label, disabled, small, onCommit, onCancel }: {
 }
 
 /**
- * Name and icon in one editor, committed together by the check button. It
- * stays a tile: the badge picks the icon, the field below takes the name.
+ * Name, sign and colour in one editor, committed together by the check
+ * button. It stays a tile: the badge opens the sign-and-colour picker, the
+ * field below takes the name.
  *
- * Deliberately no commit on blur: the emoji picker's trigger and its search
- * field both take the focus away from this input, so a blur commit would close
- * the row mid-click and take the picker with it.
+ * Deliberately no commit on blur: the picker's trigger and its cells take the
+ * focus away from this input, so a blur commit would close the row mid-click
+ * and take the picker with it.
  */
 export function EditRow({
-  name, icon, onChangeName, onChangeIcon, onCommit, onCancel,
+  name, look, onChangeName, onChangeLook, onCommit, onCancel,
 }: {
   name: string;
-  icon?: string;
+  look: VaultLook;
   onChangeName: (name: string) => void;
-  onChangeIcon: (icon?: string) => void;
+  onChangeLook: (change: Partial<VaultLook>) => void;
   onCommit: () => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
+  const tileRef = useRef<HTMLDivElement>(null);
   return (
-    <div className="picker-tile picker-tile-editing">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <IconField icon={icon} onChange={onChangeIcon} />
-        </div>
+    <div ref={tileRef} className="picker-tile picker-tile-editing" style={vaultColorStyle(look.color)}>
+      <VaultBanner symbol={look.symbol} />
+      <div className="picker-tile-layer flex items-center justify-between gap-2">
+        <LookField look={look} name={name} onChange={onChangeLook} anchorRef={tileRef} />
         <CommitButtons small label={t('vault.save')} disabled={!name.trim()} onCommit={onCommit} onCancel={onCancel} />
       </div>
       <input
         autoFocus
-        className="input-field w-full min-w-0 rounded-md px-2.5 py-1 text-sm outline-none"
+        className="picker-tile-layer input-field w-full min-w-0 rounded-md px-2.5 py-1 text-sm outline-none"
         aria-label={t('vault.namePlaceholder')}
         value={name}
         onChange={(e) => onChangeName(e.target.value)}
@@ -166,15 +171,15 @@ export function EditRow({
 }
 
 export function CreateRow({
-  name, icon, baseDir, customPath, onChangeName, onChangeIcon, onPickFolder, onResetFolder,
+  name, look, baseDir, customPath, onChangeName, onChangeLook, onPickFolder, onResetFolder,
   onCommit, onCancel,
 }: {
   name: string;
-  icon?: string;
+  look: VaultLook;
   baseDir: string | null;
   customPath: string | null;
   onChangeName: (name: string) => void;
-  onChangeIcon: (icon?: string) => void;
+  onChangeLook: (change: Partial<VaultLook>) => void;
   onPickFolder: () => void;
   onResetFolder: () => void;
   onCommit: () => void;
@@ -184,10 +189,11 @@ export function CreateRow({
   // The row shows the folder the vault actually ends up in — not
   // merely the prompt to choose one.
   const target = newVaultTarget(baseDir, customPath, name);
+  const rowRef = useRef<HTMLDivElement>(null);
   return (
     <div className="picker-row picker-row-open flex-col items-stretch gap-2">
-      <div className="flex items-center gap-3">
-        <IconField icon={icon} onChange={onChangeIcon} />
+      <div ref={rowRef} className="flex items-center gap-3">
+        <LookField look={look} name={name} onChange={onChangeLook} anchorRef={rowRef} />
         <input
           autoFocus
           className={INPUT_CLASS}
@@ -245,9 +251,10 @@ export function DeleteConfirmRow({
   );
 }
 
-/** A vault on this device, as a tile. The open one is tinted and says so;
- *  choosing it goes back to it. Edit and delete show in its corner on hover or
- *  focus. */
+/** A vault on this device, as a tile in its colour, its sign small in the
+ *  badge and large as a faint banner behind. The open one is tinted and
+ *  carries a check; choosing it goes back to it. Edit and delete show in its
+ *  corner on hover or focus. */
 export function VaultRow({
   vault, isActive, unreachable, isSwitching, busy, onSwitch, onEdit, onRelocate, onDelete,
 }: {
@@ -264,7 +271,8 @@ export function VaultRow({
   const { t } = useTranslation();
   const isUnreachable = unreachable !== null;
   return (
-    <div className={`picker-tile group${isActive ? ' picker-tile-active' : ''}`}>
+    <div className={`picker-tile group${isActive ? ' picker-tile-active' : ''}`} style={vaultColorStyle(vault.color)}>
+      <VaultBanner symbol={vault.symbol} />
       <button
         type="button"
         className="picker-tile-main"
@@ -274,13 +282,13 @@ export function VaultRow({
       >
         {/* Status beats identity: during a switch and with an unreachable
             folder, what is going on matters, not which vault it is. */}
-        <span className="picker-badge">
+        <VaultBadge symbol={vault.symbol}>
           {isSwitching
             ? <Loader2 size={18} className="animate-spin" />
             : isUnreachable
               ? <AlertTriangle size={18} className="text-danger" />
-              : <VaultGlyph icon={vault.icon} size={18} />}
-        </span>
+              : undefined}
+        </VaultBadge>
         <span className="block min-w-0">
           <span className="picker-row-name">{vault.name}</span>
           {unreachable ? (
@@ -288,13 +296,17 @@ export function VaultRow({
               <span className="truncate">{t(unreachable === 'denied' ? 'vault.accessDenied' : 'vault.missing')}</span>
             </span>
           ) : (
-            <StateLine />
+            <StateLine isActive={isActive} />
           )}
         </span>
       </button>
 
+      {isActive && (
+        <span className="picker-tile-check" aria-hidden>
+          <Check size={12} strokeWidth={3} />
+        </span>
+      )}
       <span className="picker-tile-corner">
-        {isActive && <span className="picker-tile-open">{t('start.opened')}</span>}
         <span className="picker-row-actions">
           {unreachable === 'missing' && (
             <Button tone="neutral" compact small title={t('vault.relocate')} aria-label={t('vault.relocate')} onClick={onRelocate}>

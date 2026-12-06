@@ -13,8 +13,11 @@ interface Props<T extends string> {
   /** The chosen colour; `null` = none. */
   current: T | null;
   onPick: (value: T | null) => void;
-  /** Tooltip and name of the first swatch, "no colour" (struck through). */
-  noneLabel: string;
+  /**
+   * Tooltip and name of the first swatch, "no colour" (struck through).
+   * Without it there is no such swatch — a choice that always has a colour.
+   */
+  noneLabel?: string;
   /**
    * For swatches inside a menu: they are menu radio items and one tab stop,
    * moved along by the arrow keys (roving tabindex); the menu's ↑/↓ reach
@@ -31,13 +34,15 @@ interface Props<T extends string> {
 
 /**
  * Round colour swatches in a row, or in rows of `columns`, with "no colour"
- * in front and a ring around the chosen one: the editor's text colours, a
- * tab's colour.
+ * in front (where it has a `noneLabel`) and a ring around the chosen one: the
+ * editor's text colours, a tab's colour, a vault's colour.
  */
 export default function ColorSwatches<T extends string>({
   options, current, onPick, noneLabel, roving = false, columns,
 }: Props<T>) {
-  const swatches: { value: T | null; fill?: string; label: string }[] = [{ value: null, label: noneLabel }, ...options];
+  const swatches: { value: T | null; fill?: string; label: string }[] = noneLabel === undefined
+    ? [...options]
+    : [{ value: null, label: noneLabel }, ...options];
   const [focused, setFocused] = useState(() => Math.max(0, swatches.findIndex((swatch) => swatch.value === current)));
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

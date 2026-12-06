@@ -1,20 +1,23 @@
 import { invoke } from '@tauri-apps/api/core';
 import { appDataDir } from '@tauri-apps/api/path';
 import { isWindows } from './platform';
+import { vaultLook, type VaultColor, type VaultSymbolName } from './vaultSymbols';
 
 export interface Vault {
   id: string;        // UUID; only a pre-`vaults.json` install still carries 'default'
   name: string;      // user-editable display name
   path: string;      // absolute directory holding emerald.db and images/
   createdAt: string; // ISO timestamp
-  /** User-chosen emoji. Absent means the generic vault glyph. */
-  icon?: string;
+  /** The sign on the vault's card (`lib/vaultSymbols.tsx`). */
+  symbol: VaultSymbolName;
+  /** The card's colour, by name. */
+  color: VaultColor;
 }
 
 /**
  * `version` is not read anywhere, and records travel through this module whole
- * (`vaults.push(entry)`, `{ ...v, ...patch }`), so a field a newer build wrote —
- * `icon`, say — survives an older build round-tripping the file. It is bumped
+ * (`vaults.push(entry)`, `{ ...v, ...patch }`), so a field a newer build wrote
+ * survives an older build round-tripping the file. It is bumped
  * only when the shape changes in a way that needs handling, not per field.
  */
 interface VaultsFile {
@@ -225,9 +228,12 @@ async function readVaultsFile(): Promise<VaultsFile> {
   // and the record itself is written back unchanged with every save
   // (`_unreadRecords`), so that a converter can still find it.
   const records = Array.isArray(parsed.vaults) ? parsed.vaults : [];
-  const isVault = (entry: unknown): entry is Vault => typeof entry === 'object' && entry !== null
-    && typeof (entry as Vault).path === 'string' && !!(entry as Vault).path;
-  const vaults = records.filter(isVault);
+  const isVault = (entry: unknown): entry is RawVaultRecord => typeof entry === 'object' && entry !== null
+    && typeof (entry as RawVaultRecord).path === 'string' && !!(entry as RawVaultRecord).path;
+  // Sign and colour read through `vaultLook`: a missing or unknown one — an
+  // emoji `icon` from before the signs — shows as the default. Only in memory;
+  // the next write of the list carries the result and drops the `icon`.
+  const vaults = records.filter(isVault).map(withLook);
   _unreadRecords = records.filter((entry) => !isVault(entry));
 
   // The fallback goes to the first existing vault: returning an id the
@@ -250,6 +256,15 @@ async function readVaultsFile(): Promise<VaultsFile> {
   }
 
   return data;
+}
+
+/** A record as `vaults.json` holds it: a folder checked, everything else unchecked. */
+type RawVaultRecord = Omit<Vault, 'symbol' | 'color'> & { symbol?: unknown; color?: unknown; icon?: unknown };
+
+/** Sign and colour checked (`vaultLook`), the emoji `icon` of older builds dropped. */
+function withLook(record: RawVaultRecord): Vault {
+  const { icon: _icon, symbol, color, ...rest } = record;
+  return { ...rest, ...vaultLook(symbol, color) };
 }
 
 async function saveVaultsFile(data: VaultsFile): Promise<void> {
@@ -407,7 +422,7 @@ export function newVaultBaseDir(): Promise<string> {
  */
 export async function newVaultRecord(
   name: string,
-  opts: { path?: string; icon?: string } = {},
+  opts: { path?: string; symbol?: VaultSymbolName; color?: VaultColor } = {},
 ): Promise<Vault> {
   const id = crypto.randomUUID();
   return {
@@ -415,9 +430,7 @@ export async function newVaultRecord(
     name,
     path: opts.path ?? (await defaultVaultDir(id)),
     createdAt: new Date().toISOString(),
-    // Conditionally spread, so that `'icon' in vault` means the same as after
-    // `applyVaultPatch(..., { icon: null })` — there the key disappears.
-    ...(opts.icon !== undefined && { icon: opts.icon }),
+    ...vaultLook(opts.symbol, opts.color),
   };
 }
 
@@ -459,26 +472,26 @@ export function discardNewVaultDirs(id: string, createdRoot: boolean): Promise<v
 
 export interface VaultPatch {
   name?: string;
-  /** `null` resets to the generic glyph; `undefined` leaves the icon alone. */
-  icon?: string | null;
+  symbol?: VaultSymbolName;
+  color?: VaultColor;
 }
 
 /**
  * Applies a patch to one record. Exported because the store mirrors the same
- * change into its own list and both have to agree on what `icon: null` means —
- * the key is removed, not written as `null`.
+ * change into its own list, and both have to agree on it.
  */
 export function applyVaultPatch(vault: Vault, patch: VaultPatch): Vault {
   const next: Vault = { ...vault };
   if (patch.name !== undefined) next.name = patch.name;
-  if (patch.icon === null) delete next.icon;
-  else if (patch.icon !== undefined) next.icon = patch.icon;
+  if (patch.symbol !== undefined) next.symbol = patch.symbol;
+  if (patch.color !== undefined) next.color = patch.color;
   return next;
 }
 
 /**
- * Edits a vault's display fields. Name and icon go in one write, because the
- * modal edits them in one step and a cancel has to leave both untouched.
+ * Edits a vault's display fields. Name, sign and colour go in one write,
+ * because the card edits them in one step and a cancel has to leave all of
+ * them untouched.
  */
 export async function updateVault(id: string, patch: VaultPatch): Promise<void> {
   const data = await loadVaultsFile();

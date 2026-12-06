@@ -1027,8 +1027,17 @@
     "title": "Vaults",
     "edit": "Edit",
     "save": "Save",
-    "icon": "Choose icon",
-    "resetIcon": "Use default icon",
+    "chooseSymbol": "Choose symbol and colour",
+    "symbol": "Symbol",
+    "color": "Colour",
+    "colors": {
+      "accent": "Accent",
+      "violet": "Violet",
+      "amber": "Amber",
+      "rose": "Red",
+      "blue": "Blue",
+      "grey": "Grey"
+    },
     "delete": "Delete",
     "namePlaceholder": "Vault name…",
     "add": "New Vault",
@@ -2028,6 +2037,20 @@
     "anchor": "Anchor",
     "hammer": "Hammer",
     "code": "Code"
+  },
+  "vaultSymbols": {
+    "pentagram": "Pentagram",
+    "hexagram": "Hexagram",
+    "ankh": "Ankh",
+    "triple-moon": "Triple moon",
+    "eye": "Eye",
+    "algiz": "Algiz",
+    "moon": "Moon",
+    "sun": "Sun",
+    "fire": "Fire",
+    "water": "Water",
+    "mercury": "Mercury",
+    "spiral": "Spiral"
   },
   "preview": {
     "tagTitle": "Tag",

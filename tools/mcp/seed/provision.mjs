@@ -25,7 +25,8 @@ function parseArgs(argv) {
   const out = {
     'vault-id': 'seed',
     name: 'MCP Test Vault',
-    icon: '\u{1F9EA}',
+    symbol: 'pentagram',
+    color: 'accent',
     locale: 'en',
     fixture: DEFAULT_FIXTURE,
     force: false,
@@ -88,7 +89,8 @@ async function provision(opts) {
       name: opts.name,
       path: vaultDir,
       createdAt: new Date().toISOString(),
-      icon: opts.icon,
+      symbol: opts.symbol,
+      color: opts.color,
     }],
     activeVaultId: vaultId,
   });

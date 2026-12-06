@@ -262,6 +262,7 @@ export function customThemeTokens({ base, colors: c }: CustomTheme): Record<stri
     'tab-color-pink': tabColors.pink,
     'tab-color-teal': tabColors.teal,
     'tab-color-lime': tabColors.lime,
+    'vault-color-grey': secondary,
     'search-bg': fade(c.panel, 80),
     'search-border': c.border,
     'search-inset': 'inset 0 0 0 transparent',

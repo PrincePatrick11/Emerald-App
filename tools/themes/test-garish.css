@@ -108,6 +108,7 @@ html[data-theme='test-garish'] {
   --tab-color-pink: hsl(320, 100%, 60%);
   --tab-color-teal: hsl(170, 100%, 60%);
   --tab-color-lime: hsl(85, 100%, 60%);
+  --vault-color-grey: hsl(300, 100%, 60%);
   --search-bg: hsl(240, 80%, 22%);
   --search-border: hsl(190, 90%, 45%);
   --search-inset: inset 0 1px 0 hsla(240, 90%, 70%, 0.2);

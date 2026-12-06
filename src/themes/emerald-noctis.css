@@ -121,6 +121,7 @@ html[data-theme='emerald-noctis'] {
   --tab-color-pink: #ec4899;
   --tab-color-teal: #14b8a6;
   --tab-color-lime: #84cc16;
+  --vault-color-grey: #d6d3d1;
   --search-bg: rgba(34, 28, 24, 0.9);
   --search-border: rgba(109, 91, 75, 0.5);
   --search-inset: inset 0 1px 0 rgba(255, 241, 223, 0.06);

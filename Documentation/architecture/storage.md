@@ -36,12 +36,14 @@ The user picks where the vault lives — Documents, a synced folder, another dri
 ```json
 {
   "version": 2,
-  "vaults": [{ "id": "uuid", "name": "My Vault", "path": "…/Documents/Emerald Vaults/My Vault", "createdAt": "…", "icon": "🌿" }],
+  "vaults": [{ "id": "uuid", "name": "My Vault", "path": "…/Documents/Emerald Vaults/My Vault", "createdAt": "…", "symbol": "pentagram", "color": "accent" }],
   "activeVaultId": "uuid"
 }
 ```
 
 Nothing reads `version`, and records travel through `vaultManager.ts` whole (`vaults.push(entry)`, `{ ...v, ...patch }`), so a field a newer build wrote survives an older build round-tripping the file. Bump the version only for a change that needs *handling*, not per added field.
+
+`symbol` and `color` are a vault's sign and colour on its tile, by name: a sign of `VAULT_SYMBOLS` and one of `VAULT_COLORS` (`lib/vaultSymbols.tsx` — the one place the signs live, so a symbol pack replaces them there). `readVaultsFile()` reads both through `vaultLook`: a missing or unknown name — the emoji `icon` of builds before the signs, a sign a later pack dropped — becomes pentagram in the accent colour, and the `icon` is dropped. That happens in memory; the next write of the list carries it — also over a name a newer build wrote, which an older build cannot show and does not keep: the list holds only signs the running build knows. The colour's shade comes from the theme (`--tab-color-*`, `--vault-color-grey`, the accent), never from the file.
 
 A fresh installation starts with an **empty** vault list: no `vaults.json` means a first start, and a list the user emptied stays empty. `readVaultsFile()` keeps only records with a `path`; one that still names a flat database file (`dbName`, from before per-vault directories) is left out and its file is not touched. `getActiveVaultPath()` throws `NO_ACTIVE_VAULT` rather than falling back to `vaults[0]`, which would open a different vault under the wrong id. `AppShell` gates on membership (`hasActiveVault`, not list length — `switchVault` rolls `activeVaultId` back to `''` on a failed open) and until then mounts only the title bar and the vault picker (the start page), since anything else would call `getDb()`.
 

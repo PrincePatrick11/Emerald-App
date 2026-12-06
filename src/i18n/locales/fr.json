@@ -1027,8 +1027,17 @@
     "title": "Vaults",
     "edit": "Modifier",
     "save": "Enregistrer",
-    "icon": "Choisir une icône",
-    "resetIcon": "Icône par défaut",
+    "chooseSymbol": "Choisir le symbole et la couleur",
+    "symbol": "Symbole",
+    "color": "Couleur",
+    "colors": {
+      "accent": "Accent",
+      "violet": "Indigo",
+      "amber": "Ambre",
+      "rose": "Rouge",
+      "blue": "Bleu",
+      "grey": "Gris"
+    },
     "delete": "Supprimer",
     "namePlaceholder": "Nom du vault…",
     "add": "Nouveau vault",
@@ -2028,6 +2037,20 @@
     "anchor": "Ancre",
     "hammer": "Marteau",
     "code": "Code"
+  },
+  "vaultSymbols": {
+    "pentagram": "Pentagramme",
+    "hexagram": "Hexagramme",
+    "ankh": "Ânkh",
+    "triple-moon": "Triple lune",
+    "eye": "Œil",
+    "algiz": "Algiz",
+    "moon": "Lune",
+    "sun": "Soleil",
+    "fire": "Feu",
+    "water": "Eau",
+    "mercury": "Mercure",
+    "spiral": "Spirale"
   },
   "preview": {
     "tagTitle": "Étiquette",

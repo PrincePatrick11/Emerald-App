@@ -572,9 +572,9 @@
     color: var(--menu-item-hover-text);
   }
 
-  /* The match in the title or in the text excerpt. The same accent mix
-     as `.picker-row-active .picker-badge` — the spot is tinted, not
-     outlined, so that a result list does not turn into a patchwork. */
+  /* The match in the title or in the text excerpt: an accent tint (22 %)
+     rather than an outline, so that a result list does not turn into a
+     patchwork. */
   /* The `rgba()` is the fallback for an engine without `color-mix` (WebKitGTK
      before 2.40). It takes `@supports`: a declaration with `var()` always parses,
      so a second line would win and then fail at computed-value time. */
@@ -1328,7 +1328,7 @@
   }
 
   .picker-tile {
-    @apply relative rounded-xl border transition-colors duration-150;
+    @apply relative overflow-hidden rounded-xl border transition-colors duration-150;
     background-color: var(--bg-surface-1);
     border-color: var(--border-soft);
   }
@@ -1354,7 +1354,12 @@
   }
 
   .picker-tile-main {
-    @apply flex flex-col justify-between gap-3 w-full h-28 px-4 py-3.5 text-left rounded-xl;
+    @apply relative flex flex-col justify-between gap-3 w-full h-28 px-4 py-3.5 text-left rounded-xl;
+  }
+
+  /* Above the banner, which comes first in the tile. */
+  .picker-tile-layer {
+    @apply relative;
   }
 
   .picker-tile-main:focus-visible {
@@ -1362,38 +1367,123 @@
     outline-offset: -2px;
   }
 
-  .picker-tile-main .picker-badge {
-    @apply w-9 h-9;
-  }
-
-  .picker-tile-active .picker-badge {
-    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
-    color: var(--accent-text);
-  }
-
   .picker-tile .picker-row-name {
     @apply font-medium;
     color: var(--text-primary);
   }
 
-  /* Top right: "open" on the open vault, edit and delete in its place on
-     hover or focus. */
+  /* Top right: edit and delete, on hover or focus. */
   .picker-tile-corner {
     @apply absolute top-3 right-3 flex items-center;
-  }
-
-  .picker-tile-open {
-    @apply text-[11px] font-medium transition-opacity duration-150;
-    color: var(--accent-text);
   }
 
   .picker-tile-corner .picker-row-actions {
     @apply absolute right-0;
   }
 
-  .picker-tile:hover .picker-tile-open,
-  .picker-tile:focus-within .picker-tile-open {
-    opacity: 0;
+  /* Bottom right of the open vault (Z9). */
+  .picker-tile-check {
+    @apply absolute bottom-3 right-3 flex items-center justify-center w-5 h-5 rounded-full pointer-events-none;
+    background-color: var(--accent);
+    /* The sheet's own colour: dark on Noctis' bright accent, light on
+       Parchment's deep one. */
+    color: var(--sheet-bg);
+  }
+
+  /* ── A vault's sign and colour (`VaultSign`, `VaultSymbolPicker`) ──
+     Everything here takes the vault's colour from `--vault-color`, set on
+     the tile, the preview or the badge itself (`vaultColorStyle`). */
+  .vault-badge {
+    @apply relative flex items-center justify-center w-8 h-8 rounded-lg border shrink-0 transition-colors duration-150;
+    color: var(--vault-color);
+    border-color: color-mix(in srgb, var(--vault-color) 50%, transparent);
+    background-color: color-mix(in srgb, var(--vault-color) 10%, transparent);
+  }
+
+  .vault-badge-interactive:hover {
+    background-color: color-mix(in srgb, var(--vault-color) 20%, transparent);
+  }
+
+  .vault-badge-interactive:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* The sign large, faint and thin, cut off at the top right. */
+  .vault-banner {
+    position: absolute;
+    right: -22px;
+    top: -20px;
+    width: 128px;
+    height: 128px;
+    color: var(--vault-color);
+    opacity: 0.2;
+    pointer-events: none;
+  }
+
+  .vault-symbol-picker {
+    @apply flex flex-col px-4 py-4;
+    width: min(30rem, calc(100vw - 1.5rem));
+  }
+
+  .vault-symbol-grid {
+    @apply grid grid-cols-6 gap-2 mb-4;
+  }
+
+  .vault-symbol-cell {
+    @apply flex flex-col items-center justify-center gap-1 min-w-0 h-14 px-1 rounded-lg border text-[10px] transition-colors duration-150;
+    border-color: var(--border-soft);
+    color: var(--text-secondary);
+  }
+
+  .vault-symbol-cell:hover {
+    background-color: var(--menu-item-hover-bg);
+    color: var(--text-primary);
+  }
+
+  .vault-symbol-cell--active,
+  .vault-symbol-cell--active:hover {
+    border-color: var(--choice-active-border);
+    background-color: var(--menu-item-active-bg);
+    color: var(--accent-text);
+  }
+
+  .vault-symbol-cell:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+
+  /* The chosen colour ringed in the text colour (Z9), not the accent —
+     the accent is a colour of the row itself. */
+  .vault-symbol-picker .color-swatches {
+    --swatch-gap: var(--menu-bg);
+    --swatch-ring: var(--text-primary);
+    gap: 10px;
+    padding-left: 3px;
+  }
+
+  .vault-symbol-picker .color-swatch {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* A small copy of the card, as it will look. */
+  .vault-symbol-preview {
+    @apply relative overflow-hidden ml-auto w-48 h-[70px] px-3 py-2.5 rounded-[10px] border shrink-0;
+    border-color: color-mix(in srgb, var(--vault-color) 60%, transparent);
+    background-color: color-mix(in srgb, var(--vault-color) 12%, transparent);
+  }
+
+  .vault-symbol-preview .vault-banner {
+    right: -18px;
+    top: -16px;
+    width: 100px;
+    height: 100px;
+  }
+
+  .vault-symbol-preview-name {
+    @apply relative block mt-7 text-[13px] font-medium truncate;
+    color: var(--text-primary);
   }
 
   .picker-tile:hover .picker-row-actions,
@@ -1431,8 +1521,7 @@
   .picker-tile-new:focus-visible,
   .start-theme-new:focus-visible,
   .start-theme:focus-visible,
-  .start-theme-remove:focus-visible,
-  .picker-badge-interactive:focus-visible {
+  .start-theme-remove:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
   }
@@ -1637,11 +1726,6 @@
     color: var(--text-muted);
   }
 
-  .picker-badge-interactive:hover {
-    background-color: var(--interactive-hover);
-    color: var(--text-primary);
-  }
-
   .picker-row-name {
     @apply block text-sm truncate;
     color: var(--text-secondary);
@@ -1654,7 +1738,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .picker-tile,
-    .picker-tile-open,
+    .vault-badge,
+    .vault-symbol-cell,
     .picker-tile-new,
     .picker-row-actions,
     .start-foot-action,

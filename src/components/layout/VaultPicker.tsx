@@ -19,6 +19,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { vaultOpenErrorKey } from '../../lib/db';
 import { hideLoadingScreen, hideSplash, showLoadingScreen } from '../../lib/splash';
 import { CreateRow, CreateTile, DeleteConfirmRow, EditRow, VaultRow } from './PickerRows';
+import { DEFAULT_VAULT_LOOK, type VaultLook } from '../../lib/vaultSymbols';
 import {
   DB_FILE,
   NEW_VAULT_TARGET_ERROR_KEY,
@@ -37,12 +38,12 @@ import {
     are mutually exclusive, so they share a single state. */
 type Editor =
   | { kind: 'none' }
-  | { kind: 'edit'; id: string; name: string; icon?: string }
+  | { kind: 'edit'; id: string; name: string; look: VaultLook }
   | { kind: 'confirmDelete'; id: string; deleteFiles: boolean }
   | {
       kind: 'create';
       name: string;
-      icon?: string;
+      look: VaultLook;
       /** `{Documents}/Emerald Vaults`, resolved once when the row is opened. */
       baseDir: string | null;
       /** Chosen by hand — then takes `baseDir` out of the running. */
@@ -197,11 +198,17 @@ export default function VaultPicker() {
 
   const closeEditor = () => setEditor({ kind: 'none' });
 
+  /** Merges a pick into the open editor's latest look — from the updater, not
+   *  this render's `editor`, so a sign and a colour picked in quick succession
+   *  both land. */
+  const changeLook = (change: Partial<VaultLook>) =>
+    setEditor((e) => (e.kind === 'edit' || e.kind === 'create' ? { ...e, look: { ...e.look, ...change } } : e));
+
   /** Resolves the default location before the row opens, so it shows a real
    *  path from the first frame instead of a placeholder. */
   const openCreateRow = useCallback(async () => {
     const baseDir = await newVaultBaseDir().catch(() => null);
-    setEditor({ kind: 'create', name: '', baseDir, customPath: null });
+    setEditor({ kind: 'create', name: '', look: DEFAULT_VAULT_LOOK, baseDir, customPath: null });
   }, []);
 
   /**
@@ -330,12 +337,12 @@ export default function VaultPicker() {
     if (!hadActive) await choose(record.id);
   }
 
-  async function commitEdit(id: string, name: string, icon?: string) {
+  async function commitEdit(id: string, name: string, look: VaultLook) {
     if (editor.kind !== 'edit' || editor.id !== id) return;
     const trimmed = name.trim();
     if (!trimmed) return;
     closeEditor();
-    await run('edit', () => updateVault(id, { name: trimmed, icon: icon ?? null }));
+    await run('edit', () => updateVault(id, { name: trimmed, ...look }));
   }
 
   async function commitCreate(pending: Extract<Editor, { kind: 'create' }>) {
@@ -353,7 +360,7 @@ export default function VaultPicker() {
         }
       }
       closeEditor();
-      await adoptVault(await newVaultRecord(name, { path: target ?? undefined, icon: pending.icon }));
+      await adoptVault(await newVaultRecord(name, { path: target ?? undefined, ...pending.look }));
     });
   }
 
@@ -500,10 +507,10 @@ export default function VaultPicker() {
                       {editor.kind === 'edit' && editor.id === v.id ? (
                         <EditRow
                           name={editor.name}
-                          icon={editor.icon}
+                          look={editor.look}
                           onChangeName={(name) => setEditor({ ...editor, name })}
-                          onChangeIcon={(icon) => setEditor({ ...editor, icon })}
-                          onCommit={() => commitEdit(v.id, editor.name, editor.icon)}
+                          onChangeLook={changeLook}
+                          onCommit={() => commitEdit(v.id, editor.name, editor.look)}
                           onCancel={closeEditor}
                         />
                       ) : editor.kind === 'confirmDelete' && editor.id === v.id ? (
@@ -523,7 +530,7 @@ export default function VaultPicker() {
                           isSwitching={switchingId === v.id}
                           busy={busy}
                           onSwitch={() => { void choose(v.id); }}
-                          onEdit={() => setEditor({ kind: 'edit', id: v.id, name: v.name, icon: v.icon })}
+                          onEdit={() => setEditor({ kind: 'edit', id: v.id, name: v.name, look: { symbol: v.symbol, color: v.color } })}
                           onRelocate={() => handleRelocate(v.id)}
                           onDelete={() => setEditor({ kind: 'confirmDelete', id: v.id, deleteFiles: false })}
                         />
@@ -534,11 +541,11 @@ export default function VaultPicker() {
                     {editor.kind === 'create' ? (
                       <CreateRow
                         name={editor.name}
-                        icon={editor.icon}
+                        look={editor.look}
                         baseDir={editor.baseDir}
                         customPath={editor.customPath}
                         onChangeName={(name) => setEditor({ ...editor, name })}
-                        onChangeIcon={(icon) => setEditor({ ...editor, icon })}
+                        onChangeLook={changeLook}
                         onPickFolder={async () => {
                           const customPath = await pickFolder();
                           if (customPath) setEditor({ ...editor, customPath });

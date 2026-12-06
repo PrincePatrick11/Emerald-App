@@ -11,6 +11,11 @@ export const TAB_COLORS = [
 ] as const;
 export type TabColor = (typeof TAB_COLORS)[number];
 
+/** The CSS colour a tab colour stands for in the current theme. */
+export function tabColorValue(color: TabColor): string {
+  return `var(--tab-color-${color})`;
+}
+
 export function isTabColor(value: unknown): value is TabColor {
   return (TAB_COLORS as readonly unknown[]).includes(value);
 }
