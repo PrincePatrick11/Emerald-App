@@ -207,12 +207,13 @@ export default function AppShell() {
         // version): the picker comes up instead, and says why unless it
         // was the user's own choice. `vaults.json` keeps the vault for the
         // next start.
-        if (keyErrorOf(err) !== VAULT_KEY_CANCELLED) {
+        const cancelled = keyErrorOf(err) === VAULT_KEY_CANCELLED;
+        if (!cancelled) {
           console.error('[boot] opening the vault failed', err);
           useVaultPickerStore.setState({ notice: vaultOpenErrorKey(err, 'vault.openFailed') });
           void lockVault(active.id).catch(() => {});
         }
-        await closeToSetup();
+        await closeToSetup(cancelled ? active.id : '');
       });
     })
       // Without a `catch` the error would stay an unhandled rejection in the

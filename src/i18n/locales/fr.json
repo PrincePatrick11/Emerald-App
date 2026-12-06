@@ -120,7 +120,6 @@
     "practice": "Pratique",
     "tasks": "Tâches",
     "settings": "Paramètres",
-    "startPage": "Page d’accueil",
     "allEntries": "Toutes les entrées",
     "symbols": "Symboles"
   },
@@ -1075,7 +1074,7 @@
     "createTitle": "Créer « {{name}} »",
     "createHint": "Tout ce que contient ce vault est chiffré : entrées, images et sauvegardes. Sans le mot de passe ou la clé de récupération que tu vas recevoir, rien n’est lisible – pas même par toi.",
     "encrypt": "Chiffrer le vault",
-    "plainHint": "Sans chiffrement, les entrées, images et sauvegardes restent lisibles sur le disque – quiconque accède au dossier peut les lire. Tu peux chiffrer le vault plus tard dans Réglages → Sécurité.",
+    "plainHint": "Sans chiffrement, les entrées, images et sauvegardes restent lisibles sur le disque – quiconque accède au dossier peut les lire. Tu peux chiffrer le vault plus tard dans le Cockpit, sous Sécurité.",
     "newPassword": "Nouveau mot de passe",
     "repeatPassword": "Répéter le mot de passe",
     "createSubmit": "Créer",
@@ -1121,7 +1120,6 @@
     "lockTitle": "Verrouiller le vault",
     "lockHint": "Ferme le vault maintenant ; le mot de passe est de nouveau requis, même s’il est mémorisé.",
     "lockTooltip": "Fermer le vault et exiger le mot de passe",
-    "lockNow": "Verrouiller maintenant",
     "rememberTooltip": "Les fichiers du dossier du vault restent chiffrés dans tous les cas.",
     "changeTooltip": "Les anciennes sauvegardes s’ouvrent toujours avec le mot de passe de leur création.",
     "currentPasswordTooltip": "Le mot de passe avec lequel tu déverrouilles ce vault",
@@ -1131,7 +1129,15 @@
     "encryptOldBackups": "Les sauvegardes existantes restent non chiffrées. Supprime-les si personne ne doit les lire.",
     "encryptSubmit": "Chiffrer",
     "encrypted": "Le vault est désormais chiffré.",
-    "encryptFailed": "Impossible de chiffrer le vault. Il est inchangé."
+    "encryptFailed": "Impossible de chiffrer le vault. Il est inchangé.",
+    "access": "Accès",
+    "lockedRow": "Le vault est verrouillé",
+    "lockedHint": "Mémoriser sur cet appareil, verrouiller et le mot de passe demandent le vault ouvert.",
+    "unlock": "Déverrouiller",
+    "lock": "Verrouiller",
+    "stateEncrypted": "chiffré",
+    "statePlain": "non chiffré",
+    "stateLocked": "verrouillé"
   },
   "backupKey": {
     "title": "Ouvrir la sauvegarde",
@@ -1287,10 +1293,24 @@
     "on": "Activé",
     "off": "Désactivé",
     "help": "Explication : {{name}}",
-    "cleanupTitle": "Nettoyer"
+    "cleanupTitle": "Nettoyer",
+    "editorSample": "Aperçu",
+    "editorSampleText": "Allumée sous la lune décroissante.",
+    "flowTitle": "À l’insertion",
+    "flowPhoto": "Photo",
+    "flowPhotoJpeg": "devient JPEG",
+    "flowPhotoKept": "reste telle quelle",
+    "flowEdge": "plus grand côté",
+    "flowEdgeKept": "taille conservée",
+    "flowMax": "max. {{size}}",
+    "flowMaxRejected": "sinon refusée",
+    "flowMaxNone": "aucune limite",
+    "needsOpenVault": "Ouvre d’abord le vault",
+    "trashSummary": "Corbeille {{count}} jour",
+    "trashSummary_other": "Corbeille {{count}} jours",
+    "trashSummaryNever": "Corbeille conservée"
   },
   "autoBackup": {
-    "title": "Sauvegarde automatique",
     "hint": "Sauvegarde les vaults cochés selon le calendrier tant qu’Emerald est ouvert, y compris ceux qui sont verrouillés. Chaque sauvegarde est une copie brute qui garde la protection du vault : celle d’un vault chiffré ne s’ouvre qu’avec son mot de passe ou sa clé de récupération, celle d’un vault non chiffré peut être lue par n’importe qui.",
     "interval": "Intervalle",
     "daily": "Chaque jour",
@@ -1325,7 +1345,14 @@
     "backgroundHint": "Emerald démarre brièvement sans fenêtre à l’ouverture de session puis toutes les heures et sauvegarde ce qui est dû, uniquement tant que votre session est ouverte. Les erreurs s’affichent ici à la prochaine ouverture.",
     "backgroundLastRun": "Dernière vérification en arrière-plan : il y a {{time}}",
     "errorBackgroundOn": "La tâche en arrière-plan n’a pas pu être configurée. Les sauvegardes continuent tant qu’Emerald est ouvert.",
-    "errorBackgroundOff": "La tâche en arrière-plan n’a pas pu être supprimée. Emerald réessaie au prochain démarrage ; d’ici là, la tâche ne sauvegarde rien."
+    "errorBackgroundOff": "La tâche en arrière-plan n’a pas pu être supprimée. Emerald réessaie au prochain démarrage ; d’ici là, la tâche ne sauvegarde rien.",
+    "vaults": "Vaults",
+    "plan": "Planification",
+    "everyWeekday": "Chaque {{day}}",
+    "kept": "{{n}} sur {{keep}} conservées",
+    "keptAll": "{{n}} conservées",
+    "off": "Ce vault n’est pas sauvegardé automatiquement.",
+    "setUp": "Configurer"
   },
   "contextMenu": {
     "openInNewTab": "Ouvrir dans un nouvel onglet",
@@ -1636,22 +1663,17 @@
       "description": "Dessinez sur une toile, sélectionnez le dessin et enregistrez-le comme symbole dans la barre latérale."
     }
   },
-  "sync": {
-    "title": "Synchronisation",
-    "comingLater": "La synchronisation arrivera dans la v0.3.0. D’ici là, chaque vault reste sur cet appareil."
-  },
-  "store": {
-    "comingLater": "La boutique arrive dans la v0.3.0 : découvrez et partagez modèles, blocs, thèmes et packs d’entrées."
-  },
   "start": {
-    "server": "Synchronisation",
-    "store": "Boutique",
-    "appearance": "Apparence",
     "links": "Liens",
     "version": "Version {{version}}",
     "opened": "ouvert",
     "byAuthor": "par {{name}}",
-    "updateServer": "Serveur de mises à jour"
+    "updateServer": "Serveur de mises à jour",
+    "design": "Design",
+    "themes": "Thèmes",
+    "cockpit": "Cockpit",
+    "availableFrom": "à partir de {{version}}",
+    "backup": "Sauvegarde"
   },
   "emeraldImport": {
     "title": "Importer",

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { LayoutGrid, Plus, Settings, type LucideIcon } from 'lucide-react';
+import { LayoutGrid, Plus, type LucideIcon } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AUX_VIEWS, TASKS_VIEW, type ViewId } from '../../lib/modules';
 import { selectActiveView, setActiveView, useTabStore } from '../../store/tabStore';
@@ -15,9 +15,8 @@ import { useRailViews } from './RailViews';
 import { RAIL_WIDTH } from '../../lib/areaLayout';
 import { FoldedAreasRail } from './areas/FoldedAreas';
 
-// SettingsModal and the two dialogs of a whole vault are chunks of their own,
-// loaded on first open — the latter drag the backup machinery (dbBackup) along.
-const SettingsModal = lazy(() => import('./settings/SettingsModal'));
+// The two dialogs of a whole vault are chunks of their own, loaded on first
+// open — they drag the backup machinery (dbBackup) along.
 const ImportModal = lazy(() => import('./import/ImportModal'));
 const ExportMenuModal = lazy(() => import('./export/ExportMenuModal'));
 import RailButton from '../ui/RailButton';
@@ -64,7 +63,6 @@ function RailDot({ tone }: { tone: 'accent' | 'danger' }) {
 export default function LeftSidebarRail() {
   const { t } = useTranslation();
   const activeViewType = useTabStore((s) => selectActiveView(s).type);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const railViews = useRailViews();
 
@@ -143,7 +141,7 @@ export default function LeftSidebarRail() {
       </div>
 
       {/* Bottom nav — always visible, read from the bottom: start page,
-          Settings, Trash, Tags, Categories, Images, Symbols */}
+          Trash, Tags, Categories, Images, Symbols */}
       <div className="sidebar-bottom-bar w-full flex-[1_0_auto] flex flex-col items-center justify-end gap-3 py-2">
         <div className={RAIL_GROUP}>
           {viewButton('symbols', AUX_VIEWS.symbols)}
@@ -153,13 +151,10 @@ export default function LeftSidebarRail() {
           {viewButton('trash', AUX_VIEWS.trash)}
         </div>
         <div className={RAIL_GROUP}>
-          <RailButton onClick={() => setSettingsOpen(true)} title={t('nav.settings')}>
-            <Settings size={18} />
-          </RailButton>
-          {/* Last, at the very bottom: the start page, the app's cockpit.
-              A found update shows here, since installing lives there — and a
-              failed automatic backup, since it is set there. The dot is
-              cleared once the page opens: then it has done its job. */}
+          {/* Last, at the very bottom: the start page, the app's cockpit,
+              with every setting. A found update shows here, since installing
+              lives there — and a failed automatic backup, since it is set
+              there. The dot is cleared once the page opens: then it has done its job. */}
           <RailButton
             onClick={() => {
               if (backupFailed) {
@@ -177,7 +172,7 @@ export default function LeftSidebarRail() {
             }}
             title={backupFailed
               ? t('autoBackup.failedDot')
-              : updateVersion ? t('settings.updateFound', { version: updateVersion }) : t('nav.startPage')}
+              : updateVersion ? t('settings.updateFound', { version: updateVersion }) : t('start.cockpit')}
             className="relative"
           >
             <LayoutGrid size={18} />
@@ -188,11 +183,6 @@ export default function LeftSidebarRail() {
 
       {createOpen && <CreateItemModal onClose={() => setCreateOpen(false)} />}
       {railViews.menu}
-      {settingsOpen && (
-        <Suspense fallback={null}>
-          <SettingsModal onClose={() => setSettingsOpen(false)} />
-        </Suspense>
-      )}
       {importOpen && (
         <Suspense fallback={null}>
           <ImportModal />

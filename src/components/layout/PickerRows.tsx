@@ -18,8 +18,8 @@ const INPUT_CLASS = 'input-field flex-1 min-w-0 rounded-md px-2.5 py-1.5 text-sm
 
 /**
  * Choose-folder button plus the folder the vault will actually land in.
- * Shared by the create row here and the add-vault backup import in the
- * settings modal — same choice, same display, same reset.
+ * Shared by the create row here, the add-vault backup import and the
+ * cockpit's backup page — same choice, same display, same reset.
  */
 export function VaultLocationRow({
   target, customPath, onPickFolder, onResetFolder,

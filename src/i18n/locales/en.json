@@ -120,7 +120,6 @@
     "practice": "Practice",
     "tasks": "Tasks",
     "settings": "Settings",
-    "startPage": "Start page",
     "allEntries": "All entries",
     "symbols": "Symbols"
   },
@@ -1075,7 +1074,7 @@
     "createTitle": "Create “{{name}}”",
     "createHint": "Everything in this vault is encrypted: entries, images and backups. Without the password or the recovery key you are about to receive, none of it can be read — not even by you.",
     "encrypt": "Encrypt vault",
-    "plainHint": "Without encryption, entries, images and backups lie readable on the disk — anyone who gets at the folder can read them. You can encrypt the vault later under Settings → Security.",
+    "plainHint": "Without encryption, entries, images and backups lie readable on the disk — anyone who gets at the folder can read them. You can encrypt the vault later in the cockpit under Security.",
     "newPassword": "New password",
     "repeatPassword": "Repeat password",
     "createSubmit": "Create",
@@ -1121,7 +1120,6 @@
     "lockTitle": "Lock vault",
     "lockHint": "Closes the vault now; the password is needed again, even if it is remembered.",
     "lockTooltip": "Close the vault and require the password",
-    "lockNow": "Lock now",
     "rememberTooltip": "The files in the vault folder stay encrypted either way.",
     "changeTooltip": "Older backups still open with the password they were made with.",
     "currentPasswordTooltip": "The password you unlock this vault with",
@@ -1131,7 +1129,15 @@
     "encryptOldBackups": "Existing backups stay unencrypted. Delete them if no one should read them.",
     "encryptSubmit": "Encrypt",
     "encrypted": "The vault is now encrypted.",
-    "encryptFailed": "Could not encrypt the vault. It is unchanged."
+    "encryptFailed": "Could not encrypt the vault. It is unchanged.",
+    "access": "Access",
+    "lockedRow": "The vault is locked",
+    "lockedHint": "Remembering on this device, locking and the password need the vault open.",
+    "unlock": "Unlock",
+    "lock": "Lock",
+    "stateEncrypted": "encrypted",
+    "statePlain": "not encrypted",
+    "stateLocked": "locked"
   },
   "backupKey": {
     "title": "Open backup",
@@ -1287,10 +1293,24 @@
     "on": "On",
     "off": "Off",
     "help": "Explain: {{name}}",
-    "cleanupTitle": "Clean up"
+    "cleanupTitle": "Clean up",
+    "editorSample": "Preview",
+    "editorSampleText": "Lit under a waning moon.",
+    "flowTitle": "When inserting",
+    "flowPhoto": "Photo",
+    "flowPhotoJpeg": "becomes JPEG",
+    "flowPhotoKept": "stays as it is",
+    "flowEdge": "longest edge",
+    "flowEdgeKept": "size stays",
+    "flowMax": "max. {{size}}",
+    "flowMaxRejected": "otherwise refused",
+    "flowMaxNone": "no limit",
+    "needsOpenVault": "Open the vault first",
+    "trashSummary": "Trash {{count}} day",
+    "trashSummary_other": "Trash {{count}} days",
+    "trashSummaryNever": "Trash kept"
   },
   "autoBackup": {
-    "title": "Automatic backup",
     "hint": "Backs up the ticked vaults on schedule while Emerald is running — locked ones too. Each backup is a raw copy and keeps the vault's protection: a backup of an encrypted vault opens only with its password or recovery key, one of an unencrypted vault can be read by anyone.",
     "interval": "Interval",
     "daily": "Daily",
@@ -1325,7 +1345,14 @@
     "backgroundHint": "Emerald starts briefly without a window at login and then every hour and backs up what is due – only while you are logged in. Errors show here the next time you open it.",
     "backgroundLastRun": "Last checked in the background: {{time}} ago",
     "errorBackgroundOn": "The background task could not be set up. Backups continue while Emerald is open.",
-    "errorBackgroundOff": "The background task could not be removed. Emerald tries again at its next start; until then the task backs up nothing."
+    "errorBackgroundOff": "The background task could not be removed. Emerald tries again at its next start; until then the task backs up nothing.",
+    "vaults": "Vaults",
+    "plan": "Schedule",
+    "everyWeekday": "Every {{day}}",
+    "kept": "{{n}} of {{keep}} kept",
+    "keptAll": "{{n}} kept",
+    "off": "This vault is not backed up automatically.",
+    "setUp": "Set up"
   },
   "contextMenu": {
     "openInNewTab": "Open in New Tab",
@@ -1636,22 +1663,17 @@
       "description": "Draw on a canvas, select the drawing and save it as a symbol in the sidebar."
     }
   },
-  "sync": {
-    "title": "Sync",
-    "comingLater": "Sync is coming in v0.3.0. Until then, every vault stays on this device."
-  },
-  "store": {
-    "comingLater": "The Store is coming in v0.3.0: discover and share templates, blocks, themes and entry packs."
-  },
   "start": {
-    "server": "Sync",
-    "store": "Store",
-    "appearance": "Appearance",
     "links": "Links",
     "version": "Version {{version}}",
     "opened": "open",
     "byAuthor": "by {{name}}",
-    "updateServer": "Update server"
+    "updateServer": "Update server",
+    "design": "Design",
+    "themes": "Themes",
+    "cockpit": "Cockpit",
+    "availableFrom": "from {{version}}",
+    "backup": "Backup"
   },
   "emeraldImport": {
     "title": "Import",

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SettingDef } from '../../../lib/settings/define';
 import { useSettingValue } from '../../../hooks/useSettingValue';
@@ -6,53 +6,46 @@ import type { FontChoice } from '../../../themes/theme';
 import FontPicker from '../../ui/FontPicker';
 import SegmentedControl from '../../ui/SegmentedControl';
 import { Switch } from '../../ui/Switch';
-import HelpTip from './HelpTip';
+import { SettingsRow } from './SettingsSection';
 import { LIST_VIEWS } from './settingViews';
 
 /**
- * One setting's row, drawn from its description alone: icon, name and "?" on
- * the left, the control its kind asks for on the right — a switch, a
- * segmented choice, a number, a font — or a list's own editor below. An
- * `own` setting has no row; its section draws it.
+ * One setting's row (`SettingsRow`), drawn from its description alone: icon,
+ * name and "?" on the left, the control its kind asks for on the right — a
+ * switch, a segmented choice, a number, a font — or a list's own editor below.
+ * An `own` setting has no row; its section draws it.
  */
 export default function SettingRow({ def }: { def: SettingDef }) {
   const { t } = useTranslation();
   const [value, setValue] = useSettingValue(def);
   const label = t(def.labelKey);
-  const help = def.helpKey ? <HelpTip text={t(def.helpKey)} label={label} /> : null;
-  const Icon = def.icon;
   const id = `setting-${def.key.replace(/\./g, '-')}`;
 
   if (def.kind === 'own') return null;
 
-  const name = (
-    <span className="flex items-center gap-2.5 min-w-0 text-[13px] leading-4">
-      {Icon && <Icon size={14} className="shrink-0" />}
-      {def.kind === 'choice' || def.kind === 'list'
-        ? <span>{label}</span>
-        // A click on the name toggles a switch, as in `SwitchRow`.
-        : <label htmlFor={id} className={def.kind === 'switch' ? 'cursor-pointer' : undefined}>{label}</label>}
-      {help}
-    </span>
-  );
-
-  return (
-    <div className="settings-setting-row" data-setting={def.key}>
-      {name}
-      {def.kind === 'switch' && <Switch id={id} checked={value === true} onChange={setValue} />}
-      {def.kind === 'choice' && (
+  let control: ReactNode;
+  switch (def.kind) {
+    case 'switch':
+      control = <Switch id={id} checked={value === true} onChange={setValue} />;
+      break;
+    case 'choice':
+      control = (
         <SegmentedControl
           ariaLabel={label}
           // Segments carry an index: an option's value may be `null` or a boolean.
           options={def.options.map((o, index) => ({ value: index, label: o.label(t), title: o.title?.(t) }))}
           value={def.options.findIndex((o) => o.value === value)}
           onChange={(index) => setValue(def.options[index].value)}
-          className="flex-wrap"
+          className="flex-wrap justify-end"
         />
-      )}
-      {def.kind === 'number' && <NumberField id={id} def={def} value={value} onChange={setValue} />}
-      {def.kind === 'font' && (
-        <div className="w-full">
+      );
+      break;
+    case 'number':
+      control = <NumberField id={id} def={def} value={value} onChange={setValue} />;
+      break;
+    case 'font':
+      control = (
+        <div className="w-56">
           <FontPicker
             id={id}
             value={value as FontChoice}
@@ -61,18 +54,27 @@ export default function SettingRow({ def }: { def: SettingDef }) {
             triggerClassName="input-field settings-field"
           />
         </div>
-      )}
-      {def.kind === 'list' && <ListView def={def} value={value} onChange={setValue} />}
-    </div>
-  );
-}
+      );
+      break;
+    case 'list': {
+      const View = LIST_VIEWS[def.view];
+      control = <View value={value} onChange={setValue} />;
+      break;
+    }
+  }
 
-function ListView({ def, value, onChange }: { def: Extract<SettingDef, { kind: 'list' }>; value: unknown; onChange: (value: unknown) => void }) {
-  const View = LIST_VIEWS[def.view];
   return (
-    <div className="w-full">
-      <View value={value} onChange={onChange} />
-    </div>
+    <SettingsRow
+      setting={def.key}
+      icon={def.icon}
+      label={label}
+      help={def.helpKey ? t(def.helpKey) : undefined}
+      // A click on the name toggles a switch, as in `SwitchRow`; a choice or a list has no one control to name.
+      htmlFor={def.kind === 'choice' || def.kind === 'list' ? undefined : id}
+      wide={def.kind === 'list'}
+    >
+      {control}
+    </SettingsRow>
   );
 }
 

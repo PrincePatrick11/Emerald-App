@@ -51,11 +51,11 @@ src/
 │   │   ├── LeaveGuardModal, VaultPicker        leave-an-edit question, vault picker (start view)
 │   │   ├── VaultKeyDialog, BackupUnlockDialog, RecoveryKeyBox, vaultKeyParts   password, unlock, recovery key
 │   │   ├── moduleViews.ts                      ViewId → lazy view (MainArea only)
-│   │   ├── PickerRows, PickerServerPanel, PickerStorePanel  the start page's vault rows and the sync/store placeholders
+│   │   ├── PickerRows                          the start page's vault tiles and rows
 │   │   ├── export/                             the export menu (ExportMenuModal), its entry checklist and the database options
 │   │   ├── import/                             the import window (ImportModal) and its part for a database file (useVaultImport)
-│   │   ├── start/                              the start page's brand, language, sections, Appearance, automatic backup, version and updates
-│   │   ├── settings/                           SettingsModal, one *Page per tab, sections
+│   │   ├── start/                              the start page (cockpit): brand, settings list, pages, design, automatic backup, language and updates
+│   │   ├── settings/                           the settings' rows and cards from the catalog, Security, cleaning up
 │   │   └── titlebar/                           custom title bar, menus, SearchModal
 │   ├── editors/
 │   │   └── text/     TextEditor, its host (toolbar, link picker, drops), TipTap extensions
@@ -104,7 +104,7 @@ src/
 │   ├── useDraftPage.ts          draft lifecycle of block/template pages
 │   ├── useGlobalSearch.ts, useDeepLink.ts, useLinkItems.ts
 │   ├── useNewFormRequest.ts     a collection view opens its own "New" when the rail's plus asks
-│   ├── useOutsideClick.ts, useCloseOnKeepEditing.ts, useHorizontalWheel.ts
+│   ├── useOutsideClick.ts, useHorizontalWheel.ts
 │   ├── useMouseNavigation.ts    mouse back/forward buttons, browser keys, ⌘[ / ⌘] on macOS
 │   ├── useCollapsedSet.ts, usePersistedFlag.ts, usePointerReorder.ts
 │   ├── useOpenInNewTabAction.tsx, useSaveAsTemplateAction.tsx
@@ -147,7 +147,7 @@ src/
 │   ├── importFile.ts, importPaths.ts   the import window's files: which it takes, opening one to see what it is, what it remembers
 │   ├── emerald/                 `manifest.ts` (the manifest, pure), `file.ts` (the `.emerald` commands, asking for a secret)
 │   ├── dbBackup.ts, importStaging.ts   a vault's content as `.vault.emerald`: export and restore, a raw backup's content read from its database
-│   ├── autoBackup.ts            automatic backup: the start page's setting and status (the schedule is Rust's)
+│   ├── autoBackup.ts            automatic backup: the cockpit's setting and status (the schedule is Rust's)
 │   ├── vaultManager.ts, vaultSettings.ts
 │   ├── altarBackground.ts, altarIcon.ts   the app's own altar backgrounds; the Altar block's icon
 │   ├── menuActions.ts, platform.ts, updates.ts, splash.ts
@@ -228,7 +228,7 @@ A serialized task must never await another task under its own key — it would w
 
 ### Code splitting
 
-`MainArea` loads every view with `React.lazy` via `VIEW_COMPONENTS` in `moduleViews.ts`, so TipTap (the largest chunk) only loads when an editor view first opens. `SettingsModal` is lazy for the same reason (it pulls in `dbBackup`). `menuActions.runMenuAction` imports the import modules (`emeraldFormat.ts` — and with it `marked` —, `export.ts` for its error message) with `await import()` per action, the export menu is lazy (and brings `dbBackup.ts` along); it loads `emeraldFormat.ts` for the linked-entry list or a `.emerald`, and `export.ts`, `htmlExport.ts`, `exportData.ts` (and `turndown`) only when it writes, and `src/i18n/index.ts` ships only `en` eagerly. `vite.config.ts` deliberately has **no catch-all vendor chunk** — a blanket `return "vendor"` would pull the lazy libraries back into the eager bundle.
+`MainArea` loads every view with `React.lazy` via `VIEW_COMPONENTS` in `moduleViews.ts`, so TipTap (the largest chunk) only loads when an editor view first opens. `menuActions.runMenuAction` imports the import modules (`emeraldFormat.ts` — and with it `marked` —, `export.ts` for its error message) with `await import()` per action, the export menu is lazy (and brings `dbBackup.ts` along); it loads `emeraldFormat.ts` for the linked-entry list or a `.emerald`, and `export.ts`, `htmlExport.ts`, `exportData.ts` (and `turndown`) only when it writes, and `src/i18n/index.ts` ships only `en` eagerly. `vite.config.ts` deliberately has **no catch-all vendor chunk** — a blanket `return "vendor"` would pull the lazy libraries back into the eager bundle.
 
 ## IPC Command Surface
 
@@ -250,7 +250,7 @@ All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from Ty
 | `vault_set_remembered` / `vault_is_remembered` / `keychain_available` | The "remember on this device" switch, its state, and whether the system has a keychain. |
 | `auto_backup_settings()` / `set_auto_backup_settings(vaults, interval, weekday, keep)` | The automatic backup's setting in `{appDataDir}/auto-backup.json`: which vaults, how often, how many kept, the picked folder, whether it also runs with the app closed — with whether this system can (`backgroundSupported`), a task that could not be set up or removed (`backgroundProblem`) and the last background run (`backgroundLastRun`). Setting it wakes the schedule. |
 | `set_auto_backup_background(enabled)` | Sets up or removes the system task that backs up while the app is closed, and stores the switch — see [Automatic Backup](architecture/storage.md#automatic-backup). |
-| `auto_backup_status(vault_ids)` / `pick_auto_backup_dir()` / `reset_auto_backup_dir()` / `back_up_vault_now(vault_id)` | Per vault its target folder, newest backup, running flag and last failure / native folder dialog, opened in Rust / back to each vault's `backups/` / today's raw backup of one vault now. The schedule itself runs in Rust and emits `auto-backup-changed`; no path crosses IPC — see [`security.md`](security.md#automatic-backups). |
+| `auto_backup_status(vault_ids)` / `pick_auto_backup_dir()` / `reset_auto_backup_dir()` / `back_up_vault_now(vault_id)` | Per vault its target folder, newest backup, number of backups, running flag and last failure / native folder dialog, opened in Rust / back to each vault's `backups/` / today's raw backup of one vault now. The schedule itself runs in Rust and emits `auto-backup-changed`; no path crosses IPC — see [`security.md`](security.md#automatic-backups). |
 | `pick_import_file(filter_name)` | The import window's open dialog, opened in Rust; the picked file — like one dragged in — is the one `read_emerald_file` / `read_file` may read outside the user's folders — see [`security.md`](security.md#the-file-chosen-for-the-import). |
 | `save_image(data_url, vault_id)` | Decode a data-URL, write it into the vault's `images/` — sealed and named by a keyed hash in an encrypted vault. Skips if it exists. Returns the **filename**. |
 | `copy_image_file(source, vault_id)` | Copy a file from an arbitrary path into the vault's `images/` under its content name. png/jpg/jpeg/gif/webp/svg only; rejects symlinks, canonicalizes the source and confines it to the allowed storage roots. Returns the filename. |
@@ -292,7 +292,7 @@ Tauri menu events (not `invoke`) come from the native menu and are received in `
 | `toggle-left-list` | View > Entry List |
 | `toggle-properties` | View > Properties — the floating properties window of the focused area |
 | `toggle-tab-bar` | View > Tab Bar — show or hide the focused area's tab strip |
-| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and entry list back, the entry list on "All entries", the properties windows open (with the rail hidden, Settings and the start page would otherwise be unreachable) |
+| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and entry list back, the entry list on "All entries", the properties windows open (with the rail hidden, the cockpit with the settings would otherwise be reachable only through the menu) |
 | `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on the entry list and the properties window no grab areas; hiding and showing them and Reset Layout still work |
 | `show-splash` | View > Show Loading Screen |
 | `navigate-back` | Mouse back, from Rust rather than a menu: macOS NSEvent monitor; on Windows mouse software's `WM_APPCOMMAND`, via `install_app_command_hook`. A raw button press on Windows and Linux never becomes this event — the page reads it directly, see [Navigation History](architecture/navigation.md#navigation-history) |

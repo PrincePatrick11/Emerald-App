@@ -1,10 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ListViewId } from '../../../lib/settings/define';
-import type { OwnSectionId } from '../../../lib/settings/catalog';
+import type { OwnSectionId, SectionId } from '../../../lib/settings/catalog';
 import EmojiDefaultsList from './EmojiDefaultsList';
-import SecurityPage from './SecurityPage';
+import SecurityPage, { SecurityValue } from './SecurityPage';
 import StorageCleanup from './StorageCleanup';
-import SyncPage from './SyncPage';
+import { EditorSample, ImageFlow } from './SectionIntros';
 
 /**
  * What the catalog's descriptions cannot draw by themselves, registered under
@@ -22,10 +22,19 @@ export const LIST_VIEWS: Record<ListViewId, ComponentType<ListViewProps>> = {
   emojiDefaults: EmojiDefaultsList as ComponentType<ListViewProps>,
 };
 
-/** What a section with content of its own gets from the window around it. */
-export interface SectionContentProps {
-  onClose: () => void;
-  /** Keeps the window open while `true` — a recovery key not yet stored. */
+/** The vault the cockpit shows the settings of. */
+export interface CockpitVaultProps {
+  /** `''` when there is none. */
+  vaultId: string;
+  /** Unlocked and loaded — what needs its database waits for that. */
+  vaultOpen: boolean;
+}
+
+/** What a section with content of its own gets from the cockpit around it. */
+export interface SectionContentProps extends CockpitVaultProps {
+  /** Opens the vault (asking for its password) — for what needs it open. */
+  onOpenVault: () => void;
+  /** Holds the section while `true` — a recovery key not yet stored, a re-encryption under way. */
   onBlockClose: (blocked: boolean) => void;
 }
 
@@ -33,5 +42,24 @@ export interface SectionContentProps {
 export const SECTION_CONTENT: Record<OwnSectionId, ComponentType<SectionContentProps>> = {
   security: SecurityPage,
   storage: StorageCleanup,
-  sync: SyncPage,
+};
+
+/** A card above a section's rows that shows what they do: a sample, a chain. */
+export const SECTION_INTRO: Partial<Record<SectionId, ComponentType>> = {
+  editor: EditorSample,
+  images: ImageFlow,
+};
+
+/**
+ * The short value of a section whose rows do not say it — shown grey in the
+ * cockpit's list and beside the section's heading. The others show their
+ * settings' values (`SectionSummary`).
+ */
+export const SECTION_VALUE: Partial<Record<SectionId, ComponentType<CockpitVaultProps>>> = {
+  security: SecurityValue,
+};
+
+/** A section that a later version brings: listed greyed out with the version, not to open. */
+export const SECTION_SOON: Partial<Record<SectionId, string>> = {
+  sync: '0.3.0',
 };

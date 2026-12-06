@@ -120,7 +120,6 @@
     "practice": "Praxis",
     "tasks": "Aufgaben",
     "settings": "Einstellungen",
-    "startPage": "Startseite",
     "allEntries": "Alle Einträge",
     "symbols": "Symbole"
   },
@@ -1075,7 +1074,7 @@
     "createTitle": "„{{name}}“ erstellen",
     "createHint": "Alles in diesem Vault wird verschlüsselt: Einträge, Bilder und Backups. Ohne das Passwort oder den Wiederherstellungsschlüssel, den du gleich bekommst, ist nichts davon lesbar – auch nicht für dich.",
     "encrypt": "Vault verschlüsseln",
-    "plainHint": "Ohne Verschlüsselung liegen Einträge, Bilder und Backups lesbar auf der Platte – wer an den Ordner kommt, kann sie lesen. Verschlüsseln kannst du den Vault später unter Einstellungen → Sicherheit.",
+    "plainHint": "Ohne Verschlüsselung liegen Einträge, Bilder und Backups lesbar auf der Platte – wer an den Ordner kommt, kann sie lesen. Verschlüsseln kannst du den Vault später im Cockpit unter Sicherheit.",
     "newPassword": "Neues Passwort",
     "repeatPassword": "Passwort wiederholen",
     "createSubmit": "Erstellen",
@@ -1121,7 +1120,6 @@
     "lockTitle": "Vault sperren",
     "lockHint": "Schließt den Vault sofort; danach braucht es wieder das Passwort, auch wenn er gemerkt ist.",
     "lockTooltip": "Vault schließen und Passwort verlangen",
-    "lockNow": "Jetzt sperren",
     "rememberTooltip": "Die Dateien im Vault-Ordner bleiben trotzdem verschlüsselt.",
     "changeTooltip": "Ältere Backups öffnen weiter mit dem Passwort, das bei ihrer Erstellung galt.",
     "currentPasswordTooltip": "Das Passwort, mit dem du diesen Vault entsperrst",
@@ -1131,7 +1129,15 @@
     "encryptOldBackups": "Bisherige Backups bleiben unverschlüsselt. Lösche sie, wenn niemand sie lesen soll.",
     "encryptSubmit": "Verschlüsseln",
     "encrypted": "Der Vault ist jetzt verschlüsselt.",
-    "encryptFailed": "Der Vault konnte nicht verschlüsselt werden. Er ist unverändert."
+    "encryptFailed": "Der Vault konnte nicht verschlüsselt werden. Er ist unverändert.",
+    "access": "Zugang",
+    "lockedRow": "Der Vault ist gesperrt",
+    "lockedHint": "Auf diesem Gerät merken, Sperren und das Passwort brauchen den geöffneten Vault.",
+    "unlock": "Entsperren",
+    "lock": "Sperren",
+    "stateEncrypted": "verschlüsselt",
+    "statePlain": "nicht verschlüsselt",
+    "stateLocked": "gesperrt"
   },
   "backupKey": {
     "title": "Backup öffnen",
@@ -1287,10 +1293,24 @@
     "on": "An",
     "off": "Aus",
     "help": "Erklärung: {{name}}",
-    "cleanupTitle": "Aufräumen"
+    "cleanupTitle": "Aufräumen",
+    "editorSample": "Vorschau",
+    "editorSampleText": "Bei abnehmendem Mond entzündet.",
+    "flowTitle": "Beim Einfügen",
+    "flowPhoto": "Foto",
+    "flowPhotoJpeg": "wird JPEG",
+    "flowPhotoKept": "bleibt, wie es ist",
+    "flowEdge": "längste Kante",
+    "flowEdgeKept": "Größe bleibt",
+    "flowMax": "max. {{size}}",
+    "flowMaxRejected": "sonst abgelehnt",
+    "flowMaxNone": "keine Grenze",
+    "needsOpenVault": "Erst den Vault öffnen",
+    "trashSummary": "Papierkorb {{count}} Tag",
+    "trashSummary_other": "Papierkorb {{count}} Tage",
+    "trashSummaryNever": "Papierkorb bleibt"
   },
   "autoBackup": {
-    "title": "Automatische Sicherung",
     "hint": "Sichert die angehakten Vaults nach Plan, solange Emerald läuft – auch gesperrte. Jede Sicherung ist eine Rohkopie und behält den Schutz des Vaults: Die Sicherung eines verschlüsselten Vaults öffnet sich nur mit dessen Passwort oder Wiederherstellungsschlüssel, die eines unverschlüsselten kann jeder lesen.",
     "interval": "Intervall",
     "daily": "Täglich",
@@ -1325,7 +1345,14 @@
     "backgroundHint": "Emerald startet dafür bei der Anmeldung und dann stündlich kurz ohne Fenster und sichert, was fällig ist – nur solange du angemeldet bist. Fehler siehst du beim nächsten Öffnen hier.",
     "backgroundLastRun": "Zuletzt im Hintergrund geprüft: vor {{time}}",
     "errorBackgroundOn": "Die Hintergrundaufgabe konnte nicht eingerichtet werden. Solange Emerald offen ist, wird weiter gesichert.",
-    "errorBackgroundOff": "Die Hintergrundaufgabe konnte nicht entfernt werden. Emerald versucht es beim nächsten Start erneut; bis dahin sichert sie nichts."
+    "errorBackgroundOff": "Die Hintergrundaufgabe konnte nicht entfernt werden. Emerald versucht es beim nächsten Start erneut; bis dahin sichert sie nichts.",
+    "vaults": "Vaults",
+    "plan": "Plan",
+    "everyWeekday": "Jeden {{day}}",
+    "kept": "{{n}} von {{keep}} behalten",
+    "keptAll": "{{n}} behalten",
+    "off": "Dieser Vault wird nicht automatisch gesichert.",
+    "setUp": "Einrichten"
   },
   "contextMenu": {
     "openInNewTab": "In neuem Tab öffnen",
@@ -1636,22 +1663,17 @@
       "description": "Zeichne auf einer Leinwand, wähle die Zeichnung aus und speichere sie in der Leiste als Symbol."
     }
   },
-  "sync": {
-    "title": "Synchronisation",
-    "comingLater": "Die Synchronisation kommt in v0.3.0. Bis dahin bleibt jeder Vault auf diesem Gerät."
-  },
-  "store": {
-    "comingLater": "Der Store kommt in v0.3.0: Vorlagen, Blöcke, Themes und Eintrags-Packs entdecken und teilen."
-  },
   "start": {
-    "server": "Synchronisation",
-    "store": "Store",
-    "appearance": "Aussehen",
     "links": "Links",
     "version": "Version {{version}}",
     "opened": "geöffnet",
     "byAuthor": "von {{name}}",
-    "updateServer": "Update-Server"
+    "updateServer": "Update-Server",
+    "design": "Design",
+    "themes": "Themes",
+    "cockpit": "Cockpit",
+    "availableFrom": "ab {{version}}",
+    "backup": "Sicherung"
   },
   "emeraldImport": {
     "title": "Import",

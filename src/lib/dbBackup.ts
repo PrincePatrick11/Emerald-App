@@ -1773,7 +1773,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
 
 /**
  * The content kinds of the backup and their labels. A record instead of a list,
- * as with the settings groups in the settings window: a new kind without a
+ * as with the settings catalog's sections: a new kind without a
  * label is a type error, not a forgotten entry.
  *
  * One truth for four places that previously each kept the same list:

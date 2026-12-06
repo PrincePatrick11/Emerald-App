@@ -1109,11 +1109,12 @@
     border-color: var(--border-strong);
   }
 
-  /* ── Start page (the vault picker) ─────────────────────────────────────
+  /* ── Start page (the vault picker), the cockpit ───────────────────────
      The whole window, as the shell is: the brand on the frame at the left,
      one sheet beside it. On the sheet the vaults as tiles across the width,
-     server and appearance side by side below, each headed as a view heads its
-     groups, and at its foot language and updates. Tiles and panels take
+     below them the settings as a list beside the design and backup cards,
+     each headed as a view heads its groups, and at its foot language and
+     updates. A page of the cockpit replaces vaults and columns. Tiles and panels take
      the tokens of `.panel-interactive` rather than the class: it carries
      per-theme overrides (html[data-theme=…] .panel-interactive, 0-2-1) that
      outrank an active tint on top (design.md, Specificity Traps). */
@@ -1164,15 +1165,142 @@
     max-width: 1080px;
   }
 
-  .start-columns {
-    @apply grid gap-10;
+  /* The settings list on the left, design and backup on the right; one
+     above the other in a narrow window. */
+  .cockpit-columns {
+    @apply grid gap-x-6 gap-y-8;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     align-items: start;
   }
 
-  /* The placeholders for what a later version brings, one above the other. */
-  .start-later {
-    @apply flex flex-col gap-10 min-w-0;
+  @media (min-width: 1100px) {
+    .cockpit-columns {
+      grid-template-columns: 1.2fr 1fr;
+    }
+  }
+
+  /* A card of the overview: the list, the design, the backup. */
+  .cockpit-card,
+  .cockpit-list,
+  .settings-card {
+    @apply rounded-xl border;
+    background-color: var(--bg-surface-1);
+    border-color: var(--border-soft);
+  }
+
+  .cockpit-card {
+    @apply p-3;
+  }
+
+  .cockpit-list {
+    @apply overflow-hidden;
+  }
+
+  .cockpit-list > li + li {
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .cockpit-list-item {
+    @apply flex items-center gap-3 w-full h-[42px] px-3.5 text-left text-[13px] transition-colors duration-150;
+    color: var(--text-primary);
+  }
+
+  .cockpit-list-item:hover:not(:disabled) {
+    background-color: var(--interactive-hover);
+  }
+
+  .cockpit-list-item:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  .cockpit-list-item:disabled {
+    @apply cursor-default;
+  }
+
+  /* A section a later version brings. */
+  .cockpit-list-item:disabled .cockpit-list-icon,
+  .cockpit-list-item:disabled > span {
+    opacity: 0.5;
+  }
+
+  .cockpit-list-icon {
+    @apply shrink-0;
+    color: var(--accent-text);
+  }
+
+  .cockpit-list-value {
+    @apply text-xs truncate min-w-0 max-w-[55%];
+    color: var(--text-subtle);
+  }
+
+  .cockpit-list-chevron {
+    @apply shrink-0;
+    color: var(--text-subtle);
+  }
+
+  /* "‹ Cockpit · Vault" above a page. */
+  .cockpit-crumb {
+    @apply flex items-center gap-2 min-w-0 text-xs;
+    color: var(--text-subtle);
+  }
+
+  .cockpit-crumb-vault {
+    @apply font-medium;
+    color: var(--text-primary);
+  }
+
+  /* A page: the pages on the left, the open one's cards on the right. */
+  .cockpit-page {
+    @apply flex gap-7 items-start;
+  }
+
+  .cockpit-nav {
+    @apply flex flex-col gap-0.5 w-[190px] shrink-0 sticky top-0;
+  }
+
+  .cockpit-nav-item {
+    @apply flex items-center gap-2.5 w-full px-2.5 py-2 rounded-md text-[13px] text-left transition-colors;
+  }
+
+  .cockpit-nav-item:disabled {
+    @apply cursor-default;
+    opacity: 0.5;
+  }
+
+  .cockpit-nav-rule {
+    @apply my-2 mx-1;
+    border: none;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .cockpit-main {
+    @apply flex flex-col gap-4 flex-1 min-w-0;
+  }
+
+  .cockpit-head {
+    @apply flex items-center gap-3 mt-0.5 mb-0.5;
+  }
+
+  .cockpit-head-icon {
+    @apply shrink-0;
+    color: var(--accent-text);
+  }
+
+  .cockpit-head-title {
+    @apply text-xl font-semibold;
+    color: var(--text-primary);
+  }
+
+  /* What the page is set to — "encrypted" — at the right of the heading. */
+  .cockpit-head-value {
+    @apply ml-auto rounded-md border px-2 py-0.5 text-xs;
+    border-color: var(--choice-active-border);
+    color: var(--accent-text);
+  }
+
+  .cockpit-head-value:empty {
+    display: none;
   }
 
   .start-section {
@@ -1186,13 +1314,6 @@
   .start-section-label {
     @apply flex items-center gap-2 text-xs font-semibold uppercase tracking-wider outline-none;
     color: var(--text-subtle);
-  }
-
-  /* A panel that is no choice: the placeholders for sync and the store. */
-  .start-panel {
-    @apply rounded-xl border p-4;
-    background-color: var(--bg-surface-1);
-    border-color: var(--border-soft);
   }
 
   /* ── The vault tiles ── */
@@ -1357,6 +1478,95 @@
     @apply h-full min-h-[104px];
   }
 
+  /* The design card's preview: the theme large, a list on its frame. */
+  .start-theme-preview.start-theme-preview-large {
+    @apply h-28 p-2.5 gap-2.5 pl-2.5;
+    border: 1px solid var(--border-soft);
+  }
+
+  .start-theme-list {
+    @apply flex flex-col gap-2 w-16 pt-1.5;
+  }
+
+  .start-theme-list > span {
+    @apply block h-1 rounded-full;
+  }
+
+  .start-theme-preview-large .start-theme-sheet {
+    @apply gap-2 p-3;
+  }
+
+  /* A dot per theme under the preview, the plus to import one, the name at the right. */
+  .start-theme-dots {
+    @apply flex items-center gap-2 mt-2.5;
+  }
+
+  .start-theme-dot {
+    @apply flex items-center justify-center w-[30px] h-[30px] rounded-full border-2 border-transparent shrink-0 transition-colors;
+  }
+
+  .start-theme-dot > span {
+    @apply block w-[22px] h-[22px] rounded-full;
+    box-shadow: inset 0 0 0 1px var(--border-soft);
+  }
+
+  .start-theme-dot:hover {
+    border-color: var(--border-strong);
+  }
+
+  .start-theme-dot.start-theme-dot-active {
+    border-color: var(--accent);
+  }
+
+  .start-theme-dot.start-theme-dot-add {
+    border: 1px dashed var(--border-strong);
+    color: var(--text-muted);
+  }
+
+  .start-theme-dot-add:hover {
+    color: var(--text-primary);
+  }
+
+  .start-theme-name {
+    @apply ml-auto flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] transition-colors;
+    color: var(--text-secondary);
+  }
+
+  .start-theme-name:hover {
+    color: var(--text-primary);
+    background-color: var(--interactive-hover);
+  }
+
+  .start-theme-dot:focus-visible,
+  .start-theme-name:focus-visible,
+  .start-backup-foot:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  /* A bar per kept backup; the slots still to fill in grey. */
+  .start-backup-bars {
+    @apply flex gap-1.5 mt-3;
+  }
+
+  .start-backup-bars > span {
+    @apply flex-1 h-1.5 rounded-full;
+    background-color: var(--border-soft);
+  }
+
+  .start-backup-bars > .start-backup-bar-on {
+    background-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+
+  .start-backup-foot {
+    @apply flex items-center justify-between w-full mt-1.5 rounded text-[11px] transition-colors;
+    color: var(--text-subtle);
+  }
+
+  .start-backup-foot:hover {
+    color: var(--text-primary);
+  }
+
   .start-theme-remove {
     @apply absolute top-3 right-3 flex items-center justify-center w-5 h-5 rounded-md opacity-0 transition-opacity duration-150;
     background-color: var(--bg-surface-2);
@@ -1450,7 +1660,12 @@
     .start-foot-action,
     .start-theme,
     .start-theme-new,
-    .start-theme-remove {
+    .start-theme-remove,
+    .start-theme-dot,
+    .start-theme-name,
+    .start-backup-foot,
+    .cockpit-list-item,
+    .cockpit-nav-item {
       transition: none;
     }
   }
@@ -1696,33 +1911,92 @@
     box-shadow: inset 0 0 0 1px var(--choice-active-border);
   }
 
-  /* ── Settings window ───────────────────────────────────────────────────
-     One language for all pages: a section (SettingsSection) carries
-     heading, description and its content without a card around it. The
-     input fields compose `.input-field` (colours) with their sizes,
-     containers take `.panel`; classes of their own exist only for what
-     neither covers. */
-  /* The size of the fields in the settings window; the colours come from
-     `.input-field`, which this class is always used together with. */
+  /* ── Settings in the cockpit ───────────────────────────────────────────
+     One language for all pages (Z9): cards (`SettingsSection`) with a small
+     title and rows — icon, name, "?" on the left, the control on the right.
+     The input fields compose `.input-field` (colours) with their sizes. */
+  /* The size of the fields in the settings and the vault dialogs; the colours
+     come from `.input-field`, which this class is always used together with. */
   .settings-field {
     @apply w-full rounded-md px-3 py-2 text-sm outline-none transition-colors;
   }
 
-  .settings-row {
-    @apply flex items-center justify-between gap-3 rounded-md border px-3 py-2;
-    background-color: color-mix(in srgb, var(--bg-surface-1) 70%, transparent);
-    border-color: var(--border-soft);
+  /* No `overflow: hidden`: a "?" opens its note over the card's edge. */
+  .settings-card-title {
+    @apply flex items-center gap-2 px-3.5 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider;
+    color: var(--text-subtle);
   }
 
-  /* One setting from the catalog (`SettingRow`): icon, name and "?" on the
-     left, its control on the right — or under the name, full width, when it
-     does not fit beside it. Rows of a section are parted by a fine line. */
+  .settings-card-body {
+    @apply px-3.5 py-3;
+  }
+
+  .settings-card-title + .settings-card-body {
+    @apply pt-1.5;
+  }
+
+  /* One row (`SettingsRow`): icon, name and "?" on the left, its control on
+     the right — or under the name, full width, when it does not fit beside
+     it. Rows of a card are parted by a fine line. */
   .settings-setting-row {
-    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5;
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 text-[13px];
+    color: var(--text-primary);
   }
 
-  .settings-setting-row + .settings-setting-row {
+  .settings-setting-row + .settings-setting-row,
+  .settings-card-body + .settings-setting-row,
+  .settings-setting-row + .settings-card-body {
     border-top: 1px solid var(--border-soft);
+  }
+
+  /* The name keeps its line; a control that does not fit beside it wraps below. */
+  .settings-row-name {
+    @apply flex items-center gap-3 max-w-full;
+    flex: 1 0 auto;
+  }
+
+  .settings-row-name > svg {
+    color: var(--text-muted);
+  }
+
+  .settings-row-control {
+    @apply flex justify-end min-w-0 ml-auto;
+  }
+
+  /* The password fields side by side, one above the other when narrow. */
+  .settings-key-fields {
+    @apply grid gap-3;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  /* The editor's sample line, in its font and size. */
+  .settings-editor-sample {
+    font-family: var(--font-editor);
+    font-size: var(--editor-font-size);
+    line-height: 1.5;
+    color: var(--text-primary);
+  }
+
+  /* The images' chain: what happens to a picture on the way in. */
+  .settings-flow {
+    @apply flex items-center gap-2.5;
+  }
+
+  .settings-flow-step {
+    @apply flex-1 min-w-0 rounded-lg border px-2.5 py-2 text-center text-xs;
+    border-color: var(--border-soft);
+    background-color: var(--bg-surface-2);
+    color: var(--text-muted);
+  }
+
+  .settings-flow-step b {
+    @apply block text-[13px] font-semibold mb-0.5;
+    color: var(--text-primary);
+  }
+
+  .settings-flow-step.settings-flow-step-on {
+    border-color: var(--choice-active-border);
+    background-color: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   /* The "?" behind a setting's name (`HelpTip`). */

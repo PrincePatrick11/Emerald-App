@@ -42,6 +42,8 @@ export interface VaultBackupStatus {
   dir: string;
   /** Day of its most recent automatic backup, `YYYY-MM-DD`. */
   newest: string | null;
+  /** How many of its automatic backups are there. */
+  count: number;
   running: boolean;
   error: AutoBackupError | null;
 }

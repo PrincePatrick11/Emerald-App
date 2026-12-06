@@ -25,18 +25,19 @@ import {
 // ── Sections ──────────────────────────────────────────────────────────────────
 
 export const SETTINGS_SECTIONS = [
-  { id: 'appearance', icon: Palette, labelKey: 'settings.sectionAppearance', placement: 'list' },
+  { id: 'appearance', icon: Type, labelKey: 'settings.sectionAppearance', placement: 'list' },
   { id: 'editor', icon: PenLine, labelKey: 'settings.sectionEditor', helpKey: 'settings.sectionEditorHint', placement: 'list' },
   { id: 'entries', icon: FileText, labelKey: 'settings.sectionEntries', placement: 'list' },
   { id: 'images', icon: Image, labelKey: 'settings.sectionImages', helpKey: 'settings.imagesHint', placement: 'list' },
   { id: 'areas', icon: Columns2, labelKey: 'settings.sectionAreas', placement: 'list' },
   { id: 'security', icon: ShieldCheck, labelKey: 'settings.pageSecurity', own: true, placement: 'list' },
   { id: 'storage', icon: HardDrive, labelKey: 'settings.storage', own: true, placement: 'list' },
-  { id: 'sync', icon: Cloud, labelKey: 'settings.pageSync', own: true, placement: 'list' },
-  // Shown elsewhere: the start page has language and design, the templates their default.
-  // These exist only so their `own` settings can say where they are shown; the settings window lists none of them.
+  // Comes with a later version: listed, not yet to open (`SECTION_SOON`).
+  { id: 'sync', icon: Cloud, labelKey: 'settings.pageSync', placement: 'list' },
+  // Shown elsewhere: the cockpit's foot has the language, its design page the theme, the templates their default.
+  // These exist only so their `own` settings can say where they are shown; the settings list shows none of them.
   { id: 'language', icon: Languages, labelKey: 'settings.language', placement: 'elsewhere' },
-  { id: 'design', icon: SwatchBook, labelKey: 'start.appearance', placement: 'elsewhere' },
+  { id: 'design', icon: SwatchBook, labelKey: 'start.design', placement: 'elsewhere' },
   { id: 'templates', icon: FileText, labelKey: 'settings.groupTemplates', placement: 'elsewhere' },
 ] as const satisfies readonly SectionDef[];
 
@@ -210,6 +211,8 @@ export const VAULT_SETTINGS = [
     key: 'trash.retentionDays', section: 'storage', scope: 'vault', icon: Trash2,
     labelKey: 'settings.trashRetention', helpKey: 'settings.trashRetentionHint', default: 30,
     options: sizedOptions([7, 14, 30, 60, 90, null], (count, t) => t('settings.trashRetentionDays', { count }), 'settings.trashRetentionNever'),
+    // Out of its row, "30 days" alone does not say what of.
+    summary: (value, t) => (value === null ? t('settings.trashSummaryNever') : t('settings.trashSummary', { count: value })),
   }),
 
   // Templates — set with the templates (`DefaultTemplateSection`).
@@ -239,12 +242,12 @@ export const DEVICE_SETTINGS = [
   }),
   // The selection checks against the custom themes beside it in the file.
   ownSetting<'theme', ThemeSelection>({
-    key: 'theme', section: 'design', scope: 'device', icon: Palette, labelKey: 'start.appearance',
+    key: 'theme', section: 'design', scope: 'device', icon: Palette, labelKey: 'start.design',
     default: DEFAULT_THEME_ID,
     normalize: (raw, file) => normalizeThemeSelection(asString(raw), normalizeCustomThemes(file.customThemes)),
   }),
   ownSetting<'customThemes', CustomTheme[]>({
-    key: 'customThemes', section: 'design', scope: 'device', icon: SwatchBook, labelKey: 'start.appearance',
+    key: 'customThemes', section: 'design', scope: 'device', icon: SwatchBook, labelKey: 'start.design',
     default: [], normalize: normalizeCustomThemes,
   }),
 ] as const;

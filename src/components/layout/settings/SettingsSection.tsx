@@ -1,39 +1,81 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle, Check, CloudOff } from 'lucide-react';
+import { AlertTriangle, Check, CloudOff, type LucideIcon } from 'lucide-react';
 import HelpTip from './HelpTip';
 
 /**
- * The heading of a settings section: icon plus title on `.label-xs`, the
- * font rules the sidebars use too. `description` says in one sentence what
- * the section does — behind a "?" beside the title (`HelpTip`), not as text
- * under it.
+ * A card of the cockpit's settings (Z9): a small uppercase title — with a "?"
+ * (`HelpTip`) for what the card is about, not a sentence under it — and below
+ * it rows (`SettingsRow`, `SettingRow`) parted by fine lines, or free content
+ * in `SettingsCardBody`. Without a title the rows start at the top.
  */
 export default function SettingsSection({
-  icon,
   title,
   description,
+  aside,
   children,
 }: {
-  icon: ReactNode;
-  title: string;
+  title?: string;
   description?: string;
+  /** At the right of the title. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section>
-      <div className="label-xs flex items-center gap-2 mb-2">
-        {icon}
-        {title}
-        {description && <HelpTip text={description} label={title} />}
-      </div>
+    <section className="settings-card">
+      {title && (
+        <div className="settings-card-title">
+          {title}
+          {description && <HelpTip text={description} label={title} />}
+          {aside && <span className="ml-auto">{aside}</span>}
+        </div>
+      )}
       {children}
     </section>
   );
 }
 
+/** Content of a card that is not a row: fields, a recovery key, a status. */
+export function SettingsCardBody({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`settings-card-body${className ? ` ${className}` : ''}`}>{children}</div>;
+}
+
+/**
+ * One row of a card: icon, name and "?" on the left, the control on the
+ * right — or, when it does not fit beside them, under them over the full
+ * width. `SettingRow` draws a catalog setting with it; a section's own
+ * content (security, cleaning up, backup) draws its rows with it too.
+ */
+export function SettingsRow({ icon: Icon, label, help, htmlFor, wide, setting, children }: {
+  icon?: LucideIcon;
+  label: ReactNode;
+  /** The explanation behind the "?". */
+  help?: string;
+  /** A click on the name acts on this control (a switch toggles). */
+  htmlFor?: string;
+  /** The control takes the full width under the name. */
+  wide?: boolean;
+  /** A catalog setting's key, as `data-setting` for selectors that outlive a session. */
+  setting?: string;
+  children?: ReactNode;
+}) {
+  const text = typeof label === 'string' ? label : '';
+  return (
+    <div className="settings-setting-row" data-setting={setting}>
+      <span className="settings-row-name">
+        {Icon && <Icon size={16} className="shrink-0" />}
+        {htmlFor
+          ? <label htmlFor={htmlFor} className="cursor-pointer min-w-0">{label}</label>
+          : <span className="min-w-0">{label}</span>}
+        {help && <HelpTip text={help} label={text} />}
+      </span>
+      {children && <div className={wide ? 'w-full' : 'settings-row-control'}>{children}</div>}
+    </div>
+  );
+}
+
 /**
  * The feedback for an action: a symbol and a sentence. It used to be written
- * out on every page of the window separately — ten times the same chain, sometimes with
+ * out on every settings page separately — ten times the same chain, sometimes with
  * `items-center gap-1`, sometimes with `items-start gap-1.5`.
  *
  * `success` green, `error` red, `muted` quiet: an outcome that is not a defect

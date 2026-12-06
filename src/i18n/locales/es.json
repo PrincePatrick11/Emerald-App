@@ -120,7 +120,6 @@
     "practice": "Práctica",
     "tasks": "Tareas",
     "settings": "Ajustes",
-    "startPage": "Página de inicio",
     "allEntries": "Todas las entradas",
     "symbols": "Símbolos"
   },
@@ -1075,7 +1074,7 @@
     "createTitle": "Crear «{{name}}»",
     "createHint": "Todo lo que hay en este vault se cifra: entradas, imágenes y copias de seguridad. Sin la contraseña o la clave de recuperación que vas a recibir, nada de ello se puede leer, ni siquiera por ti.",
     "encrypt": "Cifrar el vault",
-    "plainHint": "Sin cifrado, las entradas, imágenes y copias de seguridad quedan legibles en el disco: cualquiera que acceda a la carpeta puede leerlas. Puedes cifrar el vault más adelante en Ajustes → Seguridad.",
+    "plainHint": "Sin cifrado, las entradas, imágenes y copias de seguridad quedan legibles en el disco: cualquiera que acceda a la carpeta puede leerlas. Puedes cifrar el vault más adelante en el Cockpit, en Seguridad.",
     "newPassword": "Nueva contraseña",
     "repeatPassword": "Repetir contraseña",
     "createSubmit": "Crear",
@@ -1121,7 +1120,6 @@
     "lockTitle": "Bloquear vault",
     "lockHint": "Cierra el vault ahora; después hace falta de nuevo la contraseña, aunque esté recordada.",
     "lockTooltip": "Cerrar el vault y exigir la contraseña",
-    "lockNow": "Bloquear ahora",
     "rememberTooltip": "Los archivos de la carpeta del vault siguen cifrados en cualquier caso.",
     "changeTooltip": "Las copias de seguridad antiguas se siguen abriendo con la contraseña con la que se crearon.",
     "currentPasswordTooltip": "La contraseña con la que desbloqueas este vault",
@@ -1131,7 +1129,15 @@
     "encryptOldBackups": "Las copias de seguridad existentes siguen sin cifrar. Bórralas si nadie debe leerlas.",
     "encryptSubmit": "Cifrar",
     "encrypted": "El vault ya está cifrado.",
-    "encryptFailed": "No se pudo cifrar el vault. No ha cambiado."
+    "encryptFailed": "No se pudo cifrar el vault. No ha cambiado.",
+    "access": "Acceso",
+    "lockedRow": "El vault está bloqueado",
+    "lockedHint": "Recordar en este dispositivo, bloquear y la contraseña necesitan el vault abierto.",
+    "unlock": "Desbloquear",
+    "lock": "Bloquear",
+    "stateEncrypted": "cifrado",
+    "statePlain": "sin cifrar",
+    "stateLocked": "bloqueado"
   },
   "backupKey": {
     "title": "Abrir copia de seguridad",
@@ -1287,10 +1293,24 @@
     "on": "Activado",
     "off": "Desactivado",
     "help": "Explicación: {{name}}",
-    "cleanupTitle": "Limpiar"
+    "cleanupTitle": "Limpiar",
+    "editorSample": "Vista previa",
+    "editorSampleText": "Encendida con la luna menguante.",
+    "flowTitle": "Al insertar",
+    "flowPhoto": "Foto",
+    "flowPhotoJpeg": "pasa a JPEG",
+    "flowPhotoKept": "se queda como está",
+    "flowEdge": "lado más largo",
+    "flowEdgeKept": "tamaño intacto",
+    "flowMax": "máx. {{size}}",
+    "flowMaxRejected": "si no, se rechaza",
+    "flowMaxNone": "sin límite",
+    "needsOpenVault": "Abre primero el vault",
+    "trashSummary": "Papelera {{count}} día",
+    "trashSummary_other": "Papelera {{count}} días",
+    "trashSummaryNever": "Papelera sin vaciar"
   },
   "autoBackup": {
-    "title": "Copia de seguridad automática",
     "hint": "Hace copia de los vaults marcados según el plan mientras Emerald está en marcha, también de los bloqueados. Cada copia es una copia en bruto y conserva la protección del vault: la de un vault cifrado solo se abre con su contraseña o su clave de recuperación; la de uno sin cifrar la puede leer cualquiera.",
     "interval": "Intervalo",
     "daily": "Diario",
@@ -1325,7 +1345,14 @@
     "backgroundHint": "Emerald se inicia brevemente sin ventana al iniciar sesión y luego cada hora, y hace las copias pendientes, solo mientras tengas la sesión iniciada. Los errores aparecen aquí la próxima vez que lo abras.",
     "backgroundLastRun": "Última comprobación en segundo plano: hace {{time}}",
     "errorBackgroundOn": "No se pudo configurar la tarea en segundo plano. Las copias siguen mientras Emerald esté abierto.",
-    "errorBackgroundOff": "No se pudo eliminar la tarea en segundo plano. Emerald lo vuelve a intentar en el próximo inicio; hasta entonces la tarea no hace copias."
+    "errorBackgroundOff": "No se pudo eliminar la tarea en segundo plano. Emerald lo vuelve a intentar en el próximo inicio; hasta entonces la tarea no hace copias.",
+    "vaults": "Vaults",
+    "plan": "Plan",
+    "everyWeekday": "Cada {{day}}",
+    "kept": "{{n}} de {{keep}} conservadas",
+    "keptAll": "{{n}} conservadas",
+    "off": "Este vault no se respalda automáticamente.",
+    "setUp": "Configurar"
   },
   "contextMenu": {
     "openInNewTab": "Abrir en nueva pestaña",
@@ -1636,22 +1663,17 @@
       "description": "Dibuja en un lienzo, selecciona el dibujo y guárdalo como símbolo en la barra lateral."
     }
   },
-  "sync": {
-    "title": "Sincronización",
-    "comingLater": "La sincronización llegará en v0.3.0. Hasta entonces, cada vault se queda en este dispositivo."
-  },
-  "store": {
-    "comingLater": "La tienda llegará en v0.3.0: descubre y comparte plantillas, bloques, temas y paquetes de entradas."
-  },
   "start": {
-    "server": "Sincronización",
-    "store": "Tienda",
-    "appearance": "Apariencia",
     "links": "Enlaces",
     "version": "Versión {{version}}",
     "opened": "abierto",
     "byAuthor": "por {{name}}",
-    "updateServer": "Servidor de actualizaciones"
+    "updateServer": "Servidor de actualizaciones",
+    "design": "Diseño",
+    "themes": "Temas",
+    "cockpit": "Cockpit",
+    "availableFrom": "desde {{version}}",
+    "backup": "Copia de seguridad"
   },
   "emeraldImport": {
     "title": "Importar",

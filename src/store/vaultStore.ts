@@ -57,6 +57,12 @@ interface VaultStore {
    * way back to it until it opens (`retryOpen`).
    */
   openFailed: boolean;
+  /**
+   * The vault whose password was not given when it was to open — none open
+   * now. The cockpit sets its settings still (`settings.json` is not
+   * encrypted); a vault that failed for another reason is left alone. `''`: none.
+   */
+  lockedVaultId: string;
   /** Opens the active vault again, after `openFailed`. */
   retryOpen: () => Promise<void>;
   /**
@@ -107,7 +113,7 @@ async function reencryptActive(id: string, run: () => Promise<CreatedKey>): Prom
     return result;
   } catch (err) {
     console.error('[vault] reopen after re-encryption failed', err);
-    if (keyErrorOf(err) === VAULT_KEY_CANCELLED) await closeToSetup();
+    if (keyErrorOf(err) === VAULT_KEY_CANCELLED) await closeToSetup(id);
     return { ...result, reopenFailed: true };
   }
 }
@@ -145,6 +151,8 @@ async function openActiveVault({ askPassword = false }: { askPassword?: boolean 
   const active = activeVault(useVaultStore.getState());
   if (active) await ensureVaultReady(active, { askPassword });
   await loadActiveVault().finally(hideSplash);
+  // A vault is open: none is waiting locked any more.
+  useVaultStore.setState({ lockedVaultId: '' });
 }
 
 /** What `openActiveVault` does past the password: the loading screen covers this part. */
@@ -181,10 +189,11 @@ async function loadActiveVault(): Promise<void> {
 /**
  * No vault is open: the vault picker takes over, settings and
  * lists revert to the defaults. `vaults.json` keeps the active vault —
- * the next start asks for it again.
+ * the next start asks for it again. `lockedId`: the vault whose password
+ * was cancelled (`lockedVaultId`).
  */
-export async function closeToSetup(): Promise<void> {
-  useVaultStore.setState({ activeVaultId: '' });
+export async function closeToSetup(lockedId = ''): Promise<void> {
+  useVaultStore.setState({ activeVaultId: '', lockedVaultId: lockedId });
   await useSettingsStore.getState().clear();
   detachVaultPrefs();
   detachVaultWorkspace();
@@ -199,6 +208,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
   loaded: false,
   locked: false,
   openFailed: false,
+  lockedVaultId: '',
 
   retryOpen: async () => {
     await openActiveVault();
@@ -356,7 +366,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
         set({ openFailed: true });
         throw err;
       }
-      await closeToSetup();
+      await closeToSetup(successor.id);
     }
     return dirRemoved;
   },
@@ -368,7 +378,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
 
   encryptActive: (password) => {
     const id = get().activeVaultId;
-    // Not remembered: the switch in Settings → Security offers it afterwards.
+    // Not remembered: the switch in Cockpit → Security offers it afterwards.
     return reencryptActive(id, () => encryptVault(id, password, undefined));
   },
 
@@ -384,8 +394,9 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     } catch (err) {
       // Not unlocked — cancelled or failed: no vault is open,
       // the vault picker takes over. Never back to the old content without a database.
-      if (keyErrorOf(err) !== VAULT_KEY_CANCELLED) console.error('[vault] lock failed', err);
-      await closeToSetup();
+      const cancelled = keyErrorOf(err) === VAULT_KEY_CANCELLED;
+      if (!cancelled) console.error('[vault] lock failed', err);
+      await closeToSetup(cancelled ? id : '');
     } finally {
       set({ locked: false });
     }

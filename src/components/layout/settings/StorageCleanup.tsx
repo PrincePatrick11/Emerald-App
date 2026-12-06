@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Brush, Image } from 'lucide-react';
+import { Image } from 'lucide-react';
 import Button from '../../ui/Button';
 import { deleteImageFiles, findUnusedImages } from '../../../lib/images';
 import { deleteIconFiles, findUnusedIcons } from '../../../lib/icons';
 import { getDb } from '../../../lib/db';
 import { fileNamesHeldByDrafts } from '../../../store/draftStore';
 import { formatBytes } from '../../../lib/helpers';
-import SettingsSection, { SettingsStatus } from './SettingsSection';
+import SettingsSection, { SettingsCardBody, SettingsRow, SettingsStatus } from './SettingsSection';
+import type { SectionContentProps } from './settingViews';
 
-/** The storage section's own part: pictures and icons on the disk that nothing uses any more, and removing them. */
-export default function StorageCleanup() {
+/** The storage section's own part: pictures and icons on the disk that nothing
+ *  uses any more, and removing them — with the vault open, it reads the database. */
+export default function StorageCleanup({ vaultOpen }: SectionContentProps) {
   const { t } = useTranslation();
 
   // Cleaning up the image store and the icons beside it: count first, then
@@ -58,21 +60,18 @@ export default function StorageCleanup() {
   }
 
   return (
-    <SettingsSection icon={<Brush size={14} />} title={t('settings.cleanupTitle')} description={t('settings.storageHint')}>
-      <div className="settings-row">
-        <span className="flex items-center gap-2 text-sm min-w-0 text-secondary">
-          <Image size={14} className="shrink-0" />
-          <span className="truncate">{t('settings.cleanupImages')}</span>
-        </span>
-
-        {unused === null ? (
-          <Button onClick={scanUnusedImages} disabled={scanning} tone="neutral" className="shrink-0">
+    <SettingsSection title={t('settings.cleanupTitle')} description={t('settings.storageHint')}>
+      <SettingsRow icon={Image} label={t('settings.cleanupImages')}>
+        {!vaultOpen ? (
+          <span className="text-xs text-muted">{t('settings.needsOpenVault')}</span>
+        ) : unused === null ? (
+          <Button onClick={scanUnusedImages} disabled={scanning} tone="neutral">
             {scanning ? t('settings.cleanupScanning') : t('settings.cleanupScan')}
           </Button>
         ) : unused.names.length === 0 ? (
-          <span className="text-xs shrink-0 text-muted">{t('settings.cleanupNone')}</span>
+          <span className="text-xs text-muted">{t('settings.cleanupNone')}</span>
         ) : (
-          <span className="flex items-center gap-2 shrink-0">
+          <span className="flex items-center gap-2">
             <span className="text-xs text-secondary">
               {t('settings.cleanupFound', { count: unused.names.length, size: formatBytes(unused.bytes, byteUnits) })}
             </span>
@@ -81,13 +80,14 @@ export default function StorageCleanup() {
             </Button>
           </span>
         )}
-
-        {cleanupFreed !== null && (
-          <SettingsStatus tone="success" className="shrink-0">
+      </SettingsRow>
+      {cleanupFreed !== null && (
+        <SettingsCardBody>
+          <SettingsStatus tone="success">
             {t('settings.cleanupDone', { size: formatBytes(cleanupFreed, byteUnits) })}
           </SettingsStatus>
-        )}
-      </div>
+        </SettingsCardBody>
+      )}
     </SettingsSection>
   );
 }

@@ -98,13 +98,11 @@ Top-level keys of `en.json`, with the conventions worth knowing:
 | `properties` | The floating properties window and its Properties panel; `fromBlock`/`fromBlockUnnamed`/`fromBlockFixed` are the tooltips of the "from a block" mark |
 | `filters` | Filter panel; `all` is the "All" row every `FilterList` shows on top |
 | `vault` | `VaultPicker`: list/switch, edit, create, open/relocate, delete, the way back. Some keys (`chooseFolder`, `defaultFolder`, `alreadyOpen`, `accessDenied`, `folderHasVault`, `folderNotEmpty`) also serve the backup import's add-vault mode via `VaultLocationRow` and `NEW_VAULT_TARGET_ERROR_KEY`. `outdated` and `tooNew` are what a vault of an earlier or a newer version is refused with (`vaultOpenErrorKey`); `keyMissing`, `tampered` and `marksUnreadable` are what a vault without its key file is refused with (see [Encryption](architecture/encryption.md#the-sql-layer)) |
-| `settings` | Settings modal, and on the start page the keys its sections share with it (language, theme, custom themes, updates, tagline, website) |
-| `start` | The start page's own: section headings, links, version and author |
+| `settings` | The settings in the cockpit — the catalog's names and "?" texts, the editor sample, the images' chain, cleaning up — and the start page's language, theme, custom themes, updates, tagline, website |
+| `start` | The start page's own: section headings, links, version and author, the cockpit crumb, Design, Backup, "from" a version |
 | `createItem` | The rail's plus: `CreateItemModal` |
-| `sync` | The sync placeholder: Settings → Sync and the start page's Server card |
-| `store` | The store placeholder on the start page |
 | `vaultKey` | `VaultKeyDialog` and its shared parts: unlock, create, recover, the recovery-key box, the "remember on this device" switch and the failure texts (`wrongPassword`, `empty`, …) |
-| `security` | Settings → Security: remember, lock, change password, each with a hint and a tooltip |
+| `security` | Cockpit → Security: remember, lock, change password, each with a hint and a tooltip |
 | `backupKey` | `BackupUnlockDialog`: opening a `.emerald` file protected with a vault key |
 | `emptyState` | Per-view and per-collection empty states (`title`, `description`, `action`), including `allEntries`, `view` (every view made by hand), `categories` and `symbols` |
 | `contextMenu` | Context menu actions, including `openInNewTab` |

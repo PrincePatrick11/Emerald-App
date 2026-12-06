@@ -37,7 +37,7 @@ Requests that depend on the place's content stay with the place. `BlockStack` ha
 
 A switched-off feature is missing from the schema, not only from the toolbar. Content that uses it is dropped when the editor loads it, and the next change saves the content without it, so features are switched off only where such content cannot exist yet. The toolbar asks the editor's schema (`editorHas`), not the feature set, so it always matches what the editor can do. The host also sends file drops only to an editor with images and pointer drops only to editors with link chips.
 
-`features` is read once, when the editor is created, like the formatting settings under Settings → Editor ([Vault Settings](storage.md#vault-settings)).
+`features` is read once, when the editor is created, like the formatting settings under Cockpit → Editor ([Vault Settings](storage.md#vault-settings)).
 
 ### Images and drops
 
