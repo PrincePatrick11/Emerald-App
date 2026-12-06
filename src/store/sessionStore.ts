@@ -3,8 +3,8 @@ import { create } from 'zustand';
 
 /**
  * The working state of the lists — search, filters, selection — per view under
- * a key like `dashboard:<id>.search`. It survives a view switch: anyone who
- * glances at another dashboard from a filtered one finds the filter again. It does
+ * a key like `view:<id>.search`. It survives a view switch: anyone who
+ * glances at another view from a filtered one finds the filter again. It does
  * not survive a restart, nor a vault switch or
  * replacing from a backup (`clearSessionState`, from `openActiveVault` and the import) —
  * its ids would then point into the void.

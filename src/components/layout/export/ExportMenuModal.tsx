@@ -15,14 +15,14 @@ import VaultExportOptions from './VaultExportOptions';
 import { NewPasswordFields, newPasswordProblem } from '../vaultKeyParts';
 import { useExportMenuStore, type ExportTarget } from '../../../store/exportMenuStore';
 import { useEntryStore } from '../../../store/entryStore';
-import { useDashboardStore, dashboardOrAll } from '../../../store/dashboardStore';
+import { useViewStore, viewOrAll } from '../../../store/viewStore';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { useTemplateStore } from '../../../store/templateStore';
 import { useTagStore } from '../../../store/tagStore';
 import { useVaultStore } from '../../../store/vaultStore';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { categoryLabel } from '../../../lib/categories';
-import { dashboardLabel } from '../../../lib/dashboards';
+import { viewLabel } from '../../../lib/views';
 import { displayTitle } from '../../../lib/entryTitle';
 import { exportFilename, safeFileBase } from '../../../lib/helpers';
 import { IMAGE_MODES, type ImageMode } from '../../../lib/emerald/manifest';
@@ -61,7 +61,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const { t } = useTranslation();
   const close = useExportMenuStore((s) => s.close);
   const entries = useEntryStore((s) => s.entries);
-  const dashboards = useDashboardStore((s) => s.dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
   const categories = useCategoryStore((s) => s.categories);
   const templates = useTemplateStore((s) => s.templates);
 
@@ -102,7 +102,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const typography = exportTypography(prefs, { font: appearance.editorFont, size: appearance.editorFontSize });
 
   // ── A collective export's entries ──
-  const dashboard = dashboardOrAll(dashboards, prefs.dashboardId);
+  const savedView = viewOrAll(savedViews, prefs.viewId);
   // Remembered categories and tags that are gone since drop out, here and in the controls.
   const liveCategories = useMemo(() => new Set(categories.map((c) => c.id)), [categories]);
   const liveTags = useMemo(() => new Set(tags.map((tag) => tag.id)), [tags]);
@@ -110,7 +110,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
     () => liveFilter(prefs.filter, liveCategories, liveTags),
     [prefs.filter, liveCategories, liveTags],
   );
-  const filter = s.source === 'filter' ? freeFilter(ownFilter) : dashboard?.filter ?? {};
+  const filter = s.source === 'filter' ? freeFilter(ownFilter) : savedView?.filter ?? {};
   const range = useMemo(() => periodRange(prefs.period, prefs.from, prefs.to), [prefs.period, prefs.from, prefs.to]);
   const bulkList = useMemo(
     () => (scope === 'bulk' && !range.invalid ? bulkEntries(entries, filter, range, s.order, { categories: liveCategories, tags: liveTags }) : []),
@@ -179,9 +179,9 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
 
   const canExport = !busy && !passwordProblem && linkedReady && (count === null || count > 0) && !(scope === 'bulk' && range.invalid);
 
-  /** What a collective export is called inside the document (the HTML sidebar, the PDF footer): the dashboard, or "Export". */
+  /** What a collective export is called inside the document (the HTML sidebar, the PDF footer): the view, or "Export". */
   function bundleTitle(): string {
-    return s.source === 'filter' || !dashboard ? t('exportMenu.bundleFilter') : dashboardLabel(t, dashboard);
+    return s.source === 'filter' || !savedView ? t('exportMenu.bundleFilter') : viewLabel(t, savedView);
   }
 
   /** A collective export's file name: its title and its days. */
@@ -259,10 +259,10 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
     </div>
   );
 
-  // Advanced: a dashboard or an own filter.
+  // Advanced: a view or an own filter.
   const sourceToggle = advanced && (
     <SegmentedControl className="w-fit"
-      options={(['dashboard', 'filter'] as const).map((value) => ({ value, label: t(`exportMenu.source.${value}`) }))}
+      options={(['view', 'filter'] as const).map((value) => ({ value, label: t(`exportMenu.source.${value}`) }))}
       value={prefs.source}
       onChange={(source) => { update({ source }); setExcluded(new Set()); }}
       ariaLabel={t('exportMenu.source.label')}
@@ -271,20 +271,20 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
 
   const bulkPart = scope === 'bulk' && (
     <>
-      {s.source === 'dashboard' ? (
-        <Part title={advanced ? t('exportMenu.source.label') : t('exportMenu.dashboard')}>
+      {s.source === 'view' ? (
+        <Part title={advanced ? t('exportMenu.source.label') : t('exportMenu.view')}>
           {sourceToggle}
           <FieldDropdown
-            value={dashboard?.id ?? 'all'}
-            options={dashboards.map((d) => ({ value: d.id, label: dashboardLabel(t, d) }))}
-            onChange={(dashboardId) => { update({ dashboardId }); setExcluded(new Set()); }}
-            ariaLabel={t('exportMenu.dashboard')}
+            value={savedView?.id ?? 'all'}
+            options={savedViews.map((d) => ({ value: d.id, label: viewLabel(t, d) }))}
+            onChange={(viewId) => { update({ viewId }); setExcluded(new Set()); }}
+            ariaLabel={t('exportMenu.view')}
           />
         </Part>
       ) : (
         <>
           <Part title={t('exportMenu.source.label')}>{sourceToggle}</Part>
-          <Part title={t('dashboards.filterCategories')} hint={t('dashboards.filterCategoriesHint')}>
+          <Part title={t('views.filterCategories')} hint={t('views.filterCategoriesHint')}>
             <div className="max-h-44 overflow-y-auto">
               <FilterList
                 chips={categories.map((c) => ({ value: c.id, label: categoryLabel(t, c), emoji: c.emoji }))}
@@ -301,7 +301,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
               />
             </div>
           </Part>
-          <Part title={t('dashboards.filterTags')} hint={t('dashboards.filterTagsHint')}>
+          <Part title={t('views.filterTags')} hint={t('views.filterTagsHint')}>
             <TagInput tags={ownFilter.tags} onChange={(next) => update({ filter: { ...ownFilter, tags: next } })} flush existingOnly openable={false} />
           </Part>
         </>

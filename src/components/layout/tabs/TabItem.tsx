@@ -2,7 +2,7 @@ import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type Mo
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLeaveGuardStore } from '../../../store/leaveGuardStore';
-import { closeTab, selectTab, useTabStore } from '../../../store/tabStore';
+import { closeTab, selectArea, selectTab, useTabStore } from '../../../store/tabStore';
 import { FALLBACK_TAB_LABEL, TAB_LABELS } from '../moduleTabLabels';
 import type { ActiveView } from '../../../types';
 import { opensMenu, pillClickAction } from './tabPointer';
@@ -32,6 +32,8 @@ const TabTitle = memo(function TabTitle({ view, pinned }: { view: ActiveView; pi
 
 interface Props {
   id: string;
+  /** The area whose strip shows the pill. */
+  areaId: string;
   onPointerDown: (id: string, event: PointerEvent<HTMLElement>) => void;
 }
 
@@ -56,12 +58,12 @@ interface MenuAt {
  * portal's events up its own tree, and a click in the menu would otherwise
  * reach the pill as a click on the tab, a press as the start of a drag.
  */
-const TabItem = memo(function TabItem({ id, onPointerDown }: Props) {
+const TabItem = memo(function TabItem({ id, areaId, onPointerDown }: Props) {
   const { t } = useTranslation();
   const view = useTabStore((s) => s.byId[id]?.view);
   const pinned = useTabStore((s) => !!s.byId[id]?.pinned);
   const color = useTabStore((s) => s.byId[id]?.color);
-  const isActive = useTabStore((s) => s.activeTabId === id);
+  const isActive = useTabStore((s) => selectArea(s, areaId).activeTabId === id);
   // Lit for a moment after it opened in the background.
   const hasAttention = useTabStore((s) => s.attention === id);
   const [menu, setMenu] = useState<MenuAt | null>(null);
@@ -108,8 +110,8 @@ const TabItem = memo(function TabItem({ id, onPointerDown }: Props) {
         if (useLeaveGuardStore.getState().question) return;
         const focused = document.activeElement;
         if (focused && focused !== document.body && !list?.contains(focused)) return;
-        const { byId, activeTabId } = useTabStore.getState();
-        const target = byId[id] ? id : activeTabId;
+        const s = useTabStore.getState();
+        const target = s.byId[id] ? id : selectArea(s, areaId).activeTabId;
         if (target) list?.querySelector<HTMLElement>(`[data-tab-id="${target}"] .tab-button`)?.focus();
       });
     }

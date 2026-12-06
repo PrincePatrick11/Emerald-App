@@ -164,7 +164,7 @@ export default function EntryListTab<T>({
           field starts where its surface does and shares a centre line with the
           rail's first button. No divider: the list sits directly on the frame.
           The 13px keep it clear of the list below. No create button here: see the
-          rail's plus and the dashboards. */}
+          rail's plus and the views. */}
       <div className="entry-list-search-row pt-px pb-[13px] px-3 flex-shrink-0 flex items-center">
         <div className="entry-list-search flex-1 flex items-center gap-2 rounded-md px-2.5 h-[30px] min-w-0">
           <Search size={14} className="text-subtle flex-shrink-0" />
@@ -181,7 +181,7 @@ export default function EntryListTab<T>({
       <nav ref={navRef} onScroll={showScrollbarForNow} className="entry-list-nav flex-1 overflow-y-auto py-2 pl-2 pr-1 mr-1">
         {matching.length === 0 ? (
           // Two lines in place of the first entry, without icon and button;
-          // the dashboard next to it carries the large empty state.
+          // the view next to it carries the large empty state.
           <div className="px-2 py-1.5">
             <p className="text-[13px] text-muted">
               {items.length > 0 ? t('sidebar.noResultsFor', { query: searchQuery.trim() }) : emptyMessage}

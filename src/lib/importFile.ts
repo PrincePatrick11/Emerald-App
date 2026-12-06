@@ -87,7 +87,7 @@ export interface ImportPrefs {
   vaultMode: Exclude<ImportMode, 'replace'>;
   /** Under Advanced; Normal creates them as copies, as an import always did. */
   existing: ExistingChoice;
-  /** Where entries without a category go, as `none`, `dashboard:<id>` or `category:<id>` — per vault. */
+  /** Where entries without a category go, as `none`, `view:<id>` or `category:<id>` — per vault. */
   target: string;
 }
 
@@ -123,13 +123,13 @@ export function saveImportPrefs(prefs: ImportPrefs, vaultId: string): void {
 }
 
 /**
- * A remembered target as a target — one whose dashboard or category is gone
- * since becomes no target. `live`: the dashboards and categories there are.
+ * A remembered target as a target — one whose view or category is gone
+ * since becomes no target. `live`: the views and categories there are.
  */
-export function targetOf(value: string, live: { dashboards: ReadonlySet<string>; categories: ReadonlySet<string> }): ImportTarget {
+export function targetOf(value: string, live: { savedViews: ReadonlySet<string>; categories: ReadonlySet<string> }): ImportTarget {
   const [kind, ...rest] = value.split(':');
   const id = rest.join(':');
-  if (kind === 'dashboard' && live.dashboards.has(id)) return { kind: 'dashboard', id };
+  if (kind === 'view' && live.savedViews.has(id)) return { kind: 'view', id };
   if (kind === 'category' && live.categories.has(id)) return { kind: 'category', id };
   return { kind: 'none' };
 }

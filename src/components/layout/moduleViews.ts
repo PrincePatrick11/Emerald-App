@@ -6,13 +6,13 @@
  * — metadata (icon, label) comes from `lib/modules.ts`, not from here.
  *
  * Each view as a chunk of its own: TipTap hangs on the entry page and
- * would otherwise be loaded on every start, even when only a dashboard is open.
+ * would otherwise be loaded on every start, even when only a view is open.
  */
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { ViewId } from '../../lib/modules';
 
 export const VIEW_COMPONENTS: Record<ViewId, LazyExoticComponent<ComponentType>> = {
-  dashboard: lazy(() => import('../views/DashboardView')),
+  view: lazy(() => import('../views/ViewPage')),
   entry: lazy(() => import('../views/EntryView')),
   tags: lazy(() => import('../views/TagsView')),
   categories: lazy(() => import('../views/CategoriesView')),

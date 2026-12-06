@@ -15,7 +15,7 @@ import { useTaskDialog } from '../../../hooks/useTaskDialog';
 
 /**
  * The tasks that link to an entry (#42), by hand or in their description,
- * in the right sidebar. Reading and editing show the same list: a row ticks
+ * in the properties window. Reading and editing show the same list: a row ticks
  * the task off (its whole branch, as in the list) and opens it in the task
  * dialog on a click; the open ones come first, the done ones struck through
  * at the end (`sortLinkedTasks`). Like the tags (`TagsField`/`TagsSection`):

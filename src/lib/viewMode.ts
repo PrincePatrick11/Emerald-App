@@ -2,7 +2,7 @@ import type { ViewMode } from '../store/uiStore';
 
 /**
  * Cards and full-width cards share the same tile — only the surrounding
- * grid distinguishes them (dashboard: three columns versus one). Views
+ * grid distinguishes them (view: three columns versus one). Views
  * that build their tile differently depending on the view therefore ask here instead of testing
  * `view === 'cards'`; otherwise the new mode would fall back to the list
  * branch separately in every view.

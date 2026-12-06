@@ -65,13 +65,15 @@ async function applyAppearance(appearance: AppearanceSettings) {
   applyEditorFont(appearance.editorFont);
   applyUIScale(appearance.uiScale);
   applyEditorFontSize(appearance.editorFontSize);
-  // …then mirrors them into localStorage
+  applyAreaFocus(appearance.areaFocus);
+  // …then mirrors the fonts and sizes into localStorage
 }
 ```
 
 - `applyTheme` sets `data-theme`, which activates the matching `html[data-theme='…']` rules.
 - `applyUIScale` calls `getCurrentWebview().setZoom(scale / 100)`; it is a no-op outside Tauri (`isTauri` from `lib/platform.ts`), where `getCurrentWebview()` would throw.
 - `applyEditorFontSize` sets `--editor-font-size` on `documentElement.style` directly — a number, not a small closed set worth a `data-*` selector.
+- `applyAreaFocus` sets `html[data-area-focus]` (`frame` or `recede`), which the area styles read ([Shell Layout](../design.md#shell-layout)); it has no boot mirror — areas appear only after the vault's settings are applied, and without the attribute the default (frame) holds.
 
 ### Theme, font and size options
 
@@ -107,7 +109,7 @@ src/themes/theme.ts          # FONT_OPTIONS (with `serif`), FontChoice, fontStac
                              # normalize*/apply* for fonts and size
 src/index.css                # --font-ui, --font-editor, --editor-font-size defaults
 src/fonts.css                # @font-face rules (generated, see below)
-src/lib/vaultSettings.ts     # uiFont, editorFont, editorFontSize in AppearanceSettings
+src/lib/vaultSettings.ts     # uiFont, editorFont, editorFontSize, areaFocus in AppearanceSettings
 src/lib/systemFonts.ts       # the installed fonts' names, asked for once per start
 src/hooks/useSystemFonts.ts  # the hook the font choices read them through
 src-tauri/src/system_fonts.rs  # `system_font_families`: reads them, once per start

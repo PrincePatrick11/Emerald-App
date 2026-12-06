@@ -4,8 +4,8 @@ import { Eye, EyeOff, CopyPlus, GripVertical, MoreHorizontal, Pencil, Plus, Puzz
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import { fromBlockTitle } from '../ui/FromBlockMark';
 import SidebarSection, { SidebarItemRow } from '../sidebar/fields/SidebarSection';
-import { selectActiveView, useTabStore } from '../../store/tabStore';
-import { useBlockSessionStore, useSelectedBlockId, type BlockSession } from '../../store/blockSessionStore';
+import { useAreaId, useOwnView } from '../layout/areas/AreaContext';
+import { useAreaBlockSession, useBlockSessionStore, useSelectedBlockId, type BlockSession } from '../../store/blockSessionStore';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import BlockGlyph from './BlockGlyph';
@@ -35,7 +35,7 @@ function BlockSettingsBox({ children, className = '' }: { children: ReactNode; c
 }
 
 /**
- * The block management of the opened entry in the right sidebar:
+ * The block management of the opened entry in its properties window:
  * in edit mode a list with handle, eye and menu (rename, title in
  * read mode, duplicate, remove); in read mode
  * an outline of the visible blocks (`BlockOutline`), whose rows jump to the
@@ -47,8 +47,8 @@ function BlockSettingsBox({ children, className = '' }: { children: ReactNode; c
  * `blockSessionStore`; the sidebar never changes the entry itself.
  */
 export default function BlockSidebarArea() {
-  const activeViewId = useTabStore((s) => selectActiveView(s).id);
-  const session = useBlockSessionStore((s) => s.session);
+  const activeViewId = useOwnView().id;
+  const session = useAreaBlockSession(useAreaId());
   if (!session || session.entryId !== activeViewId) return null;
   // Both are new per mount of the stack (`key`): an open menu, a rename or
   // a selection must not survive a cancel remount, since it belonged to the previous stack.
@@ -68,8 +68,8 @@ export default function BlockSidebarArea() {
  */
 export function BlockReadActions() {
   const { t } = useTranslation();
-  const activeViewId = useTabStore((s) => selectActiveView(s).id);
-  const session = useBlockSessionStore((s) => s.session);
+  const activeViewId = useOwnView().id;
+  const session = useAreaBlockSession(useAreaId());
   if (!session || session.entryId !== activeViewId || session.isEditing) return null;
   const rows = readableBlocks(session).flatMap((block) => blockActionsOf(block, { reading: true }).map((action) => ({
     block, action, name: blockLabel(t, block),
@@ -105,8 +105,8 @@ export function BlockReadActions() {
  * body right under the action bar, apart from the block list further down.
  */
 export function BlockAddActions() {
-  const activeViewId = useTabStore((s) => selectActiveView(s).id);
-  const session = useBlockSessionStore((s) => s.session);
+  const activeViewId = useOwnView().id;
+  const session = useAreaBlockSession(useAreaId());
   if (!session || session.entryId !== activeViewId || !session.isEditing) return null;
   // As in `BlockSidebarArea`: an open menu belongs to this stack and this edit.
   return <BlockAddButtons key={session.sessionId} session={session} />;

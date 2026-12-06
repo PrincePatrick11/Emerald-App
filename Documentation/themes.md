@@ -27,7 +27,7 @@ A custom theme is a small JSON file. It sets colours and nothing else: spacing, 
 | Colour | Used for | Required |
 | --- | --- | --- |
 | `frame` | title bar, rail, left entry list | yes |
-| `sheet` | main content and right sidebar | yes |
+| `sheet` | the areas with tabs | yes |
 | `panel` | cards, menus, dialogs | yes |
 | `text` | main text | yes |
 | `textMuted` | dates, counts, hints | yes |

@@ -2,13 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { Copy, FileDown, Trash2 } from 'lucide-react';
 import { useTemplateStore } from '../../store/templateStore';
 import { useTemplateDraftStore } from '../../store/draftStore';
-import { setActiveView, useActiveView } from '../../store/tabStore';
+import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { AUX_VIEWS } from '../../lib/modules';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import type { Template } from '../../lib/blocks/templates';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 import { useTagStore } from '../../store/tagStore';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
 import BlockGlyph from '../blocks/BlockGlyph';
@@ -20,7 +20,7 @@ import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
 
 /**
  * The rail view "Templates", built like "Blocks": the list of templates in the
- * shared dashboard scaffold, a click opens the template as a page of its own
+ * shared view scaffold, a click opens the template as a page of its own
  * (`{ type: 'templates', id }`). Below it the vault's default template
  * (`DefaultTemplateSection`) and every category's start template
  * (`CategoryStartTemplatesSection`). Deleting moves a template to the trash (with
@@ -30,7 +30,8 @@ export default function TemplatesView() {
   const templates = useTemplateStore((s) => s.templates);
   const deleteTemplate = useTemplateStore((s) => s.deleteTemplate);
   const restoreTemplate = useTemplateStore((s) => s.restoreTemplate);
-  const activeView = useActiveView();
+  const activeView = useOwnView();
+  const setActiveView = useShowHere();
   const clearDraft = useTemplateDraftStore((s) => s.clearDraft);
 
   // An id without a template (deleted, another vault in the remembered tab) falls back to the list.
@@ -89,7 +90,7 @@ function TemplateList({ onCreate, onDelete }: {
   const usedTags = tags.filter((tag) => templates.some((tpl) => tpl.tags.includes(tag.id)));
 
   return (
-    <CollectionDashboard<Template>
+    <CollectionList<Template>
       state={state}
       title={t('nav.templates')}
       primaryAction={{ label: t('templates.newTemplate'), onClick: onCreate }}

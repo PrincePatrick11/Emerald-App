@@ -13,7 +13,7 @@ import { linkItemKey, resolveLink, type SuggestionItem } from '../../../lib/link
 import type { LineChip } from '../../ui/ChipLine';
 import type { TFunction } from 'i18next';
 import { useLinkTarget } from '../../../hooks/useLinkItems';
-import { setActiveView } from '../../../store/tabStore';
+import { useShowHere } from '../../layout/areas/AreaContext';
 import { viewOfLinkTarget } from '../../../store/entryViews';
 
 /** The icon of a link target in chips and hit rows: image, emoji, or the entry/task default. */
@@ -113,7 +113,7 @@ export function LinkedEntryChip({
  *
  * The menu hangs on `body` via a portal and is `fixed`, like `Dropdown` with
  * `portal` and `ContextMenu`: the fields sit in the `overflow-y-auto` of the
- * right sidebar, and an absolutely positioned menu would be clipped there at the
+ * properties window, and an absolutely positioned menu would be clipped there at the
  * bottom edge.
  *
  * What does NOT belong here: the chips themselves and what a hit means. The
@@ -150,7 +150,7 @@ export default function LinkedEntryPicker<T>({
       });
     };
     place();
-    // `capture: true` so that scrolling of the right sidebar counts too;
+    // `capture: true` so that scrolling of the properties window counts too;
     // a fixed-position menu otherwise does not move along with its anchor.
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
@@ -262,9 +262,11 @@ export function LinkTarget({ target, onRemove, openable = !onRemove, onOpen, fro
   const { t } = useTranslation();
   // In the trash or deleted for good: the stored title, struck through, no jump.
   const { item, gone } = useLinkTarget(target);
+  // In the area the chip stands in, not the one worked in last.
+  const showHere = useShowHere();
   const open = () => {
     if (!isValidLinkTarget(target)) return;
-    setActiveView(viewOfLinkTarget(target.targetKind, target.id));
+    showHere(viewOfLinkTarget(target.targetKind, target.id));
     onOpen?.();
   };
   return (

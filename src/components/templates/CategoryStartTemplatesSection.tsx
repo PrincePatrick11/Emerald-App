@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import DashboardSection from '../ui/DashboardSection';
+import ListSection from '../ui/ListSection';
 import TemplateSelect from '../ui/TemplateSelect';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTemplateStore } from '../../store/templateStore';
@@ -32,7 +32,7 @@ export default function CategoryStartTemplatesSection() {
   const onDefault = categories.filter((cat) => !hasOwn(cat.template_id));
 
   return (
-    <DashboardSection storageKey="templates-categories-collapsed" label={t('templates.categoryStart')}>
+    <ListSection storageKey="templates-categories-collapsed" label={t('templates.categoryStart')}>
       <p className="mb-1 text-xs text-muted">{t('templates.categoryStartHint')}</p>
       <p className="mb-3 text-xs text-muted">
         {onDefault.length > 0
@@ -62,6 +62,6 @@ export default function CategoryStartTemplatesSection() {
           </li>
         ))}
       </ul>
-    </DashboardSection>
+    </ListSection>
   );
 }

@@ -11,7 +11,9 @@ import { markAutoBackupErrorSeen } from '../../lib/autoBackup';
 import { asUpdateError, checkForUpdate, updateSettings } from '../../lib/updates';
 import { openVaultPicker } from '../../store/vaultPickerStore';
 import CreateItemModal from './CreateItemModal';
-import { useRailDashboards } from './RailDashboards';
+import { useRailViews } from './RailViews';
+import { RAIL_WIDTH } from '../../lib/areaLayout';
+import { FoldedAreasRail } from './areas/FoldedAreas';
 
 // SettingsModal and the two dialogs of a whole vault are chunks of their own,
 // loaded on first open — the latter drag the backup machinery (dbBackup) along.
@@ -19,14 +21,6 @@ const SettingsModal = lazy(() => import('./settings/SettingsModal'));
 const ImportModal = lazy(() => import('./import/ImportModal'));
 const ExportMenuModal = lazy(() => import('./export/ExportMenuModal'));
 import RailButton from '../ui/RailButton';
-
-/** Width of the rail: the 32px buttons with 6px of air each, tight, so the list
- *  moves close to the icons (`.app-sidebar-left-with-rail` in index.css).
- *  `AppShell` uses it to work out the width of the <aside> and the default width
- *  of the right sidebar, the title bar the width of the logo — that is why
- *  it is a number here instead of a class below: two truths would yield
- *  a clipped rail *and* wrong widths next to it. */
-export const RAIL_WIDTH = 44;
 
 /** Buttons of one group sit tight; the gap between groups is three times that. */
 const RAIL_GROUP = 'w-full flex flex-col items-center gap-1';
@@ -72,7 +66,7 @@ export default function LeftSidebarRail() {
   const activeViewType = useTabStore((s) => selectActiveView(s).type);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const railDashboards = useRailDashboards();
+  const railViews = useRailViews();
 
   // The check at startup lives here and not in App.tsx because its only
   // visible result is the dot on the start page button below. Found or not:
@@ -127,14 +121,14 @@ export default function LeftSidebarRail() {
           <RailButton onClick={() => setCreateOpen(true)} title={t('createItem.title')}>
             <Plus size={18} />
           </RailButton>
-          {/* "All entries": the dashboard without a filter, so nothing can
-              become unfindable. Every dashboard button carries `data-dashboard-id`
+          {/* "All entries": the view without a filter, so nothing can
+              become unfindable. Every view button carries `data-view-id`
               for selectors that outlive a session. */}
-          {railDashboards.allButton}
+          {railViews.allButton}
         </div>
-        {/* The dashboards in their order (drag to move), then the tasks. */}
+        {/* The views in their order (drag to move), then the tasks. */}
         <div className={RAIL_GROUP}>
-          {railDashboards.group}
+          {railViews.group}
           {viewButton('tasks', TASKS_VIEW)}
         </div>
         <div className={RAIL_GROUP}>
@@ -144,6 +138,8 @@ export default function LeftSidebarRail() {
           {viewButton('templates', AUX_VIEWS.templates)}
           {viewButton('blocks', AUX_VIEWS.blocks)}
         </div>
+        {/* The areas a narrow window folded away; each floats over the others on a click. */}
+        <FoldedAreasRail />
       </div>
 
       {/* Bottom nav — always visible, read from the bottom: start page,
@@ -191,7 +187,7 @@ export default function LeftSidebarRail() {
       </div>
 
       {createOpen && <CreateItemModal onClose={() => setCreateOpen(false)} />}
-      {railDashboards.menu}
+      {railViews.menu}
       {settingsOpen && (
         <Suspense fallback={null}>
           <SettingsModal onClose={() => setSettingsOpen(false)} />

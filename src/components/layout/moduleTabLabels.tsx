@@ -20,7 +20,7 @@ import { displayTitle } from '../../lib/entryTitle';
 import { isImageIcon } from '../../lib/helpers';
 import { iconSrc } from '../../lib/icons';
 import { definitionLabel, templateLabel } from '../../lib/blocks/blockAttrs';
-import { dashboardLabel } from '../../lib/dashboards';
+import { viewLabel } from '../../lib/views';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW, type ViewId } from '../../lib/modules';
 import { findEntry, useEntryStore } from '../../store/entryStore';
 import { useTaskStore } from '../../store/taskStore';
@@ -28,8 +28,8 @@ import { useCategoryStore } from '../../store/categoryStore';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import { useTemplateStore } from '../../store/templateStore';
 import { useLexiconStore } from '../../store/lexiconStore';
-import { dashboardOrAll, useDashboardStore } from '../../store/dashboardStore';
-import DashboardGlyph from '../ui/DashboardGlyph';
+import { viewOrAll, useViewStore } from '../../store/viewStore';
+import ViewGlyph from '../ui/ViewGlyph';
 import type { ActiveView } from '../../types';
 
 /** What a tab shows of its page. */
@@ -95,14 +95,14 @@ const useEntryLabel: TabLabelHook = (view) => {
   };
 };
 
-/** A dashboard's list by name, as renamed. A deleted one shows "All entries" — and so does the tab. */
-const useDashboardLabel: TabLabelHook = (view) => {
+/** A view's list by name, as renamed. A deleted one shows "All entries" — and so does the tab. */
+const useViewLabel: TabLabelHook = (view) => {
   const { t } = useTranslation();
-  const dashboard = useDashboardStore((s) => dashboardOrAll(s.dashboards, view.id ?? 'all'));
-  const Icon = AUX_VIEWS.dashboard.icon;
+  const savedView = useViewStore((s) => viewOrAll(s.savedViews, view.id ?? 'all'));
+  const Icon = AUX_VIEWS.view.icon;
   return {
-    title: dashboard ? dashboardLabel(t, dashboard) : t(AUX_VIEWS.dashboard.navLabelKey),
-    icon: dashboard ? <DashboardGlyph dashboard={dashboard} size={ICON_SIZE} /> : <Icon size={ICON_SIZE} />,
+    title: savedView ? viewLabel(t, savedView) : t(AUX_VIEWS.view.navLabelKey),
+    icon: savedView ? <ViewGlyph savedView={savedView} size={ICON_SIZE} /> : <Icon size={ICON_SIZE} />,
     editing: view.mode === 'edit',
   };
 };
@@ -119,7 +119,7 @@ const useTasksLabel: TabLabelHook = (view) => {
 };
 
 export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
-  dashboard: useDashboardLabel,
+  view: useViewLabel,
   entry: useEntryLabel,
   tasks: useTasksLabel,
   blocks: libraryLabel(

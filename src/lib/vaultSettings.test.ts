@@ -19,3 +19,11 @@ describe('tab settings', () => {
     expect(normalizeVaultSettings({ tabs: { openInBackground: 'no' } }).tabs.openInBackground).toBe(true);
   });
 });
+
+describe('area focus', () => {
+  it('is a frame by default, and only a known value changes that', () => {
+    expect(normalizeVaultSettings({}).appearance.areaFocus).toBe('frame');
+    expect(normalizeVaultSettings({ appearance: { areaFocus: 'recede' } }).appearance.areaFocus).toBe('recede');
+    expect(normalizeVaultSettings({ appearance: { areaFocus: 'glow' } }).appearance.areaFocus).toBe('frame');
+  });
+});

@@ -1,4 +1,5 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import type { AreaFocus } from '../lib/vaultSettings';
 import { isTauri } from '../lib/platform';
 import { cssString, oneOf } from '../lib/helpers';
 import { customThemeTokens, type CustomTheme } from './customTheme';
@@ -189,6 +190,11 @@ export function applyUIScale(scale: UIScale) {
   getCurrentWebview().setZoom(scale / 100).catch((err: unknown) => {
     console.warn('[theme] could not set webview zoom', err);
   });
+}
+
+/** How the area worked in stands out (`appearance.areaFocus`): read by the area styles in index.css. */
+export function applyAreaFocus(focus: AreaFocus) {
+  document.documentElement.dataset.areaFocus = focus;
 }
 
 export function applyEditorFontSize(size: EditorFontSize) {

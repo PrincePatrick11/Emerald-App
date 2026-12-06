@@ -11,54 +11,54 @@ import Favicon from '../sidebar/fields/Favicon';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { useShrunkIcon } from '../../hooks/useShrunkIcon';
 import { DEFAULT_CATEGORY_EMOJI, categoryLabel } from '../../lib/categories';
-import { dashboardLabel, ruleAlive } from '../../lib/dashboards';
+import { viewLabel, ruleAlive } from '../../lib/views';
 import { useTagStore } from '../../store/tagStore';
-import { useDashboardStore, dashboardById } from '../../store/dashboardStore';
-import { closeDashboardSettings, useDashboardSettingsStore } from '../../store/dashboardSettingsStore';
-import { deleteDashboardWithUndo } from '../../store/dashboardActions';
+import { useViewStore, viewById } from '../../store/viewStore';
+import { closeViewSettings, useViewSettingsStore } from '../../store/viewSettingsStore';
+import { deleteViewWithUndo } from '../../store/viewActions';
 import { CATEGORY_NAME_TAKEN, useCategoryStore } from '../../store/categoryStore';
-import type { Dashboard } from '../../types';
+import type { View } from '../../types';
 
-/** The one settings dialog of the app's dashboards — mounted once, by `AppShell`. */
-export function DashboardSettingsHost() {
-  const openId = useDashboardSettingsStore((s) => s.openId);
-  const dashboard = useDashboardStore((s) => dashboardById(s.dashboards, openId ?? undefined));
-  if (!dashboard) return null;
-  // Keyed: another dashboard starts with its own state.
-  return <DashboardSettingsModal key={dashboard.id} dashboard={dashboard} onClose={closeDashboardSettings} />;
+/** The one settings dialog of the app's views — mounted once, by `AppShell`. */
+export function ViewSettingsHost() {
+  const openId = useViewSettingsStore((s) => s.openId);
+  const savedView = useViewStore((s) => viewById(s.savedViews, openId ?? undefined));
+  if (!savedView) return null;
+  // Keyed: another view starts with its own state.
+  return <ViewSettingsModal key={savedView.id} savedView={savedView} onClose={closeViewSettings} />;
 }
 
 /**
- * Name, icon, info line and filter of a dashboard: which categories and tags
+ * Name, icon, info line and filter of a view: which categories and tags
  * it shows, and whether its rows and cards show what the blocks add in the
  * short or the long form (the left list always shows the short one).
  * Everything deselected shows every entry. Saved on "Save"; a category
  * created here exists at once and is ticked in the filter, so it shows up in
- * this dashboard. "All entries" has no filter and cannot be deleted.
+ * this view. "All entries" has no filter and cannot be deleted.
  */
-function DashboardSettingsModal({ dashboard, onClose }: { dashboard: Dashboard; onClose: () => void }) {
+function ViewSettingsModal({ savedView, onClose }: { savedView: View; onClose: () => void }) {
   const { t } = useTranslation();
-  const updateDashboard = useDashboardStore((s) => s.updateDashboard);
+  const updateView = useViewStore((s) => s.updateView);
   const categories = useCategoryStore((s) => s.categories);
   const addCategory = useCategoryStore((s) => s.addCategory);
-  const isAll = dashboard.builtin === 'all';
+  const isAll = savedView.builtin === 'all';
 
   // A built-in without a name of its own shows the translated one — as the placeholder, so the field stays empty.
-  const [name, setName] = useState(dashboard.name);
-  const [icon, setIcon] = useState(dashboard.icon);
-  const [info, setInfo] = useState(dashboard.display.info);
+  const [name, setName] = useState(savedView.name);
+  const [icon, setIcon] = useState(savedView.icon);
+  const [info, setInfo] = useState(savedView.display.info);
   // An uploaded picture becomes a 128px file in `icons/`; the row only names it. Save waits for it.
-  const shrinkIcon = useShrunkIcon(setIcon, 'DashboardSettingsModal');
+  const shrinkIcon = useShrunkIcon(setIcon, 'ViewSettingsModal');
   const pendingIcon = useRef<Promise<void>>(Promise.resolve());
   const chooseIcon = (value: string) => { pendingIcon.current = shrinkIcon(value); };
   const liveTags = useTagStore((s) => s.tags);
-  const [categoryIds, setCategoryIds] = useState<string[]>(dashboard.filter.categories ?? []);
-  const [tags, setTags] = useState<string[]>(dashboard.filter.tags ?? []);
+  const [categoryIds, setCategoryIds] = useState<string[]>(savedView.filter.categories ?? []);
+  const [tags, setTags] = useState<string[]>(savedView.filter.tags ?? []);
   // A rule that names only categories or tags that are gone shows nothing — until the user changes that rule.
   const [categoriesTouched, setCategoriesTouched] = useState(false);
   const [tagsTouched, setTagsTouched] = useState(false);
-  const categoriesGone = !categoriesTouched && !ruleAlive(dashboard.filter.categories, new Set(categories.map((c) => c.id)));
-  const tagsGone = !tagsTouched && !ruleAlive(dashboard.filter.tags, new Set(liveTags.map((tag) => tag.id)));
+  const categoriesGone = !categoriesTouched && !ruleAlive(savedView.filter.categories, new Set(categories.map((c) => c.id)));
+  const tagsGone = !tagsTouched && !ruleAlive(savedView.filter.tags, new Set(liveTags.map((tag) => tag.id)));
   // Tags typed here are created on saving, not before.
   const [draftTags, setDraftTags] = useState<DraftTag[]>([]);
   const [newCategory, setNewCategory] = useState('');
@@ -66,17 +66,17 @@ function DashboardSettingsModal({ dashboard, onClose }: { dashboard: Dashboard; 
 
   const save = async () => {
     await pendingIcon.current;
-    // A dashboard of the user's own needs a name; a built-in falls back to its translated one.
-    const nextName = name.trim() || (dashboard.builtin ? '' : dashboardLabel(t, dashboard));
+    // A view of the user's own needs a name; a built-in falls back to its translated one.
+    const nextName = name.trim() || (savedView.builtin ? '' : viewLabel(t, savedView));
     const finalTags = await commitDraftTags(tags, draftTags);
     // A rule the user did not touch stays as it is — even an emptied one, which shows nothing: saving a new name must not turn it into "all". A touched, empty rule is no rule.
     const kept = (touched: boolean, ids: string[], stored: string[] | undefined) => (touched ? (ids.length ? ids : undefined) : stored);
-    const categoriesRule = kept(categoriesTouched, categoryIds, dashboard.filter.categories);
-    const tagsRule = kept(tagsTouched, finalTags, dashboard.filter.tags);
-    await updateDashboard(dashboard.id, {
+    const categoriesRule = kept(categoriesTouched, categoryIds, savedView.filter.categories);
+    const tagsRule = kept(tagsTouched, finalTags, savedView.filter.tags);
+    await updateView(savedView.id, {
       name: nextName,
       icon,
-      ...(info !== dashboard.display.info ? { display: { ...dashboard.display, info } } : {}),
+      ...(info !== savedView.display.info ? { display: { ...savedView.display, info } } : {}),
       ...(categoriesTouched || tagsTouched
         ? { filter: { ...(categoriesRule && { categories: categoriesRule }), ...(tagsRule && { tags: tagsRule }) } }
         : {}),
@@ -102,18 +102,18 @@ function DashboardSettingsModal({ dashboard, onClose }: { dashboard: Dashboard; 
       setCategoryError(null);
     } catch (err) {
       if (err instanceof Error && err.message === CATEGORY_NAME_TAKEN) setCategoryError(t('categories.nameTaken'));
-      else console.error('[DashboardSettingsModal] creating the category failed:', err);
+      else console.error('[ViewSettingsModal] creating the category failed:', err);
     }
   };
 
   const remove = async () => {
     onClose();
-    await deleteDashboardWithUndo(dashboard.id);
+    await deleteViewWithUndo(savedView.id);
   };
 
   return (
     <Modal
-      title={t('dashboards.settings')}
+      title={t('views.settings')}
       onClose={onClose}
       widthClassName="w-full max-w-md"
       bodyClassName="modal-body space-y-3"
@@ -121,13 +121,13 @@ function DashboardSettingsModal({ dashboard, onClose }: { dashboard: Dashboard; 
         <EditDialogFooter onDelete={isAll ? undefined : () => void remove()} onCancel={onClose} onSave={() => void save()} />
       )}
     >
-      <p className="label-xs -mb-2">{t('dashboards.name')}</p>
+      <p className="label-xs -mb-2">{t('views.name')}</p>
       <input
         autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }}
-        placeholder={dashboardLabel(t, { name: '', builtin: dashboard.builtin })}
+        placeholder={viewLabel(t, { name: '', builtin: savedView.builtin })}
         className={`${OP_PROP_SELECT_CLASSES} selectable w-full`}
       />
       <div>
@@ -135,27 +135,27 @@ function DashboardSettingsModal({ dashboard, onClose }: { dashboard: Dashboard; 
         <Favicon symbols value={icon} onChange={chooseIcon} onRemove={() => chooseIcon('')} />
       </div>
       <div>
-        <p className="label-xs mb-1">{t('dashboards.infoLine')}</p>
-        <p className="text-xs text-subtle mb-2">{t('dashboards.infoLineHint')}</p>
+        <p className="label-xs mb-1">{t('views.infoLine')}</p>
+        <p className="text-xs text-subtle mb-2">{t('views.infoLineHint')}</p>
         <SegmentedControl
           className="w-fit"
           options={[
-            { value: 'short', label: t('dashboards.infoShort') },
-            { value: 'long', label: t('dashboards.infoLong') },
+            { value: 'short', label: t('views.infoShort') },
+            { value: 'long', label: t('views.infoLong') },
           ]}
           value={info}
           onChange={setInfo}
-          ariaLabel={t('dashboards.infoLine')}
+          ariaLabel={t('views.infoLine')}
         />
       </div>
       {isAll ? (
-        <p className="text-xs text-subtle">{t('dashboards.allHasNoFilter')}</p>
+        <p className="text-xs text-subtle">{t('views.allHasNoFilter')}</p>
       ) : (
         <>
           <div>
-            <p className="label-xs mb-1">{t('dashboards.filterCategories')}</p>
-            <p className="text-xs text-subtle mb-2">{t('dashboards.filterCategoriesHint')}</p>
-            {categoriesGone && <p className="text-xs text-danger mb-2" role="alert">{t('dashboards.categoriesGone')}</p>}
+            <p className="label-xs mb-1">{t('views.filterCategories')}</p>
+            <p className="text-xs text-subtle mb-2">{t('views.filterCategoriesHint')}</p>
+            {categoriesGone && <p className="text-xs text-danger mb-2" role="alert">{t('views.categoriesGone')}</p>}
             <div className="max-h-56 overflow-y-auto">
               <FilterList
                 chips={categories.map((c) => ({ value: c.id, label: categoryLabel(t, c), emoji: c.emoji }))}
@@ -170,23 +170,23 @@ function DashboardSettingsModal({ dashboard, onClose }: { dashboard: Dashboard; 
                 value={newCategory}
                 onChange={(e) => { setNewCategory(e.target.value); setCategoryError(null); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createCategory(); } }}
-                placeholder={t('dashboards.newCategory')}
-                aria-label={t('dashboards.newCategory')}
+                placeholder={t('views.newCategory')}
+                aria-label={t('views.newCategory')}
                 className={`${OP_PROP_SELECT_CLASSES} selectable flex-1`}
               />
               <Button tone="jade" small onClick={() => void createCategory()} disabled={!newCategory.trim()}>
-                <Plus size={12} /> {t('dashboards.addCategory')}
+                <Plus size={12} /> {t('views.addCategory')}
               </Button>
             </div>
             {categoryError && <p className="text-xs text-danger mt-1">{categoryError}</p>}
           </div>
           <div>
-            <p className="label-xs mb-1">{t('dashboards.filterTags')}</p>
-            <p className="text-xs text-subtle mb-2">{t('dashboards.filterTagsHint')}</p>
+            <p className="label-xs mb-1">{t('views.filterTags')}</p>
+            <p className="text-xs text-subtle mb-2">{t('views.filterTagsHint')}</p>
             {tagsGone && (
               <div className="mb-2">
-                <p className="text-xs text-danger mb-1.5" role="alert">{t('dashboards.tagsGone')}</p>
-                <Button small onClick={() => { setTags([]); setTagsTouched(true); }}>{t('dashboards.removeTagFilter')}</Button>
+                <p className="text-xs text-danger mb-1.5" role="alert">{t('views.tagsGone')}</p>
+                <Button small onClick={() => { setTags([]); setTagsTouched(true); }}>{t('views.removeTagFilter')}</Button>
               </div>
             )}
             <TagInput

@@ -4,7 +4,7 @@ import { ArrowRightLeft, Check, Copy } from 'lucide-react';
 import { useLexiconStore } from '../../store/lexiconStore';
 import { DEFAULT_LANGUAGE_ICON, entriesOfLanguage, translateText, type TranslateDirection, type TranslateMode } from '../../lib/lexicon';
 import { isImageIcon } from '../../lib/helpers';
-import DashboardSection from '../ui/DashboardSection';
+import ListSection from '../ui/ListSection';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import Dropdown from '../ui/Dropdown';
@@ -72,7 +72,7 @@ export default function TranslatePanel() {
   };
 
   return (
-    <DashboardSection storageKey="lexicon-translate-collapsed" label={t('lexicon.translate')}>
+    <ListSection storageKey="lexicon-translate-collapsed" label={t('lexicon.translate')}>
       {!language ? (
         // No button: "New language" is already in the section above.
         <EmptyState
@@ -170,6 +170,6 @@ export default function TranslatePanel() {
           </div>
         </div>
       )}
-    </DashboardSection>
+    </ListSection>
   );
 }

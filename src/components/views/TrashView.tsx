@@ -14,11 +14,11 @@ import { sortItems } from '../../lib/sortItems';
 import { isCardView, isWideCardView } from '../../lib/viewMode';
 import { groupBy, groupByMonth } from '../../lib/groupBy';
 import { categoryLabel } from '../../lib/categories';
-import Dashboard from '../ui/Dashboard';
+import ListPage from '../ui/ListPage';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import Button from '../ui/Button';
 import ContextMenu from '../ui/ContextMenu';
-import { DashboardRow, RowContent } from '../ui/DashboardItem';
+import { ListRow, RowContent } from '../ui/ListItem';
 import EmptyState, { NoResults } from '../ui/EmptyState';
 import InlineConfirm from '../ui/InlineConfirm';
 import type { TrashedItem } from '../../types';
@@ -80,7 +80,7 @@ function ItemRow({ item, confirmingId, setConfirmingId, restore, deleteNow, onCo
   const confirming = confirmingId === item.id;
 
   return (
-    <DashboardRow
+    <ListRow
       className={selected ? 'row-selected' : ''}
       onClick={() => onToggleSelect(item.id)}
       onContextMenu={(e) => onContextMenu(e, item)}
@@ -108,7 +108,7 @@ function ItemRow({ item, confirmingId, setConfirmingId, restore, deleteNow, onCo
             </Button>
           )}
       </span>
-    </DashboardRow>
+    </ListRow>
   );
 }
 
@@ -271,7 +271,7 @@ export default function TrashView() {
   // silently fall into the card branch here.
   const renderGrouped = (viewMode: Exclude<ViewMode, 'timeline'>) => {
     const entries    = sorted.filter((i) => i.type === 'entry');
-    const dashboards = sorted.filter((i) => i.type === 'dashboard');
+    const savedViews = sorted.filter((i) => i.type === 'view');
     const tags       = sorted.filter((i) => i.type === 'tag');
     const tasks      = sorted.filter((i) => i.type === 'task');
     const cats       = sorted.filter((i) => i.type === 'category');
@@ -294,7 +294,7 @@ export default function TrashView() {
 
     const sections: { label: string; items: TrashedItem[]; groups?: { label: string; items: TrashedItem[] }[] }[] = [
       { label: t('trash.entries'), items: entries, groups: entriesByCategory },
-      { label: t('trash.dashboards'), items: dashboards },
+      { label: t('trash.views'), items: savedViews },
       { label: t('nav.tasks'), items: tasks },
       { label: t('nav.images'), items: images },
       { label: t('nav.tags'), items: tags },
@@ -417,7 +417,7 @@ export default function TrashView() {
   );
 
   return (
-    <Dashboard<TrashedItem>
+    <ListPage<TrashedItem>
       title={t('trash.title')}
       primaryAction={primaryAction}
       extraActions={extraActions}

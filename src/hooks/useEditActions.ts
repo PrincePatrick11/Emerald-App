@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useUIStore, type EditActions } from '../store/uiStore';
 import { useLeaveGuardStore, withoutLeaveGuard } from '../store/leaveGuardStore';
+import { useAreaId } from '../components/layout/areas/AreaContext';
 
 /** What a view registers: its handlers, plus the guard for leaving with changes. */
 interface EditHandlers extends EditActions {
@@ -12,10 +13,10 @@ interface EditHandlers extends EditActions {
 }
 
 /**
- * Registers Save/Cancel/Delete of the active view in the right sidebar,
- * as long as `active` is true — once for every view that edits.
+ * Registers Save/Cancel/Delete of the view for the editing buttons in its head,
+ * as long as `active` is true — once for every view that edits, per area it is shown in.
  *
- * The handlers run through a ref: the sidebar therefore never calls a
+ * The handlers run through a ref: the buttons therefore never call a
  * stale closure, and the effect does not have to re-register on every
  * render.
  *
@@ -27,6 +28,7 @@ export function useEditActions(active: boolean, handlers: EditHandlers): void {
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
   const setEditActions = useUIStore((s) => s.setEditActions);
+  const areaId = useAreaId();
 
   const key = handlers.guard?.key;
 
@@ -34,13 +36,13 @@ export function useEditActions(active: boolean, handlers: EditHandlers): void {
     if (!active) return;
     // Without a guard there is nothing to bypass.
     const unguarded = <T,>(run: () => T | Promise<T>) => (key ? withoutLeaveGuard(key, run) : run());
-    setEditActions({
+    setEditActions(areaId, {
       onSave: () => unguarded(() => handlersRef.current.onSave()),
       onCancel: () => unguarded(() => handlersRef.current.onCancel()),
       onDelete: handlersRef.current.onDelete ? () => unguarded(() => handlersRef.current.onDelete?.()) : undefined,
     });
     if (key) {
-      useLeaveGuardStore.getState().setGuard({
+      useLeaveGuardStore.getState().setGuard(areaId, {
         key,
         title: () => handlersRef.current.guard?.title() ?? '',
         isDirty: () => handlersRef.current.guard?.isDirty() ?? false,
@@ -49,8 +51,8 @@ export function useEditActions(active: boolean, handlers: EditHandlers): void {
       });
     }
     return () => {
-      setEditActions(null);
-      if (key) useLeaveGuardStore.getState().clearGuard(key);
+      setEditActions(areaId, null);
+      if (key) useLeaveGuardStore.getState().clearGuard(areaId, key);
     };
-  }, [active, key, setEditActions]);
+  }, [active, key, areaId, setEditActions]);
 }

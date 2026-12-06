@@ -8,9 +8,10 @@ import type { ActiveView } from '../types';
  * keep editing. Switching to another tab does not ask, the
  * edit simply continues there.
  *
- * The page currently being edited registers its guard here
- * (`useEditActions`, `useDraftPage`). Whoever wants to leave the page asks via
- * `confirmLeave()`; the modal (`LeaveGuardModal`) answers the question.
+ * The page being edited in an area registers its guard here, one per area
+ * (`useEditActions`, `useDraftPage`). Whoever wants to leave the page of an
+ * area asks via `confirmLeave(areaId)`; the modal (`LeaveGuardModal`) answers
+ * the question.
  *
  * Import rule: this store imports no other — the others read
  * it, not the other way round.
@@ -36,24 +37,35 @@ interface LeaveQuestion {
 }
 
 interface LeaveGuardState {
-  guard: EditGuard | null;
+  /** Per area id: the guard of the page being edited there. */
+  guards: Readonly<Record<string, EditGuard>>;
   question: LeaveQuestion | null;
   /** Counts the "Keep editing" answers — how windows above the page notice that they should give way (`useCloseOnKeepEditing`). */
   stays: number;
-  setGuard: (guard: EditGuard) => void;
-  /** Clears only if the guard still belongs to this page — the next one may already have taken over. */
-  clearGuard: (key: string) => void;
+  setGuard: (areaId: string, guard: EditGuard) => void;
+  /** Clears only if the area's guard still belongs to this page — the next one may already have taken over. */
+  clearGuard: (areaId: string, key: string) => void;
 }
 
 export const useLeaveGuardStore = create<LeaveGuardState>((set, get) => ({
-  guard: null,
+  guards: {},
   question: null,
   stays: 0,
-  setGuard: (guard) => set({ guard }),
-  clearGuard: (key) => {
-    if (get().guard?.key === key) set({ guard: null });
+  setGuard: (areaId, guard) => set((s) => ({ guards: { ...s.guards, [areaId]: guard } })),
+  clearGuard: (areaId, key) => {
+    if (get().guards[areaId]?.key !== key) return;
+    set((s) => {
+      const { [areaId]: _gone, ...guards } = s.guards;
+      return { guards };
+    });
   },
 }));
+
+/** The guard of area `areaId`'s page, if it is being edited. */
+export const guardOf = (areaId: string): EditGuard | undefined => useLeaveGuardStore.getState().guards[areaId];
+
+/** The areas whose page has a guard, in no particular order. */
+export const guardedAreas = (): string[] => Object.keys(useLeaveGuardStore.getState().guards);
 
 export const guardKey = (type: string, id: string) => `${type}:${id}`;
 
@@ -79,9 +91,9 @@ export async function withoutLeaveGuard<T>(key: string, run: () => T | Promise<T
   }
 }
 
-/** Would a question have to be asked before leaving the open page? */
-export function leaveNeedsConfirm(): boolean {
-  const guard = useLeaveGuardStore.getState().guard;
+/** Would a question have to be asked before leaving area `areaId`'s page? */
+export function leaveNeedsConfirm(areaId: string): boolean {
+  const guard = guardOf(areaId);
   if (!guard || ending.has(guard.key)) return false;
   try {
     return guard.isDirty();
@@ -93,13 +105,14 @@ export function leaveNeedsConfirm(): boolean {
 }
 
 /**
- * Asks if the open page carries unsaved changes, and carries out the
+ * Asks if area `areaId`'s page carries unsaved changes, and carries out the
  * answer. `true`: the page may be left. `false`: keep
  * editing — or saving failed, in which case one stays as well.
  */
-export async function confirmLeave(): Promise<boolean> {
-  if (!leaveNeedsConfirm()) return true;
-  const { guard, question } = useLeaveGuardStore.getState();
+export async function confirmLeave(areaId: string): Promise<boolean> {
+  if (!leaveNeedsConfirm(areaId)) return true;
+  const guard = guardOf(areaId);
+  const { question } = useLeaveGuardStore.getState();
   // A question is already open: the second navigation does not wait beside it, it is dropped.
   if (!guard || question) return false;
 
@@ -120,12 +133,12 @@ export async function confirmLeave(): Promise<boolean> {
 }
 
 /**
- * Waits until page `key` has registered its guard — after a
+ * Waits until page `key` has registered its guard in area `areaId` — after a
  * tab switch the view only mounts then, and its code may only be
  * loaded then. `false` if it does not do so in time.
  */
-export function guardRegistered(key: string, timeoutMs = 3000): Promise<boolean> {
-  if (useLeaveGuardStore.getState().guard?.key === key) return Promise.resolve(true);
+export function guardRegistered(areaId: string, key: string, timeoutMs = 3000): Promise<boolean> {
+  if (guardOf(areaId)?.key === key) return Promise.resolve(true);
   return new Promise((resolve) => {
     const done = (found: boolean) => {
       clearTimeout(timer);
@@ -133,7 +146,7 @@ export function guardRegistered(key: string, timeoutMs = 3000): Promise<boolean>
       resolve(found);
     };
     const unsubscribe = useLeaveGuardStore.subscribe((s) => {
-      if (s.guard?.key === key) done(true);
+      if (s.guards[areaId]?.key === key) done(true);
     });
     const timer = setTimeout(() => done(false), timeoutMs);
   });

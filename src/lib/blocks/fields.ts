@@ -66,7 +66,7 @@ const usesOf = (on: (use: FieldUse) => boolean): FieldUses => ({ info: on('info'
 /**
  * Can a field of this kind be used so? The block's settings per field
  * (interface 14, for user-built blocks): the entry's info line in lists, the
- * properties panel, the values dashboards filter and sort by. The fields
+ * properties panel, the values views filter and sort by. The fields
  * block reads them in its interfaces 1, 3 and 4/9 (`kinds/fields.ts`).
  */
 export function canUse(kind: string, use: FieldUse): boolean {

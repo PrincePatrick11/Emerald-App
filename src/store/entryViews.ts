@@ -1,17 +1,17 @@
 /**
- * Where an entry opens, and the entries by dashboard. An entry has no type:
- * it opens on the one entry page (`{ type: 'entry' }`) inside the dashboard
+ * Where an entry opens, and the entries by view. An entry has no type:
+ * it opens on the one entry page (`{ type: 'entry' }`) inside the view
  * it was clicked in — and in "All entries" when it comes from elsewhere
  * (link chip, search, tags, images, tasks).
  *
  * Import rule: imports no store; pure functions over what callers pass.
  */
-import { dashboardEntries } from '../lib/dashboards';
-import type { ActiveView, Category, Dashboard, Entry, LinkTargetKind, Tag } from '../types';
+import { viewEntries } from '../lib/views';
+import type { ActiveView, Category, View, Entry, LinkTargetKind, Tag } from '../types';
 
-/** The page of entry `id`, shown in dashboard `dashboard` ("All entries" by default). */
-export function entryView(id: string, dashboard = 'all', mode: 'view' | 'edit' = 'view'): ActiveView {
-  return { type: 'entry', id, dashboard, mode };
+/** The page of entry `id`, shown in view `view` ("All entries" by default). */
+export function entryView(id: string, savedView = 'all', mode: 'view' | 'edit' = 'view'): ActiveView {
+  return { type: 'entry', id, savedView, mode };
 }
 
 /** The view a link target opens in — the tasks, or the entry page in "All entries". */
@@ -20,38 +20,38 @@ export function viewOfLinkTarget(kind: LinkTargetKind | string, id: string): Act
 }
 
 /**
- * One result per list of entries and dashboard: every view that shows a
- * dashboard filters and sorts once per change, and gets the same array back as
- * long as neither the entries, the dashboard nor the category or tag list changed — zustand needs stable snapshots, and a list should
+ * One result per list of entries and view: every view that shows a
+ * view filters and sorts once per change, and gets the same array back as
+ * long as neither the entries, the view nor the category or tag list changed — zustand needs stable snapshots, and a list should
  * not re-render for nothing.
  */
-const dashboardCache = new WeakMap<readonly Entry[], WeakMap<Dashboard, { categories: readonly Category[]; tags: readonly Tag[]; result: Entry[] }>>();
+const viewCache = new WeakMap<readonly Entry[], WeakMap<View, { categories: readonly Category[]; tags: readonly Tag[]; result: Entry[] }>>();
 
 const EMPTY: Entry[] = [];
 
 /**
- * The entries a dashboard shows, in its order — the same array until entries,
- * dashboard or the live categories or tags change (one in the trash no longer
+ * The entries a view shows, in its order — the same array until entries,
+ * view or the live categories or tags change (one in the trash no longer
  * lets its entries pass a filter on it).
  */
-export function entriesOfDashboard(
+export function entriesOfView(
   entries: readonly Entry[],
-  dashboard: Dashboard | undefined,
+  savedView: View | undefined,
   categories: readonly Category[],
   tags: readonly Tag[],
 ): Entry[] {
-  if (!dashboard) return EMPTY;
-  let inner = dashboardCache.get(entries);
+  if (!savedView) return EMPTY;
+  let inner = viewCache.get(entries);
   if (!inner) {
     inner = new WeakMap();
-    dashboardCache.set(entries, inner);
+    viewCache.set(entries, inner);
   }
-  const cached = inner.get(dashboard);
+  const cached = inner.get(savedView);
   if (cached && cached.categories === categories && cached.tags === tags) return cached.result;
-  const result = dashboardEntries(entries, dashboard, {
+  const result = viewEntries(entries, savedView, {
     categories: new Set(categories.map((c) => c.id)),
     tags: new Set(tags.map((tag) => tag.id)),
   });
-  inner.set(dashboard, { categories, tags, result });
+  inner.set(savedView, { categories, tags, result });
   return result;
 }

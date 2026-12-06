@@ -8,8 +8,8 @@ import { useUIStore } from '../../store/uiStore';
 import { useTemplateStore } from '../../store/templateStore';
 import { useImageStore } from '../../store/imageStore';
 import { useTaskStore } from '../../store/taskStore';
-import { useDashboardStore } from '../../store/dashboardStore';
-import { dashboardLabel } from '../../lib/dashboards';
+import { useViewStore } from '../../store/viewStore';
+import { viewLabel } from '../../lib/views';
 import { useUndoStore } from '../../store/undoStore';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { useDeepLink } from '../../hooks/useDeepLink';
@@ -21,12 +21,12 @@ import { TAG_ENTRY_DATE } from '../../lib/tagEntries';
 import { generateId, listOf } from '../../lib/helpers';
 import { AUX_VIEWS } from '../../lib/modules';
 import CollapseChevron from '../ui/CollapseChevron';
-import { DashboardRow, RowContent } from '../ui/DashboardItem';
+import { ListRow, RowContent } from '../ui/ListItem';
 import InlineConfirm from '../ui/InlineConfirm';
 import InlineNameEditor from '../ui/InlineNameEditor';
 import ModuleCounts from '../ui/ModuleCounts';
 import type { Tag } from '../../types';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 
 /** Creating and renaming exclude each other — one state instead of two. */
 type FormState = { mode: 'add' } | { mode: 'rename'; id: string };
@@ -81,7 +81,7 @@ function TagEditRow({
 }) {
   const { t } = useTranslation();
   return (
-    <DashboardRow>
+    <ListRow>
       {/* Placeholder for the read row's chevron — without it dot
           and name would jump to the left when switching to edit mode. */}
       <span className="w-3.5 flex-shrink-0" />
@@ -90,7 +90,7 @@ function TagEditRow({
       </span>
       <InlineNameEditor value={name} onChange={onName} error={error} onSave={onSave} onCancel={onCancel}
         placeholder={t('tags.name')} />
-    </DashboardRow>
+    </ListRow>
   );
 }
 
@@ -126,7 +126,7 @@ export default function TagsView() {
   const templates = useTemplateStore((s) => s.templates);
   const images = useImageStore((s) => s.images);
   const tasks = useTaskStore((s) => s.tasks);
-  const dashboards = useDashboardStore((s) => s.dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
   const state = useCollectionState('tags');
   const { query } = state;
   const { isCollapsed, toggle, expand } = useCollapsedSet('tags', { defaultCollapsed: true });
@@ -160,37 +160,37 @@ export default function TagsView() {
   /** Tag IDs some task carries: such a tag is not unused either. */
   const taskTags = useMemo(() => new Set(tasks.flatMap((task) => task.tags)), [tasks]);
 
-  /** Tag ID → names of the dashboards whose filter names it. */
-  const dashboardsByTag = useMemo(() => {
+  /** Tag ID → names of the views whose filter names it. */
+  const viewsByTag = useMemo(() => {
     const map = new Map<string, string[]>();
-    for (const d of dashboards) {
+    for (const d of savedViews) {
       for (const tagId of d.filter.tags ?? []) {
         const names = map.get(tagId);
-        if (names) names.push(dashboardLabel(t, d));
-        else map.set(tagId, [dashboardLabel(t, d)]);
+        if (names) names.push(viewLabel(t, d));
+        else map.set(tagId, [viewLabel(t, d)]);
       }
     }
     return map;
-  }, [dashboards, t]);
+  }, [savedViews, t]);
 
   const usage = (tag: Tag) => itemsByTag.get(tag.id)?.length ?? 0;
   const inEntries = (tag: Tag) => usage(tag) > 0;
   const inTemplates = (tag: Tag) => templateTags.has(tag.id);
   const inImages = (tag: Tag) => imageTags.has(tag.id);
   const inTasks = (tag: Tag) => taskTags.has(tag.id);
-  const inDashboards = (tag: Tag) => dashboardsByTag.has(tag.id);
-  const unused = (tag: Tag) => !inEntries(tag) && !inTemplates(tag) && !inImages(tag) && !inTasks(tag) && !inDashboards(tag);
+  const inViews = (tag: Tag) => viewsByTag.has(tag.id);
+  const unused = (tag: Tag) => !inEntries(tag) && !inTemplates(tag) && !inImages(tag) && !inTasks(tag) && !inViews(tag);
 
-  /** The places a tag without entries is used, as a sentence part: "templates, images". `hint` names the dashboards. */
+  /** The places a tag without entries is used, as a sentence part: "templates, images". `hint` names the views. */
   const placesOf = (tag: Tag, hint: boolean) => {
     const places: string[] = [];
     if (inTemplates(tag)) places.push(t('tags.placeTemplates'));
     if (inImages(tag)) places.push(t('tags.placeImages'));
     if (inTasks(tag)) places.push(t('tags.placeTasks'));
-    if (inDashboards(tag)) {
+    if (inViews(tag)) {
       places.push(hint
-        ? t('tags.placeDashboardsNamed', { names: listOf(dashboardsByTag.get(tag.id)!, i18n.language) })
-        : t('tags.placeDashboards'));
+        ? t('tags.placeViewsNamed', { names: listOf(viewsByTag.get(tag.id)!, i18n.language) })
+        : t('tags.placeViews'));
     }
     return listOf(places, i18n.language);
   };
@@ -293,7 +293,7 @@ export default function TagsView() {
 
   // ── The list: tag rows with their entries below ──────────────────────────
 
-  /** Below an open tag without entries: why — it hangs on templates, pictures, dashboard filters, or nowhere. */
+  /** Below an open tag without entries: why — it hangs on templates, pictures, view filters, or nowhere. */
   const emptyHint = (tag: Tag) => (unused(tag) ? t('tags.unusedHint') : t('tags.onlyInHint', { places: placesOf(tag, true) }));
 
   const renderTagRow = (tag: Tag, openMenu: (tag: Tag, e: React.MouseEvent) => void) => {
@@ -304,7 +304,7 @@ export default function TagsView() {
     const shownEntries = entriesShown(tag);
     return (
       <div key={tag.id}>
-        <DashboardRow
+        <ListRow
           data-tag-id={tag.id}
           onClick={() => toggle(tag.id)}
           onContextMenu={(e) => openMenu(tag, e)}
@@ -318,7 +318,7 @@ export default function TagsView() {
           </span>
           <RowContent title={tag.name} />
           {confirmingId === tag.id ? deleteWarning(tag) : usageLabel(tag)}
-        </DashboardRow>
+        </ListRow>
         {!collapsed && (shownEntries.length === 0
           ? <p className="ml-6 mt-1.5 text-xs text-subtle px-1 py-1">{emptyHint(tag)}</p>
           : (
@@ -332,7 +332,7 @@ export default function TagsView() {
 
   return (
     <>
-      <CollectionDashboard<Tag>
+      <CollectionList<Tag>
         state={state}
         title={t('nav.tags')}
         primaryAction={{ label: t('tags.new'), onClick: openAddForm }}
@@ -362,10 +362,10 @@ export default function TagsView() {
           if (confirmingId !== tag.id) return undefined;
           // Like renaming: the card turns into a row holding the warning.
           return (
-            <DashboardRow className="h-auto min-h-11 py-2">
+            <ListRow className="h-auto min-h-11 py-2">
               <span className="w-5 flex items-center justify-center flex-shrink-0"><TagColorDot color={tag.color} /></span>
               {deleteWarning(tag, true)}
-            </DashboardRow>
+            </ListRow>
           );
         }}
         // Cards too: the deep link and a newly created tag scroll to it.

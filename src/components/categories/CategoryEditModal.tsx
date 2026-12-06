@@ -4,24 +4,24 @@ import { FileText } from 'lucide-react';
 import Modal from '../ui/Modal';
 import EditDialogFooter from '../ui/EditDialogFooter';
 import EmojiPicker from '../ui/EmojiPicker';
-import DashboardGlyph from '../ui/DashboardGlyph';
+import ViewGlyph from '../ui/ViewGlyph';
 import { SidebarGroup } from '../ui/SidebarColumn';
 import { FilterRow } from '../ui/FilterList';
 import BlockGlyph from '../blocks/BlockGlyph';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { DEFAULT_CATEGORY_EMOJI, categoryLabel } from '../../lib/categories';
-import { dashboardLabel } from '../../lib/dashboards';
+import { viewLabel } from '../../lib/views';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import { CATEGORY_NAME_TAKEN, useCategoryStore } from '../../store/categoryStore';
-import { useDashboardStore } from '../../store/dashboardStore';
+import { useViewStore } from '../../store/viewStore';
 import { useTemplateStore } from '../../store/templateStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { Category } from '../../types';
 
 /**
  * Creating or editing a category: emoji and name, the start template a new
- * entry in it begins with, and — for orientation — the dashboards it shows up
- * in. Which dashboards those are is the dashboards' business (their filter);
+ * entry in it begins with, and — for orientation — the views it shows up
+ * in. Which views those are is the views' business (their filter);
  * this only shows it. A built-in keeps its name and emoji; only its start
  * template changes. Saved on "Save"; "Cancel" changes nothing.
  */
@@ -40,7 +40,7 @@ export default function CategoryEditModal({ category, onClose, onDelete, onCreat
   const setStartTemplate = useCategoryStore((s) => s.setStartTemplate);
   const templates = useTemplateStore((s) => s.templates);
   const defaultTemplateId = useSettingsStore((s) => s.settings.templates.defaultTemplateId);
-  const dashboards = useDashboardStore((s) => s.dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
 
   const builtin = !!category?.is_builtin;
   const [name, setName] = useState(category?.name ?? '');
@@ -54,8 +54,8 @@ export default function CategoryEditModal({ category, onClose, onDelete, onCreat
   const [error, setError] = useState<string | null>(null);
 
   const defaultTemplate = defaultTemplateId ? templates.find((tpl) => tpl.id === defaultTemplateId) : undefined;
-  const filtering = category ? dashboards.filter((d) => d.filter.categories?.includes(category.id)) : [];
-  const showingAll = dashboards.filter((d) => !d.filter.categories);
+  const filtering = category ? savedViews.filter((d) => d.filter.categories?.includes(category.id)) : [];
+  const showingAll = savedViews.filter((d) => !d.filter.categories);
 
   const save = async () => {
     const trimmed = name.trim();
@@ -80,10 +80,10 @@ export default function CategoryEditModal({ category, onClose, onDelete, onCreat
     onClose();
   };
 
-  const dashboardRow = (d: (typeof dashboards)[number]) => (
+  const viewRow = (d: (typeof savedViews)[number]) => (
     <li key={d.id} className="flex items-center gap-2.5 px-3 py-[5px] text-[13px] leading-5 text-soft">
-      <span className="w-4 flex-shrink-0 flex items-center justify-center text-muted"><DashboardGlyph dashboard={d} size={14} /></span>
-      <span className="truncate">{dashboardLabel(t, d)}</span>
+      <span className="w-4 flex-shrink-0 flex items-center justify-center text-muted"><ViewGlyph savedView={d} size={14} /></span>
+      <span className="truncate">{viewLabel(t, d)}</span>
     </li>
   );
 
@@ -170,12 +170,12 @@ export default function CategoryEditModal({ category, onClose, onDelete, onCreat
         <SidebarGroup label={t('categories.shownIn')}>
           <p className="text-xs text-subtle mb-2">{t('categories.shownInHint')}</p>
           {filtering.length > 0
-            ? <ul className="flex flex-col gap-px">{filtering.map(dashboardRow)}</ul>
+            ? <ul className="flex flex-col gap-px">{filtering.map(viewRow)}</ul>
             : <p className="text-xs text-muted px-3 py-1">{t('categories.shownInNone')}</p>}
           {showingAll.length > 0 && (
             <>
               <p className="text-xs text-subtle mt-3 mb-1">{t('categories.shownEverywhere')}</p>
-              <ul className="flex flex-col gap-px">{showingAll.map(dashboardRow)}</ul>
+              <ul className="flex flex-col gap-px">{showingAll.map(viewRow)}</ul>
             </>
           )}
         </SidebarGroup>

@@ -1,6 +1,6 @@
 /**
  * The field for renaming in place: Enter and leaving save,
- * Escape cancels. The content of a `DashboardItem` with `editing`; the
+ * Escape cancels. The content of a `ListItem` with `editing`; the
  * caller supplies the font so that the field looks like the title
  * it replaces.
  */

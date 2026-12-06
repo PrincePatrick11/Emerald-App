@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Trash2 } from 'lucide-react';
 import { useLexiconStore } from '../../store/lexiconStore';
-import { setActiveView, useActiveView } from '../../store/tabStore';
+import { editInArea } from '../../store/tabStore';
+import { useAreaId, useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { AUX_VIEWS } from '../../lib/modules';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
@@ -14,7 +15,7 @@ import TranslatePanel from '../lexicon/TranslatePanel';
 import type { Language } from '../../types';
 import { createItem } from '../../lib/createItem';
 import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 
 /**
  * The rail view "Lexicon", a collection like the others: the languages,
@@ -30,7 +31,9 @@ export default function LexiconView() {
   const languages = useLexiconStore((s) => s.languages);
   const deleteLanguage = useLexiconStore((s) => s.deleteLanguage);
   const restoreLanguage = useLexiconStore((s) => s.restoreLanguage);
-  const activeView = useActiveView();
+  const areaId = useAreaId();
+  const activeView = useOwnView();
+  const setActiveView = useShowHere();
   const clearDraft = useLanguageDraftStore((s) => s.clearDraft);
 
   // An id without a language (deleted, another vault in the remembered tab) falls back to the list.
@@ -62,7 +65,7 @@ export default function LexiconView() {
       key={selected.id}
       language={selected}
       onClose={backToList}
-      onEdit={() => setActiveView({ type: 'lexicon', id: selected.id, mode: 'edit' })}
+      onEdit={() => editInArea(areaId, { type: 'lexicon', id: selected.id })}
     />
   ) : (
     <LanguageList onCreate={() => void create()} onDelete={(language) => void remove(language.id)} />
@@ -95,7 +98,7 @@ function LanguageList({ onCreate, onDelete }: {
   }, [entries]);
 
   return (
-    <CollectionDashboard<Language>
+    <CollectionList<Language>
       state={state}
       title={t('nav.lexicon')}
       primaryAction={{ label: t('lexicon.newLanguage'), onClick: onCreate }}

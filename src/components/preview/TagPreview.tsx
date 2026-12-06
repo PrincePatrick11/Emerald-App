@@ -66,7 +66,7 @@ export default function TagPreview({ id, onClose }: { id: string; onClose: () =>
               <span className="truncate">{tag.name}</span>
             </span>
             {/* Without entries, tasks and pictures the line below says so; a template or a
-                dashboard filter may still use the tag, so it is not called "unused". */}
+                view filter may still use the tag, so it is not called "unused". */}
             {total > 0 && <span className="text-xs text-muted flex-shrink-0">{t('preview.tagUsage', { count: total })}</span>}
           </div>
         )}

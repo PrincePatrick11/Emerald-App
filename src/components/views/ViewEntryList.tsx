@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { SlidersHorizontal, type LucideIcon } from 'lucide-react';
-import Dashboard, { type DashboardGroup } from '../ui/Dashboard';
+import type { LucideIcon } from 'lucide-react';
+import ListPage, { type ListGroup } from '../ui/ListPage';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import CardTags from '../ui/CardTags';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
-import { useDashboardEntries } from '../../hooks/useDashboardEntries';
-import { useDashboardPrefs } from '../../hooks/useDashboardPrefs';
+import { useViewEntries } from '../../hooks/useViewEntries';
+import { useViewPrefs } from '../../hooks/useViewPrefs';
 import { useEntryItems, useEntryRows } from '../../hooks/useEntryRows';
-import { DEFAULT_DISPLAY, dashboardDateField } from '../../lib/dashboards';
+import { DEFAULT_DISPLAY, viewDateField } from '../../lib/views';
 import { categoriesUsedBy, categoryLabel, hasUncategorized, lookupCategory } from '../../lib/categories';
 import { sortItems } from '../../lib/sortItems';
 import { isCardView } from '../../lib/viewMode';
@@ -15,17 +15,11 @@ import { countByCategory, groupByCategory, groupByMonth, UNCATEGORIZED_KEY } fro
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useSessionState } from '../../store/sessionStore';
-import { openDashboardSettings } from '../../store/dashboardSettingsStore';
-import type { Dashboard as DashboardRow, Entry } from '../../types';
+import type { View as ListRow, Entry } from '../../types';
 
-/** The compact button beside "New …" that opens the dashboard's settings — name, icon, filter. */
-function dashboardSettingsAction(t: (key: string) => string, id: string) {
-  return { label: t('dashboards.settings'), icon: <SlidersHorizontal size={14} />, onClick: () => openDashboardSettings(id) };
-}
-
-interface EntryDashboardProps {
-  /** The dashboard whose entries, filter rules, sorting and layout this is. */
-  dashboard: DashboardRow | undefined;
+interface ViewEntryListProps {
+  /** The view whose entries, filter rules, sorting and layout this is. */
+  savedView: ListRow | undefined;
   title: string;
   newLabel: string;
   /** "New …" — with the category of the group header's "+". */
@@ -34,26 +28,26 @@ interface EntryDashboardProps {
 }
 
 /**
- * The list of a dashboard over entries: search, a category filter in the
+ * The list of a view over entries: search, a category filter in the
  * sidebar, grouping by category, list, cards and timeline — the one list of
- * every dashboard. Every entry is drawn by the same rule (`entryIcon`) and
- * opens on the entry page inside this dashboard. View, sorting and grouping
- * are the dashboard's (`useDashboardPrefs`).
+ * every view. Every entry is drawn by the same rule (`entryIcon`) and
+ * opens on the entry page inside this view. View, sorting and grouping
+ * are the view's (`useViewPrefs`).
  */
-export default function EntryDashboard({ dashboard, title, newLabel, onNew, emptyState }: EntryDashboardProps) {
+export default function ViewEntryList({ savedView, title, newLabel, onNew, emptyState }: ViewEntryListProps) {
   const { t } = useTranslation();
   const tagMap = useTagMap();
-  const entries = useDashboardEntries(dashboard?.id);
+  const entries = useViewEntries(savedView?.id);
   const categories = useCategoryStore((s) => s.categories);
 
   // Keys the session's search and category selection and the collapsed groups.
-  const scope = `dashboard:${dashboard?.id ?? 'all'}` as const;
-  const dateField = dashboardDateField(dashboard);
-  const [{ view, sort, grouping }, setPrefs] = useDashboardPrefs(dashboard, dateField);
-  const rows = useEntryRows({ dashboardId: dashboard?.id, dateField });
+  const scope = `view:${savedView?.id ?? 'all'}` as const;
+  const dateField = viewDateField(savedView);
+  const [{ view, sort, grouping }, setPrefs] = useViewPrefs(savedView, dateField);
+  const rows = useEntryRows({ viewId: savedView?.id, dateField });
   const dateOf = rows.date;
-  // Short or long info line: the dashboard's setting.
-  const { render, menu } = useEntryItems(rows, entries, (dashboard?.display ?? DEFAULT_DISPLAY).info);
+  // Short or long info line: the view's setting.
+  const { render, menu } = useEntryItems(rows, entries, (savedView?.display ?? DEFAULT_DISPLAY).info);
   const [search, setSearch] = useSessionState(`${scope}.search`, '');
   const [filterCatIds, setFilterCatIds] = useSessionState<string[]>(`${scope}.filter`, []);
   const { isCollapsed: isCatCollapsed, toggle: toggleCatCollapse } = useCollapsedSet(scope);
@@ -104,12 +98,12 @@ export default function EntryDashboard({ dashboard, title, newLabel, onNew, empt
     : usedCategories;
   // The orphan bucket catches entries whose category is in the trash —
   // otherwise they would vanish from the category grouping.
-  const catGroups: DashboardGroup<Entry>[] = groupByCategory(
+  const catGroups: ListGroup<Entry>[] = groupByCategory(
     sorted, visibleCategories, (e) => e.category_id,
     (c) => categoryLabel(t, c), t('categories.uncategorized'),
   );
 
-  const renderCategoryHeader = (group: DashboardGroup<Entry>) => {
+  const renderCategoryHeader = (group: ListGroup<Entry>) => {
     if (group.key === UNCATEGORIZED_KEY) {
       return (
         <CollapsibleGroupHeader
@@ -136,12 +130,11 @@ export default function EntryDashboard({ dashboard, title, newLabel, onNew, empt
   };
 
   return (
-    <Dashboard<Entry>
+    <ListPage<Entry>
       title={title}
       // Wrapped, not passed through: onClick supplies a MouseEvent that
       // would otherwise end up as the category.
       primaryAction={{ label: newLabel, onClick: () => onNew() }}
-      extraActions={dashboard && [dashboardSettingsAction(t, dashboard.id)]}
       view={view}
       sort={sort}
       sortDate={dateField}
@@ -150,7 +143,8 @@ export default function EntryDashboard({ dashboard, title, newLabel, onNew, empt
       groupBy={{ value: grouping, onChange: (g) => setPrefs({ grouping: g }) }}
       search={search}
       onSearch={setSearch}
-      filters={{
+      // Nothing to choose from (no entries yet): no Filter button.
+      filters={(catChips.length > 0 || filterCatIds.length > 0) ? {
         activeFilterCount: filterCatIds.length > 0 ? 1 : 0,
         onClearAll: () => setFilterCatIds([]),
         panelProps: {
@@ -161,13 +155,13 @@ export default function EntryDashboard({ dashboard, title, newLabel, onNew, empt
           onAllChips: () => setFilterCatIds([]),
           allChipsCount: searchFiltered.length,
         },
-      }}
+      } : undefined}
       items={sorted}
       itemKey={(e) => e.id}
       renderItem={renderEntry}
       isEmpty={entries.length === 0}
       emptyState={{ ...emptyState, actionLabel: newLabel, onAction: () => onNew() }}
-      // In grouped mode Dashboard decides itself: if no group survives, it
+      // In grouped mode ListPage decides itself: if no group survives, it
       // shows "No results". This branch must therefore not pre-empt it.
       hasNoResults={filtered.length === 0 && !(grouping === 'grouped' && view !== 'timeline')}
       grouping={

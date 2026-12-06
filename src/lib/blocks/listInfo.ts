@@ -3,13 +3,13 @@ import type { BlockContext, BlockValue, BlockValueLabel } from './blockType';
 import type { BlockInstance } from './types';
 
 /**
- * What a block adds to the info line of its entry in lists (dashboard rows
+ * What a block adds to the info line of its entry in lists (view rows
  * and cards, under a tag, the left list) — after date and category. The
  * block decides; the lists only show what comes back. Pure data, in two
  * forms the lists choose between (`InfoForm`): the short one shows a part
  * as its icon and short value ("📅 Dec 12" — a part without an icon by its
  * value alone), the long one as "Label: value" ("Target date: Dec 12, 2026"). The left list always shows
- * the short form, a dashboard the one its settings say.
+ * the short form, a view the one its settings say.
  */
 export type InfoForm = 'short' | 'long';
 

@@ -1,13 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { ALargeSmall, PanelTop, Type } from 'lucide-react';
+import { ALargeSmall, Columns2, PanelTop, Type } from 'lucide-react';
 import { useSettingsStore } from '../../../store/settingsStore';
+import { AREA_FOCUS_OPTIONS, type AreaFocus } from '../../../lib/vaultSettings';
 import { EDITOR_FONT_SIZE_OPTIONS, UI_SCALE_OPTIONS } from '../../../themes/theme';
 import FontPicker from '../../ui/FontPicker';
 import { SwitchRow } from '../../ui/Switch';
 import SettingsChoiceButton, { SettingsChoiceRow } from './SettingsChoiceButton';
 import SettingsSection, { SettingsDescription } from './SettingsSection';
 
-/** The vault's fonts and sizes and how its tabs open. Language and theme belong to the device, on the start page. */
+const AREA_FOCUS_LABELS: Record<AreaFocus, string> = {
+  frame: 'settings.areaFocusFrame',
+  recede: 'settings.areaFocusRecede',
+};
+
+/** The vault's fonts and sizes, how the area worked in stands out and how its tabs open. Language and theme belong to the device, on the start page. */
 export default function GeneralPage() {
   const { t } = useTranslation();
 
@@ -84,6 +90,19 @@ export default function GeneralPage() {
             </SettingsChoiceRow>
           </div>
         </div>
+      </SettingsSection>
+      <SettingsSection icon={<Columns2 size={14} />} title={t('settings.areasSection')} description={t('settings.areasSectionHint')}>
+        <SettingsChoiceRow>
+          {AREA_FOCUS_OPTIONS.map((focus) => (
+            <SettingsChoiceButton
+              key={focus}
+              active={appearance.areaFocus === focus}
+              onClick={() => update('appearance', { areaFocus: focus })}
+            >
+              {t(AREA_FOCUS_LABELS[focus])}
+            </SettingsChoiceButton>
+          ))}
+        </SettingsChoiceRow>
       </SettingsSection>
       <SettingsSection icon={<PanelTop size={14} />} title={t('settings.tabsSection')} description={t('settings.tabsSectionHint')}>
         <SwitchRow

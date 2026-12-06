@@ -18,11 +18,11 @@ export interface EmptyStateProps {
 }
 
 /**
- * The empty state of a dashboard or one of its sections, following the
+ * The empty state of a view or one of its sections, following the
  * designer pattern "1b": no box, a 44px icon tile, title in the
  * title font (18px), one sentence (13px) saying what goes here, and a
  * 30px button. At the top of the content instead of vertically centred (64px below the header
- * together with the dashboard's `py-6`) so that nothing jumps when the
+ * together with the view's `py-6`) so that nothing jumps when the
  * first entry appears (centred was tried and discarded). The green
  * main action in the panel remains the real one, the button here only
  * repeats it quietly.

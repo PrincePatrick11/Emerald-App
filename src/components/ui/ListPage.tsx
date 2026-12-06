@@ -1,18 +1,18 @@
-import { Fragment, useLayoutEffect, type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, type LucideIcon } from 'lucide-react';
-import Button from './Button';
-import SidebarPortal from './SidebarPortal';
-import SidebarColumn, { SidebarActionBar } from './SidebarColumn';
+import type { LucideIcon } from 'lucide-react';
 import CollapsibleGroupHeader from './CollapsibleGroupHeader';
 import EmptyState, { NoResults, type EmptyStateProps } from './EmptyState';
-import ListToolbar, { ListSearchField, type DisplayToggle, type SortDateField, type SubSort } from './ListToolbar';
+import {
+  DisplayOptions, hasDisplayOptions, hasSortOptions, SortOptions, type DisplayToggle, type SortDateField, type SubSort,
+} from './ListToolbar';
+import ViewHeader from './ViewHeader';
 import { ENTRY_TITLE_HEADING_CLASSES } from './EntryDetailFrame';
 import FilterPanel, { type FilterPanelProps } from './FilterPanel';
-import { useUIStore, type ViewMode, type SortMode, type GroupingMode } from '../../store/uiStore';
+import type { ViewMode, SortMode, GroupingMode } from '../../store/uiStore';
 import { isCardView, isWideCardView } from '../../lib/viewMode';
 
-export interface DashboardGroup<T> {
+export interface ListGroup<T> {
   /** Stable key for React lists; defaults to `label` when omitted. */
   key?: string;
   /** Empty string renders no header/divider (e.g. a flat, ungrouped bucket). */
@@ -20,23 +20,23 @@ export interface DashboardGroup<T> {
   items: T[];
 }
 
-type DashboardGrouping<T> =
+type ListGrouping<T> =
   | { mode: 'flat' }
-  | { mode: 'timeline'; groups: DashboardGroup<T>[] }
+  | { mode: 'timeline'; groups: ListGroup<T>[] }
   | {
       mode: 'category';
-      groups: DashboardGroup<T>[];
-      renderGroupHeader?: (group: DashboardGroup<T>) => ReactNode;
+      groups: ListGroup<T>[];
+      renderGroupHeader?: (group: ListGroup<T>) => ReactNode;
       /** Collapsed groups render only their header — the chevron lives in the
        *  caller's renderGroupHeader (CollapsibleGroupHeader's onToggleCollapse). */
-      isGroupCollapsed?: (group: DashboardGroup<T>) => boolean;
+      isGroupCollapsed?: (group: ListGroup<T>) => boolean;
     }
   | { mode: 'custom'; render: () => ReactNode };
 
 /** Rendered as `EmptyState`; the `icon` is usually the view's rail icon. */
-export type DashboardEmptyState = EmptyStateProps;
+export type ListEmptyState = EmptyStateProps;
 
-export interface DashboardGroupBy {
+export interface ListGroupBy {
   value: GroupingMode;
   onChange: (g: GroupingMode) => void;
   /** What is grouped by, in the view's own words: "Type" in the trash.
@@ -47,9 +47,9 @@ export interface DashboardGroupBy {
   options?: { value: GroupingMode; label: string; icon: LucideIcon }[];
 }
 
-/** The sidebar's main action: jade with "+", or red (`danger`) with
+/** The head's main action: jade with "+", or red (`danger`) with
  *  its own icon when the page's main action destroys (emptying the trash). */
-export interface DashboardPrimaryAction {
+export interface ListPrimaryAction {
   label: string;
   onClick: () => void;
   danger?: boolean;
@@ -58,30 +58,30 @@ export interface DashboardPrimaryAction {
   disabled?: boolean;
 }
 
-interface DashboardFilters {
+interface ListFilters {
   /** Counts for the reset button of the "No results" notice. */
   activeFilterCount: number;
-  /** Clears the filters, the same button; in the sidebar itself the
+  /** Clears the filters, the same button; in the filter menu itself the
    *  "All" row of each list does that. */
   onClearAll?: () => void;
   panelProps: FilterPanelProps;
 }
 
-interface DashboardBaseProps<T> {
-  // Header: title and search in the main area; actions, toolbar and filter in
-  // the right sidebar
+interface ListPageBaseProps<T> {
+  // The head (`ViewHeader`): search, actions, and the Display, Sort and Filter
+  // menus; the title below it.
   /** Only the title: no icon, no number. The icon is already in the rail,
    *  and counting is not done in the sections below (equally plain everywhere). */
   title?: string;
-  /** Labelled button that fills the bar at the top of the sidebar. */
-  primaryAction?: DashboardPrimaryAction;
-  /** Compact icon buttons to the right of the primary action, in the same row;
+  /** The labelled button at the end of the head ("New …"). */
+  primaryAction?: ListPrimaryAction;
+  /** Compact icon buttons just before the primary action, in the head;
    *  their label is only in the tooltip. For cancelling a confirmation
    *  that the primary action raises (trash). */
   extraActions?: { label: string; icon: ReactNode; onClick: () => void }[];
 
-  // ListToolbar passthrough. View and sorting are optional like
-  // `groupBy`: without a handler the respective row is omitted.
+  // The head's Display and Sort menus. The layout (`view`, list/cards/…) and
+  // the sorting are optional like `groupBy`: without a handler that part is left out.
   view?: ViewMode;
   sort?: SortMode;
   onView?: (v: ViewMode) => void;
@@ -94,19 +94,19 @@ interface DashboardBaseProps<T> {
   /** Preferences of the view, below its layout buttons: not filters, they do
    *  not count as active ones and stay put on a reset (tasks: "Show completed"). */
   displayToggles?: DisplayToggle[];
-  /** The toolbar's grouping axis, as one object so that value and
+  /** The grouping axis of the Display menu, as one object so that value and
    *  handler cannot go missing individually and the name is not confused with
    *  `grouping` below, which describes the structure of the content.
-   *  Without it the toolbar shows only view and sorting (templates: they
+   *  Without it the menu shows only the layout (templates: they
    *  have nothing to group). */
-  groupBy?: DashboardGroupBy;
+  groupBy?: ListGroupBy;
   /** A second sort for what is listed under each item (the entries under a tag). */
   subSort?: SubSort;
   search?: string;
   onSearch?: (v: string) => void;
 
   // FilterPanel (omit entirely for views with no filter concept)
-  filters?: DashboardFilters;
+  filters?: ListFilters;
 
   // Content
   items: T[];
@@ -135,32 +135,32 @@ interface DashboardBaseProps<T> {
  * e.g. Trash, and collections drawing their own list) — so it's the only mode where renderItem/isEmpty/
  * emptyState/hasNoResults don't apply. Every other mode requires them.
  */
-type DashboardContentProps<T> =
+type ListPageContentProps<T> =
   | {
-      grouping: Exclude<DashboardGrouping<T>, { mode: 'custom' }>;
+      grouping: Exclude<ListGrouping<T>, { mode: 'custom' }>;
       renderItem: (item: T) => ReactNode;
       /** True empty state: no items exist at all (independent of search/filters). */
       isEmpty: boolean;
-      emptyState: DashboardEmptyState;
+      emptyState: ListEmptyState;
       /** Search/filter produced zero results (only checked when `isEmpty` is false). */
       hasNoResults: boolean;
     }
   | {
-      grouping: Extract<DashboardGrouping<T>, { mode: 'custom' }>;
+      grouping: Extract<ListGrouping<T>, { mode: 'custom' }>;
       renderItem?: undefined;
       isEmpty?: undefined;
       emptyState?: undefined;
       hasNoResults?: undefined;
     };
 
-type DashboardProps<T> = DashboardBaseProps<T> & DashboardContentProps<T>;
+type ListPageProps<T> = ListPageBaseProps<T> & ListPageContentProps<T>;
 
 const DEFAULT_CARDS_CLASSNAME = 'grid grid-cols-3 gap-3';
 const DEFAULT_WIDE_CARDS_CLASSNAME = 'grid grid-cols-1 gap-3';
 const LIST_CLASSNAME = 'space-y-1.5';
 const GROUPS_CLASSNAME = 'space-y-6';
 
-export default function Dashboard<T>({
+export default function ListPage<T>({
   title,
   primaryAction,
   extraActions,
@@ -189,7 +189,7 @@ export default function Dashboard<T>({
   cardsClassName = DEFAULT_CARDS_CLASSNAME,
   wideCardsClassName = DEFAULT_WIDE_CARDS_CLASSNAME,
   contextMenuSlot,
-}: DashboardProps<T>) {
+}: ListPageProps<T>) {
   const { t } = useTranslation();
   // Without a view axis there is only the list; cards are a choice that
   // such a view does not offer.
@@ -244,7 +244,7 @@ export default function Dashboard<T>({
 
     // mode === 'category'
     // Empty groups are dropped centrally here: the category list is global,
-    // so a category used by one dashboard would otherwise also show up as an empty header
+    // so a category used by one view would otherwise also show up as an empty header
     // in another.
     // If no group remains, the "No results" notice kicks in,
     // which hasNoResults would otherwise supply.
@@ -262,103 +262,24 @@ export default function Dashboard<T>({
     );
   };
 
-  // Register so that RightSidebar provides the portal target (see
-  // `uiStore.dashboardMounted`). Layout effect instead of passive effect: if a
-  // click opens an entry, the sidebar must switch to the action bar
-  // before painting, otherwise an empty host would stand there for one frame.
-  const setDashboardMounted = useUIStore((s) => s.setDashboardMounted);
-  useLayoutEffect(() => {
-    setDashboardMounted(true);
-    return () => setDashboardMounted(false);
-  }, [setDashboardMounted]);
-
-  const extraActionButtons = extraActions?.map((action) => (
-    <Button
-      key={action.label}
-      tone="neutral"
-      compact
-      onClick={action.onClick}
-      title={action.label}
-      aria-label={action.label}
-    >
-      {action.icon}
-    </Button>
-  ));
-
-  // At the very top of the sidebar are the actions (`actionBar`). Toolbar and
-  // FilterPanel bring no strip chrome of their own; the indentation is provided by
-  // `SidebarColumn`.
-  // The actions sit like an entry's "Edit" in the 56px bar
-  // with the divider below it: the primary action fills the row, the
-  // secondary actions stay compact beside it.
-  const actionBar = primaryAction || extraActions?.length ? (
-    <SidebarActionBar>
-      {primaryAction && (
-        <Button
-          variant={primaryAction.danger ? 'primaryDanger' : 'primary'}
-          onClick={primaryAction.onClick}
-          disabled={primaryAction.disabled}
-          className="flex-1 min-w-0 justify-center"
-        >
-          {primaryAction.icon ?? <Plus size={14} className="flex-shrink-0" />}
-          <span className="truncate">{primaryAction.label}</span>
-        </Button>
-      )}
-      {extraActionButtons}
-    </SidebarActionBar>
-  ) : undefined;
-
-  const header = (
-    <SidebarColumn bar={actionBar} bodyClassName="space-y-4">
-      <ListToolbar
-        view={view}
-        sort={sort}
-        onView={onView}
-        onSort={onSort}
-        viewOptions={viewOptions}
-        sortModes={sortModes}
-        sortDate={sortDate}
-        displayToggles={displayToggles}
-        groupBy={groupBy}
-        subSort={subSort}
-      />
-
-      {/* The sidebar has room in height: the FilterPanel stays
-          permanently open instead of behind an open/close button. */}
-      {filters && (
-        <FilterPanel {...filters.panelProps} />
-      )}
-    </SidebarColumn>
-  );
+  const displayProps = { view, onView, viewOptions, displayToggles, groupBy };
+  const sortProps = { sort, onSort, sortModes, sortDate, inTimeline: view === 'timeline', subSort };
 
   return (
     <div className="h-full flex flex-col">
-      {/* Actions, toolbar and filter live in the right sidebar: it
-          provides a portal target in list views (RightSidebar →
-          setListHeaderHost). When it is closed they are absent, deliberately; the list
-          then gets the full width. On collapse, AppShell keeps the sidebar mounted
-          (inert) for the 200ms animation; the header slides out with it
-          and disappears when the host is unregistered. */}
-      <SidebarPortal>{header}</SidebarPortal>
+      <ViewHeader
+        search={search}
+        onSearch={onSearch}
+        searchPlaceholder={title ? t('search.placeholderIn', { name: title }) : t('search.placeholder')}
+        primaryAction={primaryAction}
+        extraActions={extraActions}
+        display={hasDisplayOptions(displayProps) ? <DisplayOptions {...displayProps} /> : undefined}
+        sort={hasSortOptions(sortProps) ? <SortOptions {...sortProps} /> : undefined}
+        filter={filters ? { content: <FilterPanel {...filters.panelProps} />, active: filters.activeFilterCount } : undefined}
+      />
 
-      {/* Title and search in the main area, on one line: the title on the left, the
-          search 260px wide, right-aligned. Above the scroll area, so that they stand
-          independently of the indentation a view sets for its content. */}
-      <div className="px-8 pt-6 flex items-center gap-4 flex-shrink-0">
-        <div className="flex-1 min-w-0">
-          {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate`}>{title}</h1>}
-        </div>
-        {onSearch && (
-          <ListSearchField
-            value={search ?? ''}
-            onChange={onSearch}
-            placeholder={title ? t('search.placeholderIn', { name: title }) : t('search.placeholder')}
-            className="w-[260px] flex-shrink-0"
-          />
-        )}
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-8 py-6">
+      <div className="flex-1 overflow-y-auto px-8 pt-5 pb-6">
+        {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate mb-5`}>{title}</h1>}
         {contentHeader}
         {renderContent()}
         {contentFooter}

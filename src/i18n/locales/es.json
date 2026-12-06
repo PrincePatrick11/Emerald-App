@@ -52,12 +52,12 @@
     "startTemplateDefaultNone": "Plantilla predeterminada (ninguna)",
     "startTemplateMeta": "Plantilla inicial: {{name}}",
     "shownIn": "Aparece en",
-    "shownInHint": "Paneles cuyo filtro incluye esta categoría. Se cambia en los ajustes del panel.",
-    "shownInNone": "Ningún panel filtra por esta categoría.",
-    "shownEverywhere": "También en todos los paneles sin filtro de categorías:"
+    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia en los ajustes de la vista.",
+    "shownInNone": "Ninguna vista filtra por esta categoría.",
+    "shownEverywhere": "También en todas las vistas sin filtro de categorías:"
   },
   "listView": {
-    "view": "Vista",
+    "view": "Presentación",
     "sort": "Ordenar",
     "list": "Lista",
     "cards": "Tarjetas",
@@ -89,7 +89,7 @@
     "templateDeleted": "Plantilla eliminada",
     "languageDeleted": "Idioma eliminado",
     "imageDeleted": "Imagen eliminada",
-    "dashboardDeleted": "Panel eliminado"
+    "viewDeleted": "Vista eliminada"
   },
   "createItem": {
     "title": "Crear nuevo",
@@ -132,7 +132,7 @@
     "tasksEmpty": "Aún no hay tareas",
     "showMore": "Mostrar {{count}} más",
     "showMore_other": "Mostrar {{count}} más",
-    "dashboardEmpty": "Aún no hay entradas aquí"
+    "viewEmpty": "Aún no hay entradas aquí"
   },
   "entries": {
     "label": "Entradas",
@@ -270,11 +270,11 @@
       "uses": {
         "label": "Mostrar fuera del bloque",
         "info": "Línea de información",
-        "infoHint": "Mostrar el valor en listas y paneles junto a la fecha",
+        "infoHint": "Mostrar el valor en listas y vistas junto a la fecha",
         "panel": "Barra lateral",
         "panelHint": "Mostrar «Campo: valor» en las propiedades de la entrada",
         "values": "Filtrar y ordenar",
-        "valuesHint": "Ofrecer el valor a los paneles para filtrar y ordenar",
+        "valuesHint": "Ofrecer el valor a las vistas para filtrar y ordenar",
         "unavailable": "no es posible con este tipo de campo"
       }
     },
@@ -959,7 +959,7 @@
     "unused": "sin usar",
     "unusedHint": "Ninguna entrada lleva esta etiqueta todavía.",
     "createNamed": "+ Crear «{{name}}»",
-    "unknownOpenDashboard": "No existe «{{name}}» — créala en Etiquetas",
+    "unknownOpenView": "No existe «{{name}}» — créala en Etiquetas",
     "usage": "Uso",
     "inEntries": "En entradas",
     "unusedFilter": "En ningún sitio",
@@ -968,10 +968,10 @@
     "placeTemplates": "plantillas",
     "placeImages": "imágenes",
     "placeTasks": "tareas",
-    "placeDashboards": "filtros de paneles",
-    "placeDashboardsNamed": "el filtro de {{names}}",
+    "placeViews": "filtros de vistas",
+    "placeViewsNamed": "el filtro de {{names}}",
     "onlyElsewhereFilter": "Solo en otro sitio",
-    "onlyElsewhereHint": "Sin entradas, pero en plantillas, imágenes o filtros de paneles",
+    "onlyElsewhereHint": "Sin entradas, pero en plantillas, imágenes o filtros de vistas",
     "deleteWarning_one": "Asignada a {{count}} entrada – ¿eliminarla igualmente?",
     "deleteWarning_other": "Asignada a {{count}} entradas – ¿eliminarla igualmente?",
     "entrySort": "Orden de las entradas"
@@ -979,6 +979,8 @@
   "properties": {
     "noEntry": "Abre una entrada para ver sus propiedades.",
     "title": "Propiedades",
+    "collapse": "Contraer propiedades",
+    "show": "Mostrar propiedades",
     "category": "Categoría",
     "noCategory": "Ninguna",
     "tags": "Etiquetas",
@@ -1200,7 +1202,7 @@
     "updateErrorWrite": "No se ha podido guardar el ajuste.",
     "includeSettings": "Ajustes",
     "importSettings": "Aplicar ajustes del archivo",
-    "groupAppearance": "Fuentes y tamaños",
+    "groupAppearance": "Apariencia",
     "uiScale": "Tamaño de la interfaz",
     "editorFontSize": "Tamaño del texto del editor",
     "modeReplaceSettingsWarning": "Los ajustes de este vault también se sustituyen por los de la copia.",
@@ -1210,7 +1212,6 @@
     "trashRetentionNever": "Nunca",
     "groupTrash": "Papelera",
     "pageSidebar": "Barra lateral",
-    "sidebarList": "Lista de la barra lateral",
     "sidebarLimit": "Entradas por lista",
     "sidebarLimitAll": "Todas",
     "groupLeftList": "Barra lateral",
@@ -1229,12 +1230,11 @@
     "imageMaxSizeUnlimited": "Sin límite",
     "tagCreation": "Crear etiquetas nuevas",
     "tagCreateInline": "También en el campo de etiquetas",
-    "tagCreateDashboardOnly": "Solo en Etiquetas",
+    "tagCreateViewOnly": "Solo en Etiquetas",
     "groupTags": "Etiquetas",
     "groupEditor": "Formato",
     "uiScaleHint": "Escala toda la interfaz — texto, iconos y espacios.",
     "editorFontSizeHint": "Tamaño del texto en entradas y valores de campo, independiente del tamaño de la interfaz.",
-    "sidebarListHint": "Qué entradas muestra la barra lateral izquierda: todas o las de un panel.",
     "sidebarLimitHint": "Cuántas entradas muestra una lista al principio. El resto se carga debajo con «Mostrar más».",
     "emojiDefaultsHint": "Los emojis que ofrece cada selector de este vault antes de buscar. Clic para quitar, arrastrar para ordenar, buscar para añadir nuevos.",
     "imagesHint": "Se aplica a las imágenes que se insertan. Las más grandes se reducen primero y solo se rechazan si siguen siendo demasiado grandes.",
@@ -1246,7 +1246,7 @@
     "imageMaxSizeUnlimitedHint": "Sin límite de tamaño de archivo",
     "tagCreationHint": "Dónde pueden crearse etiquetas nuevas: al escribir, desde plantillas y al importar archivos .emerald. Una copia de seguridad siempre trae sus etiquetas.",
     "tagCreateInlineHint": "Un nombre desconocido —escrito, de una plantilla o de una importación— se crea como etiqueta nueva",
-    "tagCreateDashboardOnlyHint": "El campo de etiquetas, las plantillas y las importaciones solo toman etiquetas existentes. Crea etiquetas nuevas en Etiquetas.",
+    "tagCreateViewOnlyHint": "El campo de etiquetas, las plantillas y las importaciones solo toman etiquetas existentes. Crea etiquetas nuevas en Etiquetas.",
     "editorFormatting": "Formato automático",
     "editorFormattingHint": "Lo que el editor convierte por sí solo al escribir o pegar. Se aplica a cada editor que se abra después.",
     "markdownShortcuts": "Atajos de Markdown",
@@ -1264,7 +1264,7 @@
     "customThemeContrast": "Importado, pero difícil de leer: {{pairs}}.",
     "uiFontHint": "Fuente de menús, listas y rótulos.",
     "editorFontHint": "Fuente de títulos y texto en las entradas.",
-    "includeSettingsHint": "Fuentes y tamaños, barra lateral, papelera, emojis, imágenes, reglas de etiquetas y copia automática de este vault",
+    "includeSettingsHint": "Apariencia, barra lateral, papelera, emojis, imágenes, reglas de etiquetas y copia automática de este vault",
     "storageHint": "Imágenes de la carpeta del vault que ya no usa ninguna entrada. «Buscar» muestra cuánto ocupan, «Eliminar» las borra definitivamente.",
     "updateErrorInstall": "La instalación ha fallado.",
     "pageSecurity": "Seguridad",
@@ -1274,6 +1274,10 @@
     "includeUncategorizedHint": "Entradas sin categoría y aquellas cuya categoría está en la papelera.",
     "groupTemplates": "Plantillas",
     "groupTabs": "Pestañas",
+    "areasSection": "Áreas",
+    "areasSectionHint": "Cómo se distingue el área activa mientras haya más de un área abierta.",
+    "areaFocusFrame": "Marco",
+    "areaFocusRecede": "Marco y atenuar el resto",
     "tabsSection": "Pestañas",
     "tabsSectionHint": "Si una pestaña abierta «en nueva pestaña» se activa al instante.",
     "openTabsInBackground": "Abrir pestañas nuevas en segundo plano",
@@ -1350,7 +1354,7 @@
     "confirmDeleteSelected": "Sí, eliminar {{count}}",
     "retentionNoteNever": "Los elementos se quedan hasta que los elimines definitivamente.",
     "entries": "Entradas",
-    "dashboards": "Paneles"
+    "views": "Vistas"
   },
   "leaveGuard": {
     "title": "Cambios sin guardar",
@@ -1370,14 +1374,15 @@
     "rail": "Barra de navegación",
     "entryList": "Lista de entradas",
     "properties": "Propiedades",
-    "resetView": "Restablecer vista",
+    "resetLayout": "Restablecer disposición",
     "lockView": "Bloquear vista",
     "showSplash": "Mostrar pantalla de carga",
     "exportEmerald": "Exportar como Emerald…",
     "quit": "Salir de Emerald App",
     "switchVault": "Cambiar de vault…",
     "about": "Acerca de Emerald App",
-    "checkUpdates": "Buscar actualizaciones…"
+    "checkUpdates": "Buscar actualizaciones…",
+    "tabBar": "Barra de pestañas"
   },
   "titlebar": {
     "minimize": "Minimizar",
@@ -1468,7 +1473,9 @@
     },
     "close": "Cerrar",
     "closeOthers": "Cerrar otras pestañas",
-    "closeRight": "Cerrar pestañas a la derecha"
+    "closeRight": "Cerrar pestañas a la derecha",
+    "splitRight": "Dividir a la derecha",
+    "splitDown": "Dividir abajo"
   },
   "templates": {
     "untitled": "Plantilla sin título",
@@ -1614,9 +1621,9 @@
       "title": "Aún no hay entradas",
       "description": "Aquí aparece cada entrada del vault, sea cual sea su categoría."
     },
-    "dashboard": {
+    "view": {
       "title": "Aún no hay nada aquí",
-      "description": "Este panel muestra las entradas que deja pasar su filtro. Cambia el filtro en sus ajustes."
+      "description": "Esta vista muestra las entradas que deja pasar su filtro. Cambia el filtro en sus ajustes."
     },
     "categories": {
       "title": "Aún no hay categorías",
@@ -1706,10 +1713,10 @@
     },
     "source": {
       "label": "Selección",
-      "dashboard": "Panel",
+      "view": "Vista",
       "filter": "Filtro propio"
     },
-    "dashboard": "Panel",
+    "view": "Vista",
     "period": {
       "label": "Periodo",
       "last7": "Últimos 7 días",
@@ -1813,12 +1820,12 @@
     "open": "Abrir",
     "wrongPassword": "La contraseña no corresponde a este archivo."
   },
-  "dashboards": {
-    "unnamed": "Panel sin nombre",
-    "defaultName": "Nuevo panel",
-    "dashboard": "Panel",
+  "views": {
+    "unnamed": "Vista sin nombre",
+    "defaultName": "Nueva vista",
+    "view": "Vista",
     "newEntry": "Nueva entrada",
-    "settings": "Ajustes del panel",
+    "settings": "Ajustes de la vista",
     "name": "Nombre",
     "infoLine": "Línea de información",
     "infoLineHint": "Lo que los bloques añaden a filas y tarjetas, como la fecha objetivo de un sigilo. La lista de la izquierda siempre lo muestra breve.",
@@ -1829,8 +1836,8 @@
     "filterCategoriesHint": "Muestra entradas de las categorías marcadas. «Todas» muestra todas las categorías.",
     "filterTags": "Etiquetas",
     "filterTagsHint": "Si se indican, solo entradas con al menos una de estas etiquetas.",
-    "categoriesGone": "Las categorías de este filtro se han eliminado: el panel no muestra nada. Elige otras categorías o «Todas».",
-    "tagsGone": "Las etiquetas de este filtro se han eliminado: el panel no muestra nada. Elige otras etiquetas o quita el filtro.",
+    "categoriesGone": "Las categorías de este filtro se han eliminado: la vista no muestra nada. Elige otras categorías o «Todas».",
+    "tagsGone": "Las etiquetas de este filtro se han eliminado: la vista no muestra nada. Elige otras etiquetas o quita el filtro.",
     "removeTagFilter": "Quitar filtro",
     "newCategory": "Nueva categoría",
     "addCategory": "Añadir",
@@ -1885,20 +1892,20 @@
     },
     "target": {
       "label": "Destino de las entradas sin categoría",
-      "hint": "Se aplica a las entradas que no traen categoría. Un panel les da su primera categoría y su etiqueta inicial.",
+      "hint": "Se aplica a las entradas que no traen categoría. Una vista les da su primera categoría y su etiqueta inicial.",
       "none": "Sin categoría",
-      "dashboard": "Panel: {{name}}"
+      "view": "Vista: {{name}}"
     },
     "markdown": {
-      "dashboard": "Panel de destino",
-      "hint": "El archivo no nombra ninguna categoría. La entrada empieza en la primera categoría del panel y se abre en él.",
+      "view": "Vista de destino",
+      "hint": "El archivo no nombra ninguna categoría. La entrada empieza en la primera categoría de la vista y se abre en ella.",
       "ownCategory": "El archivo nombra su categoría «{{name}}»: la entrada irá allí.",
       "target": "Destino"
     },
     "total_one": "{{count}} para importar",
     "total_other": "{{count}} para importar"
   },
-  "dashboardSymbols": {
+  "viewSymbols": {
     "book-open": "Libro abierto",
     "library": "Biblioteca",
     "notebook": "Cuaderno",
@@ -2004,5 +2011,22 @@
     "tagUsage_other": "Usada {{count}} veces",
     "tagEmpty": "Ninguna entrada, tarea ni imagen lleva esta etiqueta.",
     "openTag": "Ver {{name}}"
+  },
+  "areas": {
+    "menu": "Área",
+    "makeMain": "Convertir en área principal",
+    "hideTabBar": "Ocultar barra de pestañas",
+    "showTabBar": "Mostrar barra de pestañas",
+    "splitRight": "Dividir a la derecha",
+    "splitDown": "Dividir abajo",
+    "close": "Cerrar área",
+    "folded": "Área plegada: {{title}}",
+    "lock": "Bloquear para pestañas nuevas",
+    "unlock": "Desbloquear",
+    "lockedHint": "Bloqueada: las pestañas nuevas se abren en el área principal"
+  },
+  "viewHeader": {
+    "filter": "Filtro",
+    "switchView": "Cambiar de vista"
   }
 }

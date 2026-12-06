@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { displayTitle } from '../../lib/entryTitle';
 import type { DueFrame } from '../../lib/tasks';
 import type { Task } from '../../types';
-import { DashboardRow } from '../ui/DashboardItem';
+import { ListRow } from '../ui/ListItem';
 import TaskCheck from './TaskCheck';
 import TaskDueDate from './TaskDueDate';
 
@@ -21,7 +21,7 @@ export default function CompactTaskRow({ task, frame, onOpen, meta }: {
 }) {
   const { t } = useTranslation();
   return (
-    <DashboardRow className={task.completed ? 'opacity-50' : ''} onClick={(e) => {
+    <ListRow className={task.completed ? 'opacity-50' : ''} onClick={(e) => {
       if (!(e.target as HTMLElement).closest('button')) onOpen(task.id);
     }}>
       <TaskCheck task={task} />
@@ -34,6 +34,6 @@ export default function CompactTaskRow({ task, frame, onOpen, meta }: {
       </button>
       {meta}
       <TaskDueDate task={task} frame={frame} className="text-xs flex-shrink-0" quietClassName="text-muted" />
-    </DashboardRow>
+    </ListRow>
   );
 }

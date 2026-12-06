@@ -4,8 +4,8 @@ import { ImagePlus, PenLine, Smile, X } from 'lucide-react';
 import { ACCEPTED_IMAGE_MIME, isImageIcon } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
 import EmojiPicker from '../../ui/EmojiPicker';
-import DashboardSymbolPicker from '../../ui/DashboardSymbolPicker';
-import { dashboardSymbol, isSymbolIconValue } from '../../../lib/dashboardSymbols';
+import ViewSymbolPicker from '../../ui/ViewSymbolPicker';
+import { viewSymbol, isSymbolIconValue } from '../../../lib/viewSymbols';
 import { readIconFile } from '../../../lib/imageLimits';
 import { reportImageError } from '../../../store/imageNoticeStore';
 import Button from '../../ui/Button';
@@ -17,7 +17,7 @@ import IconCropDialog from './IconCropDialog';
  * larger.
  *
  * The one renderer for every kind of icon value: an image, an emoji or a
- * dashboard's line symbol (`lib/dashboardSymbols.ts`; `isSymbolIconValue` is
+ * view's line symbol (`lib/viewSymbols.ts`; `isSymbolIconValue` is
  * the shared test). A `symbol:` value naming no known symbol draws nothing.
  */
 export function FaviconGlyph({ value, className = 'w-5 h-5 text-base' }: {
@@ -25,8 +25,8 @@ export function FaviconGlyph({ value, className = 'w-5 h-5 text-base' }: {
   className?: string;
 }) {
   if (!value) return null;
-  // A line symbol (only dashboards have them) is drawn in the text colour, like the rail's glyphs.
-  const SymbolIcon = dashboardSymbol(value);
+  // A line symbol (only views have them) is drawn in the text colour, like the rail's glyphs.
+  const SymbolIcon = viewSymbol(value);
   if (SymbolIcon) return <SymbolIcon className={`${className} flex-shrink-0`} />;
   if (isSymbolIconValue(value)) return null;
   return isImageIcon(value) ? (
@@ -40,7 +40,7 @@ interface FaviconProps {
   value?: string | null;
   onChange?: (value: string) => void;
   onRemove?: () => void;
-  /** Offer the line symbols of `DASHBOARD_SYMBOLS` as the first choice — the dashboards only. */
+  /** Offer the line symbols of `VIEW_SYMBOLS` as the first choice — the views only. */
   symbols?: boolean;
 }
 
@@ -49,7 +49,7 @@ interface FaviconProps {
  * set, choose image, choose emoji, remove) in one row.
  *
  * Returns only this row, without a label; the callers bring that
- * themselves (the dashboard settings). The edit sidebar of entries and
+ * themselves (the view settings). The edit sidebar of entries and
  * library pages uses `MediaPropertyRow` instead. For editing only; reading
  * goes through `FaviconGlyph`.
  *
@@ -87,7 +87,7 @@ export default function Favicon({ value, onChange, onRemove, symbols = false }: 
       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
         {value && <FaviconGlyph value={value} />}
         {symbols && (
-          <DashboardSymbolPicker
+          <ViewSymbolPicker
             value={value ?? ''}
             onChange={(symbol) => onChange?.(symbol)}
             trigger={({ toggle }) => (

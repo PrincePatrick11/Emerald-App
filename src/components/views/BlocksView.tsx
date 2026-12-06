@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
-import { setActiveView, useActiveView } from '../../store/tabStore';
+import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { useBlockDraftStore } from '../../store/draftStore';
 import { AUX_VIEWS } from '../../lib/modules';
 import { definitionLabel } from '../../lib/blocks/blockAttrs';
@@ -9,19 +9,19 @@ import type { BlockDefinition } from '../../lib/blocks/definitions';
 import { BLOCK_PRESETS } from '../../lib/blocks/presets';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
-import { ROW_GEOMETRY_CLASS, RowContent } from '../ui/DashboardItem';
+import { ROW_GEOMETRY_CLASS, RowContent } from '../ui/ListItem';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
 import BlockGlyph from '../blocks/BlockGlyph';
 import BlockDefinitionEditor from '../blocks/BlockDefinitionEditor';
 import { createItem } from '../../lib/createItem';
 import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
-import DashboardSection from '../ui/DashboardSection';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import ListSection from '../ui/ListSection';
+import CollectionList, { useCollectionState } from './CollectionList';
 
 /**
  * The rail view "Blocks", a collection like the others: the list of custom
  * blocks, header (title, "New block", search, view and sorting — both only
- * for the custom ones) in the right sidebar. A click opens the block as a page of its own
+ * for the custom ones) in the view's head. A click opens the block as a page of its own
  * (`{ type: 'blocks', id }`) — like an entry, with saving and display in
  * the sidebar. Custom blocks are inserted in every
  * entry via "Add block".
@@ -30,7 +30,8 @@ export default function BlocksView() {
   const definitions = useBlockDefinitionStore((s) => s.definitions);
   const deleteDefinition = useBlockDefinitionStore((s) => s.deleteDefinition);
   const restoreDefinition = useBlockDefinitionStore((s) => s.restoreDefinition);
-  const activeView = useActiveView();
+  const activeView = useOwnView();
+  const setActiveView = useShowHere();
   const clearDraft = useBlockDraftStore((s) => s.clearDraft);
   // An id without a definition (deleted, another vault in the remembered tab) falls back to the list.
   const selected = activeView.id ? definitions.find((d) => d.id === activeView.id) ?? null : null;
@@ -69,7 +70,7 @@ function BuiltInBlocksSection({ query }: { query: string }) {
     : BLOCK_PRESETS;
 
   return (
-    <DashboardSection storageKey="blocks-builtin-collapsed" label={t('blocks.library.builtIn')}>
+    <ListSection storageKey="blocks-builtin-collapsed" label={t('blocks.library.builtIn')}>
           {/* Deliberately the small line instead of `NoResults`: the list only
               becomes empty through the search, and the large "No results" is already above. */}
           {presets.length === 0
@@ -95,7 +96,7 @@ function BuiltInBlocksSection({ query }: { query: string }) {
                 })}
               </ul>
             )}
-    </DashboardSection>
+    </ListSection>
   );
 }
 
@@ -113,7 +114,7 @@ function BlockList({ onCreate, onDelete }: {
   const [customCollapsed, toggleCustom] = usePersistedFlag('blocks-custom-collapsed');
 
   return (
-    <CollectionDashboard<BlockDefinition>
+    <CollectionList<BlockDefinition>
       state={state}
       title={t('nav.blocks')}
       primaryAction={{ label: t('blocks.library.newBlock'), onClick: onCreate }}

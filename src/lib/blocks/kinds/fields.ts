@@ -45,7 +45,7 @@ function fieldsWithoutLink(block: BlockInstance, target: string, t: (key: string
   return changed ? serializeFields(block, model, fieldFallbackText(t)) : block;
 }
 
-/** A field's value as the info line, the panel and the dashboards take it — `null` for empty or none (its kind's `value`). */
+/** A field's value as the info line, the panel and the views take it — `null` for empty or none (its kind's `value`). */
 function fieldValue(element: ElementDef, model: FieldsModel): BlockValue | null {
   return isElementEmpty(element, model) ? null : elementKind(element).value(fieldRead(element, model));
 }

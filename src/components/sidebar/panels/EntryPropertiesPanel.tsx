@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useActiveView } from '../../../store/tabStore';
+import { useOwnView } from '../../layout/areas/AreaContext';
 import { findEntry, useEntryStore } from '../../../store/entryStore';
 import TagsField from '../fields/TagsField';
 import LinkedEntriesField from '../fields/LinkedEntriesField';
@@ -21,7 +21,7 @@ import type { Entry } from '../../../types';
  */
 export default function EntryPropertiesPanel() {
   const { t } = useTranslation();
-  const activeView = useActiveView();
+  const activeView = useOwnView();
   const entry = useEntryStore((s) => (activeView.id ? findEntry(s.entries, activeView.id) : undefined));
   if (!entry) {
     return <p className="text-xs text-subtle px-2 py-3">{t('properties.noEntry')}</p>;

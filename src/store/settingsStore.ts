@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { applyEditorFont, applyEditorFontSize, applyUIFont, applyUIScale } from '../themes/theme';
+import { applyAreaFocus, applyEditorFont, applyEditorFontSize, applyUIFont, applyUIScale } from '../themes/theme';
 import { serialized } from '../lib/serialize';
 import { useDeviceStore } from './deviceStore';
 import {
@@ -36,6 +36,7 @@ async function applyAppearance(appearance: AppearanceSettings): Promise<void> {
   applyEditorFont(appearance.editorFont);
   applyUIScale(appearance.uiScale);
   applyEditorFontSize(appearance.editorFontSize);
+  applyAreaFocus(appearance.areaFocus);
   try {
     localStorage.setItem(APPEARANCE_MIRROR_KEYS.uiFont, appearance.uiFont);
     localStorage.setItem(APPEARANCE_MIRROR_KEYS.editorFont, appearance.editorFont);

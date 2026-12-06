@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { readImageAsBase64, saveImage } from './images';
 import { isIconFile, plausibleEmoji } from './icons';
-import { isSymbolIconValue } from './dashboardSymbols';
+import { isSymbolIconValue } from './viewSymbols';
 import { storedImageName, storedImageNamesIn } from './schema';
 import { parseBlocks } from './blocks/blockHtml';
 import { blockKeepsPicture } from './imageUsage';
@@ -25,7 +25,7 @@ import { linkItemKey, linkItemsByKey } from './linkItems';
 import { linkItemsSnapshot, linkTitleSnapshot } from './linkItemsSnapshot';
 import { extractInternalLinks, linkTargetKindOf, remapInternalLinks } from './internalLinkHtml';
 import { entryView } from '../store/entryViews';
-import { dashboardShowing, startCategoryOf, startTagsOf } from './createItem';
+import { viewShowing, startCategoryOf, startTagsOf } from './createItem';
 import type { SuggestionItem } from '../components/editors/text/SuggestionList';
 import type { Category } from '../types';
 import type { WriteOptions } from './stamp';
@@ -456,22 +456,22 @@ export interface EmeraldImportResult {
 
 /**
  * Where an imported entry goes that brings no category of its own: nowhere
- * (no category), the start category and tag of a dashboard, or a category.
+ * (no category), the start category and tag of a view, or a category.
  */
-export type ImportTarget = { kind: 'none' } | { kind: 'dashboard'; id: string } | { kind: 'category'; id: string };
+export type ImportTarget = { kind: 'none' } | { kind: 'view'; id: string } | { kind: 'category'; id: string };
 
 /** The category and tags a target gives an entry without a category of its own. */
 function placementOf(target: ImportTarget): { categoryId: string | null; tagIds: string[] } {
-  if (target.kind === 'dashboard') return { categoryId: startCategoryOf(target.id), tagIds: startTagsOf(target.id) };
+  if (target.kind === 'view') return { categoryId: startCategoryOf(target.id), tagIds: startTagsOf(target.id) };
   if (target.kind === 'category' && useCategoryStore.getState().categories.some((c) => c.id === target.id)) {
     return { categoryId: target.id, tagIds: [] };
   }
   return { categoryId: null, tagIds: [] };
 }
 
-/** The dashboard an imported entry opens in: the target's (if it can show it), else "All entries". */
-function dashboardOf(target: ImportTarget): string {
-  return target.kind === 'dashboard' ? dashboardShowing(target.id) : 'all';
+/** The view an imported entry opens in: the target's (if it can show it), else "All entries". */
+function viewOf(target: ImportTarget): string {
+  return target.kind === 'view' ? viewShowing(target.id) : 'all';
 }
 
 /** What the import window decides for a file of entries and templates. */
@@ -707,7 +707,7 @@ async function importManifest(
     const iconOf = (icon: string): string | undefined => {
       if (!icon) return undefined;
       if (isIconFile(icon)) return iconNames.get(storedNameStem(icon));
-      // A line symbol belongs to dashboards only; on an entry or template it is no icon.
+      // A line symbol belongs to views only; on an entry or template it is no icon.
       if (isSymbolIconValue(icon)) return undefined;
       return plausibleEmoji(icon) || undefined;
     };
@@ -715,7 +715,7 @@ async function importManifest(
     for (const [i, item] of items.entries()) {
       const content = contentOf(contents[i]);
       const own = await ensureTagIds(item.tags);
-      // An entry placed by the target gets the dashboard's start tag, so it shows there.
+      // An entry placed by the target gets the view's start tag, so it shows there.
       const tags = placed.has(item.id)
         ? [...new Set([...own, ...placement.tagIds])]
         : own;
@@ -771,13 +771,13 @@ async function discardEntry(id: string): Promise<void> {
 
 /**
  * After an import of entries and templates: the lists reloaded, the first
- * entry opened (in the target's dashboard), or else the first template; then
+ * entry opened (in the target's view), or else the first template; then
  * the note with what came in.
  */
 export async function showImportedItems(result: EmeraldImportResult, target: ImportTarget = { kind: 'none' }): Promise<void> {
   await reloadModules(['entries']);
   const [firstEntry] = result.entries;
-  if (firstEntry) setActiveView(entryView(firstEntry, dashboardOf(target)));
+  if (firstEntry) setActiveView(entryView(firstEntry, viewOf(target)));
   else if (result.templates[0]) setActiveView({ type: 'templates', id: result.templates[0] });
   const counts = { entries: result.entries.length, templates: result.templates.length, skipped: result.skipped };
   await message(
@@ -948,5 +948,5 @@ export async function importMarkdown(file: MarkdownFile, target: ImportTarget): 
     throw err;
   }
   await reloadModules(['entries']);
-  setActiveView(entryView(entry.id, byName ? 'all' : dashboardOf(target)));
+  setActiveView(entryView(entry.id, byName ? 'all' : viewOf(target)));
 }

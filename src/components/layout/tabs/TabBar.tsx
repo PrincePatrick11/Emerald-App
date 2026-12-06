@@ -1,10 +1,15 @@
-import { memo, useEffect, useRef } from 'react';
-import { Plus } from 'lucide-react';
+import { memo, useEffect, useRef, useState } from 'react';
+import { MoreHorizontal, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useHorizontalWheel } from '../../../hooks/useHorizontalWheel';
 import { pinnedCount } from '../../../lib/tabs';
-import { openTab, useTabStore } from '../../../store/tabStore';
+import { openTab, selectArea, useTabStore } from '../../../store/tabStore';
+import { useAreaLocked, useLayoutStore } from '../../../store/layoutStore';
+import { useFoldStore } from '../../../store/foldStore';
+import AreaLockMark from '../areas/AreaLockMark';
+import { centreOf, tabAreaIds } from '../../../lib/areaLayout';
 import TabItem from './TabItem';
+import AreaMenu from '../areas/AreaMenu';
 import { useTabReorder } from './useTabReorder';
 
 /**
@@ -29,19 +34,34 @@ function revealTab(list: HTMLElement, preferAttention: boolean): void {
 }
 
 /**
- * The tab strip in the title bar. It renders again only when tabs are opened,
- * closed, moved, pinned or unpinned; which one is active and what each shows
- * is the pills' own business (`TabItem`). A `memo`: the title bar around it renders on every
- * step (Back/Forward greying), the strip need not.
+ * The tab strip of one area — in the title bar for an area that borders it
+ * (`inTitleBar`), otherwise in the area's own head. It renders again only
+ * when tabs are opened, closed, moved, pinned or unpinned there; which one
+ * is active and what each shows is the pills' own business (`TabItem`). A
+ * `memo`: the title bar around it renders on every step (Back/Forward
+ * greying), the strip need not. After the plus: the area's menu (`AreaMenu`).
  */
-function TabBar() {
+function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: boolean }) {
   const { t } = useTranslation();
-  const order = useTabStore((s) => s.order);
+  const order = useTabStore((s) => selectArea(s, areaId).order);
   // A number: pinning or unpinning renders the strip, a step inside a tab does not.
-  const pinnedTabs = useTabStore((s) => pinnedCount(s.order, s.byId));
+  const pinnedTabs = useTabStore((s) => pinnedCount(selectArea(s, areaId).order, s.byId));
   const listRef = useRef<HTMLUListElement>(null);
   const onPointerDown = useTabReorder(listRef, order);
   const hasTabs = order.length > 0;
+  const severalAreas = useLayoutStore((s) => tabAreaIds(centreOf(s.layout.root)).length > 1);
+  // The strip of the area worked in, while more than one area is drawn (a
+  // narrow window may fold the others away): with "Frame and recede" its
+  // active tab is underlined (index.css), as the sheets mark themselves.
+  const focused = useTabStore((s) => s.focused === areaId);
+  const tabAreas = useLayoutStore((s) => tabAreaIds(centreOf(s.layout.root)).join(' '));
+  const folded = useFoldStore((s) => s.folded);
+  const severalDrawn = tabAreas.split(' ').filter((id) => !folded.includes(id)).length > 1;
+  const [menu, setMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
+  // A locked area takes no new tab: no "+".
+  const locked = useAreaLocked(areaId);
+  // Only in the title bar do the free margins drag the window; in an area's head they are just margins.
+  const dragRegion = inTitleBar ? { 'data-tauri-drag-region': true } : {};
 
   // After the switch has rendered — a frame later, not inside the store's notification.
   useEffect(() => {
@@ -56,14 +76,16 @@ function TabBar() {
     };
     schedule();
     const unsubscribe = useTabStore.subscribe((s, prev) => {
+      const area = selectArea(s, areaId);
+      const before = selectArea(prev, areaId);
       // The pointer going out again scrolls nothing; a new one scrolls to its tab.
-      if (s.attention !== null && s.attention !== prev.attention) {
+      if (s.attention !== null && s.attention !== prev.attention && area.order.includes(s.attention)) {
         preferAttention = true;
         schedule();
       } else if (
-        s.activeTabId !== prev.activeTabId || s.order.length !== prev.order.length
+        area.activeTabId !== before.activeTabId || area.order.length !== before.order.length
         // Pinning or unpinning moves a tab to the other group, perhaps out of view.
-        || (s.order !== prev.order && pinnedCount(s.order, s.byId) !== pinnedCount(prev.order, prev.byId))
+        || (area.order !== before.order && pinnedCount(area.order, s.byId) !== pinnedCount(before.order, prev.byId))
       ) {
         preferAttention = false;
         schedule();
@@ -73,11 +95,12 @@ function TabBar() {
       unsubscribe();
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [areaId]);
 
   useHorizontalWheel(listRef, [hasTabs]);
 
-  if (!hasTabs) return null;
+  // Alone without tabs the strip has nothing to offer; beside other areas it keeps its "+" and menu.
+  if (!hasTabs && !severalAreas) return null;
 
   return (
     // Sits in the title bar and starts without padding, so flush with
@@ -88,7 +111,7 @@ function TabBar() {
     // double click and maximized the window.
     // The end element has a minimum width so that, even with many tabs, a piece
     // remains in front of the window buttons for moving the window.
-    <div data-tauri-drag-region className="tabbar flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
+    <div {...dragRegion} data-tabbar-area={areaId} data-focused={severalDrawn && focused ? '' : undefined} className="tabbar flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
       <ul
         ref={listRef}
         className="scrollbar-none flex h-full min-w-0 flex-initial items-center gap-0.5 overflow-x-auto overflow-y-hidden"
@@ -96,18 +119,35 @@ function TabBar() {
         {order.flatMap((id, index) => [
           // Between the pinned tabs and the others; reordering skips it (it has no tab id).
           index === pinnedTabs && index > 0 && <li key="divider" className="tab-divider" aria-hidden />,
-          <TabItem key={id} id={id} onPointerDown={onPointerDown} />,
+          <TabItem key={id} id={id} areaId={areaId} onPointerDown={onPointerDown} />,
         ])}
       </ul>
+      <AreaLockMark areaId={areaId} />
+      {!locked && (
+        <button
+          type="button"
+          onClick={() => openTab(undefined, { area: areaId })}
+          className="tab-add flex h-[var(--tab-pill-h)] w-[var(--tab-pill-h)] flex-shrink-0 items-center justify-center rounded-md transition-colors"
+          title={t('tabBar.newTab')}
+        >
+          <Plus size={14} />
+        </button>
+      )}
       <button
         type="button"
-        onClick={() => openTab()}
-        className="tab-add flex h-[var(--tab-pill-h)] w-[var(--tab-pill-h)] flex-shrink-0 items-center justify-center rounded-md transition-colors"
-        title={t('tabBar.newTab')}
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setMenu({ x: box.left, y: box.bottom + 4, keyboard: event.detail === 0 });
+        }}
+        className="tab-add tab-area-menu flex h-[var(--tab-pill-h)] w-[var(--tab-pill-h)] flex-shrink-0 items-center justify-center rounded-md transition-colors"
+        title={t('areas.menu')}
+        aria-label={t('areas.menu')}
+        data-open={menu ? true : undefined}
       >
-        <Plus size={14} />
+        <MoreHorizontal size={14} />
       </button>
-      <div data-tauri-drag-region className="min-w-8 flex-1 self-stretch" />
+      <div {...dragRegion} className="min-w-8 flex-1 self-stretch" />
+      {menu && <AreaMenu areaId={areaId} {...menu} onClose={() => setMenu(null)} />}
     </div>
   );
 }

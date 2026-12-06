@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { storedImageName } from './schema';
-import { isSymbolIconValue } from './dashboardSymbols';
+import { isSymbolIconValue } from './viewSymbols';
 
 /**
  * Whether an icon is an uploaded picture — the stored name of a file in the
@@ -13,7 +13,7 @@ export function isImageIcon(icon: string | null | undefined): boolean {
 
 /**
  * Icon and name as one line — for lists that show both side by side
- * (trash). An image icon is a file name and a dashboard's line symbol a
+ * (trash). An image icon is a file name and a view's line symbol a
  * `symbol:` value; either would appear as text in front of the name, so the
  * name stands alone — the row already carries its kind's glyph in its own column.
  */

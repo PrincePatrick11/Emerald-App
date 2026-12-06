@@ -12,11 +12,11 @@ import { useVaultImport } from './useVaultImport';
 import { useImportWindowStore } from '../../../store/importWindowStore';
 import { useBackupSecretStore } from '../../../store/backupSecretStore';
 import { useFileDrop } from '../../../hooks/useFileDrop';
-import { useDashboardStore } from '../../../store/dashboardStore';
+import { useViewStore } from '../../../store/viewStore';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { useVaultStore } from '../../../store/vaultStore';
 import { categoryLabel } from '../../../lib/categories';
-import { dashboardLabel } from '../../../lib/dashboards';
+import { viewLabel } from '../../../lib/views';
 import { displayTitle } from '../../../lib/entryTitle';
 import { formatEntryDate } from '../../../lib/formatDate';
 import { EmeraldNotice } from '../../../lib/emerald/file';
@@ -57,7 +57,7 @@ function ImportBody() {
   const { t } = useTranslation();
   const close = useImportWindowStore((s) => s.close);
   const dropped = useImportWindowStore((s) => s.dropped);
-  const dashboards = useDashboardStore((s) => s.dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
   const categories = useCategoryStore((s) => s.categories);
   const vaultId = useVaultStore((s) => s.activeVaultId);
 
@@ -185,13 +185,13 @@ function ImportBody() {
 
   // ── Targets for entries without a category ──
   const live = useMemo(() => ({
-    dashboards: new Set(dashboards.map((d) => d.id)),
+    savedViews: new Set(savedViews.map((d) => d.id)),
     categories: new Set(categories.map((c) => c.id)),
-  }), [dashboards, categories]);
+  }), [savedViews, categories]);
   const target = targetOf(prefs.target, live);
-  // Normal offers Markdown dashboards only: any other destination is "All entries" there.
-  const markdownTarget: ImportTarget = advanced || target.kind === 'dashboard' ? target : { kind: 'dashboard', id: 'all' };
-  const dashboardOptions = dashboards.map((d) => ({ value: `dashboard:${d.id}`, label: t('importWindow.target.dashboard', { name: dashboardLabel(t, d) }) }));
+  // Normal offers Markdown views only: any other destination is "All entries" there.
+  const markdownTarget: ImportTarget = advanced || target.kind === 'view' ? target : { kind: 'view', id: 'all' };
+  const viewOptions = savedViews.map((d) => ({ value: `view:${d.id}`, label: t('importWindow.target.view', { name: viewLabel(t, d) }) }));
   const categoryOptions = categories.map((c) => ({ value: `category:${c.id}`, label: categoryLabel(t, c), emoji: c.emoji }));
   const noneOption = { value: 'none', label: t('importWindow.target.none') };
 
@@ -344,7 +344,7 @@ function ImportBody() {
         <Part title={t('importWindow.target.label')} hint={t('importWindow.target.hint')}>
           <FieldDropdown
             value={targetValue(target)}
-            options={[noneOption, ...dashboardOptions, ...categoryOptions]}
+            options={[noneOption, ...viewOptions, ...categoryOptions]}
             onChange={(value) => update({ target: value })}
             ariaLabel={t('importWindow.target.label')}
           />
@@ -379,18 +379,18 @@ function ImportBody() {
       <Part title={t('importWindow.markdown.target')} hint={t('importWindow.target.hint')}>
         <FieldDropdown
           value={targetValue(target)}
-          options={[noneOption, ...dashboardOptions, ...categoryOptions]}
+          options={[noneOption, ...viewOptions, ...categoryOptions]}
           onChange={(value) => update({ target: value })}
           ariaLabel={t('importWindow.markdown.target')}
         />
       </Part>
     ) : (
-      <Part title={t('importWindow.markdown.dashboard')} hint={t('importWindow.markdown.hint')}>
+      <Part title={t('importWindow.markdown.view')} hint={t('importWindow.markdown.hint')}>
         <FieldDropdown
           value={targetValue(markdownTarget)}
-          options={dashboards.map((d) => ({ value: `dashboard:${d.id}`, label: dashboardLabel(t, d) }))}
+          options={savedViews.map((d) => ({ value: `view:${d.id}`, label: viewLabel(t, d) }))}
           onChange={(value) => update({ target: value })}
-          ariaLabel={t('importWindow.markdown.dashboard')}
+          ariaLabel={t('importWindow.markdown.view')}
         />
       </Part>
     )

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import DashboardSection from '../ui/DashboardSection';
+import ListSection from '../ui/ListSection';
 import TemplateSelect from '../ui/TemplateSelect';
 import { useTemplateStore } from '../../store/templateStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -17,7 +17,7 @@ export default function DefaultTemplateSection() {
   const update = useSettingsStore((s) => s.update);
   if (!hasTemplates) return null;
   return (
-    <DashboardSection storageKey="templates-default-collapsed" label={t('templates.defaultTemplate')}>
+    <ListSection storageKey="templates-default-collapsed" label={t('templates.defaultTemplate')}>
       <p className="mb-3 text-xs text-muted">{t('templates.defaultTemplateHint')}</p>
       <TemplateSelect
         label={`${t('templates.defaultTemplate')}: `}
@@ -25,6 +25,6 @@ export default function DefaultTemplateSection() {
         value={defaultId}
         onChange={(id) => update('templates', { defaultTemplateId: id })}
       />
-    </DashboardSection>
+    </ListSection>
   );
 }

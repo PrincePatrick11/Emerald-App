@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { setActiveView } from '../../../store/tabStore';
+import { useAreaId, useShowHere } from '../../layout/areas/AreaContext';
 import { Search } from 'lucide-react';
 import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarRowRemove } from './SidebarSection';
 import { useLinkItems } from '../../../hooks/useLinkItems';
@@ -111,10 +111,12 @@ function rowMeta(t: TFunction, { item, gone }: LinkedRow): string {
  * editor does not find it does it go to the linked entry itself.
  */
 function useRevealLink() {
+  const areaId = useAreaId();
+  const showHere = useShowHere();
   return ({ item, gone }: LinkedRow) => {
-    if (requestEntryLinkReveal(item)) return;
+    if (requestEntryLinkReveal(item, areaId)) return;
     // A gone target has no view to open.
-    if (!gone) setActiveView(viewOfLinkTarget(item.targetKind, item.id));
+    if (!gone) showHere(viewOfLinkTarget(item.targetKind, item.id));
   };
 }
 
@@ -180,11 +182,12 @@ export default function LinkedEntriesField({ content }: Props) {
   }, [items, linked, query]);
 
   const reveal = useRevealLink();
+  const areaId = useAreaId();
 
   const add = (item: SuggestionItem) => {
     // Only mark as inserted if an editor acknowledged the request;
     // otherwise there would be a row here for a link that does not exist in the entry.
-    if (requestEntryLinkAppend(item)) {
+    if (requestEntryLinkAppend(item, areaId)) {
       setPending((prev) => [...prev, item]);
       setRemoved((prev) => prev.filter((k) => k !== itemKey(item)));
     }
@@ -197,7 +200,7 @@ export default function LinkedEntriesField({ content }: Props) {
     const headingLabels = gone
       ? categories.map((c) => categoryLabel(t, c))
       : undefined;
-    if (!requestEntryLinkRemove({ ...item, headingLabels })) return;
+    if (!requestEntryLinkRemove({ ...item, headingLabels }, areaId)) return;
     setPending((prev) => prev.filter((p) => itemKey(p) !== itemKey(item)));
     setRemoved((prev) => [...prev, itemKey(item)]);
   };

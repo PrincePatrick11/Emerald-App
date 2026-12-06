@@ -14,7 +14,7 @@ Which template a new entry starts with is said by its category, not by the templ
 
 `createEntry` reads the start template of the entry's category from its row and starts from `startOfNewEntry(categoryTemplateId, blank)`, which resolves it with the vault's default and returns `{ title, content, tags, templateId }` via `templateStart`. Nothing applies with `blank` (imports and duplicates, which overwrite content anyway). The Sigils layout is no special case: `core-sigil` (`SIGIL_TEMPLATE_ID`) is a normal, editable, deletable template, seeded as the start template of the category Sigils (and likewise `core-altar`, `core-journal`, `core-dreams`, `core-ritual`, `core-bindrunes`, `core-deities` and `core-crystals` as those of Altars, Journal, Dream Journal, Ritual, Bindrunes, Deities and Crystals — what each holds is in [`database.md`](../database.md#templates)). `createItem` opens the new entry for editing, or for reading if the template's loaded sigil locks the whole entry.
 
-`useTemplateNoticeStore` holds the "template applied" notice a new entry shows (Undo) — a store because the content stores set it and may not import a component. Undoing takes the template's title and tags back through `fieldsWithoutTemplate` (pure, no store reads); the dashboard's start tag, passed as `keep`, stays.
+`useTemplateNoticeStore` holds the "template applied" notice a new entry shows (Undo) — a store because the content stores set it and may not import a component. Undoing takes the template's title and tags back through `fieldsWithoutTemplate` (pure, no store reads); the view's start tag, passed as `keep`, stays.
 
 Creation is the only moment a start template applies by itself. Changing an entry's category never touches its content.
 
@@ -26,11 +26,11 @@ Creation is the only moment a start template applies by itself. Changing an entr
 
 `useSaveAsTemplateAction` is the reverse: "Save as template" creates a template from an entry's current (live, if being edited) content and opens it.
 
-### The dashboard and the template page
+### The view and the template page
 
-`TemplatesView` is a collection (`CollectionDashboard`) of active templates under a collapsible `CollapsibleGroupHeader`, filtered by tag, with view and sort in `uiStore.collectionPrefs.templates` (per vault — see [Tabs and Workspace State](navigation.md#tabs-and-workspace-state)). A row shows icon, name and an "Unsaved" marker; clicking opens `{ type: 'templates', id }`.
+`TemplatesView` is a collection (`CollectionList`) of active templates under a collapsible `CollapsibleGroupHeader`, filtered by tag, with view and sort in `uiStore.collectionPrefs.templates` (per vault — see [Tabs and Workspace State](navigation.md#tabs-and-workspace-state)). A row shows icon, name and an "Unsaved" marker; clicking opens `{ type: 'templates', id }`.
 
-`TemplateEditor` renders that page on `LibraryPageFrame`, the shell it shares with `BlockDefinitionEditor` (back link, status marker, name-as-title input, `EditActionBar`/ `SidebarColumn` portalled into the right sidebar). The marker reads "Editing…" and turns into "Unsaved" once the draft has changes; the page's tab carries the editing dot throughout. Its draft lifecycle is `useDraftPage`:
+`TemplateEditor` renders that page on `LibraryPageFrame`, the shell it shares with `BlockDefinitionEditor` (back link, status marker and editing buttons in the head, name-as-title input, the settings in the floating properties window). The marker reads "Editing…" and turns into "Unsaved" once the draft has changes; the page's tab carries the editing dot throughout. Its draft lifecycle is `useDraftPage`:
 
 - The draft lives in a `DraftStore<T>` (`createDraftStore<T>()` in `store/draftStore.ts`, behind `useBlockDraftStore` and `useTemplateDraftStore`), so edits survive `MainArea` unmounting the view on a module switch.
 - "Done" writes only the fields that changed since the page opened (names compared trimmed), so a tag renamed meanwhile isn't overwritten.
@@ -45,4 +45,4 @@ A category's start template is chosen in three places, all writing `categories.t
 - `CategoryStartTemplatesSection` below the default template in `TemplatesView`: a `TemplateSelect` per category (`setStartTemplate`), applied at once, shown while there are templates and categories, with a note naming the categories on the default template, or starting empty while none is set;
 - "Starts in" on a template's page (`TemplateCategoriesField`): shows the live state with the page's own toggles on top; those are part of the page's draft (`TemplateDraft.categories`, `{ add, remove }`), so a change made elsewhere meanwhile shows too, and Done writes only what was toggled (`setTemplateCategories`, one transaction) — an unticked category is only cleared while it still starts with this template, and a category in the Trash is never touched.
 
-A start template in the Trash stays stored unless another one is picked, so it comes back with its category. The default template is a `TemplateSelect` below the template list (`DefaultTemplateSection`, a `DashboardSection`), shown while there are templates, and applies at once. `TemplateSelect` shows a template in the Trash as none, the rule `resolveStartTemplate` applies.
+A start template in the Trash stays stored unless another one is picked, so it comes back with its category. The default template is a `TemplateSelect` below the template list (`DefaultTemplateSection`, a `ListSection`), shown while there are templates, and applies at once. `TemplateSelect` shows a template in the Trash as none, the rule `resolveStartTemplate` applies.

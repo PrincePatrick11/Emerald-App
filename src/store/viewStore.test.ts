@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Dashboard } from '../types';
+import type { View } from '../types';
 
 const db = vi.hoisted(() => ({
   fail: false,
@@ -10,18 +10,18 @@ const db = vi.hoisted(() => ({
 
 vi.mock('../lib/db', () => ({ getDb: async () => db }));
 
-import { useDashboardStore } from './dashboardStore';
+import { useViewStore } from './viewStore';
 import { useSaveNoticeStore } from './saveNoticeStore';
 
-function dashboard(id: string, position: number): Dashboard {
+function savedView(id: string, position: number): View {
   return {
     id, builtin: null, name: id, icon: '', position, filter: {},
-    sort: { by: 'updated', dir: 'desc' }, display: {} as Dashboard['display'],
+    sort: { by: 'updated', dir: 'desc' }, display: {} as View['display'],
     created_at: '', updated_at: '', deleted_at: null,
   };
 }
 
-const initial = [dashboard('a', 0), dashboard('b', 1), dashboard('c', 2)];
+const initial = [savedView('a', 0), savedView('b', 1), savedView('c', 2)];
 
 beforeEach(() => {
   db.fail = false;
@@ -29,7 +29,7 @@ beforeEach(() => {
   db.execute.mockImplementation(write);
   db.batch.mockImplementation(write);
   db.select.mockResolvedValue([{ max: 2 }]);
-  useDashboardStore.setState({ dashboards: initial });
+  useViewStore.setState({ savedViews: initial });
   useSaveNoticeStore.setState({ notice: null });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -37,38 +37,38 @@ beforeEach(() => {
 describe('a failing write', () => {
   it('rename: puts the old name back and shows the notice', async () => {
     db.fail = true;
-    await useDashboardStore.getState().updateDashboard('b', { name: 'New' });
-    expect(useDashboardStore.getState().dashboards).toEqual(initial);
+    await useViewStore.getState().updateView('b', { name: 'New' });
+    expect(useViewStore.getState().savedViews).toEqual(initial);
     expect(useSaveNoticeStore.getState().notice).not.toBeNull();
   });
 
   it('reorder: puts the old order back and shows the notice', async () => {
     db.fail = true;
-    await useDashboardStore.getState().reorderDashboards(['c', 'a', 'b']);
-    expect(useDashboardStore.getState().dashboards).toEqual(initial);
+    await useViewStore.getState().reorderViews(['c', 'a', 'b']);
+    expect(useViewStore.getState().savedViews).toEqual(initial);
     expect(useSaveNoticeStore.getState().notice).not.toBeNull();
   });
 
-  it('delete: keeps the dashboard and shows the notice', async () => {
+  it('delete: keeps the view and shows the notice', async () => {
     db.fail = true;
-    await useDashboardStore.getState().deleteDashboard('b');
-    expect(useDashboardStore.getState().dashboards).toEqual(initial);
+    await useViewStore.getState().deleteView('b');
+    expect(useViewStore.getState().savedViews).toEqual(initial);
     expect(useSaveNoticeStore.getState().notice).not.toBeNull();
   });
 
   it('create: adds nothing and shows the notice', async () => {
     db.fail = true;
-    const created = await useDashboardStore.getState().createDashboard('New');
+    const created = await useViewStore.getState().createView('New');
     expect(created).toBeNull();
-    expect(useDashboardStore.getState().dashboards).toEqual(initial);
+    expect(useViewStore.getState().savedViews).toEqual(initial);
     expect(useSaveNoticeStore.getState().notice).not.toBeNull();
   });
 });
 
 describe('a working write', () => {
   it('rename: keeps the change', async () => {
-    await useDashboardStore.getState().updateDashboard('b', { name: 'New' });
-    expect(useDashboardStore.getState().dashboards[1].name).toBe('New');
+    await useViewStore.getState().updateView('b', { name: 'New' });
+    expect(useViewStore.getState().savedViews[1].name).toBe('New');
     expect(useSaveNoticeStore.getState().notice).toBeNull();
   });
 });

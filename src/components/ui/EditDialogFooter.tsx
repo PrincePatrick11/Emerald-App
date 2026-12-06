@@ -5,7 +5,7 @@ import Button from './Button';
 
 /**
  * The action row of a dialog that edits one thing (a category, a symbol, a
- * picture, a dashboard's settings, a task): Delete on the far left — only with
+ * picture, a view's settings, a task): Delete on the far left — only with
  * `onDelete` —, then Cancel and Save. A dialog that saves as it changes (a
  * task's) has neither: it passes a `note` instead, on the right. A `Modal`'s `footer`.
  */

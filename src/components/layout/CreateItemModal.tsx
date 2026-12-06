@@ -2,15 +2,15 @@ import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent,
 import { useTranslation } from 'react-i18next';
 import { createEntryIn, createItem } from '../../lib/createItem';
 import { categoryLabel } from '../../lib/categories';
-import { dashboardLabel } from '../../lib/dashboards';
-import { AUX_VIEWS, CREATABLE_VIEWS, DEFAULT_DASHBOARD_ICON, ENTRY_ICON } from '../../lib/modules';
+import { viewLabel } from '../../lib/views';
+import { AUX_VIEWS, CREATABLE_VIEWS, DEFAULT_VIEW_ICON, ENTRY_ICON } from '../../lib/modules';
 import { useCategoryStore } from '../../store/categoryStore';
-import { useDashboardStore } from '../../store/dashboardStore';
-import { createDashboardAndOpen } from '../../store/dashboardActions';
-import DashboardGlyph from '../ui/DashboardGlyph';
+import { useViewStore } from '../../store/viewStore';
+import { createViewAndOpen } from '../../store/viewActions';
+import ViewGlyph from '../ui/ViewGlyph';
 import Modal from '../ui/Modal';
 import SearchField from '../ui/SearchField';
-import type { Category, Dashboard } from '../../types';
+import type { Category, View } from '../../types';
 
 interface Tile {
   key: string;
@@ -40,40 +40,40 @@ function categoryIcon(category: Category): ReactNode {
 }
 
 /**
- * The groups of tiles, top to bottom: each dashboard in rail order with a tile
+ * The groups of tiles, top to bottom: each view in rail order with a tile
  * per category of its filter (in the categories' own order; "All entries"
- * with one for an entry without a category, a dashboard filtering by tags
- * alone with one for an entry there), the categories no dashboard names, and
+ * with one for an entry without a category, a view filtering by tags
+ * alone with one for an entry there), the categories no view names, and
  * last everything else that can be created.
  */
 function useGroups(): Group[] {
   const { t } = useTranslation();
-  const dashboards = useDashboardStore((s) => s.dashboards);
+  const savedViews = useViewStore((s) => s.savedViews);
   const categories = useCategoryStore((s) => s.categories);
-  const all = dashboards.find((d) => d.builtin === 'all');
-  const entryTile = (dashboard: Dashboard, category?: Category): Tile => {
-    const withoutCategory = t(dashboard.builtin === 'all' ? 'categories.uncategorized' : 'createItem.entry');
+  const all = savedViews.find((d) => d.builtin === 'all');
+  const entryTile = (savedView: View, category?: Category): Tile => {
+    const withoutCategory = t(savedView.builtin === 'all' ? 'categories.uncategorized' : 'createItem.entry');
     return {
-      key: `entry:${dashboard.id}:${category?.id ?? ''}`,
+      key: `entry:${savedView.id}:${category?.id ?? ''}`,
       label: category ? categoryLabel(t, category) : withoutCategory,
       icon: category ? categoryIcon(category) : <ENTRY_ICON size={16} />,
-      create: () => createEntryIn(dashboard.id, { categoryId: category?.id }),
+      create: () => createEntryIn(savedView.id, { categoryId: category?.id }),
     };
   };
 
-  const groups: Group[] = dashboards.flatMap((d) => {
+  const groups: Group[] = savedViews.flatMap((d) => {
     const rule = d.filter.categories;
     // A category rule with none left alive matches nothing: no entry could be made there.
     const tiles = rule?.length
       ? categories.filter((c) => rule.includes(c.id)).map((c) => entryTile(d, c))
       : [entryTile(d)];
-    return tiles.length ? [{ key: d.id, title: dashboardLabel(t, d), icon: <DashboardGlyph dashboard={d} size={14} />, tiles }] : [];
+    return tiles.length ? [{ key: d.id, title: viewLabel(t, d), icon: <ViewGlyph savedView={d} size={14} />, tiles }] : [];
   });
 
-  const shownSomewhere = new Set(dashboards.flatMap((d) => d.filter.categories ?? []));
-  const inNoDashboard = categories.filter((c) => !shownSomewhere.has(c.id));
-  if (all && inNoDashboard.length) {
-    groups.push({ key: 'more-categories', title: t('createItem.moreCategories'), tiles: inNoDashboard.map((c) => entryTile(all, c)) });
+  const shownSomewhere = new Set(savedViews.flatMap((d) => d.filter.categories ?? []));
+  const inNoView = categories.filter((c) => !shownSomewhere.has(c.id));
+  if (all && inNoView.length) {
+    groups.push({ key: 'more-categories', title: t('createItem.moreCategories'), tiles: inNoView.map((c) => entryTile(all, c)) });
   }
 
   groups.push({
@@ -81,8 +81,8 @@ function useGroups(): Group[] {
     title: t('createItem.collections'),
     tiles: [
       ...CREATABLE_VIEWS.map(({ id, icon: Icon, labelKey }) => ({ key: id, label: t(labelKey), icon: <Icon size={16} />, create: () => createItem(id) })),
-      // The word the app uses for a dashboard everywhere; no `createItem.kind` copy of it.
-      { key: 'new-dashboard', label: t('dashboards.dashboard'), icon: <DEFAULT_DASHBOARD_ICON size={16} />, create: createDashboardAndOpen },
+      // The word the app uses for a view everywhere; no `createItem.kind` copy of it.
+      { key: 'new-view', label: t('views.view'), icon: <DEFAULT_VIEW_ICON size={16} />, create: createViewAndOpen },
     ],
   });
   return groups;
@@ -104,7 +104,7 @@ function tileInNextRow(tiles: HTMLElement[], from: HTMLElement, down: boolean): 
 
 /**
  * What the rail's plus opens: an entry in any category, grouped under the
- * dashboards that show it, and everything else that can be created. Typing
+ * views that show it, and everything else that can be created. Typing
  * filters the tiles (by their name or their group's); the arrow keys move
  * through them, Enter takes the focused one — in the search field the first.
  */

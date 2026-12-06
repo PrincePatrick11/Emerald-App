@@ -37,8 +37,8 @@ export default function FilterPanel({
   groups = [],
 }: FilterPanelProps) {
   return (
-    // Groups stacked, without their own px/bg: the right sidebar's
-    // column (dashboard portal) provides the indentation.
+    // Groups stacked, without their own px/bg: the head's "Filter"
+    // menu (`ViewHeader`) provides the indentation.
     <div className="flex flex-col gap-4">
       {/* Primary filters (category / moon phase / module) */}
       {chips && chips.length > 0 && onChipToggle && (

@@ -8,7 +8,7 @@ export type LinkTargetKind = 'entry' | 'task';
 
 /**
  * An entry from `entries`. It has no type: what it is follows from its
- * category, which dashboards show it and with which template it started.
+ * category, which views show it and with which template it started.
  */
 export interface Entry {
   id: string;
@@ -23,7 +23,7 @@ export interface Entry {
   /**
    * Tag IDs the entry's blocks give it while they are there (`block_refs`,
    * kind `tag`, `BlockProperties.tags`) — never in `entry_tags`. Count with
-   * `tags` in dashboard filters and the tags view (`entryTagIds`).
+   * `tags` in view filters and the tags view (`entryTagIds`).
    */
   block_tags?: string[];
   deleted_at: string | null;
@@ -51,51 +51,51 @@ export interface Category {
   deleted_at: string | null;
 }
 
-/** Which entries a dashboard shows. A missing key does not narrow. */
-export interface DashboardFilter {
+/** Which entries a view shows. A missing key does not narrow. */
+export interface ViewFilter {
   /** The entry's category is one of these. */
   categories?: string[];
   /** The entry carries at least one of these tags. */
   tags?: string[];
 }
 
-export interface DashboardSort {
+export interface ViewSort {
   by: 'created' | 'title' | 'updated';
   dir: 'asc' | 'desc';
 }
 
 /**
- * How a dashboard draws its entries: the layout (list, cards, wide cards,
+ * How a view draws its entries: the layout (list, cards, wide cards,
  * timeline), whether they are grouped (by category; the journal groups by
  * moon phase) and in which form its rows and cards show the info line of
  * the blocks (`InfoForm`: short — icon and short value — or long, "Label:
  * value"). A fresh vault writes the built-ins' start values into the row;
  * what a row lacks is `DEFAULT_DISPLAY`'s.
  */
-export interface DashboardDisplay {
+export interface ViewDisplay {
   view: 'list' | 'cards' | 'cards_wide' | 'timeline';
   grouping: 'grouped' | 'flat';
   info: 'short' | 'long';
 }
 
-/** The key of a built-in dashboard — at the same time its fixed ID. */
-export type BuiltinDashboard = 'all' | 'journal' | 'practice' | 'knowledge';
+/** The key of a built-in view — at the same time its fixed ID. */
+export type BuiltinView = 'all' | 'journal' | 'practice' | 'knowledge';
 
 /**
- * A row of `dashboards`: a view over entries by filter rules. The built-in
+ * A row of `views`: a view over entries by filter rules. The built-in
  * ones carry their key in `builtin` and as ID; an empty `name` shows the
  * translated name of the built-in.
  */
-export interface Dashboard {
+export interface View {
   id: string;
-  builtin: BuiltinDashboard | null;
+  builtin: BuiltinView | null;
   name: string;
   icon: string;
   position: number;
-  filter: DashboardFilter;
-  sort: DashboardSort;
-  /** How the dashboard draws its entries: layout and grouping. */
-  display: DashboardDisplay;
+  filter: ViewFilter;
+  sort: ViewSort;
+  /** How the view draws its entries: layout and grouping. */
+  display: ViewDisplay;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -219,14 +219,14 @@ export interface LexiconEntry {
 
 export interface ActiveView {
   type: ViewId;
-  /** The entry, dashboard, task, library item … the view shows. */
+  /** The entry, view, task, library item … the view shows. */
   id?: string;
   /**
-   * Only for `type: 'entry'`: the dashboard the entry was opened from — it
+   * Only for `type: 'entry'`: the view the entry was opened from — it
    * stays highlighted in the rail and is where "back" leads. Unset, or a
-   * dashboard that is gone, means "All entries".
+   * view that is gone, means "All entries".
    */
-  dashboard?: string;
+  savedView?: string;
   mode?: 'view' | 'edit';
   /** Freshly created and never confirmed with "Done" — Cancel discards
    *  the entry again instead of just returning to the last saved state.

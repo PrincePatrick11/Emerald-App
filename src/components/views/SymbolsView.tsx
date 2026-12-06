@@ -8,7 +8,7 @@ import { formatEntryDate } from '../../lib/formatDate';
 import type { UserSymbol } from '../../lib/userSymbols';
 import { SymbolGlyph } from '../editors/canvas/symbols/SymbolPicker';
 import SymbolEditModal from '../symbols/SymbolEditModal';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 
 /**
  * "Symbols", the collection of the vault's own symbols for the canvas editor:
@@ -29,7 +29,7 @@ export default function SymbolsView() {
 
   return (
     <>
-      <CollectionDashboard<UserSymbol>
+      <CollectionList<UserSymbol>
         state={state}
         title={t('nav.symbols')}
         items={symbols}

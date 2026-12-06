@@ -1,6 +1,6 @@
 ---
 name: emerald-app-control
-description: Drives the Emerald Tauri/journal app through the emerald-devtools MCP server. Covers the rail with its dashboards (All entries, Journal, Practice, Knowledge, own ones), the collections (Templates, Blocks, Symbols, Images, Categories, Tags), Tasks, Lexicon, Trash, Settings, the Start page, the one entry page, theme and language switching, and what to do when a native message stops the page.
+description: Drives the Emerald Tauri/journal app through the emerald-devtools MCP server. Covers the rail with its views (All entries, Journal, Practice, Knowledge, own ones), the collections (Templates, Blocks, Symbols, Images, Categories, Tags), Tasks, Lexicon, Trash, Settings, the Start page, the one entry page, theme and language switching, and what to do when a native message stops the page.
 version: 1.0.0
 platforms: [windows, macos, linux]
 metadata:
@@ -101,7 +101,7 @@ placeholder — in practice the MCP client replaces that with direct tool calls.
 >
 > Hermes (following this skill):
 > 1. Looks up the entry create pattern
-> 2. Opens the Knowledge dashboard in the rail and presses "New entry"
+> 2. Opens the Knowledge view in the rail and presses "New entry"
 > 3. Types the title "Amethyst"
 > 4. Fills the body via ProseMirror
 > 5. Presses "Done"
@@ -145,7 +145,7 @@ where one only clicks, right-clicks or types, the tool is now the shorter way.
 - **i18n:** react-i18next, 4 languages (EN/DE/ES/FR), switchable live in Settings
 - **Themes:** "Emerald Noctis" (dark, default), "Emerald Parchment" (light)
 - **Persistence:** SQLite encrypted with SQLCipher, one `emerald.db` per vault; no sync (Settings → Sync and the start page's Server and Store cards are placeholders)
-- **Content model:** one kind of entry; the category decides what it is. Dashboards are filtered views (by category and tag); collections (Tags, Categories, Images, Templates, Blocks, Lexicon, Symbols) have their own pages. Tasks are separate.
+- **Content model:** one kind of entry; the category decides what it is. Views are filtered views (by category and tag); collections (Tags, Categories, Images, Templates, Blocks, Lexicon, Symbols) have their own pages. Tasks are separate.
 - **Hot reload:** Vite reloads automatically on code changes in `src/`
 
 ## Main UI anatomy
@@ -154,14 +154,21 @@ where one only clicks, right-clicks or types, the tool is now the shorter way.
 ┌─ title bar ─────────────────────────────────────────────────────────────────┐
 │ logo │ Menu · Search · Back · Forward · Export · Import (icon buttons) │ tabs │
 │                                          .window-control ×3 (Min/Max/Close) │
-├─ rail + list ─────────────┬─ main.app-main (sheet) ──┬─ right sidebar ───────┤
-│ .left-sidebar-rail        │ dashboard / collection / │ the dashboard's list  │
-│   button.rail-button ×16  │ entry page               │ controls (New …, view,│
-│ recent entries (left list)│                          │ sort, filter) — or the│
-│   rows = .sidebar-item    │                          │ entry's Properties,   │
-│                           │                          │ Linked entries, Tags  │
-└───────────────────────────┴──────────────────────────┴───────────────────────┘
+├─ rail + list ─────────────┬─ main.app-main (sheet) ─────────────────────────┤
+│ .left-sidebar-rail        │ .view-header: search · Display · Sort · Filter  │
+│   button.rail-button ×16  │   · New … (on every list, in every area)        │
+│ side head: view switch,   │ view / collection list, or an entry page        │
+│   sort, "+" (.view-header │                                                 │
+│   --side); rows below =   │                                                 │
+│   .sidebar-item           │                                                 │
+└───────────────────────────┴─────────────────────────────────────────────────┘
 ```
+
+**An entry page** (and a block, template or language page) takes the full width: its
+Properties, Linked entries and Tags float in `aside.properties-float`, top right in the page's
+area. The window's chevron (`.properties-float-collapse`) folds it away; the "Properties" button
+that then appears in the head, or View → Properties, brings it back. Edit, Done
+(`button.edit-bar-done`), Delete and Cancel sit in the entry's header row.
 
 **Tabs:** `.tab-button` per open view, `button.tab-add` for a new one, `button.tab-close`.
 **The Start page has no rail** — it is the vault picker (open/new vault, automatic backup, appearance, language, updates). Its only way back is the vault's own "open" button.
@@ -182,10 +189,10 @@ Top to bottom the rail holds:
 
 | Target | Icon class | Kind |
 | --- | --- | --- |
-| Create new | `lucide-plus` | opens the "Create new" modal: a search field (focused; typing filters, Enter takes the first tile left), then one group per dashboard in rail order with a tile per category ("All entries": "Uncategorized"), "More categories", and "Collections" (Task, Category, Tag, Template, Block, Language, Image, Dashboard). Tiles are `.create-item-tile`, headings `.create-item-group`; pick a tile by its icon (`.create-item-tile:has(.lucide-tag)`) or its emoji, not by text |
-| All entries | `lucide-layout-list` | dashboard, `[data-dashboard-id="all"]` |
-| Journal / Practice / Knowledge | `lucide-book-open` / `lucide-wand-sparkles` / `lucide-library` | dashboards, `[data-dashboard-id="journal"]` etc. |
-| own dashboards | any (default `lucide-layout-dashboard`) | dashboards, placed after Knowledge |
+| Create new | `lucide-plus` | opens the "Create new" modal: a search field (focused; typing filters, Enter takes the first tile left), then one group per view in rail order with a tile per category ("All entries": "Uncategorized"), "More categories", and "Collections" (Task, Category, Tag, Template, Block, Language, Image, View). Tiles are `.create-item-tile`, headings `.create-item-group`; pick a tile by its icon (`.create-item-tile:has(.lucide-tag)`) or its emoji, not by text |
+| All entries | `lucide-layout-list` | view, `[data-view-id="all"]` |
+| Journal / Practice / Knowledge | `lucide-book-open` / `lucide-wand-sparkles` / `lucide-library` | views, `[data-view-id="journal"]` etc. |
+| own views | any (default `lucide-layout-dashboard`) | views, placed after Knowledge |
 | Tasks | `lucide-square-check-big` | list of tasks |
 | Lexicon | `lucide-languages` | collection |
 | Templates | `lucide-copy-plus` | collection |
@@ -200,37 +207,38 @@ Top to bottom the rail holds:
 
 `:has()` is supported by WebView2 — verified against the running build.
 
-Every dashboard button also carries `data-dashboard-id` — the only stable handle for a user-made dashboard, whose icon can be anything. A built-in given its own icon loses its lucide class (renaming keeps it); the attribute stays. The active rail button has the class `active` (and `[active]` in `snapshot`).
+Every view button also carries `data-view-id` — the only stable handle for a user-made view, whose icon can be anything. A built-in given its own icon loses its lucide class (renaming keeps it); the attribute stays. The active rail button has the class `active` (and `[active]` in `snapshot`).
 
-**`.sidebar-item` is not navigation.** It denotes the rows of the *left* list (the recent entries and tasks of the whole vault, newest first). Dashboard and collection items in the main area are `.panel-interactive`.
+**`.sidebar-item` is not navigation.** It denotes the rows of the *left* list (the view switched at its top — All entries by default, every entry and task of the vault). View and collection items in the main area are `.panel-interactive`.
 
-**Collections** (Templates, Blocks, Symbols, Images, Categories, Tags, Lexicon) share one layout: heading `h1.entry-view-title`, search `input.list-toolbar-input`, items as `.panel-interactive` (Images: `.image-tile`), and in the right sidebar a primary button (`button.btn-primary`: "New template", "New block", "Add images", "New category", "New language"), the view toggle (List / Cards / Timeline), a sort button (`.op-prop-select`) and `.filter-row` chips (tag filters, categories).
+**Collections** (Templates, Blocks, Symbols, Images, Categories, Tags, Lexicon) share one layout: heading `h1.entry-view-title`, search `input.list-toolbar-input`, items as `.panel-interactive` (Images: `.image-tile`), and in the list's head (`.view-header`) the primary button (`button.view-header-primary`: "New template", "New block", "Add images", "New category", "New language") and the Display, Sort and Filter buttons (`button.view-header-button`, each opening a `.view-header-menu` portalled to the body: layout toggle List / Cards / Timeline, sort rows as `menuitemradio`, `.filter-row` chips for tags or categories). Find a head button by its lucide icon (`.lucide-panels-top-left`, `.lucide-arrow-up-down`, `.lucide-filter`) — its label is translated and hidden in narrow areas.
 
-**Creating an entry:** `button.btn-primary` ("New entry") in the right sidebar of a dashboard, or the rail's "Create new" plus. There is no `button[title="New Entry"]` any more, and the left list has no plus.
+**Creating an entry:** `button.view-header-primary` ("New entry") in a view's head, the "+" in the left list's head (creates in the view it shows), or the rail's "Create new" plus.
 
 ## Core flows
 
 ### Create an entry
 ```js
-// 1. Open a dashboard, press "New entry"
-await mcp.call_tool("click", { selector: '.left-sidebar-rail [data-dashboard-id="journal"]' });
-await mcp.call_tool("click", { selector: "button.btn-primary" });   // the one in the right sidebar
+// 1. Open a view, press "New entry"
+await mcp.call_tool("click", { selector: '.left-sidebar-rail [data-view-id="journal"]' });
+await mcp.call_tool("click", { selector: "main .view-header-primary" });   // the view's "New entry"
 // The entry exists at once (it is already in the left list as "Untitled Entry") and is open in
 // edit mode: title input, editor toolbar, .ProseMirror, a "+ Add block" button.
-// It starts in the first category of the dashboard (the category's start template applies).
+// It starts in the first category of the view (the category's start template applies).
 
 // 2. Title and body
 await mcp.call_tool("type_text", { selector: "input.entry-view-title", text: "🌙 Full Moon Ritual" });
 await mcp.call_tool("type_text", { selector: ".ProseMirror", text: "My text" });
 
 // 3. Leave edit mode
-await mcp.call_tool("click", { selector: "text=Done" });   // language-dependent; it is the one filled button of the edit bar
+await mcp.call_tool("click", { selector: "button.edit-bar-done" });   // the one filled button in the entry's head
 ```
-Category, icon, cover image, linked entries and tags are set in the right sidebar while editing
-(`PROPERTIES`, `LINKED ENTRIES`, `TAGS` sections; the category row is `button.prop-value-btn`).
+Category, icon, cover image, linked entries and tags are set in the floating properties window
+while editing (`.properties-float-body`: the property rows first, without a header of their own,
+then the `LINKED ENTRIES`, `TASKS` and `TAGS` sections; the category row is `button.prop-value-btn`). A folded window has to be brought back first.
 
 ### Open, read and edit an entry
-A click on a row (`.panel-interactive` in a dashboard, `.sidebar-item` in the left list) opens the entry page **in reading mode**: breadcrumb `button.entry-back-link`, the title, the content, an **Edit** button. After Edit it is the same page as above; "Done" returns.
+A click on a row (`.panel-interactive` in a view, `.sidebar-item` in the left list) opens the entry page **in reading mode**: breadcrumb `button.entry-back-link`, the title, the content, an **Edit** button. After Edit it is the same page as above; "Done" returns.
 
 ```js
 await mcp.call_tool("eval", { expression: "document.querySelector('.ProseMirror')?.innerText" });
@@ -247,20 +255,21 @@ A block this version cannot read (`.block-unreadable`) shows only a notice inste
 | On | Items |
 | --- | --- |
 | an entry (list row) | Open in New Tab, Duplicate, Save as template, Rename, Delete |
-| a rail dashboard | Dashboard settings, Move up, Move down, Delete |
+| a rail view | View settings, Move up, Move down, Delete |
+| a view in the left list's view switch | View settings, Delete |
 | a tag | Rename, Delete |
 
-**Delete does not ask.** An entry or tag goes to the trash at once, and an "Undo" toast (`button.btn-primary` in the corner) stays for a while. A deleted dashboard is gone; its entries stay. Only the Trash's "Empty trash" and "Delete selected" ask (the button turns into "Yes, …").
+**Delete does not ask.** An entry or tag goes to the trash at once, and an "Undo" toast (`button.btn-primary` in the corner) stays for a while. A deleted view is gone; its entries stay. Only the Trash's "Empty trash" and "Delete selected" ask (the button turns into "Yes, …").
 
-### Create new modal and dashboards
-The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). The Dashboard tile opens **Dashboard settings**: name, icon/emoji, a category filter (`.filter-row`, "All" or ticked categories, an inline "New category" field) and a tag filter (`TagInput`, placeholder "Add tag …"; Enter or a comma adds a chip, `Remove tag: …` removes it). Buttons: Delete, Cancel, Save. The same dialog opens from "Dashboard settings" (a `sliders-horizontal` icon button beside "New entry") and from the rail's context menu. Save puts the dashboard in the rail and opens it.
+### Create new modal and views
+The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). The View tile opens **View settings**: name, icon/emoji, a category filter (`.filter-row`, "All" or ticked categories, an inline "New category" field) and a tag filter (`TagInput`, placeholder "Add tag …"; Enter or a comma adds a chip, `Remove tag: …` removes it). Buttons: Delete, Cancel, Save. The same dialog opens from "View settings" in a view's context menu — on its rail button or its row in the left list's view switch. Save puts the view in the rail and opens it.
 
-Note: a tag typed into the filter that does not exist yet is created at that moment — it shows in Tags as "unused", even if the dashboard is cancelled or deleted afterwards. Delete such a tag when you are done.
+Note: a tag typed into the filter that does not exist yet is created at that moment — it shows in Tags as "unused", even if the view is cancelled or deleted afterwards. Delete such a tag when you are done.
 
 ### Categories, tags, templates
-- **Categories** — the collection lists them as `.panel-interactive` with the entry/task counts; a click opens **Edit category** (`.modal-card`): name and icon, START TEMPLATE (the "Default template" or one of the templates), SHOWN IN (read only: the dashboards that include it). Delete / Cancel / Save.
+- **Categories** — the collection lists them as `.panel-interactive` with the entry/task counts; a click opens **Edit category** (`.modal-card`): name and icon, START TEMPLATE (the "Default template" or one of the templates), SHOWN IN (read only: the views that include it). Delete / Cancel / Save.
 - **Tags** — rows expand (chevron) to the entries carrying the tag; the colour dot is a `button` titled "Change color" (translated); right-click: Rename, Delete.
-- **Templates** — "New template" in the right sidebar; the right sidebar also has the DEFAULT TEMPLATE chip.
+- **Templates** — "New template" in the list's head; the default template is a section below the list.
 
 ### Tasks
 Tasks are grouped by category. "New task" (`button.sidebar-action-btn` in a group header; there are several, the first visible one is taken) opens an inline input — `input.bg-well-solid`, no placeholder, focused — and Enter commits it. Each row has Add subtask, Category, Link entry and a priority button.
@@ -310,7 +319,7 @@ document.documentElement.lang || localStorage.getItem('i18nextLng')
 (`await sleep(); ({a: 1})`), or return `JSON.stringify(...)` from a synchronous expression.
 
 ### Settings and every dialog are modals
-Settings is a `.modal-card` above the app, like Create new, Dashboard settings and Edit category. The rail
+Settings is a `.modal-card` above the app, like Create new, View settings and Edit category. The rail
 stays in the DOM and visible, but `click` fails with "covered by div" — close the modal first:
 `press_key` `Escape` (reliable). Escape closes a dialog without saving.
 
@@ -366,7 +375,7 @@ document.querySelector('.left-sidebar-rail button:has(.lucide-wand-sparkles)').c
 await new Promise(s => setTimeout(s, 700));
 const heading = document.querySelector('.app-main h1')?.innerText;
 JSON.stringify({ railSelectorsMissing: missing, heading,
-                 newEntryBtn: !!document.querySelector('button.btn-primary'),
+                 newEntryBtn: !!document.querySelector('.view-header-primary'),
                  pass: missing.length === 0 && !!heading })
 ```
 

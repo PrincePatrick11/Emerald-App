@@ -10,7 +10,7 @@
  */
 import { useEntryStore } from './entryStore';
 import { useTemplateStore } from './templateStore';
-import { useBlockSessionStore } from './blockSessionStore';
+import { editingSessionOf } from './blockSessionStore';
 import { withUsableTags } from '../lib/templateTags';
 import { serializeBlocks } from '../lib/blocks/blockHtml';
 import {
@@ -49,7 +49,7 @@ export async function applyTemplateFields(
 /**
  * Undo after an automatically applied template (`fieldsWithoutTemplate`)
  * — for a freshly created entry it carried none of the template's tags beforehand,
- * and a dashboard's start tag (`keep`) stays even if the template has it too.
+ * and a view's start tag (`keep`) stays even if the template has it too.
  * The stack clears the blocks.
  */
 export async function undoTemplateFields(
@@ -72,8 +72,8 @@ export async function saveEntryAsTemplate(id: string): Promise<Template | undefi
   await useEntryStore.getState().ensureEntryContent(id);
   const entry = entryFields(id);
   if (!entry) return undefined;
-  const session = useBlockSessionStore.getState().session;
-  const content = session?.entryId === id && session.isEditing ? serializeBlocks(session.api.liveBlocks()) : entry.content;
+  const session = editingSessionOf(id);
+  const content = session ? serializeBlocks(session.api.liveBlocks()) : entry.content;
   return useTemplateStore.getState().createTemplate(entry.title, {
     content,
     tags: entry.tags,

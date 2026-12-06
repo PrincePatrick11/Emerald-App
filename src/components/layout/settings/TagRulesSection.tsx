@@ -4,7 +4,7 @@ import { useSettingsStore } from '../../../store/settingsStore';
 import SettingsChoiceButton, { SettingsChoiceRow } from './SettingsChoiceButton';
 import SettingsSection from './SettingsSection';
 
-/** Where new tags may be created: also while typing, or only in the tags dashboard. */
+/** Where new tags may be created: also while typing, or only in the tags view. */
 export default function TagRulesSection() {
   const { t } = useTranslation();
   const createInline = useSettingsStore((s) => s.settings.tags.createInline);
@@ -12,7 +12,7 @@ export default function TagRulesSection() {
 
   const options = [
     { value: true, label: t('settings.tagCreateInline'), hint: t('settings.tagCreateInlineHint') },
-    { value: false, label: t('settings.tagCreateDashboardOnly'), hint: t('settings.tagCreateDashboardOnlyHint') },
+    { value: false, label: t('settings.tagCreateViewOnly'), hint: t('settings.tagCreateViewOnlyHint') },
   ];
 
   return (

@@ -10,7 +10,7 @@ import { useTagMap, visibleTags } from '../../store/tagStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
 import { useSessionState } from '../../store/sessionStore';
 import type { GroupingMode, SortMode } from '../../store/uiStore';
-import type { DashboardGroup } from '../ui/Dashboard';
+import type { ListGroup } from '../ui/ListPage';
 import { hasOwnTitle } from '../../lib/entryTitle';
 import { TASKS_VIEW } from '../../lib/modules';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
@@ -26,7 +26,7 @@ import { useDeepLink } from '../../hooks/useDeepLink';
 import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import { LinkPickerModal } from '../editors/text';
-import CollectionDashboard, { useCollectionState } from './CollectionDashboard';
+import CollectionList, { useCollectionState } from './CollectionList';
 import TaskRow, { type TaskRowContext } from './TaskRow';
 import TaskDialog, { type TaskDialogTarget } from './TaskDialog';
 import type { Task } from '../../types';
@@ -52,7 +52,7 @@ const DUE_ICONS: Record<DueGroup, LucideIcon> = {
 const dueKey = (group: DueGroup) => `${DUE}${group}`;
 
 /**
- * The Tasks module: its top-level tasks as a collection (`CollectionDashboard`)
+ * The Tasks module: its top-level tasks as a collection (`CollectionList`)
  * — search, sorting, the filter lists and "Show completed" in the sidebar —
  * drawn as a tree of `TaskRow`s, ungrouped or grouped by category or by due date.
  */
@@ -273,7 +273,7 @@ export default function TasksView() {
   });
 
   /** The groups for the chosen grouping — by category (in the categories' order, "No category" last) or by due date. */
-  const groupItems = (shown: Task[], grouping: GroupingMode): DashboardGroup<Task>[] | null => {
+  const groupItems = (shown: Task[], grouping: GroupingMode): ListGroup<Task>[] | null => {
     if (grouping === 'grouped') {
       return groupByCategory(shown, usedCategories, (task) => task.category_id, (c) => categoryLabel(t, c), t('categories.uncategorized'));
     }
@@ -289,7 +289,7 @@ export default function TasksView() {
 
   return (
     <>
-      <CollectionDashboard<Task>
+      <CollectionList<Task>
         state={state}
         title={t('nav.tasks')}
         primaryAction={{ label: t('tasks.newTask'), onClick: openNew }}

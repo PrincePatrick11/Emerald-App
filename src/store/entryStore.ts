@@ -13,8 +13,8 @@ import { readTagLinks, readTags, tagStatements } from '../lib/tagRefs';
 
 /**
  * All entries — one store over the single table `entries`, in one list.
- * An entry has no type: which module shows it follows from the dashboards'
- * filters (`useDashboardEntries`, `lib/dashboards.ts`).
+ * An entry has no type: which module shows it follows from the views'
+ * filters (`useViewEntries`, `lib/views.ts`).
  *
  * The list is in creation order, newest first; every view sorts for itself.
  * An entry changed in place keeps its slot, so a selector over one entry

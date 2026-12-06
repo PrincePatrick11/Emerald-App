@@ -299,7 +299,7 @@ export interface ExportItem {
  */
 export interface ExportFile {
   bundle?: string;
-  /** What several entries are called inside the document (the HTML sidebar, the PDF footer): the dashboard's name. */
+  /** What several entries are called inside the document (the HTML sidebar, the PDF footer): the view's name. */
   title?: string;
   typography?: ExportTypography;
   /** What of an entry's head is shown; all of it when not given. */

@@ -6,7 +6,7 @@ import FieldsSidebarEdit from './FieldsSidebarEdit';
 import CanvasSidebarEdit from './CanvasSidebarEdit';
 
 /**
- * Settings that a block type brings into the right sidebar: one
+ * Settings that a block type brings into the properties window: one
  * read and one edit variant, like the properties panels. The
  * block management shows them below the row of a selected block whose
  * type is listed here. Lookup goes via the

@@ -179,7 +179,7 @@ export function fieldsWithTemplate(
 /**
  * Title and tags without the template: the title becomes empty again if it is still
  * the template's; its tags are dropped — even one that the entry
- * already carried beforehand, except those in `keep` (a dashboard's start tag).
+ * already carried beforehand, except those in `keep` (a view's start tag).
  */
 export function fieldsWithoutTemplate(
   fields: TemplateFields,

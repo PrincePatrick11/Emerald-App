@@ -1,7 +1,7 @@
 import Database from './sqlite';
 import { invoke } from '@tauri-apps/api/core';
 import { getActiveVaultId } from './vaultManager';
-import { BASELINE_VERSION, FRESH_START_VERSION, TABLES, createSchema, purgeCategory, replaceTagsInDashboards, seedBuiltins } from './schema';
+import { BASELINE_VERSION, FRESH_START_VERSION, TABLES, createSchema, purgeCategory, replaceTagsInViews, seedBuiltins } from './schema';
 import { seedBuiltinTemplates } from './templateRows';
 import i18n from '../i18n';
 import { useSettingsStore } from '../store/settingsStore';
@@ -297,8 +297,8 @@ export async function runMigrations(
  */
 const CLEANUP_TABLES = [
   'entries',
-  // "All entries" never reaches the trash; nothing points at a dashboard.
-  'dashboards',
+  // "All entries" never reaches the trash; nothing points at a view.
+  'views',
   'tags',
   'tasks',
   // No foreign keys and no follow-up: entries carry their own copies.
@@ -346,13 +346,13 @@ async function runPeriodicCleanup(db: Database, retentionDays: number | null, va
   // Permanently delete trash contents older than the configured period — "never" skips this.
   if (retentionDays !== null) {
     const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
-    // A tag takes its links with it (CASCADE); the dashboards' filters and
+    // A tag takes its links with it (CASCADE); the views' filters and
     // the tags blocks give (`block_refs`) name it without a foreign key.
     const expiredTags = await db.select<{ id: string }[]>(
       'SELECT id FROM tags WHERE deleted_at IS NOT NULL AND deleted_at < $1',
       [cutoff]
     );
-    await replaceTagsInDashboards(db, expiredTags.map((t) => t.id));
+    await replaceTagsInViews(db, expiredTags.map((t) => t.id));
     const expiredPictures = (await db.select<{ file: string }[]>(
       'SELECT file FROM images WHERE deleted_at IS NOT NULL AND deleted_at < $1',
       [cutoff]

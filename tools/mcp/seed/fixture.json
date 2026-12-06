@@ -16,14 +16,14 @@
     "internal link chip via the app's own internalLinkChipHtml(), and",
     "@@file(name)@@ to the stored name of a picture in seed/images.",
     "",
-    "dashboard_categories adds the fixture's own categories to the filters of",
-    "the built-in dashboards.",
+    "view_categories adds the fixture's own categories to the filters of",
+    "the built-in views.",
     "",
     "Ids are written readable (seed-entry-moon) and become stable UUIDs at build",
     "time, everywhere they occur: the app only follows links to UUIDs. Write a",
     "new row's id as seed-<something> and reference it by that name.",
     "",
-    "Each built-in dashboard has one deleted entry, and tags, categories, tasks",
+    "Each built-in view has one deleted entry, and tags, categories, tasks",
     "and images one deleted row each, so the trash is testable without having to",
     "delete something first.",
     "Their deleted_at is moved to about a day before the build, so the trash",
@@ -50,7 +50,7 @@
       "deleted_at": "2026-09-06T09:00:00.000Z"
     }
   ],
-  "dashboard_categories": {
+  "view_categories": {
     "knowledge": [
       "seed-cat-research",
       "seed-cat-rituals"

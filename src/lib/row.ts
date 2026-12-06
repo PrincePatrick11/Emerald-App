@@ -17,7 +17,7 @@
  */
 import type {
   Category,
-  Dashboard,
+  View,
   Entry,
   Language,
   LexiconEntry,
@@ -33,7 +33,7 @@ import { DEFAULT_TEMPLATE_ICON, type Template } from './blocks/templates';
 import { DEFAULT_LANGUAGE_ICON, parseAlphabet } from './lexicon';
 import { isoDayOrNull } from './helpers';
 import { isTaskPriority } from '../types';
-import { isBuiltinDashboard, parseDashboardDisplay, parseDashboardFilter, parseDashboardSort } from './dashboards';
+import { isBuiltinView, parseViewDisplay, parseViewFilter, parseViewSort } from './views';
 
 /** A raw row as it comes from `db.select`. */
 export type DbRow = Record<string, unknown>;
@@ -131,17 +131,17 @@ export const fromRow = {
   },
 
   /** `filter`/`sort`/`display` are validated — the row can come from an import. */
-  dashboard(r: DbRow): Dashboard {
+  view(r: DbRow): View {
     return {
       id: str(r.id),
       // A built-in key counts only on its own row: another row naming it would take the module over.
-      builtin: isBuiltinDashboard(r.builtin) && r.id === r.builtin ? r.builtin : null,
+      builtin: isBuiltinView(r.builtin) && r.id === r.builtin ? r.builtin : null,
       name: str(r.name),
       icon: str(r.icon),
       position: num(r.position, 0),
-      filter: parseDashboardFilter(r.filter),
-      sort: parseDashboardSort(r.sort),
-      display: parseDashboardDisplay(r.display),
+      filter: parseViewFilter(r.filter),
+      sort: parseViewSort(r.sort),
+      display: parseViewDisplay(r.display),
       created_at: str(r.created_at),
       updated_at: str(r.updated_at),
       deleted_at: nullableStr(r.deleted_at),

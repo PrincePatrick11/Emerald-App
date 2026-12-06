@@ -50,11 +50,11 @@ import { isTaskPriority, type Language } from '../types';
 import {
   BUILTIN_TEMPLATE_IDS, isTemplateId, templateToRow,
 } from './blocks/templates';
-import { isBuiltinDashboard, parseDashboardFilter } from './dashboards';
+import { isBuiltinView, parseViewFilter } from './views';
 import { fromRow } from './row';
 import { ICON_FIELDS, IMAGE_FIELDS, STARTER_CATEGORY_IDS, imageColumns, storedImageName, storedImageNamesIn } from './schema';
 import { iconFileNames, plausibleEmoji } from './icons';
-import { dashboardSymbol, isSymbolIconValue } from './dashboardSymbols';
+import { viewSymbol, isSymbolIconValue } from './viewSymbols';
 import { readTagLinks, tagIdList, tagInsertStatements, tagNameKey, unlinkTags, type TagOwner } from './tagRefs';
 import { randomTagColor } from '../store/tagStore';
 import { categoryKey } from './categories';
@@ -73,7 +73,7 @@ import { EMERALD_FORMAT_VERSION, parseVaultManifest, type EmeraldVaultManifest, 
 import { reloadAllStores } from '../store/moduleWiring';
 import { resetTabs } from '../store/tabStore';
 import { closePreview } from '../store/previewStore';
-import { flushVaultTabs } from '../store/vaultTabs';
+import { flushVaultWorkspace } from '../store/vaultWorkspace';
 import { clearSessionState } from '../store/sessionStore';
 import { clearAllDrafts, flushDrafts } from '../store/draftStore';
 import { resumeEditorSaves, suspendEditorSaves } from './editorLock';
@@ -152,8 +152,8 @@ type Row = Record<string, any>;
 /**
  * The content of a `.vault.emerald` (the manifest of the kind `vault`, format
  * version `EMERALD_FORMAT_VERSION`): all entries in one `data.entries` array;
- * categories with their start template (`template_id`); the dashboards as
- * `data.dashboards`; the blocks of entries and templates as the rows of
+ * categories with their start template (`template_id`); the views as
+ * `data.views`; the blocks of entries and templates as the rows of
  * `blocks` (`data.blocks`); the pictures taken into "Images" as
  * `data.vaultImages`. The rows of entries, templates, tasks and pictures carry
  * their tags as an array of IDs in `tags` (the vault keeps them in link tables);
@@ -254,10 +254,10 @@ async function importTagsAndRemap(
   }
   const localIds = (ids: string[]) => [...new Set(ids.flatMap((id) => idMap.get(id) ?? (byId.has(id) ? [id] : [])))];
   const remap = (rows: Row[] | undefined) => rows?.map((row) => ({ ...row, tags: localIds(tagIdList(row.tags)) }));
-  // The dashboards' tag filters name the same tags.
-  const dashboards = d.dashboards?.map((row) => {
+  // The views' tag filters name the same tags.
+  const views = d.views?.map((row) => {
     if (typeof row !== 'object' || row === null) return row;
-    const filter = parseDashboardFilter(row.filter);
+    const filter = parseViewFilter(row.filter);
     return filter.tags ? { ...row, filter: { ...filter, tags: localIds(filter.tags) } } : row;
   });
   return {
@@ -268,7 +268,7 @@ async function importTagsAndRemap(
       templates: remap(d.templates),
       tasks: remap(d.tasks),
       vaultImages: remap(d.vaultImages),
-      dashboards,
+      views,
     },
     blockTag: (id) => idMap.get(id),
   };
@@ -428,8 +428,8 @@ interface VaultData {
   entries?: Row[];
   /** The global list; included as soon as entries or tasks are included. */
   categories?: Row[];
-  /** The dashboards; included with the entries. */
-  dashboards?: Row[];
+  /** The views; included with the entries. */
+  views?: Row[];
   /** The custom blocks; included as soon as entries are included. */
   blockDefinitions?: Row[];
   /** The templates; included as soon as entries are included. */
@@ -600,7 +600,7 @@ const ICON_DATA_KEYS: Record<string, keyof VaultData> = {
   templates: 'templates',
   block_definitions: 'blockDefinitions',
   languages: 'languages',
-  dashboards: 'dashboards',
+  views: 'views',
 };
 
 /**
@@ -627,17 +627,17 @@ async function iconNamesOf(data: VaultData): Promise<string[]> {
 
 /**
  * Points every icon column of the file's rows at the name its icon was
- * stored under here (`iconMap`, from the archive); a dashboard's line symbol
- * (`lib/dashboardSymbols.ts`) stays as it is. A value that is neither an
- * emoji, a known symbol on a dashboard nor an icon the file brings (a data
+ * stored under here (`iconMap`, from the archive); a view's line symbol
+ * (`lib/viewSymbols.ts`) stays as it is. A value that is neither an
+ * emoji, a known symbol on a view nor an icon the file brings (a data
  * URL, a name without its file, a symbol this version does not have or on
  * another row) is dropped, so that the row falls back to its default icon.
  */
-/** One icon value of `remapIconColumns`: the file's new name, a dashboard's known symbol, an emoji, or `''`. */
+/** One icon value of `remapIconColumns`: the file's new name, a view's known symbol, an emoji, or `''`. */
 function remapIcon(table: string, value: string, iconMap: ReadonlyMap<string, string>): string {
   const name = storedImageName(value);
   if (name) return iconMap.get(name) ?? '';
-  if (isSymbolIconValue(value)) return table === 'dashboards' && dashboardSymbol(value) ? value : '';
+  if (isSymbolIconValue(value)) return table === 'views' && viewSymbol(value) ? value : '';
   return plausibleEmoji(value);
 }
 
@@ -688,7 +688,7 @@ export async function collectVaultContent(
     collectImageRefs('entries', data.entries, allImagePaths);
     data.blocks = await exportBlockRows(db, 'entry', data.entries, allImagePaths);
     // Trashed ones only with the trash, like the entries.
-    data.dashboards = await db.select<Row[]>(`SELECT * FROM dashboards WHERE 1=1 ${deletedClause}`);
+    data.views = await db.select<Row[]>(`SELECT * FROM views WHERE 1=1 ${deletedClause}`);
   }
 
   // ── Tags ─────────────────────────────────────────────────────────────────
@@ -1319,7 +1319,7 @@ function applyTypeFilters(d: VaultData, f: ImportTypeFilters): VaultData {
     blockDefinitions:   anyEntries          ? d.blockDefinitions  : [],
     templates:          anyEntries          ? d.templates         : [],
     entries:            anyEntries          ? (d.entries ?? []).filter((row) => entrySelected(row, f, known)) : [],
-    dashboards:         anyEntries          ? d.dashboards        : [],
+    views:              anyEntries          ? d.views             : [],
     // `usedCategoryRows` narrows them down to what the rest needs.
     categories:         anyEntries || f.includeTasks ? d.categories : [],
     tasks:              f.includeTasks      ? d.tasks             : [],
@@ -1361,7 +1361,7 @@ export async function resolveImportedCategories(
     : String(row.name ?? ''));
   // Built-ins and starters (`dreams`, `ritual` …) have the same ID in every
   // vault; a starter's name may have been renamed or come from another app
-  // language. Matched by ID, or the built-in dashboards, which name them,
+  // language. Matched by ID, or the built-in views, which name them,
   // would end up on a duplicate.
   const sameIdEverywhere = (row: Row) => !!row.is_builtin || STARTER_CATEGORY_IDS.has(String(row.id));
   // Unless another category of the file already claims that local starter by
@@ -1436,7 +1436,7 @@ async function applyStartTemplates(db: Awaited<ReturnType<typeof getDb>>, startT
 
 /**
  * Only the categories that some content of the (already filtered) payload
- * points to — entries, tasks, the dashboards' filters, the settings of the
+ * points to — entries, tasks, the views' filters, the settings of the
  * blocks that come along (`blockCategoryIds`) — and the ones whose
  * start template the file brings. The export sends
  * the whole table along; what nobody needs here — excluded categories,
@@ -1448,7 +1448,7 @@ async function usedCategoryRows(db: Awaited<ReturnType<typeof getDb>>, d: VaultD
       .filter((r) => r.category_id != null)
       .map((r) => String(r.category_id))
   );
-  for (const row of d.dashboards ?? []) parseDashboardFilter(row?.filter).categories?.forEach((id) => used.add(id));
+  for (const row of d.views ?? []) parseViewFilter(row?.filter).categories?.forEach((id) => used.add(id));
   (await blockCategoryIds(db, d)).forEach((id) => used.add(id));
   // And a category whose start template comes along — otherwise a fresh vault would lose it.
   const templates = new Set((d.templates ?? []).map((t) => String(t?.id)));
@@ -1489,13 +1489,13 @@ async function blockCategoryIds(db: Awaited<ReturnType<typeof getDb>>, d: VaultD
 }
 
 /**
- * The file's dashboards, their category IDs translated to this vault's (an
- * ID that points nowhere here drops out). `replace`: a dashboard the vault
+ * The file's views, their category IDs translated to this vault's (an
+ * ID that points nowhere here drops out). `replace`: a view the vault
  * has (the built-ins, by ID) takes the file's state, one it lacks is added.
- * `merge`: a dashboard the vault has keeps its state and takes on the file's
+ * `merge`: a view the vault has keeps its state and takes on the file's
  * categories besides; one it lacks is added.
  */
-async function importDashboards(
+async function importViews(
   db: Awaited<ReturnType<typeof getDb>>,
   rows: Row[] | undefined,
   catMap: Map<string, string>,
@@ -1503,13 +1503,13 @@ async function importDashboards(
 ): Promise<void> {
   if (!rows?.length) return;
   const categories = new Set((await db.select<{ id: string }[]>('SELECT id FROM categories')).map((r) => r.id));
-  const local = new Map((await db.select<Row[]>('SELECT * FROM dashboards')).map((r) => [String(r.id), fromRow.dashboard(r)]));
+  const local = new Map((await db.select<Row[]>('SELECT * FROM views')).map((r) => [String(r.id), fromRow.view(r)]));
   const now = nowIso();
   for (const raw of rows) {
     if (typeof raw !== 'object' || raw === null || typeof raw.id !== 'string' || !/^[\w-]{1,100}$/.test(raw.id)) continue;
     // A built-in's id belongs to that built-in: a row that takes it without being it is left out.
-    if (isBuiltinDashboard(raw.id) && raw.builtin !== raw.id) continue;
-    const row = fromRow.dashboard(raw);
+    if (isBuiltinView(raw.id) && raw.builtin !== raw.id) continue;
+    const row = fromRow.view(raw);
     const mapped = row.filter.categories?.map((id) => catMap.get(id) ?? id).filter((id) => categories.has(id));
     // "All entries" has no filter, so that no entry can become unfindable.
     const filter = row.builtin === 'all' ? {} : { ...row.filter, ...(mapped && { categories: [...new Set(mapped)] }) };
@@ -1518,11 +1518,11 @@ async function importDashboards(
       if (!mine.filter.categories || !filter.categories) continue;
       const merged = [...new Set([...mine.filter.categories, ...filter.categories])];
       if (merged.length === mine.filter.categories.length) continue;
-      await db.execute('UPDATE dashboards SET filter=$1, updated_at=$2 WHERE id=$3', [JSON.stringify({ ...mine.filter, categories: merged }), now, row.id]);
+      await db.execute('UPDATE views SET filter=$1, updated_at=$2 WHERE id=$3', [JSON.stringify({ ...mine.filter, categories: merged }), now, row.id]);
       continue;
     }
     await db.execute(
-      `INSERT OR REPLACE INTO dashboards (id, builtin, name, icon, position, filter, sort, display, created_at, updated_at, deleted_at)
+      `INSERT OR REPLACE INTO views (id, builtin, name, icon, position, filter, sort, display, created_at, updated_at, deleted_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [row.id, row.builtin, row.name, row.icon, row.position, JSON.stringify(filter), JSON.stringify(row.sort),
         JSON.stringify(row.display), row.created_at || now, row.updated_at || now, row.deleted_at],
@@ -1613,7 +1613,7 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   await insertBlockDefinitions(db, remapDefinitionRows(d.blockDefinitions, pathMap, { category }));
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
-  await importDashboards(db, d.dashboards, catMap, 'replace');
+  await importViews(db, d.views, catMap, 'replace');
   // Like the custom blocks and the templates: never deleted, missing ones added.
   await insertLexicon(db, d.languages, d.lexiconEntries);
   await insertVaultImages(db, d.vaultImages, pathMap);
@@ -1742,7 +1742,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   // Under the file's own ID, like the definitions.
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
-  await importDashboards(db, d.dashboards, catMap, 'merge');
+  await importViews(db, d.views, catMap, 'merge');
   // Under the file's own ID like the two above: a language stands on its own, its ID
   // appears in no entry.
   await insertLexicon(db, d.languages, d.lexiconEntries);
@@ -1949,7 +1949,7 @@ export async function importDatabase(
     resetTabs();
     closePreview();
     // Written at once: tabs that survive a crash would point at the rows from before.
-    flushVaultTabs();
+    flushVaultWorkspace();
     clearSessionState();
     clearAllDrafts();
     // Straight from the file, not only after the delay: an old draft

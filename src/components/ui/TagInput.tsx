@@ -28,7 +28,7 @@ interface TagInputProps {
   drafts?: DraftTag[];
   onDraftsChange?: (drafts: DraftTag[]) => void;
   /** A filter rather than a field to tag with (the export menu): only existing tags,
-   *  a new name neither becomes one nor points at the Tags dashboard. */
+   *  a new name neither becomes one nor points at the Tags view. */
   existingOnly?: boolean;
   /** Tags the entry's blocks give (`Entry.block_tags`): after the user's, marked as the block's, never removable here. */
   blockTags?: readonly BlockTagChip[];
@@ -202,7 +202,7 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
           onMouseDown={(e) => { e.preventDefault(); setOpen(false); setActiveView({ type: 'tags' }); }}
           className="w-full text-left px-3 py-1.5 text-xs text-muted hover:bg-well-raise"
         >
-          {t('tags.unknownOpenDashboard', { name: trimmedInput })}
+          {t('tags.unknownOpenView', { name: trimmedInput })}
         </button>
       ))}
     </div>

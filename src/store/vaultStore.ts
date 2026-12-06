@@ -17,7 +17,7 @@ import { drainSerialized } from '../lib/serialize';
 import { reloadAllStores } from './moduleWiring';
 import { detachDrafts, restoreDrafts } from './draftStore';
 import { detachVaultPrefs, forgetVaultPrefs, loadVaultPrefs } from './vaultPrefs';
-import { detachVaultTabs, forgetVaultTabs, loadVaultTabs } from './vaultTabs';
+import { detachVaultWorkspace, forgetVaultWorkspace, loadVaultWorkspace } from './vaultWorkspace';
 import { clearSessionState } from './sessionStore';
 import { resetTabs } from './tabStore';
 import { closePreview } from './previewStore';
@@ -160,7 +160,7 @@ async function loadActiveVault(): Promise<void> {
   // are loaded — a page that mounted earlier would read the old vault's
   // records (two vaults from one backup share ids) and take its Cancel
   // snapshot from them. The lists' working state does not carry over.
-  detachVaultTabs();
+  detachVaultWorkspace();
   resetTabs();
   // The tag window belongs to the old vault (two vaults from one backup share tag ids).
   closePreview();
@@ -176,7 +176,7 @@ async function loadActiveVault(): Promise<void> {
   clearSearchTextCache();
   clearEntrySummaryCache();
   await reloadAllStores();
-  loadVaultTabs(useVaultStore.getState().activeVaultId);
+  loadVaultWorkspace(useVaultStore.getState().activeVaultId);
 }
 
 /**
@@ -188,7 +188,7 @@ export async function closeToSetup(): Promise<void> {
   useVaultStore.setState({ activeVaultId: '' });
   await useSettingsStore.getState().clear();
   detachVaultPrefs();
-  detachVaultTabs();
+  detachVaultWorkspace();
 }
 
 export const useVaultStore = create<VaultStore>((set, get) => ({
@@ -247,12 +247,12 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
         // The stores may already hold part of the failed vault: the previous
         // vault's tabs come back only over its own reloaded records.
         await reloadAllStores().then(
-          () => loadVaultTabs(previous),
+          () => loadVaultWorkspace(previous),
           (e: unknown) => console.error('[vault] reloading the previous vault failed', e),
         );
       } else {
         detachVaultPrefs();
-        detachVaultTabs();
+        detachVaultWorkspace();
       }
       // Unlocked and then not opened after all (e.g. a vault from another
       // version): the key does not stay in memory.
@@ -308,7 +308,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     if (deleteFiles && wasActive) await withDbClosed(removeFromFile);
     else await removeFromFile();
     forgetVaultPrefs(id);
-    forgetVaultTabs(id);
+    forgetVaultWorkspace(id);
     // A vault that is gone is backed up no more. Only now: if the removal
     // fails, the vault stays chosen. Dynamic: `autoBackup` reads this store.
     void import('../lib/autoBackup')

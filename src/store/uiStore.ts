@@ -4,7 +4,7 @@ import type { CollectionId } from '../lib/modules';
 export const VIEW_MODES = ['list', 'cards', 'cards_wide', 'timeline'] as const;
 export type ViewMode = (typeof VIEW_MODES)[number];
 /** `count_desc` = "most frequent first" — only collections with something to
- *  count offer it (`CollectionDashboard`'s `itemCount`). `manual` = the
+ *  count offer it (`CollectionList`'s `itemCount`). `manual` = the
  *  hand-dragged order of the categories. `due_asc` = "due soonest first",
  *  undated last — only collections with a due date (`itemDue`). */
 export const SORT_MODES = ['date_desc', 'date_asc', 'alpha_asc', 'alpha_desc', 'count_desc', 'manual', 'due_asc'] as const;
@@ -37,40 +37,25 @@ export interface EditActions {
 }
 
 /**
- * The window's state beside the tabs: which panels are open, the list
- * preferences, the edit actions of the open page. What is shown and where
- * one came from is the tabs' business (`tabStore`).
+ * The window's state beside the tabs and the layout: the list preferences, the
+ * edit actions of the open page, the view lock. What is shown and where one
+ * came from is the tabs' business (`tabStore`); which areas are open and how
+ * wide is the layout's (`layoutStore`).
  */
 interface UIState {
-  /** Persistent like `railOpen` and `leftListOpen` (localStorage). Only what
-   *  the user toggles themself is saved — the forced expansion in
-   *  `setActiveView` is not. */
-  rightSidebarOpen: boolean;
-  /** The portal target that the right sidebar provides in list views.
-   *  Dashboard portals its complete header (title, actions, toolbar,
-   *  filters) into it; `null` means sidebar closed or detail view — then
-   *  Dashboard has no header. Invariant: exactly ONE writer (the host div in
-   *  RightSidebar's list branch) and exactly one reader at a time (`SidebarPortal`
-   *  — from Dashboard or the page of a custom block); MainArea renders
-   *  only one view at a time, so never more than one portals.
-   *  Deliberately not persisted (DOM node). */
-  listHeaderHost: HTMLElement | null;
-  /** Whether a `Dashboard` is currently mounted — it registers itself.
-   *  RightSidebar provides the portal target based on this, instead of
-   *  guessing from `activeView.id`: tasks show their list even with an id (jump target, no
-   *  open entry), and the id of a deleted entry makes the entry page
-   *  fall back to its dashboard's list. */
-  dashboardMounted: boolean;
-  editActions: EditActions | null;
+  /** How many properties windows (`PropertiesFrame`) are mounted per area —
+   *  they register themselves. The View menu's "Properties" is only enabled
+   *  where one is: an entry or a library page, not a list. A count, since a
+   *  page swap mounts the next frame before the last one unmounts. */
+  propertiesFrames: Readonly<Record<string, number>>;
+  /** Per area: Save/Cancel/Delete of the page being edited there (`useEditActions`). */
+  editActions: Readonly<Record<string, EditActions>>;
   /** A Cancel is writing the entry back right now (`withEditLock`): Done,
    *  Delete and Cancel are locked, and the page cannot be left — a click in between would hit the
    *  view that is being torn down, and the confirmation would apply to it. */
   editLocked: boolean;
-  /** The rail on the far left. Persistent (localStorage), like `leftListOpen`. */
-  railOpen: boolean;
-  leftListOpen: boolean;
-  /** "Lock view": the sidebar widths can no longer be
-   *  dragged. Persistent (localStorage), like the widths themselves. */
+  /** "Lock view": the width of the side area, the dividers and the properties window can
+   *  no longer be dragged. Per installation (localStorage), whatever vault is open. */
   viewLocked: boolean;
   searchQuery: string;
   trashPrefs: ListPrefs;
@@ -93,50 +78,27 @@ interface UIState {
   /** Puts the ids into the set of a scope — the counterpart to removeCollapsedGroups. */
   addCollapsedGroups: (scope: string, ids: string[]) => void;
   setFlag: (key: string, value: boolean) => void;
-  toggleRightSidebar: () => void;
-  setListHeaderHost: (el: HTMLElement | null) => void;
-  setDashboardMounted: (mounted: boolean) => void;
-  setEditActions: (actions: EditActions | null) => void;
-  toggleRail: () => void;
-  toggleLeftList: () => void;
+  countPropertiesFrame: (areaId: string, delta: 1 | -1) => void;
+  setEditActions: (areaId: string, actions: EditActions | null) => void;
   toggleViewLock: () => void;
-  /** Shows rail, left list and right sidebar again — part of "Reset view". */
-  showAllPanels: () => void;
   setSearchQuery: (q: string) => void;
   setTrashPrefs: (p: Partial<ListPrefs>) => void;
   setTagEntriesPrefs: (p: Partial<ListPrefs>) => void;
   setCollectionPrefs: (id: CollectionId, p: Partial<ListPrefs>) => void;
 }
 
-const RAIL_OPEN_KEY = 'rail-open';
-const LEFT_LIST_OPEN_KEY = 'left-list-open';
-const RIGHT_SIDEBAR_OPEN_KEY = 'right-sidebar-open';
 const VIEW_LOCKED_KEY = 'view-locked';
-
-/** The three sidebars start open as long as nothing else is saved. */
-function loadOpenFlag(key: string): boolean {
-  return localStorage.getItem(key) !== '0';
-}
-
-function saveOpenFlag(key: string, open: boolean) {
-  localStorage.setItem(key, open ? '1' : '0');
-}
 
 
 export const useUIStore = create<UIState>((set) => ({
-  // A restored tab in edit mode opens it on top (`tabStore.restoreTabs`).
-  rightSidebarOpen: loadOpenFlag(RIGHT_SIDEBAR_OPEN_KEY),
-  listHeaderHost: null,
-  dashboardMounted: false,
-  editActions: null,
+  propertiesFrames: {},
+  editActions: {},
   editLocked: false,
-  railOpen: loadOpenFlag(RAIL_OPEN_KEY),
-  leftListOpen: loadOpenFlag(LEFT_LIST_OPEN_KEY),
-  // Unlike the sidebars: off as long as nothing is saved.
+  // Off as long as nothing is saved.
   viewLocked: localStorage.getItem(VIEW_LOCKED_KEY) === '1',
   searchQuery: '',
-  // Dashboards keep view, sorting and grouping in their
-  // dashboard's row (`useDashboardPrefs`), not here.
+  // Views keep view, sorting and grouping in their
+  // view's row (`useViewPrefs`), not here.
   trashPrefs: { view: 'list', sort: 'date_desc', grouping: 'flat' },
   tagEntriesPrefs: { view: 'list', sort: 'date_desc', grouping: 'flat' },
   collectionPrefs: DEFAULT_COLLECTION_PREFS,
@@ -168,38 +130,19 @@ export const useUIStore = create<UIState>((set) => ({
     return { collapsedGroups: { ...s.collapsedGroups, [scope]: next } };
   }),
 
-  toggleRightSidebar: () => set((s) => {
-    const rightSidebarOpen = !s.rightSidebarOpen;
-    saveOpenFlag(RIGHT_SIDEBAR_OPEN_KEY, rightSidebarOpen);
-    return { rightSidebarOpen };
+  countPropertiesFrame: (areaId, delta) => set((s) => {
+    const count = Math.max(0, (s.propertiesFrames[areaId] ?? 0) + delta);
+    return { propertiesFrames: { ...s.propertiesFrames, [areaId]: count } };
   }),
-
-  // Meant as a ref callback: React calls it with `null` on unmount,
-  // whereby the dashboard header disappears with the sidebar.
-  setListHeaderHost: (el) => set((s) => (s.listHeaderHost === el ? s : { listHeaderHost: el })),
-  setDashboardMounted: (mounted) => set((s) => (s.dashboardMounted === mounted ? s : { dashboardMounted: mounted })),
-  setEditActions: (actions) => set({ editActions: actions }),
-  toggleRail: () => set((s) => {
-    const railOpen = !s.railOpen;
-    saveOpenFlag(RAIL_OPEN_KEY, railOpen);
-    return { railOpen };
-  }),
-  toggleLeftList: () => set((s) => {
-    const leftListOpen = !s.leftListOpen;
-    saveOpenFlag(LEFT_LIST_OPEN_KEY, leftListOpen);
-    return { leftListOpen };
+  setEditActions: (areaId, actions) => set((s) => {
+    const { [areaId]: _was, ...rest } = s.editActions;
+    return { editActions: actions ? { ...rest, [areaId]: actions } : rest };
   }),
   toggleViewLock: () => set((s) => {
     const viewLocked = !s.viewLocked;
     localStorage.setItem(VIEW_LOCKED_KEY, viewLocked ? '1' : '0');
     return { viewLocked };
   }),
-  showAllPanels: () => {
-    saveOpenFlag(RAIL_OPEN_KEY, true);
-    saveOpenFlag(LEFT_LIST_OPEN_KEY, true);
-    saveOpenFlag(RIGHT_SIDEBAR_OPEN_KEY, true);
-    set({ railOpen: true, leftListOpen: true, rightSidebarOpen: true });
-  },
   setSearchQuery: (q) => set({ searchQuery: q }),
   setTrashPrefs: (p) => set((s) => ({ trashPrefs: { ...s.trashPrefs, ...p } })),
   setTagEntriesPrefs: (p) => set((s) => ({ tagEntriesPrefs: { ...s.tagEntriesPrefs, ...p } })),
@@ -223,7 +166,7 @@ export function editLockEpoch(): number {
 }
 
 /**
- * Locks editing while `run` writes (`editLocked`): the sidebar's buttons
+ * Locks editing while `run` writes (`editLocked`): the editing buttons
  * and leaving the page. Counted, not toggled: Cancels in two tabs can
  * overlap — whichever finishes first does not release the other's lock.
  */
@@ -236,3 +179,6 @@ export async function withEditLock<T>(run: () => Promise<T>): Promise<T> {
     if (--editLocks === 0) useUIStore.setState({ editLocked: false });
   }
 }
+
+/** Does area `areaId` show a properties window (`PropertiesFrame`) right now? */
+export const hasPropertiesFrame = (s: UIState, areaId: string): boolean => (s.propertiesFrames[areaId] ?? 0) > 0;
