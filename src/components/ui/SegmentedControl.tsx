@@ -5,6 +5,8 @@ export interface SegmentOption<T extends string | number> {
   /** The segment's text, or with an `icon` its tooltip and accessible name. */
   label: string;
   icon?: ReactNode;
+  /** A tooltip of its own; an option with an icon has its label there anyway. */
+  title?: string;
 }
 
 /**
@@ -33,7 +35,7 @@ export default function SegmentedControl<T extends string | number>({ options, v
             type="button"
             aria-pressed={active}
             aria-label={o.icon ? o.label : undefined}
-            title={o.icon ? o.label : undefined}
+            title={o.title ?? (o.icon ? o.label : undefined)}
             disabled={disabled}
             onClick={() => onChange(o.value)}
             className={`prop-segment${o.icon ? '' : ' prop-segment--label'}${active ? ' prop-segment--active' : ''}`}

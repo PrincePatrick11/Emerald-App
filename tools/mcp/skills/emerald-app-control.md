@@ -276,15 +276,16 @@ Tasks are grouped by category. "New task" (`button.sidebar-action-btn` in a grou
 
 ### Switch language
 ```js
-await mcp.call_tool("click", { selector: ".left-sidebar-rail button:has(.lucide-settings)" });
+// The language belongs to the installation: its menu sits at the start page's bottom left.
+await mcp.call_tool("click", { selector: ".left-sidebar-rail button:has(.lucide-layout-grid)" });
+await mcp.call_tool("click", { selector: "button.start-foot-action[aria-haspopup='listbox']" });
 // language names are shown natively, so the German option reads "Deutsch" in every language
 await mcp.call_tool("click", { selector: "text=Deutsch" });
-await mcp.call_tool("press_key", { key: "Escape" });
 ```
-Settings (`.modal-card`) has the tabs General, Sidebar, Entries, Security, Sync, Storage — no Backup tab: the database export is in the export menu, restoring in Import, the automatic backup on the Start page. The Start page also has a language and a theme (Noctis / Parchment) button.
+Settings (`.modal-card`) has the pages Appearance, Editor, Entries, Images, Areas & Tabs, Security, Storage, Sync (`#settings-tab-<id>`: appearance, editor, entries, images, areas, security, storage, sync); each row carries `data-setting="<group.field>"`. No Backup page: the database export is in the export menu, restoring in Import, the automatic backup on the Start page. The Start page also has a language and a theme (Noctis / Parchment) button.
 
 ### Switch theme
-Settings → General has the theme choice; the Start page lists Noctis and Parchment (`Import theme…` beside them).
+The theme choice is on the start page's Appearance, which lists Noctis and Parchment (`Import theme…` beside them).
 
 ### Trash → Restore
 ```js

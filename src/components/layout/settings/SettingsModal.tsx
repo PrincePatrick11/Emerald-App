@@ -1,34 +1,20 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileText, HardDrive, PanelLeft, ShieldCheck, SlidersHorizontal, Cloud } from 'lucide-react';
 import Modal from '../../ui/Modal';
 import { useCloseOnKeepEditing } from '../../../hooks/useCloseOnKeepEditing';
-import GeneralPage from './GeneralPage';
-import SidebarPage from './SidebarPage';
-import EntriesPage from './EntriesPage';
-import SecurityPage from './SecurityPage';
-import StoragePage from './StoragePage';
-import SyncPage from './SyncPage';
-
-type SettingsPage = 'general' | 'sidebar' | 'entries' | 'security' | 'sync' | 'storage';
-
-const PAGES = [
-  { id: 'general', labelKey: 'settings.pageGeneral', Icon: SlidersHorizontal },
-  { id: 'sidebar', labelKey: 'settings.pageSidebar', Icon: PanelLeft },
-  { id: 'entries', labelKey: 'settings.pageEntries', Icon: FileText },
-  { id: 'security', labelKey: 'settings.pageSecurity', Icon: ShieldCheck },
-  { id: 'sync', labelKey: 'settings.pageSync', Icon: Cloud },
-  { id: 'storage', labelKey: 'settings.storage', Icon: HardDrive },
-] as const;
+import { LISTED_SECTIONS, type SectionId } from '../../../lib/settings/catalog';
+import SettingsSectionView from './SettingsSectionView';
 
 /**
- * The vault's settings. Updates, About, language, theme and the automatic
- * backup are on the start page (`VaultPicker`); exporting and importing a
- * whole vault go through the title bar.
+ * The vault's settings, one page per section of the catalog
+ * (`lib/settings/catalog.ts`) — the window knows no setting itself. Updates,
+ * About, language, theme and the automatic backup are on the start page
+ * (`VaultPicker`); exporting and importing a whole vault go through the
+ * title bar.
  */
 export default function SettingsModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const [page, setPage] = useState<SettingsPage>('general');
+  const [page, setPage] = useState<SectionId>(LISTED_SECTIONS[0].id);
   // A page that must not be left right now — the security page
   // with a new recovery key that has not been saved yet.
   const [closeBlocked, setCloseBlocked] = useState(false);
@@ -57,7 +43,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
         aria-orientation="vertical"
         className="modal-rule w-[168px] shrink-0 border-r px-2 py-3 space-y-0.5"
       >
-        {PAGES.map(({ id, labelKey, Icon }) => (
+        {LISTED_SECTIONS.map(({ id, labelKey, icon: Icon }) => (
           <button
             key={id}
             id={`settings-tab-${id}`}
@@ -85,12 +71,9 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
         aria-labelledby={`settings-tab-${page}`}
         className="flex-1 overflow-y-auto px-5 py-4 space-y-6"
       >
-        {page === 'general' && <GeneralPage />}
-        {page === 'sidebar' && <SidebarPage />}
-        {page === 'entries' && <EntriesPage />}
-        {page === 'security' && <SecurityPage onClose={onClose} onBlockClose={blockClose} />}
-        {page === 'sync' && <SyncPage />}
-        {page === 'storage' && <StoragePage />}
+        {LISTED_SECTIONS.filter((section) => section.id === page).map((section) => (
+          <SettingsSectionView key={section.id} section={section} onClose={onClose} onBlockClose={blockClose} />
+        ))}
       </div>
     </Modal>
   );

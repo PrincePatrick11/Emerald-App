@@ -8,7 +8,7 @@ import GlyphPicker, { type GlyphPickerProps } from './GlyphPicker';
 interface EmojiPickerProps extends Pick<GlyphPickerProps, 'trigger' | 'align' | 'size' | 'wrapperClassName'> {
   value: string;
   onChange: (emoji: string) => void;
-  /** Defaults to the vault's emoji set (Settings → Entries) — pass only to offer a narrower selection. */
+  /** Defaults to the vault's emoji set (Settings → Editor) — pass only to offer a narrower selection. */
   emojis?: string[];
 }
 

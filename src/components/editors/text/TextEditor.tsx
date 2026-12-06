@@ -127,7 +127,7 @@ export default function TextEditor({
   itemsRef.current = linkItems;
 
   // What the editor formats by itself while typing and pasting
-  // (Settings → Entries). Read at creation: an open editor
+  // (Settings → Editor). Read at creation: an open editor
   // keeps what it opened with; a new one would otherwise get different rules mid-typing.
   // The features too: the schema cannot change on an open editor.
   const [features] = useState(featuresProp);

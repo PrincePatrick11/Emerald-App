@@ -180,8 +180,7 @@ export default function AppShell() {
 
   useEffect(() => {
     // Load vault metadata first so getDb() knows which DB file to open. The
-    // device's language and theme alongside: the start page shows them, and
-    // the first vault's settings may still have to lend them (`adoptFromVault`).
+    // device's language and theme alongside: the start page shows them.
     Promise.all([loadVaults(), useDeviceStore.getState().load()]).then(() => {
       // First start: there is no database yet to load anything from. The first
       // vault is activated through `switchVault`, which ends in

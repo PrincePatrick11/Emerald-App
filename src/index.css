@@ -164,7 +164,7 @@
   }
 
   /* With more than one area the one worked in — where new tabs and links
-     go — stands out (Settings → General → Areas, `html[data-area-focus]`).
+     go — stands out (Settings → Areas & Tabs, `html[data-area-focus]`).
      "Frame" (the default): a fine accent frame inside the sheet's edge,
      following its corners, drawn over the content so no head or list
      covers it. Alone, an area has neither `data-focused` nor `data-idle`. */
@@ -1644,6 +1644,7 @@
   .sidebar-row:focus-visible,
   .switch:focus-visible,
   .settings-choice-btn:focus-visible,
+  .settings-help-btn:focus-visible,
   .settings-nav-item-idle:focus-visible,
   .settings-nav-item-active:focus-visible,
   .sidebar-action-btn:focus-visible,
@@ -1711,6 +1712,29 @@
     @apply flex items-center justify-between gap-3 rounded-md border px-3 py-2;
     background-color: color-mix(in srgb, var(--bg-surface-1) 70%, transparent);
     border-color: var(--border-soft);
+  }
+
+  /* One setting from the catalog (`SettingRow`): icon, name and "?" on the
+     left, its control on the right — or under the name, full width, when it
+     does not fit beside it. Rows of a section are parted by a fine line. */
+  .settings-setting-row {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5;
+  }
+
+  .settings-setting-row + .settings-setting-row {
+    border-top: 1px solid var(--border-soft);
+  }
+
+  /* The "?" behind a setting's name (`HelpTip`). */
+  .settings-help-btn {
+    @apply inline-flex items-center justify-center w-5 h-5 rounded-md transition-colors;
+    color: var(--text-muted);
+  }
+
+  .settings-help-btn:hover,
+  .settings-help-btn[aria-expanded='true'] {
+    color: var(--text-secondary);
+    background-color: var(--interactive-hover);
   }
 
   .input-field {

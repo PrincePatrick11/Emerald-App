@@ -23,7 +23,6 @@ import { resetTabs } from './tabStore';
 import { closePreview } from './previewStore';
 import { useUndoStore } from './undoStore';
 import { useSettingsStore } from './settingsStore';
-import { captureLegacySettings } from '../lib/vaultSettings';
 import { resolveOpenEdits } from '../lib/openEdits';
 import { changeVaultPassword, encryptVault, keyErrorOf, lockVault, type CreatedKey } from '../lib/vaultKeys';
 import { ensureVaultReady, useVaultKeyStore, VAULT_KEY_CANCELLED } from './vaultKeyStore';
@@ -208,7 +207,6 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
 
   loadVaults: async () => {
     const data = await loadVaultsFile();
-    captureLegacySettings(data.vaults.map((v) => v.id));
     set({ vaults: data.vaults, activeVaultId: data.activeVaultId, loaded: true });
   },
 

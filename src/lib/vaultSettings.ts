@@ -1,264 +1,82 @@
 import { invoke } from '@tauri-apps/api/core';
-import { oneOf, isRecord, asRecord } from './helpers';
-import {
-  DEFAULT_EDITOR_FONT_ID, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_UI_FONT_ID, DEFAULT_UI_SCALE,
-  normalizeEditorFont, normalizeEditorFontSize, normalizeUIFont, normalizeUIScale,
-  type EditorFontSize, type FontChoice, type UIScale,
-} from '../themes/theme';
+import { isRecord, asRecord } from './helpers';
+import { VAULT_SETTINGS, VAULT_SETTING_GROUPS, type SettingsGroup } from './settings/catalog';
+import { splitSettingKey, type SettingDef, type SettingValue } from './settings/define';
+
+export type { AreaFocus, SettingsGroup } from './settings/catalog';
 
 /**
- * A vault's settings, as `settings.json` in its folder.
- *
- * Each group is a unit that a backup import can adopt individually
- * when merging. A new setting means: field in its group,
- * default in `DEFAULT_VAULT_SETTINGS`, validation in `normalizeVaultSettings`.
+ * A vault's settings, as `settings.json` in its folder — derived from the
+ * descriptions in `settings/catalog.ts`, which is where a setting is added.
+ * Each group is a unit that a backup import can adopt on its own when merging.
  *
  * Language and theme are not here: they belong to the installation
- * (`deviceSettings.ts`). A `settings.json` from before still holds them under
- * `appearance`; they are carried along unread, and the first start took them
- * over for the device.
+ * (`deviceSettings.ts`). Neither is the automatic backup, which belongs to the
+ * installation too (`lib/autoBackup.ts`).
  */
-export interface AppearanceSettings {
-  uiFont: FontChoice;
-  editorFont: FontChoice;
-  uiScale: UIScale;
-  editorFontSize: EditorFontSize;
-  /** How the area worked in stands out while more than one area is open. */
-  areaFocus: AreaFocus;
-}
+type VaultSettingDef = (typeof VAULT_SETTINGS)[number];
 
-/**
- * `frame`: a fine accent frame around the area worked in. `recede`: a fainter
- * frame with a glow, the other areas' content a little faded, and the active
- * tab of the area worked in underlined.
- */
-export const AREA_FOCUS_OPTIONS = ['frame', 'recede'] as const;
-export type AreaFocus = (typeof AREA_FOCUS_OPTIONS)[number];
-const DEFAULT_AREA_FOCUS: AreaFocus = 'frame';
+type GroupFields<G extends string> = {
+  -readonly [D in VaultSettingDef as D['key'] extends `${G}.${infer F}` ? F : never]: SettingValue<D>;
+};
 
-/** Days until permanent deletion; `null` = never. */
-export const TRASH_RETENTION_OPTIONS = [7, 14, 30, 60, 90, null] as const;
-type TrashRetention = (typeof TRASH_RETENTION_OPTIONS)[number];
-const DEFAULT_TRASH_RETENTION: TrashRetention = 30;
-
-export interface TrashSettings {
-  retentionDays: TrashRetention;
-}
-
-/** Entries per list in the left sidebar; `null` = all. */
-export const LEFT_LIST_LIMIT_OPTIONS = [10, 25, 50, 100, null] as const;
-type LeftListLimit = (typeof LEFT_LIST_LIMIT_OPTIONS)[number];
-const DEFAULT_LEFT_LIST_LIMIT: LeftListLimit = null;
-
-export interface LeftListSettings {
-  limit: LeftListLimit;
-}
-
-export interface EmojiSettings {
-  /** The emojis that every picker offers without a search; `null` = the built-in selection. */
-  defaults: string[] | null;
-}
-
-/** Cap for a custom list — against bloated files, not for the UI. */
-const MAX_EMOJI_DEFAULTS = 500;
-const MAX_EMOJI_LENGTH = 32;
-
-/** Largest edge length of inserted images in px; `null` = original. */
-export const IMAGE_MAX_EDGE_OPTIONS = [1024, 1920, 2560, 3840, null] as const;
-type ImageMaxEdge = (typeof IMAGE_MAX_EDGE_OPTIONS)[number];
-/** Largest file size after shrinking in MB; `null` = unlimited. */
-export const IMAGE_MAX_SIZE_MB_OPTIONS = [1, 2, 5, 10, 20, null] as const;
-type ImageMaxSizeMb = (typeof IMAGE_MAX_SIZE_MB_OPTIONS)[number];
-
-export interface ImageSettings {
-  maxEdge: ImageMaxEdge;
-  maxSizeMb: ImageMaxSizeMb;
-  /** A photo that arrives as PNG is stored as JPEG at full size (`lib/imageLimits.ts`). */
-  optimizePhotos: boolean;
-}
-
-export interface TagSettings {
-  /** Whether unknown names become new tags — typed into the tag field, from
-   *  a template, from a `.emerald` import. Off: new tags only in the
-   *  tags view. A backup always brings its tags along. */
-  createInline: boolean;
-}
-
-/** What the editor formats by itself while typing and pasting. Applies to every editor opened afterwards. */
-export interface EditorSettings {
-  /** Markdown shortcuts: `# ` heading, `- ` and `1. ` lists, `> ` quote, `[ ] ` task, `**bold**`, `==highlighted==` … */
-  markdownShortcuts: boolean;
-  /** Typography: typographic quotation marks, dashes, arrows, fractions, ©. */
-  typography: boolean;
-  /** A typed or pasted address becomes a link. */
-  autoLinks: boolean;
-}
-
-export interface TemplateSettings {
-  /**
-   * The vault's default template: what a new entry starts with when its
-   * category has no start template of its own, or it has none
-   * (`resolveStartTemplate`). `null`: such entries start empty.
-   */
-  defaultTemplateId: string | null;
-}
-
-export interface TabSettings {
-  /** A tab opened "in a new tab" (middle click, the menu's entry, Ctrl+Enter in the search, Duplicate)
-   *  stays in the background; off: it becomes the active tab at once. */
-  openInBackground: boolean;
-}
-
-/**
- * A vault's settings. The automatic backup is not among them: it belongs to
- * the installation and is set on the start page (`lib/autoBackup.ts`).
- */
-export interface VaultSettings {
+export type VaultSettings = {
   /** Not read, like `version` in `vaults.json`: only a shape that needs a
-   *  conversion increments it. A higher number from a newer
-   *  build stays — otherwise that build would get its own file back as an older
-   *  one, although its unknown keys are still in it. */
+   *  conversion increments it. A higher number from a newer build stays —
+   *  otherwise that build would get its own file back as an older one,
+   *  although its unknown keys are still in it. */
   version: number;
-  appearance: AppearanceSettings;
-  trash: TrashSettings;
-  leftList: LeftListSettings;
-  emojis: EmojiSettings;
-  images: ImageSettings;
-  tags: TagSettings;
-  editor: EditorSettings;
-  templates: TemplateSettings;
-  tabs: TabSettings;
+} & { [G in SettingsGroup]: GroupFields<G> };
+
+/** A description whose key names no group is a type error here. */
+type KeyGroup<K> = K extends `${infer G}.${string}` ? G : never;
+const _everyKeyHasAGroup: KeyGroup<VaultSettingDef['key']> extends SettingsGroup ? true : never = true;
+void _everyKeyHasAGroup;
+
+export type AppearanceSettings = VaultSettings['appearance'];
+export type EditorSettings = VaultSettings['editor'];
+
+export const SETTINGS_GROUPS: SettingsGroup[] = VAULT_SETTING_GROUPS.map((g) => g.id);
+
+/** The vault settings by group: each description with the field it fills. */
+const FIELDS_BY_GROUP = new Map<SettingsGroup, { field: string; def: SettingDef }[]>(
+  SETTINGS_GROUPS.map((group) => [group, []]),
+);
+for (const def of VAULT_SETTINGS as readonly SettingDef[]) {
+  const { group, field } = splitSettingKey(def.key)!;
+  FIELDS_BY_GROUP.get(group as SettingsGroup)!.push({ field, def });
 }
 
-export type SettingsGroup = Exclude<keyof VaultSettings, 'version'>;
-
-/** Each group exactly once — the record forces a new one not to be missing. */
-const GROUP_SET: Record<SettingsGroup, true> = {
-  appearance: true, trash: true, leftList: true, emojis: true, images: true, tags: true,
-  editor: true, templates: true, tabs: true,
-};
-export const SETTINGS_GROUPS = Object.keys(GROUP_SET) as SettingsGroup[];
-
-export const DEFAULT_VAULT_SETTINGS: VaultSettings = {
-  version: 1,
-  appearance: {
-    uiFont: DEFAULT_UI_FONT_ID,
-    editorFont: DEFAULT_EDITOR_FONT_ID,
-    uiScale: DEFAULT_UI_SCALE,
-    editorFontSize: DEFAULT_EDITOR_FONT_SIZE,
-    areaFocus: DEFAULT_AREA_FOCUS,
-  },
-  trash: {
-    retentionDays: DEFAULT_TRASH_RETENTION,
-  },
-  leftList: {
-    limit: DEFAULT_LEFT_LIST_LIMIT,
-  },
-  emojis: {
-    defaults: null,
-  },
-  images: {
-    maxEdge: null,
-    maxSizeMb: null,
-    optimizePhotos: true,
-  },
-  tags: {
-    createInline: true,
-  },
-  editor: {
-    markdownShortcuts: true,
-    typography: true,
-    autoLinks: true,
-  },
-  templates: {
-    defaultTemplateId: null,
-  },
-  tabs: {
-    openInBackground: true,
-  },
-};
-
-
-function normalizeEmojiList(raw: unknown): string[] | null {
-  if (!Array.isArray(raw)) return null;
-  const valid = raw.filter((e): e is string => typeof e === 'string' && e.length > 0 && e.length <= MAX_EMOJI_LENGTH);
-  // Empty would mean: every picker opens without a selection. Better the built-in one then.
-  return valid.length ? [...new Set(valid)].slice(0, MAX_EMOJI_DEFAULTS) : null;
+function buildSettings(valueOf: (def: SettingDef, field: string, group: SettingsGroup) => unknown): VaultSettings {
+  const settings: Record<string, unknown> = { version: 1 };
+  for (const [group, fields] of FIELDS_BY_GROUP) {
+    settings[group] = Object.fromEntries(fields.map(({ field, def }) => [field, valueOf(def, field, group)]));
+  }
+  return settings as VaultSettings;
 }
+
+export const DEFAULT_VAULT_SETTINGS: VaultSettings = buildSettings((def) => def.default);
 
 /**
- * Turns arbitrary JSON into valid settings: every field is validated,
- * invalid values fall back to the default. Keys that this build does not know
- * stay — a newer version that opened the vault earlier
- * should find its settings again after a detour into an older one.
+ * Turns arbitrary JSON into valid settings: every field through its
+ * description's `normalize`, so an invalid value becomes the default. Keys
+ * that this build does not know stay — a newer version that opened the vault
+ * earlier should find its settings again after a detour into an older one.
  */
 export function normalizeVaultSettings(raw: unknown): VaultSettings {
   const root = asRecord(raw);
-  const appearance = asRecord(root.appearance);
-  const trash = asRecord(root.trash);
-  // `list` went: what the side area shows is part of the layout now.
-  const { list: _list, ...leftList } = asRecord(root.leftList);
-  const emojis = asRecord(root.emojis);
-  const images = asRecord(root.images);
-  const tags = asRecord(root.tags);
-  const editor = asRecord(root.editor);
-  const templates = asRecord(root.templates);
-  const tabs = asRecord(root.tabs);
-  const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
   const version = typeof root.version === 'number' && Number.isInteger(root.version) && root.version > 1
     ? root.version
     : 1;
-  return {
-    ...root,
-    version,
-    appearance: {
-      ...appearance,
-      uiFont: normalizeUIFont(appearance.uiFont),
-      editorFont: normalizeEditorFont(appearance.editorFont),
-      uiScale: normalizeUIScale(appearance.uiScale),
-      editorFontSize: normalizeEditorFontSize(appearance.editorFontSize),
-      areaFocus: oneOf(appearance.areaFocus, AREA_FOCUS_OPTIONS, DEFAULT_AREA_FOCUS),
-    },
-    trash: {
-      ...trash,
-      retentionDays: oneOf(trash.retentionDays, TRASH_RETENTION_OPTIONS, DEFAULT_TRASH_RETENTION),
-    },
-    leftList: {
-      ...leftList,
-      limit: oneOf(leftList.limit, LEFT_LIST_LIMIT_OPTIONS, DEFAULT_LEFT_LIST_LIMIT),
-    },
-    emojis: {
-      ...emojis,
-      defaults: normalizeEmojiList(emojis.defaults),
-    },
-    images: {
-      ...images,
-      maxEdge: oneOf(images.maxEdge, IMAGE_MAX_EDGE_OPTIONS, DEFAULT_VAULT_SETTINGS.images.maxEdge),
-      maxSizeMb: oneOf(images.maxSizeMb, IMAGE_MAX_SIZE_MB_OPTIONS, DEFAULT_VAULT_SETTINGS.images.maxSizeMb),
-      optimizePhotos: flag(images.optimizePhotos, DEFAULT_VAULT_SETTINGS.images.optimizePhotos),
-    },
-    tags: {
-      ...tags,
-      createInline: typeof tags.createInline === 'boolean' ? tags.createInline : DEFAULT_VAULT_SETTINGS.tags.createInline,
-    },
-    editor: {
-      ...editor,
-      markdownShortcuts: flag(editor.markdownShortcuts, DEFAULT_VAULT_SETTINGS.editor.markdownShortcuts),
-      typography: flag(editor.typography, DEFAULT_VAULT_SETTINGS.editor.typography),
-      autoLinks: flag(editor.autoLinks, DEFAULT_VAULT_SETTINGS.editor.autoLinks),
-    },
-    templates: {
-      ...templates,
-      // Only an ID of the harmless form; a template it names that is gone resolves to none.
-      defaultTemplateId: typeof templates.defaultTemplateId === 'string' && /^[\w-]{1,100}$/.test(templates.defaultTemplateId)
-        ? templates.defaultTemplateId
-        : null,
-    },
-    tabs: {
-      ...tabs,
-      openInBackground: flag(tabs.openInBackground, DEFAULT_VAULT_SETTINGS.tabs.openInBackground),
-    },
-  };
+  const known = buildSettings((def, field, group) => {
+    const values = asRecord(root[group]);
+    return def.normalize(values[field], values);
+  });
+  const settings: Record<string, unknown> = { ...root, version };
+  for (const group of SETTINGS_GROUPS) {
+    settings[group] = { ...asRecord(root[group]), ...(known[group] as Record<string, unknown>) };
+  }
+  return settings as VaultSettings;
 }
 
 /**
@@ -272,25 +90,7 @@ export function normalizeVaultSettings(raw: unknown): VaultSettings {
 export function importableSettings(raw: unknown): VaultSettings | null {
   if (!isRecord(raw)) return null;
   const normalized = normalizeVaultSettings(raw);
-  const known: Record<string, unknown> = { version: normalized.version };
-  for (const group of SETTINGS_GROUPS) {
-    const values = normalized[group] as unknown as Record<string, unknown>;
-    known[group] = Object.fromEntries(Object.keys(DEFAULT_VAULT_SETTINGS[group]).map((field) => [field, values[field]]));
-  }
-  return known as unknown as VaultSettings;
-}
-
-/**
- * The settings without the keys a `settings.json` from before still carries of
- * language and theme (`appearance.language`, `.theme`, `.customThemes`): they
- * belong to the device now, and an export must not carry them on.
- */
-export function withoutDeviceKeys(settings: VaultSettings): VaultSettings {
-  const appearance = { ...settings.appearance } as Record<string, unknown>;
-  delete appearance.language;
-  delete appearance.theme;
-  delete appearance.customThemes;
-  return { ...settings, appearance: appearance as unknown as VaultSettings['appearance'] };
+  return { ...buildSettings((_def, field, group) => (normalized[group] as Record<string, unknown>)[field]), version: normalized.version };
 }
 
 /** `current` with the chosen groups from `incoming` — for merging a backup. */
@@ -327,27 +127,12 @@ export function writeVaultSettings(vaultId: string, settings: VaultSettings): Pr
   return invoke('write_vault_settings', { vaultId, contents: JSON.stringify(settings, null, 2) });
 }
 
-// ── Transition from the app-wide settings ────────────────────────────────────
+// ── Boot mirror ──────────────────────────────────────────────────────────────
 
 /**
- * Before the vault settings, language, theme and fonts applied app-wide
- * (localStorage). So that nothing jumps after the update, the first
- * start remembers the values of that time together with the vaults known then — each of them
- * adopts them as soon as it is opened without a `settings.json`. A vault
- * created later is not in the list and starts with the defaults.
- */
-const LEGACY_SNAPSHOT_KEY = 'vault-settings-legacy';
-
-interface LegacySnapshot {
-  vaultIds: string[];
-  appearance: AppearanceSettings;
-}
-
-/**
- * The keys under which the app-wide values were stored. They remain in use as
- * the boot mirror of the most recently opened vault's fonts: `main.tsx` starts
- * with them before a vault is loaded. Language and theme have a mirror of
- * their own (`DEVICE_MIRROR_KEYS` in `deviceSettings.ts`).
+ * The most recently opened vault's fonts and sizes in localStorage: `main.tsx`
+ * starts with them before a vault is loaded. Language and theme have a mirror
+ * of their own (`DEVICE_MIRROR_KEYS` in `deviceSettings.ts`).
  */
 export const APPEARANCE_MIRROR_KEYS = {
   uiFont: 'ui-font-id',
@@ -366,34 +151,6 @@ export function readAppearanceMirror(): AppearanceSettings {
     }
   };
   return normalizeVaultSettings({
-    appearance: {
-      uiFont: read(APPEARANCE_MIRROR_KEYS.uiFont),
-      editorFont: read(APPEARANCE_MIRROR_KEYS.editorFont),
-      uiScale: read(APPEARANCE_MIRROR_KEYS.uiScale),
-      editorFontSize: read(APPEARANCE_MIRROR_KEYS.editorFontSize),
-    },
+    appearance: Object.fromEntries(Object.entries(APPEARANCE_MIRROR_KEYS).map(([field, key]) => [field, read(key)])),
   }).appearance;
-}
-
-export function captureLegacySettings(vaultIds: string[]): void {
-  try {
-    if (localStorage.getItem(LEGACY_SNAPSHOT_KEY) !== null) return;
-    const snapshot: LegacySnapshot = { vaultIds, appearance: readAppearanceMirror() };
-    localStorage.setItem(LEGACY_SNAPSHOT_KEY, JSON.stringify(snapshot));
-  } catch (err) {
-    console.warn('[settings] could not capture legacy settings', err);
-  }
-}
-
-/** The starting values of a vault without `settings.json`. */
-export function initialSettingsFor(vaultId: string): VaultSettings {
-  try {
-    const snapshot = JSON.parse(localStorage.getItem(LEGACY_SNAPSHOT_KEY) ?? 'null') as LegacySnapshot | null;
-    if (snapshot && Array.isArray(snapshot.vaultIds) && snapshot.vaultIds.includes(vaultId)) {
-      return normalizeVaultSettings({ appearance: snapshot.appearance });
-    }
-  } catch {
-    // Broken snapshot: then the defaults, so be it.
-  }
-  return structuredClone(DEFAULT_VAULT_SETTINGS);
 }

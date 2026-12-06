@@ -52,7 +52,7 @@ applyTheme(selection, customThemes)
     └─ a custom theme   → dataset.theme = 'custom', its tokens set on documentElement.style
 ```
 
-`normalizeUIFont`/`normalizeEditorFont` (through `parseFontChoice`, see [Font System](#font-system))/`normalizeUIScale`/`normalizeEditorFontSize` follow the same shape, the last two via the shared `oneOf(raw, options, fallback)` helper (`lib/helpers.ts`).
+`normalizeUIFont`/`normalizeEditorFont` (through `parseFontChoice`, see [Font System](#font-system)) follow the same shape; interface size and editor text size are checked by their descriptions in the settings catalog (`choiceSetting` with `numeric`, see [Vault Settings](storage.md#vault-settings)).
 
 ### Theme and appearance application
 
@@ -77,7 +77,7 @@ async function applyAppearance(appearance: AppearanceSettings) {
 
 ### Theme, font and size options
 
-`ThemeId`, `FontId` (the shipped fonts; a setting is a `FontChoice`, see [Font System](#font-system)), `UIScale`, `EditorFontSize` and their option lists (`THEME_OPTIONS`, `FONT_OPTIONS`, `UI_SCALE_OPTIONS` — 90/100/110/120 — and `EDITOR_FONT_SIZE_OPTIONS` — 14/15/16/17/18/20/22) live in `src/themes/theme.ts`. The start page's Appearance renders the theme choice from them, Settings → General the fonts (through `FontPicker`) and sizes.
+`ThemeId`, `FontId` (the shipped fonts; a setting is a `FontChoice`, see [Font System](#font-system)), `UIScale`, `EditorFontSize` and their option lists (`THEME_OPTIONS`, `FONT_OPTIONS`, `UI_SCALE_OPTIONS` — 90/100/110/120 — and `EDITOR_FONT_SIZE_OPTIONS` — 14/15/16/17/18/20/22) live in `src/themes/theme.ts`. The start page's Appearance renders the theme choice from them, the settings the fonts (through `FontPicker`) and sizes, from their descriptions in the settings catalog.
 
 ### Tailwind bridge
 
@@ -136,6 +136,6 @@ The file is generated: `npm run fonts` runs `scripts/make-fonts-css.mjs`, whose 
 - `--font-editor` is applied to `.tiptap`, `.entry-view-title` and block text — the editor, entry titles in every detail view, and read-mode body text. There is no separate heading font.
 - `--editor-font-size` is applied wherever editor and field text should track the setting, independent of the font.
 
-**Defaults.** UI font **Inter**, editor font **Lora**, editor text size **17px**. Invalid or missing values fall back to these via `normalizeUIFont()`/`normalizeEditorFont()`/`normalizeEditorFontSize()`.
+**Defaults.** UI font **Inter**, editor font **Lora**, editor text size **17px**. Invalid or missing values fall back to these via `normalizeUIFont()`/`normalizeEditorFont()` and the settings catalog's check of the text size.
 
 **Exports.** PDF and HTML set an entry's title and text in the editor font and text size by default; the export menu's Advanced level offers the same `FontPicker` — shipped and installed fonts — and the same sizes (`src/lib/exportFonts.ts`). An app font is embedded: `embeddedFontCss` reads its `@font-face` rules from the loaded `fonts.css`, fetches each `woff2` and inlines it as a data URL with its weight, style and `unicode-range`; the export's stylesheet reads `--doc-font` (`fontStack(font, 'serif')`) and `--doc-size`. An installed font is only named: in a PDF the WebView that prints it embeds it like any font it draws with (verified on Windows); an HTML file is not given it — licence and size — so where the reader lacks it the serif fallbacks take over, which the menu says under the choice when HTML is the format.

@@ -1,7 +1,7 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import type { AreaFocus } from '../lib/vaultSettings';
 import { isTauri } from '../lib/platform';
-import { cssString, oneOf } from '../lib/helpers';
+import { cssString } from '../lib/helpers';
 import { customThemeTokens, type CustomTheme } from './customTheme';
 import { syncDockIcon } from './dockIcon';
 
@@ -172,15 +172,6 @@ export function applyUIFont(choice: FontChoice) {
 
 export function applyEditorFont(choice: FontChoice) {
   document.documentElement.style.setProperty('--font-editor', fontStack(choice, 'serif'));
-}
-
-export function normalizeUIScale(raw: unknown): UIScale {
-  // The boot mirror delivers numbers as text.
-  return oneOf(typeof raw === 'string' ? Number(raw) : raw, UI_SCALE_OPTIONS, DEFAULT_UI_SCALE);
-}
-
-export function normalizeEditorFontSize(raw: unknown): EditorFontSize {
-  return oneOf(typeof raw === 'string' ? Number(raw) : raw, EDITOR_FONT_SIZE_OPTIONS, DEFAULT_EDITOR_FONT_SIZE);
 }
 
 export function applyUIScale(scale: UIScale) {

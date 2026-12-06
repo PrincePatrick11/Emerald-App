@@ -1,9 +1,8 @@
 import { create } from 'zustand';
 import { applyAreaFocus, applyEditorFont, applyEditorFontSize, applyUIFont, applyUIScale } from '../themes/theme';
 import { serialized } from '../lib/serialize';
-import { useDeviceStore } from './deviceStore';
 import {
-  APPEARANCE_MIRROR_KEYS, DEFAULT_VAULT_SETTINGS, initialSettingsFor, normalizeVaultSettings,
+  APPEARANCE_MIRROR_KEYS, DEFAULT_VAULT_SETTINGS, normalizeVaultSettings,
   readVaultSettings, writeVaultSettings,
   type AppearanceSettings, type SettingsGroup, type VaultSettings,
 } from '../lib/vaultSettings';
@@ -63,16 +62,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     // trash retention period: 30 days that nobody chose must not empty a trash
     // set to "never", neither now nor after the next change has rewritten
     // the file along with these values.
-    const fallback = initialSettingsFor(vaultId);
+    const fallback = structuredClone(DEFAULT_VAULT_SETTINGS);
     const settings = stored ?? (corrupt ? { ...fallback, trash: { ...fallback.trash, retentionDays: null } } : fallback);
     set({ vaultId, settings });
-    // What this vault still holds from when language and theme were vault
-    // settings: its custom themes join the device's, once; on the first start
-    // without a mirror its language and theme too.
-    await useDeviceStore.getState().adoptFromVault(vaultId, stored?.appearance);
     await applyAppearance(settings.appearance);
-    // Persist the initial values right away: otherwise the vault would get the
-    // snapshot of the old device settings again on the next open instead of what applied.
+    // A vault without a file gets the defaults written, so the file says what applies.
     if (!stored && !corrupt) await persist(vaultId, settings);
   },
 

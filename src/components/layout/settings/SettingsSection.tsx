@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, Check, CloudOff } from 'lucide-react';
+import HelpTip from './HelpTip';
 
 /**
- * The heading of a settings section. It used to be written out in every
- * section separately — five times the same class chain, each time with an icon
- * size that is not a step on the app's scale. `.label-xs` carries the
- * font rules that the sidebars use too.
- *
- * `description` says in one sentence what the setting does.
+ * The heading of a settings section: icon plus title on `.label-xs`, the
+ * font rules the sidebars use too. `description` says in one sentence what
+ * the section does — behind a "?" beside the title (`HelpTip`), not as text
+ * under it.
  */
 export default function SettingsSection({
   icon,
@@ -22,11 +21,11 @@ export default function SettingsSection({
 }) {
   return (
     <section>
-      <div className={`label-xs flex items-center gap-2 ${description ? 'mb-1' : 'mb-3'}`}>
+      <div className="label-xs flex items-center gap-2 mb-2">
         {icon}
         {title}
+        {description && <HelpTip text={description} label={title} />}
       </div>
-      {description && <SettingsDescription className="mb-3">{description}</SettingsDescription>}
       {children}
     </section>
   );
