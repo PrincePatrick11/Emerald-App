@@ -1,4 +1,5 @@
 import type { MoonPhase } from '../types';
+import { moonElongation } from './astro';
 
 const PHASE_ORDER: MoonPhase[] = [
   'new',
@@ -12,22 +13,15 @@ const PHASE_ORDER: MoonPhase[] = [
 ];
 
 /**
- * Calculates the approximate moon phase for a given moment.
- * Based on the known new moon on 2000-01-06 and the synodic period of ~29.53 days.
+ * The moon phase at a moment, from the moon's true angle to the sun
+ * (`moonElongation`) — not from a mean cycle, which puts new and full moon
+ * up to most of a day off, as the moon's speed along its orbit varies.
+ * Eight equal phases of 45°, each centred on its exact moment (new moon at 0°,
+ * full moon at 180°), so each covers ±22.5° around it.
  */
 export function moonPhaseAt(date: Date): MoonPhase {
-  const knownNewMoon = new Date('2000-01-06T18:14:00Z');
-  const synodicPeriod = 29.53058867;
-
-  const daysSinceNewMoon =
-    (date.getTime() - knownNewMoon.getTime()) / (1000 * 60 * 60 * 24);
-  const currentCycleDay =
-    ((daysSinceNewMoon % synodicPeriod) + synodicPeriod) % synodicPeriod;
-
-  // Eight equal phases, each centred on its exact moment (new moon at day 0, full
-  // moon at half a cycle), so each covers +-1/16 of the cycle around it.
   const phases = PHASE_ORDER.length;
-  const index = Math.floor((currentCycleDay / synodicPeriod) * phases + 0.5) % phases;
+  const index = Math.floor((moonElongation(date) / 360) * phases + 0.5) % phases;
   return PHASE_ORDER[index];
 }
 

@@ -1793,8 +1793,8 @@ console.log('\n8. .emerald manifest (lib/emerald/manifest.ts)\n');
 console.log('\n9. Moon phase block (lib/blocks/moon.ts, kinds/moon.ts)\n');
 {
   check('the phase of a day, taken at its noon',
-    moonPhaseOfDay('2025-01-15') === 'full' && moonPhaseOfDay('2025-01-29') === 'new',
-    [moonPhaseOfDay('2025-01-15'), moonPhaseOfDay('2025-01-29')]);
+    moonPhaseOfDay('2025-01-14') === 'full' && moonPhaseOfDay('2025-01-29') === 'new',
+    [moonPhaseOfDay('2025-01-14'), moonPhaseOfDay('2025-01-29')]);
   check('no phase outside an entry or for a malformed day', moonPhaseOfDay(null) === null && moonPhaseOfDay('2025-1-3') === null);
   const [moon, text] = moonBlockSet();
   check('the template set: a moon phase, then text', moon.type === MOON_BLOCK_TYPE && text.type === 'core.text');
@@ -1802,7 +1802,7 @@ console.log('\n9. Moon phase block (lib/blocks/moon.ts, kinds/moon.ts)\n');
   const content = serializeBlocks([moon, createTextBlock('<p>Traum</p>')]);
   check('it survives the content and a row', parseBlocks(content)[0]?.type === MOON_BLOCK_TYPE
     && fromBlockRow(toBlockRow(moon)).type === MOON_BLOCK_TYPE);
-  const entry = { id: 'moon-e', content, created_at: new Date(2025, 0, 15, 22, 30).toISOString() };
+  const entry = { id: 'moon-e', content, created_at: new Date(2025, 0, 14, 22, 30).toISOString() };
   const summary = entryBlockSummary(entry, '2026-11-25');
   check('it suggests the symbol of the entry\'s day as an overridable icon',
     summary.properties.icon?.value === '🌕' && summary.properties.icon.overridable === true, summary.properties.icon);

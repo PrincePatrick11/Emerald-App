@@ -200,6 +200,17 @@ export function bodyPosition(body: CelestialBody, moment: Date): BodyPosition {
   return { body, longitude, ...zodiacOf(longitude), retrograde };
 }
 
+/**
+ * How far the moon stands east of the sun along the ecliptic, degrees in
+ * [0, 360): 0 at new moon, 90 at first quarter, 180 at full moon, 270 at last
+ * quarter. Off by under ten minutes of time at those moments (checked against
+ * published times, 2000–2026).
+ */
+export function moonElongation(moment: Date): number {
+  const d = dayNumber(moment);
+  return rev(geocentricLongitude('moon', d) - geocentricLongitude('sun', d));
+}
+
 /** The planet ruling the moment's weekday, in the system's time zone. */
 export function weekdayPlanet(moment: Date): CelestialBody {
   return WEEKDAY_PLANETS[moment.getDay()];

@@ -131,7 +131,7 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **Cancelling an import into a new vault leaves no folder behind.** When the new vault's password is cancelled, the empty vault folder is removed again — only what this import created, and only while it is empty; a folder that already existed stays.
 
 ### Changed
-- **The moon phase turns over at new and full moon, not after them.** Each of the eight phases is centred on its exact moment, so new and full moon no longer show about a day late; all eight phases now last equally long, about 3.7 days each.
+- **New and full moon show on their day, not a day late.** Each of the eight phases is centred on its exact moment, so new and full moon no longer show about a day late. The phase now follows where the moon really stands against the sun rather than an average cycle, so these moments are right to within minutes instead of up to most of a day; each phase lasts about 3.7 days, a little shorter or longer as the moon moves faster or slower along its orbit.
 - **Custom themes** from a small JSON file, on a design system of colour tokens; a new pentacle logo.
 - **Much faster:** entries load in two steps, big lists draw as you scroll, the editor loads on demand, large changes save in one transaction.
 - **Leaner review agents.** The app-test agent keeps to a task's "done when" points (about five cases), skips what the session already proved, and runs a full pass only for a refactor landing, a release or on request; it is no longer started after every visible change. The platform agent reviews Windows and macOS only.
