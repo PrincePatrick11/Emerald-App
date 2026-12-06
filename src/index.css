@@ -5529,6 +5529,73 @@ html[data-theme] .tab-item[data-attention] {
   }
 }
 
+/* A tab in a narrow strip shrinks to its icon instead of being cut off: below
+   ~80px the title goes (it stays the tooltip), the edit dot moves onto the icon's
+   corner, and an idle tab loses its close button. The active one keeps the
+   button, so it drops its title earlier, at ~110px; its colour stripe and
+   underline are unaffected. The tab's own padding sits on its title button and
+   the close button's margin, since a container query cannot restyle its own
+   container. `contain-intrinsic-inline-size`: inline-size containment would
+   otherwise count the tab as empty and the list would shrink to the minimums. */
+.tab-item-fluid {
+  container: tab / inline-size;
+  contain-intrinsic-inline-size: 180px;
+}
+
+@container tab (max-width: 79px) {
+  .tab-item-fluid.tab-item-idle .tab-title {
+    /* Visually hidden, not display:none: the tab keeps its title as its accessible name. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tab-item-fluid.tab-item-idle .tab-button {
+    position: relative;
+    justify-content: center;
+    padding-left: 0;
+  }
+
+  /* On the corner of the centred icon. */
+  .tab-item-fluid.tab-item-idle .tab-edit-dot {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 2px);
+  }
+
+  .tab-item-fluid.tab-item-idle .tab-close {
+    display: none;
+  }
+}
+
+@container tab (max-width: 109px) {
+  .tab-item-fluid.tab-item-active .tab-title {
+    /* Visually hidden, not display:none: the tab keeps its title as its accessible name. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tab-item-fluid.tab-item-active .tab-button {
+    position: relative;
+    justify-content: center;
+    padding-left: 0;
+  }
+
+  /* On the corner of the centred icon. */
+  .tab-item-fluid.tab-item-active .tab-edit-dot {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 2px);
+  }
+}
+
 /* A fine divider between the pinned tabs and the others. */
 html[data-theme] .tab-divider {
   flex-shrink: 0;

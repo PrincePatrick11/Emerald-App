@@ -233,6 +233,7 @@ Emerald has browser-like tabs, so you can keep several things open at once — f
 - Closing several tabs at once asks about unsaved changes first, as closing one does; "Keep editing" keeps all of them open.
 - Drag tabs left/right to reorder them — pinned tabs among the pinned ones, the others among the others.
 - Scroll the mouse wheel over the tab bar once more tabs are open than fit.
+- Tabs shrink together down to their icon in narrow strips, the title staying as tooltip; the active tab keeps its ×.
 - Open an entry in a new tab with middle-click. Whether such a tab opens in the background (the default, as in a browser: you stay where you are, and the new tab scrolls into view and lights up briefly) or becomes active at once is a setting under Settings → General → Tabs, kept per vault.
 - Create a new empty tab from the tab bar.
 - Reopen the app and continue with the same tabs in the same order. Every vault keeps its own tabs: switching vaults brings back the tabs you had open there.

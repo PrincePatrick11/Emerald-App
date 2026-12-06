@@ -20,11 +20,11 @@ const TabTitle = memo(function TabTitle({ view, pinned }: { view: ActiveView; pi
   return (
     <button
       type="button"
-      className={`tab-button flex h-full min-w-0 flex-1 items-center gap-2 text-left${pinned ? ' justify-center' : ''}`}
+      className={`tab-button flex h-full min-w-0 flex-1 items-center gap-2 text-left${pinned ? ' justify-center' : ' pl-2.5'}`}
       title={title}
     >
       <span className="tab-icon flex-shrink-0">{icon}</span>
-      <span className={pinned ? 'sr-only' : 'truncate'}>{title}</span>
+      <span className={pinned ? 'sr-only' : 'tab-title truncate'}>{title}</span>
       {editing && <span className="tab-edit-dot h-1.5 w-1.5 flex-shrink-0 rounded-full" title={t('tabBar.editing')} />}
     </button>
   );
@@ -136,19 +136,21 @@ const TabItem = memo(function TabItem({ id, areaId, onPointerDown }: Props) {
         onAuxClick={onClick}
         onContextMenu={onContextMenu}
         onKeyDown={onKeyDown}
-        // Shrinks from 180 to 96px, below that the list scrolls; a pinned one is
-        // as narrow as its icon. `touch-pan-y`: a sideways finger drag moves the
+        // Shrinks from 180px down to its icon (an active one keeps room for its close
+        // button); `.tab-item-fluid` (index.css) drops the title and, on idle tabs, the ×
+        // when narrow. A
+        // pinned one is as narrow as its icon. `touch-pan-y`: a sideways finger drag moves the
         // tab instead of scrolling the row.
         className={`tab-item group relative flex cursor-pointer touch-pan-y h-[var(--tab-pill-h)] items-center rounded-md text-[13px] transition-colors ${
-          pinned ? 'tab-item-pinned w-9 flex-shrink-0 justify-center' : 'min-w-[96px] flex-[0_1_180px] gap-2 pl-2.5 pr-1'
+          pinned ? 'tab-item-pinned w-9 flex-shrink-0 justify-center' : `tab-item-fluid flex-[0_1_180px] pr-1 ${isActive ? 'min-w-16' : 'min-w-9'}`
         } ${isActive ? 'tab-item-active font-medium' : 'tab-item-idle'}`}
       >
         <TabTitle key={view.type} view={view} pinned={pinned} />
         {!pinned && (
           <button
             type="button"
-            // Always there on the active tab, on the others only on hover.
-            className={`tab-close flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-md transition-colors${
+            // Always there on the active tab, on the others only on hover, and not at all once an idle tab is narrow (index.css).
+            className={`tab-close ml-2 flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-md transition-colors${
               isActive ? '' : ' opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
             }`}
             title={t('tabBar.closeTab')}
