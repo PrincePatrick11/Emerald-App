@@ -1,8 +1,8 @@
 /**
  * Bringing a template into an existing entry — what happens for that outside the
  * block stack: title and tags via the entry's store (like the
- * properties sidebar in edit mode, the views pick up the state
- * through their sync effects) and "Save as template". The blocks are set by the stack itself
+ * properties sidebar in edit mode; the views take the title over through
+ * their sync effect and read the tags from the store) and "Save as template". The blocks are set by the stack itself
  * (`applyTemplate` in `BlockStack`) — it holds the live content.
  *
  * Import rule: this store reads the content stores and

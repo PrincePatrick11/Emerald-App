@@ -73,7 +73,7 @@ interface EntryDetailFrameProps {
   /** Before the title block (the cover). */
   aboveTitle?: ReactNode;
   /** Omit = no tag row. Always readOnly; editing happens in the properties panel. */
-  tags?: { value: string[]; onChange: (tags: string[]) => void };
+  tags?: string[];
   /** The body scrolls within the frame; the BlockStack's sticky toolbar needs the scroll area here, not in the editor. */
   children: ReactNode;
 }
@@ -129,7 +129,7 @@ export default function EntryDetailFrame({
 
         {tags && (
           <div className="px-8 pb-3 flex-shrink-0">
-            <TagInput tags={tags.value} onChange={tags.onChange} readOnly={true} />
+            <TagInput tags={tags} onChange={() => {}} readOnly={true} />
           </div>
         )}
 

@@ -143,6 +143,9 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **Vaults, backups and `.emerald` files of earlier versions are not opened, restored or imported.** An older vault is recognised and left exactly as it was; a converter will follow.
 - **Sync is not in this version;** it comes back in v0.3.0, rebuilt.
 
+### Fixed
+- **A tag could vanish or come back while editing.** A tag added or removed in the properties window right as the entry autosaved could be undone by that save. Tags are now saved only by the properties window, so autosave and Done leave them alone.
+
 ## [0.1.3.6] - 2026-08-12
 
 ### Known Issues

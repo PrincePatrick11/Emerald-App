@@ -63,7 +63,6 @@ export default function EntryView() {
   const isEditing = activeView.mode === 'edit' && !locked;
 
   const [title, setTitle] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
   const [loadedEntryId, setLoadedEntryId] = useState<string | null>(null);
   const [editorEpoch, setEditorEpoch] = useState(0);
 
@@ -77,17 +76,17 @@ export default function EntryView() {
     entityId: entry?.id,
     isEditing,
     ready: !!entry && loadedEntryId === entry.id,
-    // Category, cover and icon belong to the properties panel (saved
-    // immediately) and are therefore not in the patch: an autosave right after
-    // a panel change would otherwise write the local state back before the
-    // sync effect ran.
-    buildPatch: (content) => ({ title, content, tags }),
-    // Cancel restores the entry as it was on entering edit mode —
-    // including what the sidebar has saved in the meantime.
-    buildRestorePatch: (content) => ({
-      title, content, tags,
-      category_id: entry?.category_id ?? null, icon: entry?.icon, cover_image: entry?.cover_image,
-    }),
+    // Tags, category, cover and icon belong to the properties panel (saved
+    // immediately) and are therefore neither in the patch nor copied into
+    // local state: an autosave firing while a panel write is still running
+    // would otherwise write the older copy back over it — a tag just added
+    // in the sidebar would vanish again, a removed one would come back.
+    buildPatch: (content) => ({ title, content }),
+    // Cancel restores the entry as it was on entering edit mode — the
+    // sidebar's fields (tags, category, icon, cover) included. The same shape
+    // as `readStored`, which the guard compares it with. Only called once
+    // `ready`, so the entry is there.
+    buildRestorePatch: (content) => ({ ...fieldsOf(entry!), title, content }),
     readStored: (id) => {
       const stored = getEntry(id);
       return stored ? fieldsOf(stored) : null;
@@ -100,28 +99,21 @@ export default function EntryView() {
     if (entry && contentReady) {
       setTitle(entry.title);
       contentRef.current = entry.content;
-      setTags(entry.tags ?? []);
       setLoadedEntryId(entry.id);
     } else {
       setLoadedEntryId(null);
     }
   }, [entry?.id, contentReady]);
 
-  // Tags and title from the store, also during editing — changes from the
-  // sidebar must apply, or the next autosave would revert them.
-  useEffect(() => {
-    if (entry) setTags(entry.tags ?? []);
-  }, [entry?.tags]);
-
+  // The title from the store, also during editing (a template applied).
   useEffect(() => {
     if (entry) setTitle(entry.title);
   }, [entry?.title]);
 
-
   const handleDone = async () => {
     if (!entry) return;
     cancelAutoSave();
-    await updateEntry(entry.id, { title, content: contentRef.current, tags });
+    await updateEntry(entry.id, { title, content: contentRef.current });
     setActiveView(entryView(entry.id, viewId));
   };
 
@@ -140,7 +132,6 @@ export default function EntryView() {
       if (restored === EDIT_ENDED) return;
       const from = restored ?? fieldsOf(entry);
       setTitle(from.title);
-      setTags(from.tags);
       contentRef.current = from.content;
       setEditorEpoch((e) => e + 1);
       setActiveView(entryView(entry.id, viewId));
@@ -196,7 +187,7 @@ export default function EntryView() {
       )}
       title={isEditing ? title : entry.title}
       onTitleChange={(nextTitle) => { setTitle(nextTitle); triggerAutoSave(); }}
-      tags={{ value: tags, onChange: (newTags) => { setTags(newTags); triggerAutoSave(); } }}
+      tags={entry.tags ?? []}
     >
       {loadedEntryId === entry.id && (
         <BlockStack
