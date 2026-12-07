@@ -1028,8 +1028,6 @@
   },
   "vault": {
     "title": "Vaults",
-    "edit": "Editar",
-    "save": "Guardar",
     "chooseSymbol": "Elegir símbolo y color",
     "symbol": "Símbolo",
     "color": "Color",
@@ -1072,7 +1070,8 @@
     "tampered": "Este vault estaba cifrado, pero ahora está sin cifrar y le falta su archivo de clave (vault.key). Puede que lo hayan manipulado, así que no se ha abierto; no se ha cambiado ni borrado nada. Restaura el archivo de clave y la base de datos desde una copia de seguridad.",
     "marksUnreadable": "Emerald no puede leer la lista de vaults cifrados (encrypted-vaults.json en la carpeta de datos de la app). Mientras esté dañada, no se abre ningún vault sin archivo de clave ni se puede crear uno nuevo, porque un vault sustituido no se podría distinguir. Restaura el archivo desde una copia de seguridad o bórralo; la protección vuelve a empezar la próxima vez que se abra cada vault cifrado.",
     "tooNew": "Este vault procede de una versión más reciente de Emerald. Actualiza esta aplicación para abrirlo. Se queda como está.",
-    "stateLocal": "solo aquí"
+    "stateLocal": "solo aquí",
+    "settingsOf": "Ajustes de {{name}}"
   },
   "vaultKey": {
     "unlockTitle": "Desbloquear «{{name}}»",
@@ -1378,7 +1377,14 @@
     "autoLockOff": "Desactivado",
     "groupTasks": "Tareas",
     "groupExport": "Exportar",
-    "groupSecurity": "Seguridad"
+    "groupSecurity": "Seguridad",
+    "sectionVault": "Vault",
+    "vaultName": "Nombre",
+    "vaultLookHint": "El símbolo aparece pequeño en la tarjeta del vault y grande detrás, en su color.",
+    "dangerZone": "Zona de peligro",
+    "deleteVault": "Eliminar vault",
+    "deleteVaultHint": "Quita el vault de la lista. Si lo eliges, también se eliminan su base de datos y sus imágenes; no se puede deshacer.",
+    "vaultLook": "Símbolo y color"
   },
   "autoBackup": {
     "hint": "Hace copia de los vaults marcados según el plan mientras Emerald está en marcha, también de los bloqueados. Cada copia es una copia en bruto y conserva la protección del vault: la de un vault cifrado solo se abre con su contraseña o su clave de recuperación; la de uno sin cifrar la puede leer cualquiera.",
@@ -1746,7 +1752,8 @@
     "backup": "Copia de seguridad",
     "themeSystem": "Como el sistema",
     "themeSystemShowing": "Sistema · {{name}}",
-    "themeSystemHint": "Claro u oscuro según el sistema operativo, con el tema claro y el oscuro elegidos por última vez."
+    "themeSystemHint": "Claro u oscuro según el sistema operativo, con el tema claro y el oscuro elegidos por última vez.",
+    "chooseSettingsVault": "Elige el vault cuyos ajustes ves (ahora {{name}})"
   },
   "emeraldImport": {
     "title": "Importar",

@@ -30,10 +30,15 @@ export type CockpitPageId = SectionId | CockpitExtraPage['id'];
 /**
  * Whether a page can open: design and backup always, and so a section whose
  * settings all belong to this installation (`isDeviceSection`); any other
- * section only with a vault to set; never one a later version brings (`SECTION_SOON`).
+ * section only with a vault to set — and, while that vault's settings cannot
+ * be read (`settingsReadable` false: its folder is missing or denied), only a
+ * section that needs no settings file; never one a later version brings (`SECTION_SOON`).
  */
-export function canOpenCockpitPage(page: CockpitPageId, hasVault: boolean): boolean {
+export function canOpenCockpitPage(page: CockpitPageId, hasVault: boolean, settingsReadable = true): boolean {
   if (COCKPIT_EXTRA_PAGES.some((p) => p.id === page)) return true;
   if (SECTION_SOON[page as SectionId]) return false;
-  return hasVault || isDeviceSection(page as SectionId);
+  if (isDeviceSection(page as SectionId)) return true;
+  const section = SETTINGS_SECTIONS.find((s) => s.id === page);
+  const withoutFile = Boolean(section && 'withoutSettingsFile' in section && section.withoutSettingsFile);
+  return hasVault && (settingsReadable || withoutFile);
 }

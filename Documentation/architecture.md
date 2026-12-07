@@ -89,6 +89,7 @@ src/
 │   ├── sessionStore.ts          per-view search/filter state (session only)
 │   ├── vaultPrefs.ts            per-vault list and layout preferences
 │   ├── settingsStore.ts         the open vault's settings.json
+│   ├── viewedSettingsStore.ts   the settings of a vault the cockpit shows without opening it
 │   ├── vaultStore.ts, trashStore.ts, undoStore.ts, saveNoticeStore.ts
 │   ├── vaultKeyStore.ts         the unlock gate (`ensureVaultReady`)
 │   ├── backupSecretStore.ts     asks for a `.emerald` file's password, or its vault's password or recovery key

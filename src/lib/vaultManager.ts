@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { appDataDir } from '@tauri-apps/api/path';
 import { isWindows } from './platform';
+import { serialized } from './serialize';
 import { vaultLook, type VaultColor, type VaultSymbolName } from './vaultSymbols';
 
 export interface Vault {
@@ -327,9 +328,8 @@ export function getActiveVaultIdSync(): string {
   return _activeVaultIdSync;
 }
 
-export async function setActiveVaultId(id: string): Promise<void> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({ ...data, activeVaultId: id });
+export function setActiveVaultId(id: string): Promise<void> {
+  return changeVaultsFile((data) => ({ ...data, activeVaultId: id }));
 }
 
 /** What a directory picked in the folder dialog already contains. */
@@ -444,8 +444,7 @@ export async function newVaultRecord(
  * {@link discardNewVaultDirs}).
  */
 export async function addVault(vault: Vault): Promise<boolean> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({ ...data, vaults: [...data.vaults, vault] });
+  await changeVaultsFile((data) => ({ ...data, vaults: [...data.vaults, vault] }));
   try {
     return await invoke<boolean>('create_vault_dirs', { vaultId: vault.id });
   } catch (err) {
@@ -455,7 +454,7 @@ export async function addVault(vault: Vault): Promise<boolean> {
     // Windows the name, the target is write-protected), the entry has to
     // go again: otherwise a vault would stand in the list whose folder can never
     // come into being and on which every `getDb()` fails.
-    await saveVaultsFile(data);
+    await changeVaultsFile((data) => ({ ...data, vaults: data.vaults.filter((v) => v.id !== vault.id) }));
     throw err;
   }
 }
@@ -489,26 +488,32 @@ export function applyVaultPatch(vault: Vault, patch: VaultPatch): Vault {
 }
 
 /**
- * Edits a vault's display fields. Name, sign and colour go in one write,
- * because the card edits them in one step and a cancel has to leave all of
- * them untouched.
+ * Reads `vaults.json`, changes it and writes it back — one change after another:
+ * two in quick succession (a sign and a colour picked at once, a pick while a
+ * removal runs) would otherwise both start from the file before either was
+ * written, and the later write would drop the earlier change.
  */
-export async function updateVault(id: string, patch: VaultPatch): Promise<void> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({
+function changeVaultsFile(change: (data: VaultsFile) => VaultsFile): Promise<void> {
+  return serialized('vaults-file', async () => {
+    await saveVaultsFile(change(await loadVaultsFile()));
+  });
+}
+
+/** Edits a vault's display fields — the cockpit's Vault section saves each pick on its own. */
+export function updateVault(id: string, patch: VaultPatch): Promise<void> {
+  return changeVaultsFile((data) => ({
     ...data,
     vaults: data.vaults.map((v) => (v.id === id ? applyVaultPatch(v, patch) : v)),
-  });
+  }));
 }
 
 /** Points an existing vault at a different directory — used to repair a vault
  *  whose folder was moved or renamed. */
-export async function relocateVault(id: string, path: string): Promise<void> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({
+export function relocateVault(id: string, path: string): Promise<void> {
+  return changeVaultsFile((data) => ({
     ...data,
     vaults: data.vaults.map((v) => (v.id === id ? { ...v, path } : v)),
-  });
+  }));
 }
 
 /**
@@ -539,12 +544,11 @@ export async function removeVault(
   if (deleteFiles) {
     dirRemoved = await invoke<boolean>('delete_vault_files', { vaultId: id });
   }
-  const data = await loadVaultsFile();
-  await saveVaultsFile({
+  await changeVaultsFile((data) => ({
     ...data,
     vaults: data.vaults.filter((v) => v.id !== id),
     activeVaultId: nextActiveId ?? data.activeVaultId,
-  });
+  }));
   return dirRemoved;
 }
 

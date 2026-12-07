@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { ChevronLeft, FolderOpen, Vault } from 'lucide-react';
 import { activeVault, hasActiveVault, useVaultStore } from '../../store/vaultStore';
-import { ensureVaultReady, VAULT_KEY_CANCELLED } from '../../store/vaultKeyStore';
+import { ensureVaultReady, useVaultKeyStore, VAULT_KEY_CANCELLED } from '../../store/vaultKeyStore';
 import { closeVaultPicker, openCockpitPage, useVaultPickerStore } from '../../store/vaultPickerStore';
 import StartBrand from './start/StartBrand';
 import StartSection from './start/StartSection';
@@ -18,7 +18,9 @@ import { keyErrorOf, vaultKeyStatus } from '../../lib/vaultKeys';
 import { useSettingsStore } from '../../store/settingsStore';
 import { vaultOpenErrorKey } from '../../lib/db';
 import { hideLoadingScreen, hideSplash, showLoadingScreen } from '../../lib/splash';
-import { CreateRow, CreateTile, DeleteConfirmRow, EditRow, VaultRow } from './PickerRows';
+import { CreateRow, CreateTile, VaultRow } from './PickerRows';
+import CrumbVaultChoice from './start/CrumbVaultChoice';
+import { selectSettingsReadable, useViewedSettingsStore, viewVaultSettings } from '../../store/viewedSettingsStore';
 import { DEFAULT_VAULT_LOOK, type VaultLook } from '../../lib/vaultSymbols';
 import {
   DB_FILE,
@@ -34,12 +36,10 @@ import {
   type Vault as VaultRecord,
 } from '../../lib/vaultManager';
 
-/** The one open editor, if any — edit, delete confirmation and the create row
-    are mutually exclusive, so they share a single state. */
+/** The create row, if open. Name, sign and colour of an existing vault are
+    set in its cockpit section (`VaultSection`), deleting it in that section's danger zone. */
 type Editor =
   | { kind: 'none' }
-  | { kind: 'edit'; id: string; name: string; look: VaultLook }
-  | { kind: 'confirmDelete'; id: string; deleteFiles: boolean }
   | {
       kind: 'create';
       name: string;
@@ -92,20 +92,27 @@ export default function VaultPicker() {
   const openFailed = useVaultStore((s) => s.openFailed);
   const switchVault = useVaultStore((s) => s.switchVault);
   const addVault = useVaultStore((s) => s.addVault);
-  const updateVault = useVaultStore((s) => s.updateVault);
   const relocateVault = useVaultStore((s) => s.relocateVault);
   const removeVault = useVaultStore((s) => s.removeVault);
   const lockedVaultId = useVaultStore((s) => s.lockedVaultId);
+  const lockActive = useVaultStore((s) => s.lockActive);
+  // Whether the open vault has a password — what it can be locked with.
+  const activeEncrypted = useVaultKeyStore((s) => s.encrypted[activeVaultId] === true);
   const notice = useVaultPickerStore((s) => s.notice);
   const page = useVaultPickerStore((s) => s.page);
-  // The vault whose settings the cockpit shows: the open one, or — with none
+  // The vault whose settings the cockpit shows: one chosen in the crumb or by
+  // a tile's pencil (`viewedSettingsStore`), else the open one, or — with none
   // open — the one that was locked when the picker came up (see below).
-  const settingsVaultId = useSettingsStore((s) => s.vaultId) ?? '';
+  const loadedVaultId = useSettingsStore((s) => s.vaultId) ?? '';
+  const viewedVaultId = useViewedSettingsStore((s) => s.vaultId);
+  // `false` for a viewed vault whose folder is missing or denied: only its Vault section opens.
+  const settingsReadable = useViewedSettingsStore(selectSettingsReadable);
+  const settingsVaultId = viewedVaultId ?? loadedVaultId;
   const settingsVault = vaults.find((v) => v.id === settingsVaultId) ?? null;
   const vaultOpen = Boolean(current) && !openFailed && current?.id === settingsVaultId;
   // A section shows only with a vault to set; design and backup belong to
   // the installation and open without one.
-  const openPage = page && canOpenCockpitPage(page, Boolean(settingsVault)) ? page : null;
+  const openPage = page && canOpenCockpitPage(page, Boolean(settingsVault), settingsReadable) ? page : null;
   // A page that must not be left right now: the security page with a new
   // recovery key not yet stored, or a re-encryption under way.
   const [pageBlocked, setPageBlocked] = useState(false);
@@ -164,7 +171,7 @@ export default function VaultPicker() {
   // refuses is left alone. (An *encrypted* vault this version refuses cannot
   // be told apart before it is unlocked; its settings load like any other.)
   useEffect(() => {
-    if (current || settingsVaultId || !lockedVaultId) return;
+    if (current || loadedVaultId || !lockedVaultId) return;
     if (!vaults.some((v) => v.id === lockedVaultId)) return;
     let cancelled = false;
     (async () => {
@@ -173,7 +180,7 @@ export default function VaultPicker() {
       await useSettingsStore.getState().loadForVault(lockedVaultId);
     })().catch((e: unknown) => console.error('[cockpit] reading the settings of the locked vault failed', e));
     return () => { cancelled = true; };
-  }, [current, lockedVaultId, settingsVaultId, vaults]);
+  }, [current, lockedVaultId, loadedVaultId, vaults]);
 
   // Which vaults are still where vaults.json says they are. A folder on an
   // unplugged drive, or one that was renamed, has to be visible as such rather
@@ -202,7 +209,7 @@ export default function VaultPicker() {
    *  this render's `editor`, so a sign and a colour picked in quick succession
    *  both land. */
   const changeLook = (change: Partial<VaultLook>) =>
-    setEditor((e) => (e.kind === 'edit' || e.kind === 'create' ? { ...e, look: { ...e.look, ...change } } : e));
+    setEditor((e) => (e.kind === 'create' ? { ...e, look: { ...e.look, ...change } } : e));
 
   /** Resolves the default location before the row opens, so it shows a real
    *  path from the first frame instead of a placeholder. */
@@ -337,14 +344,6 @@ export default function VaultPicker() {
     if (!hadActive) await choose(record.id);
   }
 
-  async function commitEdit(id: string, name: string, look: VaultLook) {
-    if (editor.kind !== 'edit' || editor.id !== id) return;
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    closeEditor();
-    await run('edit', () => updateVault(id, { name: trimmed, ...look }));
-  }
-
   async function commitCreate(pending: Extract<Editor, { kind: 'create' }>) {
     const name = pending.name.trim();
     if (!name) return;
@@ -406,7 +405,8 @@ export default function VaultPicker() {
     setError('');
     try {
       const dirRemoved = await removeVault(id, deleteFiles);
-      closeEditor();
+      // Its section is gone with it: back to the overview, where a notice shows.
+      openCockpitPage(null);
       // Not an error: `delete_vault_files` only removes its own files
       // and leaves the folder in place as soon as anything else is in it —
       // the notice merely says that it is still there.
@@ -415,7 +415,7 @@ export default function VaultPicker() {
       console.error('[vault] remove failed', e);
       // The vault that moves up may be one this version refuses: say so.
       setError(t(vaultOpenErrorKey(e, 'vault.saveFailed')));
-      closeEditor();
+      openCockpitPage(null);
     } finally {
       setRemovingId(null);
     }
@@ -460,7 +460,13 @@ export default function VaultPicker() {
               {settingsVault && (
                 <>
                   <span aria-hidden>·</span>
-                  <span className="cockpit-crumb-vault truncate">{settingsVault.name}</span>
+                  <CrumbVaultChoice
+                    vaults={vaults}
+                    current={settingsVault}
+                    unreachable={unreachable}
+                    disabled={pageBlocked}
+                    onChoose={(id) => { void viewVaultSettings(id); }}
+                  />
                 </>
               )}
             </span>
@@ -479,8 +485,10 @@ export default function VaultPicker() {
               blocked={pageBlocked}
               vaultId={settingsVault?.id ?? ''}
               vaultOpen={vaultOpen}
+              settingsReadable={settingsReadable}
               onOpenVault={() => { if (settingsVault) void choose(settingsVault.id); }}
               onBlockClose={blockPage}
+              onRemoveVault={(deleteFiles) => (settingsVault ? handleRemove(settingsVault.id, deleteFiles) : Promise.resolve())}
             />
           ) : (
             <>
@@ -504,37 +512,18 @@ export default function VaultPicker() {
                 <ul className="start-tiles">
                   {vaults.map((v) => (
                     <li key={v.id}>
-                      {editor.kind === 'edit' && editor.id === v.id ? (
-                        <EditRow
-                          name={editor.name}
-                          look={editor.look}
-                          onChangeName={(name) => setEditor({ ...editor, name })}
-                          onChangeLook={changeLook}
-                          onCommit={() => commitEdit(v.id, editor.name, editor.look)}
-                          onCancel={closeEditor}
-                        />
-                      ) : editor.kind === 'confirmDelete' && editor.id === v.id ? (
-                        <DeleteConfirmRow
-                          vault={v}
-                          deleteFiles={editor.deleteFiles}
-                          busy={removingId === v.id}
-                          onToggleFiles={(deleteFiles) => setEditor({ kind: 'confirmDelete', id: v.id, deleteFiles })}
-                          onConfirm={() => handleRemove(v.id, editor.deleteFiles)}
-                          onCancel={closeEditor}
-                        />
-                      ) : (
-                        <VaultRow
-                          vault={v}
-                          isActive={v.id === activeVaultId}
-                          unreachable={unreachable.get(v.id) ?? null}
-                          isSwitching={switchingId === v.id}
-                          busy={busy}
-                          onSwitch={() => { void choose(v.id); }}
-                          onEdit={() => setEditor({ kind: 'edit', id: v.id, name: v.name, look: { symbol: v.symbol, color: v.color } })}
-                          onRelocate={() => handleRelocate(v.id)}
-                          onDelete={() => setEditor({ kind: 'confirmDelete', id: v.id, deleteFiles: false })}
-                        />
-                      )}
+                      <VaultRow
+                        vault={v}
+                        isActive={v.id === activeVaultId}
+                        unreachable={unreachable.get(v.id) ?? null}
+                        isSwitching={switchingId === v.id}
+                        busy={busy}
+                        canLock={v.id === activeVaultId && !!current && !openFailed && activeEncrypted}
+                        onSwitch={() => { void choose(v.id); }}
+                        onEdit={async () => { if (await viewVaultSettings(v.id)) openCockpitPage('vault'); }}
+                        onLock={() => { void lockActive(); }}
+                        onRelocate={() => handleRelocate(v.id)}
+                      />
                     </li>
                   ))}
                   <li>

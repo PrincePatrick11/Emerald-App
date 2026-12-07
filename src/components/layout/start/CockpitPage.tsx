@@ -16,9 +16,11 @@ import { openCockpitPage } from '../../../store/vaultPickerStore';
  * vault to set (`vaultId` empty) only design, backup and the sections of this
  * installation's settings can be chosen (`canOpenCockpitPage`).
  */
-export default function CockpitPage({ page, blocked, ...contentProps }: {
+export default function CockpitPage({ page, blocked, settingsReadable, ...contentProps }: {
   page: CockpitPageId;
   blocked: boolean;
+  /** `false`: the vault's settings cannot be read — only a section that needs no settings file opens. */
+  settingsReadable: boolean;
 } & SectionContentProps) {
   const { t } = useTranslation();
   const section = COCKPIT_SECTIONS.find((s) => s.id === page);
@@ -34,7 +36,7 @@ export default function CockpitPage({ page, blocked, ...contentProps }: {
       type="button"
       data-section={id}
       aria-current={id === page ? 'page' : undefined}
-      disabled={!canOpenCockpitPage(id, Boolean(contentProps.vaultId)) || (blocked && id !== page)}
+      disabled={!canOpenCockpitPage(id, Boolean(contentProps.vaultId), settingsReadable) || (blocked && id !== page)}
       onClick={() => openCockpitPage(id)}
       // `border-transparent` as the base: the theme rule gives the active item a 1px border.
       className={`cockpit-nav-item border border-transparent ${id === page ? 'settings-nav-item-active' : 'settings-nav-item-idle'}`}
@@ -62,7 +64,8 @@ export default function CockpitPage({ page, blocked, ...contentProps }: {
             </span>
           )}
         </div>
-        {section && <SettingsSectionView key={section.id} section={section} {...contentProps} />}
+        {/* Keyed on the vault too: another vault chosen in the crumb starts the section afresh. */}
+        {section && <SettingsSectionView key={`${section.id}:${contentProps.vaultId}`} section={section} {...contentProps} />}
         {page === DESIGN_PAGE.id && <StartAppearance />}
         {page === BACKUP_PAGE.id && <StartAutoBackup />}
       </div>

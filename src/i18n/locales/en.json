@@ -1028,8 +1028,6 @@
   },
   "vault": {
     "title": "Vaults",
-    "edit": "Edit",
-    "save": "Save",
     "chooseSymbol": "Choose symbol and colour",
     "symbol": "Symbol",
     "color": "Colour",
@@ -1072,7 +1070,8 @@
     "tampered": "This vault was encrypted, but it is now unencrypted and its key file (vault.key) is missing. It may have been tampered with, so it was not opened; nothing was changed or deleted. Put the key file and the database back from a backup.",
     "marksUnreadable": "Emerald cannot read the list of encrypted vaults (encrypted-vaults.json in the app data folder). While it is damaged, no vault without a key file opens and no new vault can be created, because a swapped vault could not be told apart. Put the file back from a backup or delete it; the protection then starts again the next time each encrypted vault is opened.",
     "tooNew": "This vault comes from a newer version of Emerald. Update this app to open it. It stays as it is.",
-    "stateLocal": "only here"
+    "stateLocal": "only here",
+    "settingsOf": "Settings of {{name}}"
   },
   "vaultKey": {
     "unlockTitle": "Unlock “{{name}}”",
@@ -1378,7 +1377,14 @@
     "autoLockOff": "Off",
     "groupTasks": "Tasks",
     "groupExport": "Export",
-    "groupSecurity": "Security"
+    "groupSecurity": "Security",
+    "sectionVault": "Vault",
+    "vaultName": "Name",
+    "vaultLookHint": "The symbol appears small on the vault's card and large behind it, in its colour.",
+    "dangerZone": "Danger zone",
+    "deleteVault": "Delete vault",
+    "deleteVaultHint": "Takes the vault off the list. If you choose, its database and images are deleted too — this cannot be undone.",
+    "vaultLook": "Symbol and colour"
   },
   "autoBackup": {
     "hint": "Backs up the ticked vaults on schedule while Emerald is running — locked ones too. Each backup is a raw copy and keeps the vault's protection: a backup of an encrypted vault opens only with its password or recovery key, one of an unencrypted vault can be read by anyone.",
@@ -1746,7 +1752,8 @@
     "backup": "Backup",
     "themeSystem": "Like system",
     "themeSystemShowing": "System · {{name}}",
-    "themeSystemHint": "Light or dark as the operating system is set — with the light and the dark theme chosen last."
+    "themeSystemHint": "Light or dark as the operating system is set — with the light and the dark theme chosen last.",
+    "chooseSettingsVault": "Choose the vault whose settings you see (now {{name}})"
   },
   "emeraldImport": {
     "title": "Import",

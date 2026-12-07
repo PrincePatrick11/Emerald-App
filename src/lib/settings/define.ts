@@ -182,6 +182,10 @@ export interface SectionDef {
   labelKey: string;
   helpKey?: string;
   own?: boolean;
+  /** Its content needs no `settings.json` — it keeps what it sets elsewhere
+   *  (the vault's name and sign in `vaults.json`): it opens for a vault whose
+   *  settings cannot be read, a folder that is missing or denied. */
+  withoutSettingsFile?: boolean;
   placement: 'list' | 'elsewhere';
 }
 

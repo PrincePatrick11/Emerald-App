@@ -1028,8 +1028,6 @@
   },
   "vault": {
     "title": "Vaults",
-    "edit": "Modifier",
-    "save": "Enregistrer",
     "chooseSymbol": "Choisir le symbole et la couleur",
     "symbol": "Symbole",
     "color": "Couleur",
@@ -1072,7 +1070,8 @@
     "tampered": "Ce vault était chiffré, mais il ne l’est plus et son fichier de clé (vault.key) manque. Il a peut-être été manipulé, il n’a donc pas été ouvert ; rien n’a été modifié ni supprimé. Remets le fichier de clé et la base de données depuis une sauvegarde.",
     "marksUnreadable": "Emerald ne peut pas lire la liste des vaults chiffrés (encrypted-vaults.json dans le dossier de données de l’app). Tant qu’elle est endommagée, aucun vault sans fichier de clé ne s’ouvre et aucun nouveau ne peut être créé, car un vault remplacé ne pourrait pas être distingué. Remets le fichier depuis une sauvegarde ou supprime-le ; la protection reprend alors à la prochaine ouverture de chaque vault chiffré.",
     "tooNew": "Ce vault provient d'une version plus récente d'Emerald. Mettez à jour cette application pour l'ouvrir. Il reste tel quel.",
-    "stateLocal": "ici seulement"
+    "stateLocal": "ici seulement",
+    "settingsOf": "Réglages de {{name}}"
   },
   "vaultKey": {
     "unlockTitle": "Déverrouiller « {{name}} »",
@@ -1378,7 +1377,14 @@
     "autoLockOff": "Désactivé",
     "groupTasks": "Tâches",
     "groupExport": "Export",
-    "groupSecurity": "Sécurité"
+    "groupSecurity": "Sécurité",
+    "sectionVault": "Vault",
+    "vaultName": "Nom",
+    "vaultLookHint": "Le symbole apparaît en petit sur la carte du vault et en grand derrière, dans sa couleur.",
+    "dangerZone": "Zone de danger",
+    "deleteVault": "Supprimer le vault",
+    "deleteVaultHint": "Retire le vault de la liste. Si tu le choisis, sa base de données et ses images sont aussi supprimées ; c’est irréversible.",
+    "vaultLook": "Symbole et couleur"
   },
   "autoBackup": {
     "hint": "Sauvegarde les vaults cochés selon le calendrier tant qu’Emerald est ouvert, y compris ceux qui sont verrouillés. Chaque sauvegarde est une copie brute qui garde la protection du vault : celle d’un vault chiffré ne s’ouvre qu’avec son mot de passe ou sa clé de récupération, celle d’un vault non chiffré peut être lue par n’importe qui.",
@@ -1746,7 +1752,8 @@
     "backup": "Sauvegarde",
     "themeSystem": "Comme le système",
     "themeSystemShowing": "Système · {{name}}",
-    "themeSystemHint": "Clair ou sombre selon le système — avec le dernier thème clair et le dernier thème sombre choisis."
+    "themeSystemHint": "Clair ou sombre selon le système — avec le dernier thème clair et le dernier thème sombre choisis.",
+    "chooseSettingsVault": "Choisir le vault dont tu vois les réglages (actuellement {{name}})"
   },
   "emeraldImport": {
     "title": "Importer",

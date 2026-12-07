@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { resolveOpenEdits } from '../lib/openEdits';
 import type { CockpitPageId } from '../components/layout/start/cockpitPages';
+import { stopViewingVaultSettings } from './viewedSettingsStore';
 
 /** What the start page turns to when it opens: a check for updates. */
 type StartFocus = 'updates';
@@ -48,8 +49,9 @@ export async function openVaultPicker(target?: StartFocus | 'backup'): Promise<b
   return true;
 }
 
-/** Opens a page of the cockpit; `null` goes back to the overview. */
+/** Opens a page of the cockpit; `null` goes back to the overview, which shows the open vault's settings again. */
 export function openCockpitPage(page: CockpitPageId | null): void {
+  if (page === null) stopViewingVaultSettings();
   useVaultPickerStore.setState({ page });
 }
 
@@ -59,5 +61,6 @@ export function takeStartFocus(): void {
 }
 
 export function closeVaultPicker(): void {
+  stopViewingVaultSettings();
   useVaultPickerStore.setState({ open: false, notice: null, focus: null, page: null });
 }

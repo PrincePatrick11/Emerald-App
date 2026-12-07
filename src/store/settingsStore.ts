@@ -46,8 +46,24 @@ async function applyAppearance(appearance: AppearanceSettings): Promise<void> {
   }
 }
 
-/** Write jobs run one after another, otherwise an early state overtakes a later one. */
-function persist(vaultId: string, settings: VaultSettings): Promise<void> {
+/**
+ * What applies after reading a vault's `settings.json`. For an unreadable file
+ * the defaults step in — except for the trash retention period: 30 days that
+ * nobody chose must not empty a trash set to "never", neither now nor after
+ * the next change has rewritten the file along with these values.
+ */
+export function settingsAsRead({ settings: stored, corrupt }: Awaited<ReturnType<typeof readVaultSettings>>): VaultSettings {
+  const fallback = structuredClone(DEFAULT_VAULT_SETTINGS);
+  return stored ?? (corrupt ? { ...fallback, trash: { ...fallback.trash, retentionDays: null } } : fallback);
+}
+
+/** A change to one group of a vault's settings, the rest kept. */
+export function mergeSettingsGroup<G extends SettingsGroup>(prev: VaultSettings, group: G, patch: Partial<VaultSettings[G]>): VaultSettings {
+  return { ...prev, [group]: { ...prev[group], ...patch } } as VaultSettings;
+}
+
+/** Writes a vault's `settings.json`. Write jobs run one after another, otherwise an early state overtakes a later one. */
+export function persistVaultSettings(vaultId: string, settings: VaultSettings): Promise<void> {
   // Logging already happens in `serialized`.
   return serialized('settings', () => writeVaultSettings(vaultId, settings)).catch(() => {});
 }
@@ -57,17 +73,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   settings: DEFAULT_VAULT_SETTINGS,
 
   loadForVault: async (vaultId) => {
-    const { settings: stored, corrupt } = await readVaultSettings(vaultId);
-    // For an unreadable file the defaults step in — except for the
-    // trash retention period: 30 days that nobody chose must not empty a trash
-    // set to "never", neither now nor after the next change has rewritten
-    // the file along with these values.
-    const fallback = structuredClone(DEFAULT_VAULT_SETTINGS);
-    const settings = stored ?? (corrupt ? { ...fallback, trash: { ...fallback.trash, retentionDays: null } } : fallback);
+    const read = await readVaultSettings(vaultId);
+    const settings = settingsAsRead(read);
     set({ vaultId, settings });
     await applyAppearance(settings.appearance);
     // A vault without a file gets the defaults written, so the file says what applies.
-    if (!stored && !corrupt) await persist(vaultId, settings);
+    if (!read.settings && !read.corrupt) await persistVaultSettings(vaultId, settings);
   },
 
   clear: async () => {
@@ -81,14 +92,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const settings = normalizeVaultSettings(next);
     set({ settings });
     await applyAppearance(settings.appearance);
-    if (vaultId) await persist(vaultId, settings);
+    if (vaultId) await persistVaultSettings(vaultId, settings);
   },
 
   update: (group, patch) => {
     const { vaultId, settings: prev } = get();
-    const settings = { ...prev, [group]: { ...prev[group], ...patch } } as VaultSettings;
+    const settings = mergeSettingsGroup(prev, group, patch);
     set({ settings });
     if (group === 'appearance') void applyAppearance(settings.appearance);
-    if (vaultId) void persist(vaultId, settings);
+    if (vaultId) void persistVaultSettings(vaultId, settings);
   },
 }));

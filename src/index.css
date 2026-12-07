@@ -1245,9 +1245,30 @@
     color: var(--text-subtle);
   }
 
+  /* The vault whose settings the page shows: a choice of the others. */
   .cockpit-crumb-vault {
-    @apply font-medium;
+    @apply flex items-center gap-1 min-w-0 -mx-1 px-1 py-0.5 rounded font-medium transition-colors duration-150;
     color: var(--text-primary);
+  }
+
+  .cockpit-crumb-vault:hover:not(:disabled) {
+    background-color: var(--interactive-hover);
+  }
+
+  .cockpit-crumb-vault:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  .cockpit-crumb-vault:disabled {
+    @apply cursor-not-allowed;
+    color: var(--text-subtle);
+  }
+
+  /* A vault's sign in the crumb's menu, in its colour. */
+  .cockpit-crumb-sign {
+    @apply flex shrink-0;
+    color: var(--vault-color);
   }
 
   /* A page: the pages on the left, the open one's cards on the right. */
@@ -1322,7 +1343,7 @@
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   }
 
-  /* An editor or a confirmation takes the whole width. */
+  /* The create row takes the whole width. */
   .start-tiles > li:has(.picker-row-open) {
     grid-column: 1 / -1;
   }
@@ -1346,20 +1367,8 @@
     border-color: var(--choice-active-border);
   }
 
-  /* Name and icon edited in the tile itself. */
-  .picker-tile.picker-tile-editing {
-    @apply flex flex-col justify-between gap-2 h-28 px-4 py-3;
-    background-color: var(--bg-surface-2);
-    border-color: var(--border-strong);
-  }
-
   .picker-tile-main {
     @apply relative flex flex-col justify-between gap-3 w-full h-28 px-4 py-3.5 text-left rounded-xl;
-  }
-
-  /* Above the banner, which comes first in the tile. */
-  .picker-tile-layer {
-    @apply relative;
   }
 
   .picker-tile-main:focus-visible {
@@ -1372,13 +1381,17 @@
     color: var(--text-primary);
   }
 
-  /* Top right: edit and delete, on hover or focus. */
-  .picker-tile-corner {
-    @apply absolute top-3 right-3 flex items-center;
+  /* Top right, on hover or focus: lock and pencil (ghost buttons) on a plate
+     of their own — the sheet's colour, so the banner behind does not run through them. */
+  .picker-tile-actions {
+    @apply absolute top-2.5 right-2.5 flex items-center gap-0.5 p-0.5 rounded-lg border opacity-0 transition-opacity duration-150;
+    background-color: var(--bg-surface-2);
+    border-color: var(--border-soft);
   }
 
-  .picker-tile-corner .picker-row-actions {
-    @apply absolute right-0;
+  .picker-tile:hover .picker-tile-actions,
+  .picker-tile:focus-within .picker-tile-actions {
+    opacity: 1;
   }
 
   /* Bottom right of the open vault (Z9). */
@@ -1484,11 +1497,6 @@
   .vault-symbol-preview-name {
     @apply relative block mt-7 text-[13px] font-medium truncate;
     color: var(--text-primary);
-  }
-
-  .picker-tile:hover .picker-row-actions,
-  .picker-tile:focus-within .picker-row-actions {
-    opacity: 1;
   }
 
   .picker-tile-state {
@@ -1719,7 +1727,7 @@
     outline-offset: 1px;
   }
 
-  /* The rows that open in a tile's place: edit, create, confirm. */
+  /* The row that opens across the tiles to create a vault. */
   .picker-row {
     @apply relative flex items-center gap-2 rounded-xl border px-3 py-2.5;
   }
@@ -1729,20 +1737,9 @@
     border-color: var(--border-strong);
   }
 
-  .picker-badge {
-    @apply flex items-center justify-center w-8 h-8 rounded-md shrink-0;
-    background-color: var(--interactive-active);
-    color: var(--text-muted);
-  }
-
   .picker-row-name {
     @apply block text-sm truncate;
     color: var(--text-secondary);
-  }
-
-  /* Edit and delete only where the pointer or the focus is. */
-  .picker-row-actions {
-    @apply flex items-center gap-1 shrink-0 opacity-0 transition-opacity duration-150;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1750,7 +1747,7 @@
     .vault-badge,
     .vault-symbol-cell,
     .picker-tile-new,
-    .picker-row-actions,
+    .picker-tile-actions,
     .start-foot-action,
     .start-theme,
     .start-theme-new,
@@ -2021,6 +2018,15 @@
     color: var(--text-subtle);
   }
 
+  /* The danger zone at the foot of a page: what cannot be undone, edged in red. */
+  .settings-card.settings-card-danger {
+    border-color: var(--danger-soft-border);
+  }
+
+  .settings-card-danger .settings-card-title {
+    color: var(--danger-text);
+  }
+
   .settings-card-body {
     @apply px-3.5 py-3;
   }
@@ -2070,9 +2076,8 @@
   }
 
   /* The editor's sample line, in its font and size. */
+  /* Font and size come inline from the vault shown (`EditorSample`). */
   .settings-editor-sample {
-    font-family: var(--font-editor);
-    font-size: var(--editor-font-size);
     line-height: 1.5;
     color: var(--text-primary);
   }

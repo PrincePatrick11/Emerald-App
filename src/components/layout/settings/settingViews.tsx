@@ -4,6 +4,7 @@ import type { OwnSectionId, SectionId } from '../../../lib/settings/catalog';
 import EmojiDefaultsList from './EmojiDefaultsList';
 import SecurityPage, { SecurityValue } from './SecurityPage';
 import StorageCleanup from './StorageCleanup';
+import VaultSection from './VaultSection';
 import { EditorSample, ImageFlow } from './SectionIntros';
 
 /**
@@ -36,10 +37,13 @@ export interface SectionContentProps extends CockpitVaultProps {
   onOpenVault: () => void;
   /** Holds the section while `true` — a recovery key not yet stored, a re-encryption under way. */
   onBlockClose: (blocked: boolean) => void;
+  /** Removes the vault from the list — with its files on `deleteFiles` — and goes back to the overview. */
+  onRemoveVault: (deleteFiles: boolean) => Promise<void>;
 }
 
 /** A section's own content, drawn after its rows. */
 export const SECTION_CONTENT: Record<OwnSectionId, ComponentType<SectionContentProps>> = {
+  vault: VaultSection,
   security: SecurityPage,
   storage: StorageCleanup,
 };

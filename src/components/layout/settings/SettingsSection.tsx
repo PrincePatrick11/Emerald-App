@@ -12,16 +12,19 @@ export default function SettingsSection({
   title,
   description,
   aside,
+  tone,
   children,
 }: {
   title?: string;
   description?: string;
   /** At the right of the title. */
   aside?: ReactNode;
+  /** `danger`: a red-edged card for what cannot be undone, at the foot of a page (the danger zone). */
+  tone?: 'danger';
   children: ReactNode;
 }) {
   return (
-    <section className="settings-card">
+    <section className={`settings-card${tone === 'danger' ? ' settings-card-danger' : ''}`}>
       {title && (
         <div className="settings-card-title">
           {title}

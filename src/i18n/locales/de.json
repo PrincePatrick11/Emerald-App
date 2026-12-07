@@ -1028,8 +1028,6 @@
   },
   "vault": {
     "title": "Vaults",
-    "edit": "Bearbeiten",
-    "save": "Speichern",
     "chooseSymbol": "Symbol und Farbe wählen",
     "symbol": "Symbol",
     "color": "Farbe",
@@ -1072,7 +1070,8 @@
     "tampered": "Dieser Vault war verschlüsselt, liegt jetzt aber unverschlüsselt vor, und die Schlüsseldatei (vault.key) fehlt. Er wurde möglicherweise manipuliert und deshalb nicht geöffnet; verändert oder gelöscht wurde nichts. Lege Schlüsseldatei und Datenbank aus einer Sicherung zurück.",
     "marksUnreadable": "Emerald kann die Liste der verschlüsselten Vaults (encrypted-vaults.json im App-Datenordner) nicht lesen. Solange sie fehlerhaft ist, öffnet kein Vault ohne Schlüsseldatei, und es lässt sich kein neuer anlegen, denn ein ausgetauschter Vault ließe sich davon nicht unterscheiden. Lege die Datei aus einer Sicherung zurück oder lösche sie; dann gilt der Schutz erst wieder ab dem nächsten Öffnen jedes verschlüsselten Vaults.",
     "tooNew": "Dieser Vault stammt aus einer neueren Emerald-Version. Aktualisiere diese App, um ihn zu öffnen. Er bleibt, wie er ist.",
-    "stateLocal": "nur hier"
+    "stateLocal": "nur hier",
+    "settingsOf": "Einstellungen von {{name}}"
   },
   "vaultKey": {
     "unlockTitle": "„{{name}}“ entsperren",
@@ -1378,7 +1377,14 @@
     "autoLockOff": "Aus",
     "groupTasks": "Aufgaben",
     "groupExport": "Export",
-    "groupSecurity": "Sicherheit"
+    "groupSecurity": "Sicherheit",
+    "sectionVault": "Vault",
+    "vaultName": "Name",
+    "vaultLookHint": "Das Symbol steht klein auf der Karte des Vaults und groß dahinter, in seiner Farbe.",
+    "dangerZone": "Gefahrenzone",
+    "deleteVault": "Vault löschen",
+    "deleteVaultHint": "Nimmt den Vault aus der Liste. Auf Wunsch werden auch seine Datenbank und Bilder gelöscht – das lässt sich nicht rückgängig machen.",
+    "vaultLook": "Symbol und Farbe"
   },
   "autoBackup": {
     "hint": "Sichert die angehakten Vaults nach Plan, solange Emerald läuft – auch gesperrte. Jede Sicherung ist eine Rohkopie und behält den Schutz des Vaults: Die Sicherung eines verschlüsselten Vaults öffnet sich nur mit dessen Passwort oder Wiederherstellungsschlüssel, die eines unverschlüsselten kann jeder lesen.",
@@ -1746,7 +1752,8 @@
     "backup": "Sicherung",
     "themeSystem": "Wie System",
     "themeSystemShowing": "System · {{name}}",
-    "themeSystemHint": "Hell oder dunkel wie das Betriebssystem — mit dem zuletzt gewählten hellen und dunklen Design."
+    "themeSystemHint": "Hell oder dunkel wie das Betriebssystem — mit dem zuletzt gewählten hellen und dunklen Design.",
+    "chooseSettingsVault": "Vault wählen, dessen Einstellungen du siehst (gerade {{name}})"
   },
   "emeraldImport": {
     "title": "Import",

@@ -1,16 +1,24 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
-import { useSettingsStore } from '../../../store/settingsStore';
+import { useShownVaultSettings } from '../../../hooks/useSettingValue';
+import { fontStack } from '../../../themes/theme';
 import SettingsSection, { SettingsCardBody } from './SettingsSection';
 
-/** The editor section's sample: a line in the editor's font and size, as an entry shows it. */
+/** The editor section's sample: a line in the editor's font and size, as an entry shows it —
+ *  the shown vault's, which need not be the open one whose font the page has. */
 export function EditorSample() {
   const { t } = useTranslation();
+  const { appearance } = useShownVaultSettings();
   return (
     <SettingsSection title={t('settings.editorSample')}>
       <SettingsCardBody>
-        <p className="settings-editor-sample">{t('settings.editorSampleText')}</p>
+        <p
+          className="settings-editor-sample"
+          style={{ fontFamily: fontStack(appearance.editorFont, 'serif'), fontSize: appearance.editorFontSize }}
+        >
+          {t('settings.editorSampleText')}
+        </p>
       </SettingsCardBody>
     </SettingsSection>
   );
@@ -23,7 +31,7 @@ export function EditorSample() {
  */
 export function ImageFlow() {
   const { t } = useTranslation();
-  const images = useSettingsStore((s) => s.settings.images);
+  const { images } = useShownVaultSettings();
   const steps = [
     {
       on: images.optimizePhotos,

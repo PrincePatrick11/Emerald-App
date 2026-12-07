@@ -1,8 +1,8 @@
 import {
   ALargeSmall, BookOpen, Calendar, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, HardDrive, History,
   Image, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play,
-  Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, Type, Weight,
-  WholeWord, Wind,
+  Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, Type, Vault as VaultIcon,
+  Weight, WholeWord, Wind,
 } from 'lucide-react';
 import { LANGUAGE_OPTIONS, type AppLanguage } from '../../i18n';
 import {
@@ -33,6 +33,8 @@ import {
 
 export const SETTINGS_SECTIONS = [
   { id: 'general', icon: Sun, labelKey: 'settings.sectionGeneral', placement: 'list' },
+  // The vault itself — its name, its sign and colour, deleting it (`VaultSection`): kept in `vaults.json`, not a setting.
+  { id: 'vault', icon: VaultIcon, labelKey: 'settings.sectionVault', own: true, withoutSettingsFile: true, placement: 'list' },
   { id: 'appearance', icon: Type, labelKey: 'settings.sectionAppearance', placement: 'list' },
   { id: 'editor', icon: PenLine, labelKey: 'settings.sectionEditor', helpKey: 'settings.sectionEditorHint', placement: 'list' },
   { id: 'entries', icon: FileText, labelKey: 'settings.sectionEntries', placement: 'list' },
