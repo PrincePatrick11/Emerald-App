@@ -1520,6 +1520,10 @@
     @apply h-28 text-[13px];
   }
 
+  .picker-tile-new:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
   .picker-tile-new:hover,
   .start-theme-new:hover {
     border-color: var(--border-strong);

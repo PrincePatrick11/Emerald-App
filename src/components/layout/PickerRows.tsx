@@ -221,13 +221,24 @@ function TileAction({ label, disabled, onClick, children }: {
   );
 }
 
-/** The last tile: a new vault. */
-export function CreateTile({ onClick }: { onClick: () => void }) {
+/** Dashed tile at the end of the row: create a new vault. */
+export function CreateTile({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   const { t } = useTranslation();
   return (
-    <button type="button" className="picker-tile-new" onClick={onClick}>
+    <button type="button" className="picker-tile-new" disabled={disabled} onClick={onClick}>
       <Plus size={16} />
       {t('vault.add')}
+    </button>
+  );
+}
+
+/** Dashed tile: add a vault that already exists on disk (picked by its emerald.db). */
+export function OpenTile({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <button type="button" className="picker-tile-new" disabled={disabled} onClick={onClick}>
+      <FolderOpen size={16} />
+      {t('vault.open')}
     </button>
   );
 }

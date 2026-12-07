@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
-import { ChevronLeft, FolderOpen, Vault } from 'lucide-react';
+import { ChevronLeft, Vault } from 'lucide-react';
 import { activeVault, hasActiveVault, useVaultStore } from '../../store/vaultStore';
 import { ensureVaultReady, useVaultKeyStore, VAULT_KEY_CANCELLED } from '../../store/vaultKeyStore';
 import { closeVaultPicker, openCockpitPage, useVaultPickerStore } from '../../store/vaultPickerStore';
@@ -18,7 +18,7 @@ import { keyErrorOf, vaultKeyStatus } from '../../lib/vaultKeys';
 import { useSettingsStore } from '../../store/settingsStore';
 import { vaultOpenErrorKey } from '../../lib/db';
 import { hideLoadingScreen, hideSplash, showLoadingScreen } from '../../lib/splash';
-import { CreateRow, CreateTile, VaultRow } from './PickerRows';
+import { CreateRow, CreateTile, OpenTile, VaultRow } from './PickerRows';
 import CrumbVaultChoice from './start/CrumbVaultChoice';
 import { selectSettingsReadable, useViewedSettingsStore, viewVaultSettings } from '../../store/viewedSettingsStore';
 import { DEFAULT_VAULT_LOOK, type VaultLook } from '../../lib/vaultSymbols';
@@ -497,12 +497,6 @@ export default function VaultPicker() {
               icon={<Vault size={12} />}
               label={t('vault.title')}
               headingRef={headingRef}
-              aside={
-                <button type="button" className="start-foot-action" onClick={handleOpenExisting}>
-                  <FolderOpen size={12} />
-                  {t('vault.open')}
-                </button>
-              }
             >
               {(notice || error) && (
                 <p className="pb-2 text-xs text-danger">{notice ? t(notice) : error}</p>
@@ -544,8 +538,11 @@ export default function VaultPicker() {
                         onCancel={closeEditor}
                       />
                     ) : (
-                      <CreateTile onClick={openCreateRow} />
+                      <CreateTile disabled={busy} onClick={openCreateRow} />
                     )}
+                  </li>
+                  <li>
+                    <OpenTile disabled={busy} onClick={handleOpenExisting} />
                   </li>
                 </ul>
               </div>
