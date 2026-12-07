@@ -181,6 +181,9 @@ function EncryptedVaultSecurity({ vaultId, onBlockClose }: {
   const { t } = useTranslation();
   const changePassword = useVaultStore((s) => s.changePassword);
   const lockActive = useVaultStore((s) => s.lockActive);
+  // Locking ends "remember on this device", and unlocking may set it again:
+  // a page that stays mounted across a lock reads it afresh afterwards.
+  const locked = useVaultStore((s) => s.locked);
 
   const [keychain, setKeychain] = useState(true);
   const [remembered, setRemembered] = useState(false);
@@ -198,9 +201,18 @@ function EncryptedVaultSecurity({ vaultId, onBlockClose }: {
   useEffect(() => {
     let live = true;
     keychainAvailable().then((available) => { if (live) setKeychain(available); }, () => {});
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    // A lock ends remembering: the switch behind the password question says so.
+    if (locked) { setRemembered(false); return; }
+    // A switch that lost its race against the lock is no keychain error.
+    setRememberError(false);
+    let live = true;
     isVaultRemembered(vaultId).then((value) => { if (live) setRemembered(value); }, () => {});
     return () => { live = false; };
-  }, [vaultId]);
+  }, [vaultId, locked]);
 
   // The section must not be left during re-encryption nor with an unsaved
   // recovery key.
@@ -277,7 +289,7 @@ function EncryptedVaultSecurity({ vaultId, onBlockClose }: {
           <Button
             tone="neutral"
             title={t('security.lockTooltip')}
-            disabled={holding}
+            disabled={holding || rememberBusy}
             onClick={() => void lockActive()}
           >
             <Lock size={14} />

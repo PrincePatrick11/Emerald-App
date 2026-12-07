@@ -434,14 +434,14 @@ An encrypted vault's entries, images, drafts and backups are unreadable without 
 
 **Unlocking.** Opening or switching to an encrypted vault asks for its password. Leaving a vault locks it. If you forgot the password, **Forgot your password?** takes the recovery key and a new password, and gives you a new recovery key; the old one stops working.
 
-**Remember on this device** (a switch in the password dialog and in Cockpit → Security) keeps the vault's key in the operating system's keychain, so the vault opens without a password on this computer. The files in the vault folder stay encrypted either way. The switch is missing where the system has no keychain.
+**Remember on this device** (a switch in the password dialog and in Cockpit → Security) keeps the vault's key in the operating system's keychain, so the vault opens without a password on this computer. The files in the vault folder stay encrypted either way. Locking the vault — **Lock now**, the lock on its tile, or locking automatically — turns remembering off: from then on the password is needed, after a restart too, until the switch is turned on again (or ticked in the password dialog). Switching to another vault locks the one left too, but keeps it remembered. The switch is missing where the system has no keychain.
 
 **Cockpit → Security** shows, for an unencrypted vault, only **Encrypt vault**: a new password, entered twice. Everything in the vault is encrypted under a new key, with a progress bar as for a password change, the open tabs come back afterwards, and you get the recovery key. This cannot be undone. Backups the vault made before stay unencrypted, which the page says; delete them if no one should read them.
 
 For an encrypted vault it covers three things:
 
 - **Remember on this device** — on or off.
-- **Lock now** — closes the vault and asks for the password again, even if it is remembered. While the password is asked, no content stays on screen; once unlocked, the vault's tabs come back.
+- **Lock now** — closes the vault, turns remembering off and asks for the password again. While the password is asked, no content stays on screen; once unlocked, the vault's tabs come back.
 - **Change password** — enter the current password and a new one. The vault is re-encrypted under a new key and you get a new recovery key. Depending on its size this takes a moment; a progress bar shows how far it is, and if the volume does not have enough free space for the copy, Emerald says how much is needed and how much is free before it writes anything. An interruption — a crash, a power cut — leaves the vault usable and finishes or discards the work on the next start. The open tabs come back afterwards, and the window stays open until the new recovery key is confirmed. Backups made earlier still open with the password they were made with.
 
 **What encryption does not do.**

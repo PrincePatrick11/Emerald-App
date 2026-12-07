@@ -78,8 +78,8 @@ interface VaultStore {
    */
   encryptActive: (password: string) => Promise<ReencryptResult | null>;
   /**
-   * Locks the open vault and asks for the password right away — even if it is
-   * remembered. Running edits are asked about first; `askAboutEdits: false`
+   * Locks the open vault, ends "remember on this device" for it and asks for
+   * the password right away. Running edits are asked about first; `askAboutEdits: false`
    * (the lock after a while without input) saves them without asking.
    */
   lockActive: (options?: { askAboutEdits?: boolean }) => Promise<void>;
@@ -403,7 +403,13 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     const id = get().activeVaultId;
     set({ locked: true });
     try {
-      await withDbClosed(() => lockVault(id));
+      // Locking ends "remember on this device": afterwards the password is
+      // needed, after a restart too. A keychain that does not answer fails
+      // only that part — the key has left memory and the databases are closed
+      // before it is asked — so the password question still follows.
+      await withDbClosed(() => lockVault(id, { forget: true }).catch((e: unknown) => {
+        console.error('[vault] forgetting the remembered key failed', e);
+      }));
       await openActiveVault({ askPassword: true });
     } catch (err) {
       // Not unlocked — cancelled or failed: no vault is open,
