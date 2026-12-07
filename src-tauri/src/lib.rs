@@ -383,12 +383,19 @@ async fn ensure_app_storage_dirs(app: tauri::AppHandle) -> Result<(), String> {
 /// the app's own WebView2 / WKWebView / WebKitGTK does the same job
 /// with smaller install, modern CSS, and native color emoji.
 ///
-/// `page_size`, when present, is `(width_in, height_in)` in inches and
-/// overrides the default A4 page with a custom size, edge to edge — on
-/// Windows only; the frontend passes none at present.
+/// `paper` is the page every export prints on — the vault's "PDF paper",
+/// A4 when absent. `page_size`, when present, is `(width_in, height_in)` in
+/// inches and overrides it with a custom size, edge to edge — on Windows
+/// only; the frontend passes none at present.
 #[tauri::command]
-async fn export_pdf(app: tauri::AppHandle, html: String, path: String, page_size: Option<(f64, f64)>) -> Result<(), String> {
-    pdf_export::export_pdf(&app, html, path, page_size).await
+async fn export_pdf(
+    app: tauri::AppHandle,
+    html: String,
+    path: String,
+    page_size: Option<(f64, f64)>,
+    paper: Option<pdf_export::Paper>,
+) -> Result<(), String> {
+    pdf_export::export_pdf(&app, html, path, page_size, paper.unwrap_or_default()).await
 }
 
 /// Builds and installs the native application menu.

@@ -45,7 +45,7 @@ function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images'): () =>
  */
 function newEntryView(savedView: string, entry: { id: string; content: string; created_at: string }): ActiveView {
   return entryBlockSummary(entry).effects.lockEntry
-    ? entryView(entry.id, savedView)
+    ? entryView(entry.id, savedView, 'view')
     : { ...entryView(entry.id, savedView, 'edit'), isNew: true };
 }
 

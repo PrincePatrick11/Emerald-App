@@ -46,7 +46,7 @@ const PAGE_LOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30
 /// (many pages) is still realistically a couple of seconds.
 const PRINT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// The page is A4 with the export's margins (`super::A4_INCHES`), set as a
+/// The page is `paper` with the export's margins (`super::Paper::inches`), set as a
 /// custom media size via `ICoreWebView2Environment6::CreatePrintSettings` —
 /// WebView2 would otherwise fall back to the system's default (Letter in the
 /// US). `page_size`, when present, is `(width_in, height_in)` in inches and
@@ -56,6 +56,7 @@ pub async fn export_pdf(
     html: String,
     path: String,
     page_size: Option<(f64, f64)>,
+    paper: super::Paper,
 ) -> Result<(), String> {
     eprintln!(
         "emerald pdf-export (webview2): invoked ({} bytes html → {})",
@@ -131,13 +132,16 @@ pub async fn export_pdf(
                 }
             };
 
-            // The page: A4 with the export's margins, the same on every
+            // The page: the chosen paper with the export's margins, the same on every
             // system — or the size the caller asked for (none at present),
             // edge to edge. Any failure along this path just falls back to
             // WebView2's default page rather than aborting the whole export.
             let (width_in, height_in, margin_v, margin_h) = match page_size {
                 Some((w, h)) => (w, h, 0.0, 0.0),
-                None => (super::A4_INCHES.0, super::A4_INCHES.1, super::MARGIN_VERTICAL_IN, super::MARGIN_HORIZONTAL_IN),
+                None => {
+                    let (w, h) = paper.inches();
+                    (w, h, super::MARGIN_VERTICAL_IN, super::MARGIN_HORIZONTAL_IN)
+                }
             };
             let print_settings: Option<ICoreWebView2PrintSettings> = {
                 let build = || -> windows::core::Result<ICoreWebView2PrintSettings> {

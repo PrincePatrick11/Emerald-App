@@ -38,7 +38,7 @@ Fonts, interface size and editor text size are the open vault's **appearance set
 
 ```
 device.json ('theme', 'customThemes'), or the localStorage boot mirror before it is read
-    ↓
+    ↓  ('system' is first resolved to the light or dark theme last chosen, see below)
 normalizeThemeSelection(raw, customThemes)
     ├─ raw is 'custom:<id>' of a theme in the list → return as-is
     ├─ raw is 'custom:<id>' of no theme here       → DEFAULT_THEME_ID ('emerald-noctis')
@@ -78,6 +78,12 @@ async function applyAppearance(appearance: AppearanceSettings) {
 ### Theme, font and size options
 
 `ThemeId`, `FontId` (the shipped fonts; a setting is a `FontChoice`, see [Font System](#font-system)), `UIScale`, `EditorFontSize` and their option lists (`THEME_OPTIONS`, `FONT_OPTIONS`, `UI_SCALE_OPTIONS` — 90/100/110/120 — and `EDITOR_FONT_SIZE_OPTIONS` — 14/15/16/17/18/20/22) live in `src/themes/theme.ts`. The cockpit's Design card and page (`StartAppearance`) render the theme choice from them, the settings the fonts (through `FontPicker`) and sizes, from their descriptions in the settings catalog.
+
+### Like the system, reduced motion
+
+**The theme setting is a `ThemeChoice`**: a theme id or `system`. Every option in `THEME_OPTIONS` (and every custom theme) has a `base`, light or dark; choosing a theme remembers it as `lightTheme` or `darkTheme` (`withTheme` in `store/deviceStore.ts`), and `system` shows the one of the two that `prefers-color-scheme` asks for (`resolveThemeChoice`, `shownTheme` in `lib/deviceSettings.ts`) — at first Parchment and Noctis. The store listens to the media query and switches live; `index.html`'s boot script resolves `system` the same way from the mirror keys `theme-light`/`theme-dark`, so the first frame is right.
+
+**Reduced motion** (`reduceMotion`, a device setting) sets `html[data-reduce-motion]`; the last rules of `index.css` switch every animation and transition off under it, on top of the system's `prefers-reduced-motion` — except the spinners (`.animate-spin`; a stopped one looks like a hang) and the loading screen, which `public/splash.css` calms on its own as under the system's setting, before the first frame too: `index.html` sets the attribute from the `reduce-motion` mirror —, and give the two effects that carry meaning (a tab asking for attention, a block just revealed) a still form. Code that animates from script asks `prefersReducedMotion()` in `themes/theme.ts`, which answers for both.
 
 ### Tailwind bridge
 

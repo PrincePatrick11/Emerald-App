@@ -22,6 +22,7 @@ import { pdfCss, tagStyle } from './exportStyle';
 import { formatEntryDateLong } from './formatDate';
 import { SHOW_ALL, type ExportOrder, type ExportShow } from './exportMenu';
 import i18n from '../i18n';
+import { useSettingsStore } from '../store/settingsStore';
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -254,7 +255,7 @@ export function exportDate(iso: string | Date): string {
   return format(new Date(iso), 'MMMM d, yyyy');
 }
 
-/** The date atop an entry in PDF and HTML, in the app language: 28. November 2026. */
+/** The date atop an entry in PDF and HTML: the app language's long form (28. November 2026), or the date format chosen under Cockpit → General. */
 export function exportDisplayDate(iso: string | Date): string {
   return formatEntryDateLong(iso);
 }
@@ -390,7 +391,8 @@ export async function exportAsPDF(items: readonly ExportItem[], file: ExportFile
 </html>`;
 
   try {
-    await invoke('export_pdf', { html: fullHtml, path });
+    // The vault's "PDF paper" (Cockpit → Entries); the page is set natively, not by `@page`.
+    await invoke('export_pdf', { html: fullHtml, path, paper: useSettingsStore.getState().settings.export.pdfPaper });
     await message(i18n.t('emeraldExport.pdfSaved', { path }), { title: i18n.t('emeraldExport.title'), kind: 'info' });
   } catch (err) {
     console.error('[emerald] export_pdf: failed', err);

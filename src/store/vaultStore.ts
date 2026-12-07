@@ -23,7 +23,8 @@ import { resetTabs } from './tabStore';
 import { closePreview } from './previewStore';
 import { useUndoStore } from './undoStore';
 import { useSettingsStore } from './settingsStore';
-import { resolveOpenEdits } from '../lib/openEdits';
+import { withoutAutoLock } from '../lib/autoLock';
+import { resolveOpenEdits, saveOpenEdits } from '../lib/openEdits';
 import { changeVaultPassword, encryptVault, keyErrorOf, lockVault, type CreatedKey } from '../lib/vaultKeys';
 import { ensureVaultReady, useVaultKeyStore, VAULT_KEY_CANCELLED } from './vaultKeyStore';
 import { hideSplash } from '../lib/splash';
@@ -76,8 +77,12 @@ interface VaultStore {
    * way back. Afterwards everything is reloaded, as after `changePassword`.
    */
   encryptActive: (password: string) => Promise<ReencryptResult | null>;
-  /** Locks the open vault and asks for the password right away — even if it is remembered. */
-  lockActive: () => Promise<void>;
+  /**
+   * Locks the open vault and asks for the password right away — even if it is
+   * remembered. Running edits are asked about first; `askAboutEdits: false`
+   * (the lock after a while without input) saves them without asking.
+   */
+  lockActive: (options?: { askAboutEdits?: boolean }) => Promise<void>;
 }
 
 /** A re-encryption's new recovery key — and whether reloading afterwards failed. */
@@ -88,7 +93,12 @@ export type ReencryptResult = CreatedKey & { reopenFailed?: true };
  * plain one — and reloads everything afterwards: the images are named
  * differently. `null` if a running edit should continue.
  */
-async function reencryptActive(id: string, run: () => Promise<CreatedKey>): Promise<ReencryptResult | null> {
+function reencryptActive(id: string, run: () => Promise<CreatedKey>): Promise<ReencryptResult | null> {
+  // The lock after a while without input would be undone by the reload at the end.
+  return withoutAutoLock(() => runReencryption(id, run));
+}
+
+async function runReencryption(id: string, run: () => Promise<CreatedKey>): Promise<ReencryptResult | null> {
   // Like a switch: settle open edits, write drafts out —
   // the re-encryption rewrites them under the new key.
   if (!(await resolveOpenEdits())) return null;
@@ -382,8 +392,12 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     return reencryptActive(id, () => encryptVault(id, password, undefined));
   },
 
-  lockActive: async () => {
-    if (!(await resolveOpenEdits())) return;
+  lockActive: async ({ askAboutEdits = true } = {}) => {
+    if (askAboutEdits) {
+      if (!(await resolveOpenEdits())) return;
+    } else {
+      await saveOpenEdits();
+    }
     await drainSerialized();
     await detachDrafts();
     const id = get().activeVaultId;

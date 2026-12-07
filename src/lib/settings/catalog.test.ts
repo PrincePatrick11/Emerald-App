@@ -69,9 +69,26 @@ describe('vault settings from the catalog', () => {
       emojis: { defaults: null },
       images: { maxEdge: null, maxSizeMb: null, optimizePhotos: true },
       tags: { createInline: true },
-      editor: { markdownShortcuts: true, typography: true, autoLinks: true },
+      // The settings added later default to what the app did before them.
+      editor: {
+        markdownShortcuts: true, typography: true, autoLinks: true,
+        openEntriesIn: 'view', wordCount: true, confirmExternalLinks: false,
+      },
       templates: { defaultTemplateId: null },
-      tabs: { openInBackground: true },
+      tabs: { openInBackground: true, restoreOnStart: true, newTabShows: 'allEntries', listClickOpens: 'sameTab' },
+      tasks: { defaultPriority: 'medium' },
+      export: { pdfPaper: 'a4' },
+      security: { autoLockMinutes: null },
+    });
+  });
+
+  it('reads a settings file from before the new settings with their defaults', () => {
+    const read = normalizeVaultSettings({ editor: { typography: false }, tabs: { openInBackground: false } });
+    expect(read.editor).toMatchObject({ typography: false, openEntriesIn: 'view', wordCount: true, confirmExternalLinks: false });
+    expect(read.tabs).toEqual({ openInBackground: false, restoreOnStart: true, newTabShows: 'allEntries', listClickOpens: 'sameTab' });
+    expect(read.security.autoLockMinutes).toBeNull();
+    expect(normalizeVaultSettings({ security: { autoLockMinutes: 7 }, export: { pdfPaper: 'legal' } })).toMatchObject({
+      security: { autoLockMinutes: null }, export: { pdfPaper: 'a4' },
     });
   });
 
@@ -126,9 +143,15 @@ describe('settings through a backup', () => {
     emojis: { defaults: ['🌙', '✨'] },
     images: { maxEdge: 2560, maxSizeMb: 5, optimizePhotos: false },
     tags: { createInline: false },
-    editor: { markdownShortcuts: false, typography: true, autoLinks: false },
+    editor: {
+      markdownShortcuts: false, typography: true, autoLinks: false,
+      openEntriesIn: 'edit', wordCount: false, confirmExternalLinks: true,
+    },
     templates: { defaultTemplateId: 'tpl-ritual' },
-    tabs: { openInBackground: false },
+    tabs: { openInBackground: false, restoreOnStart: false, newTabShows: 'currentView', listClickOpens: 'newTab' },
+    tasks: { defaultPriority: 'high' },
+    export: { pdfPaper: 'letter' },
+    security: { autoLockMinutes: 15 },
   };
 
   it('arrive unchanged after a round through the file', () => {
@@ -151,7 +174,11 @@ describe('settings through a backup', () => {
 
 describe('device settings from the catalog', () => {
   it('check the language and a theme against the custom themes beside it', () => {
-    expect(normalizeDeviceSettings({})).toEqual({ version: 1, language: 'en', theme: 'emerald-noctis', customThemes: [] });
+    expect(normalizeDeviceSettings({})).toEqual({
+      version: 1, language: 'en', theme: 'emerald-noctis', lightTheme: 'emerald-parchment', darkTheme: 'emerald-noctis',
+      customThemes: [], startup: 'lastVault', dateFormat: 'language', timeFormat: 'language', weekStart: 'language',
+      reduceMotion: false,
+    });
     expect(normalizeDeviceSettings({ language: 'de', theme: 'emerald-parchment' })).toMatchObject({ language: 'de', theme: 'emerald-parchment' });
     expect(normalizeDeviceSettings({ language: 'xx', theme: 'custom:gone' })).toMatchObject({ language: 'en', theme: 'emerald-noctis' });
   });

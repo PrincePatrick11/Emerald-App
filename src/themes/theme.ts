@@ -12,14 +12,68 @@ export type FontId = 'inter' | 'source-sans-3' | 'nunito' | 'ibm-plex-sans' | 'a
 
 export const DEFAULT_THEME_ID: ThemeId = 'emerald-noctis';
 
+/** The light theme "like the system" starts with until a light one is chosen. */
+export const DEFAULT_LIGHT_THEME_ID: ThemeId = 'emerald-parchment';
+
 /** A new theme additionally needs a branch in the boot script in
  *  `index.html` — it runs before the bundle and cannot call
  *  `normalizeThemeId()`. Without the branch, the new theme starts with the
  *  colours of Noctis's loading screen. */
-export const THEME_OPTIONS: Array<{ id: ThemeId; label: string }> = [
-  { id: 'emerald-noctis', label: 'Emerald Noctis' },
-  { id: 'emerald-parchment', label: 'Emerald Parchment' },
+export const THEME_OPTIONS: Array<{ id: ThemeId; label: string; base: 'dark' | 'light' }> = [
+  { id: 'emerald-noctis', label: 'Emerald Noctis', base: 'dark' },
+  { id: 'emerald-parchment', label: 'Emerald Parchment', base: 'light' },
 ];
+
+/** "Like the system": light or dark as the operating system is set, live. */
+export const SYSTEM_THEME = 'system';
+/** What the design is set to: a theme, or the system's light or dark. */
+export type ThemeChoice = ThemeSelection | typeof SYSTEM_THEME;
+
+/** Whether a theme is light or dark — a custom theme says so in its file. */
+export function themeBase(selection: ThemeSelection, customThemes: CustomTheme[]): 'dark' | 'light' {
+  const custom = customThemes.find((theme) => customThemeSelection(theme.id) === selection);
+  if (custom) return custom.base;
+  return THEME_OPTIONS.find((option) => option.id === selection)?.base ?? 'dark';
+}
+
+const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
+const canAskSystem = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+
+/** The operating system's wish, as the WebView reports it. */
+export function systemPrefersDark(): boolean {
+  return canAskSystem() ? window.matchMedia(DARK_SCHEME_QUERY).matches : true;
+}
+
+/** Calls `onChange` whenever the system switches between light and dark; returns the unsubscribe. */
+export function watchSystemDark(onChange: () => void): () => void {
+  if (!canAskSystem()) return () => {};
+  const query = window.matchMedia(DARK_SCHEME_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/** The theme a choice shows now: itself, or for "like the system" the light or the dark one remembered. */
+export function resolveThemeChoice(
+  choice: ThemeChoice,
+  remembered: { light: ThemeSelection; dark: ThemeSelection },
+  prefersDark: boolean,
+): ThemeSelection {
+  if (choice !== SYSTEM_THEME) return choice;
+  return prefersDark ? remembered.dark : remembered.light;
+}
+
+/** A stored choice: "like the system" or a theme as `normalizeThemeSelection` checks it. */
+export function normalizeThemeChoice(raw: string | null, customThemes: CustomTheme[]): ThemeChoice {
+  return raw === SYSTEM_THEME ? SYSTEM_THEME : normalizeThemeSelection(raw, customThemes);
+}
+
+/** The light or dark theme "like the system" shows: one of that base, else the built-in one. */
+export function normalizeBaseTheme(raw: string | null, customThemes: CustomTheme[], base: 'dark' | 'light'): ThemeSelection {
+  const fallback = base === 'light' ? DEFAULT_LIGHT_THEME_ID : DEFAULT_THEME_ID;
+  if (!raw || raw === SYSTEM_THEME) return fallback;
+  const selection = normalizeThemeSelection(raw, customThemes);
+  return themeBase(selection, customThemes) === base ? selection : fallback;
+}
 
 export const DEFAULT_UI_FONT_ID: FontId = 'inter';
 export const DEFAULT_EDITOR_FONT_ID: FontId = 'lora';
@@ -190,4 +244,21 @@ export function applyAreaFocus(focus: AreaFocus) {
 
 export function applyEditorFontSize(size: EditorFontSize) {
   document.documentElement.style.setProperty('--editor-font-size', `${size}px`);
+}
+
+/**
+ * "Reduce motion" (Cockpit → Appearance): `data-reduce-motion` on the root,
+ * which the stylesheet treats like the system's `prefers-reduced-motion` —
+ * no animations, transitions or flashing. The system's wish keeps working
+ * whether this is on or off.
+ */
+export function applyReduceMotion(reduce: boolean) {
+  if (reduce) document.documentElement.dataset.reduceMotion = '';
+  else delete document.documentElement.dataset.reduceMotion;
+}
+
+/** Whether motion is to be left out — this device's choice or the system's. For scrolling done by script. */
+export function prefersReducedMotion(): boolean {
+  return 'reduceMotion' in document.documentElement.dataset
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

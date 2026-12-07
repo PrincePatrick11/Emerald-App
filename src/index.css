@@ -1559,6 +1559,15 @@
     @apply flex flex-col gap-1 flex-1 rounded p-1.5;
   }
 
+  /* "Like the system": the light and the dark theme it shows, side by side in one preview's room. */
+  .start-theme-system {
+    @apply grid grid-cols-2 gap-1;
+  }
+
+  .start-theme-system > .start-theme-preview {
+    @apply pl-2;
+  }
+
   .start-theme-sheet > span {
     @apply block rounded-full;
   }
@@ -2046,6 +2055,12 @@
 
   .settings-row-control {
     @apply flex justify-end min-w-0 ml-auto;
+  }
+
+  /* What a choice looks like in use, grey before its control ("06.12.2026"). */
+  .settings-row-sample {
+    @apply text-xs tabular-nums whitespace-nowrap;
+    color: var(--text-muted);
   }
 
   /* The password fields side by side, one above the other when narrow. */
@@ -6481,4 +6496,26 @@ html[data-theme] .panel-interactive.row-selected:hover {
   margin-left: 0;
   overflow: visible;
   opacity: 1;
+}
+
+/* "Reduce motion" chosen in the cockpit (`applyReduceMotion`): what the
+   `prefers-reduced-motion` blocks above do for their parts, for every part
+   at once — no animation, no transition, no smooth scrolling. Where those
+   blocks put a still mark in place of a flash, it is repeated here. Kept, as
+   under the system's setting: the spinners — a stopped one looks like a hang —
+   and the loading screen, which `public/splash.css` calms on its own. */
+html[data-reduce-motion] :not(.animate-spin, #splash, #splash *),
+html[data-reduce-motion] :not(.animate-spin, #splash, #splash *)::before,
+html[data-reduce-motion] :not(.animate-spin, #splash, #splash *)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduce-motion][data-theme] .tab-item[data-attention] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+html[data-reduce-motion] .block-stack-item--revealed > .block-frame::after {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
 }

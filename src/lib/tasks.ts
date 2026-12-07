@@ -80,7 +80,7 @@ export function dueFrame(now: Date, weekStartsOn: number): DueFrame {
   return { today: localIsoDay(now), weekEnd: localIsoDay(end) };
 }
 
-/** The frame for now, the week starting as the app's language has it. */
+/** The frame for now, the week starting on the chosen day (Cockpit → General) or as the app's language has it. */
 export function currentDueFrame(): DueFrame {
   return dueFrame(new Date(), weekdaysInLocaleOrder()[0]);
 }

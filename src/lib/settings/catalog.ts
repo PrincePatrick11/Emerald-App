@@ -1,15 +1,22 @@
 import {
-  ALargeSmall, Columns2, Cloud, FileText, HardDrive, Image, Languages, Link, ListOrdered, Maximize2, Palette,
-  PanelTop, PenLine, Pilcrow, Quote, ShieldCheck, Smartphone, Smile, Sparkles, SwatchBook, Tag, Trash2, Type, Weight,
+  ALargeSmall, BookOpen, Calendar, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, HardDrive, History,
+  Image, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play,
+  Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, Type, Weight,
+  WholeWord, Wind,
 } from 'lucide-react';
 import { LANGUAGE_OPTIONS, type AppLanguage } from '../../i18n';
 import {
-  DEFAULT_EDITOR_FONT_ID, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_THEME_ID, DEFAULT_UI_FONT_ID, DEFAULT_UI_SCALE,
-  EDITOR_FONT_SIZE_OPTIONS, UI_SCALE_OPTIONS, normalizeEditorFont, normalizeThemeSelection, normalizeUIFont,
-  type ThemeSelection,
+  DEFAULT_EDITOR_FONT_ID, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, DEFAULT_UI_FONT_ID,
+  DEFAULT_UI_SCALE, EDITOR_FONT_SIZE_OPTIONS, UI_SCALE_OPTIONS, normalizeBaseTheme, normalizeEditorFont,
+  normalizeThemeChoice, normalizeUIFont, type ThemeChoice, type ThemeSelection,
 } from '../../themes/theme';
 import { normalizeCustomThemes, type CustomTheme } from '../../themes/customTheme';
 import { asString } from '../helpers';
+import { TASK_PRIORITIES, type TaskPriority } from '../../types';
+import {
+  DATE_FORMATS, TIME_FORMATS, WEEK_STARTS, formatTodayAs, formatWeekday,
+  type DateFormatChoice, type TimeFormatChoice, type WeekStartChoice,
+} from '../formatDate';
 import {
   choiceSetting, fontSetting, listSetting, ownSetting, switchSetting,
   type ChoiceOption, type SectionDef, type SettingDef, type Translate,
@@ -25,6 +32,7 @@ import {
 // ── Sections ──────────────────────────────────────────────────────────────────
 
 export const SETTINGS_SECTIONS = [
+  { id: 'general', icon: Sun, labelKey: 'settings.sectionGeneral', placement: 'list' },
   { id: 'appearance', icon: Type, labelKey: 'settings.sectionAppearance', placement: 'list' },
   { id: 'editor', icon: PenLine, labelKey: 'settings.sectionEditor', helpKey: 'settings.sectionEditorHint', placement: 'list' },
   { id: 'entries', icon: FileText, labelKey: 'settings.sectionEntries', placement: 'list' },
@@ -62,6 +70,9 @@ export const VAULT_SETTING_GROUPS = [
   { id: 'editor', labelKey: 'settings.groupEditor' },
   { id: 'templates', labelKey: 'settings.groupTemplates' },
   { id: 'tabs', labelKey: 'settings.groupTabs' },
+  { id: 'tasks', labelKey: 'settings.groupTasks' },
+  { id: 'export', labelKey: 'settings.groupExport' },
+  { id: 'security', labelKey: 'settings.groupSecurity' },
 ] as const;
 
 export type SettingsGroup = (typeof VAULT_SETTING_GROUPS)[number]['id'];
@@ -99,6 +110,38 @@ function normalizeEmojiList(raw: unknown): string[] | null {
   // Empty would mean: every picker opens without a selection. Better the built-in one then.
   return valid.length ? [...new Set(valid)].slice(0, MAX_EMOJI_DEFAULTS) : null;
 }
+
+/** How an existing entry opens: to read, or straight into editing. */
+export const ENTRY_OPEN_MODES = ['view', 'edit'] as const;
+export type EntryOpenMode = (typeof ENTRY_OPEN_MODES)[number];
+
+/** What a new tab (the plus, a split's new area) shows: "All entries", or the view of the tab worked in. */
+export const NEW_TAB_VIEWS = ['allEntries', 'currentView'] as const;
+export type NewTabView = (typeof NEW_TAB_VIEWS)[number];
+
+/** Where a click on a row of a view opens: in that tab, or in a new tab beside it. */
+export const LIST_CLICK_TARGETS = ['sameTab', 'newTab'] as const;
+export type ListClickTarget = (typeof LIST_CLICK_TARGETS)[number];
+
+/** The paper of a PDF export. */
+export const PDF_PAPERS = ['a4', 'letter'] as const;
+export type PdfPaper = (typeof PDF_PAPERS)[number];
+
+/** Minutes without input until the vault locks itself; `null` = never. */
+export const AUTO_LOCK_MINUTES = [null, 5, 15, 30, 60] as const;
+export type AutoLockMinutes = (typeof AUTO_LOCK_MINUTES)[number];
+
+/** What the app shows when it starts: the vault open last, or the cockpit. */
+export const STARTUP_CHOICES = ['lastVault', 'cockpit'] as const;
+export type StartupChoice = (typeof STARTUP_CHOICES)[number];
+
+/** Options whose labels are translations, one key per value. */
+function labelledOptions<const V extends string>(values: readonly V[], keyOf: (value: V) => string): ChoiceOption<V>[] {
+  return values.map((value) => ({ value, label: (t) => t(keyOf(value)) }));
+}
+
+/** `allEntries` → `AllEntries`: a value as the end of its label's key. */
+const keyPart = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 
 const megabytes = (mb: number, t: (key: string) => string) => `${mb} ${t('common.megabytes')}`;
 
@@ -148,18 +191,47 @@ export const VAULT_SETTINGS = [
     default: null, normalize: normalizeEmojiList, view: 'emojiDefaults',
     summary: (value, t) => (value === null ? t('settings.emojiDefaultsBuiltIn') : String(value.length)),
   }),
+  // Opening and reading.
+  // An existing entry opened anywhere — a list, a link, the search — opens so (`withEntryOpenMode`).
+  choiceSetting({
+    key: 'editor.openEntriesIn', section: 'editor', scope: 'vault', icon: BookOpen, card: 'settings.cardOpening',
+    labelKey: 'settings.openEntriesIn', helpKey: 'settings.openEntriesInHint', default: 'view' as EntryOpenMode,
+    options: labelledOptions(ENTRY_OPEN_MODES, (v) => `settings.openEntriesIn${keyPart(v)}`),
+  }),
+  // The words and characters under the text while editing.
+  switchSetting({
+    key: 'editor.wordCount', section: 'editor', scope: 'vault', icon: WholeWord, card: 'settings.cardOpening',
+    labelKey: 'settings.wordCount', helpKey: 'settings.wordCountHint', default: true,
+  }),
+  // A click on a web address in a text asks before the browser opens it.
+  switchSetting({
+    key: 'editor.confirmExternalLinks', section: 'editor', scope: 'vault', icon: ExternalLink, card: 'settings.cardOpening',
+    labelKey: 'settings.confirmExternalLinks', helpKey: 'settings.confirmExternalLinksHint', default: false,
+  }),
 
   // Entries
   // Whether unknown names become new tags — typed into the tag field, from a
   // template, from a `.emerald` import. Off: only in the tags view. A backup
   // always brings its tags along.
   choiceSetting({
-    key: 'tags.createInline', section: 'entries', scope: 'vault', icon: Tag,
+    key: 'tags.createInline', section: 'entries', scope: 'vault', icon: Tag, card: 'settings.cardTags',
     labelKey: 'settings.tagCreation', helpKey: 'settings.tagCreationHint', default: true,
     options: [
       { value: true, label: (t) => t('settings.tagCreateInline'), title: (t) => t('settings.tagCreateInlineHint') },
       { value: false, label: (t) => t('settings.tagCreateViewOnly'), title: (t) => t('settings.tagCreateViewOnlyHint') },
     ],
+  }),
+  // What a new task starts with — the task dialog and every other way one is made.
+  choiceSetting({
+    key: 'tasks.defaultPriority', section: 'entries', scope: 'vault', icon: Flag, card: 'settings.cardTasks',
+    labelKey: 'settings.defaultPriority', helpKey: 'settings.defaultPriorityHint', default: 'medium' as TaskPriority,
+    options: TASK_PRIORITIES.map((value) => ({ value, label: (t) => t(`tasks.priority.${value}`) })),
+  }),
+  // The page of every PDF export, on Windows and macOS alike.
+  choiceSetting({
+    key: 'export.pdfPaper', section: 'entries', scope: 'vault', icon: FileText, card: 'settings.cardExport',
+    labelKey: 'settings.pdfPaper', helpKey: 'settings.pdfPaperHint', default: 'a4' as PdfPaper,
+    options: labelledOptions(PDF_PAPERS, (v) => `settings.pdfPaper${keyPart(v)}`),
   }),
 
   // Images — all applied in `prepareImageDataUrl` (`lib/imageLimits.ts`).
@@ -204,6 +276,29 @@ export const VAULT_SETTINGS = [
     key: 'tabs.openInBackground', section: 'areas', scope: 'vault', icon: PanelTop,
     labelKey: 'settings.openTabsInBackground', helpKey: 'settings.openTabsInBackgroundHint', default: true,
   }),
+  // Off: a vault opened — at the start or by a switch — begins without its tabs; locking keeps them.
+  switchSetting({
+    key: 'tabs.restoreOnStart', section: 'areas', scope: 'vault', icon: History,
+    labelKey: 'settings.restoreTabs', helpKey: 'settings.restoreTabsHint', default: true,
+  }),
+  choiceSetting({
+    key: 'tabs.newTabShows', section: 'areas', scope: 'vault', icon: SquarePlus,
+    labelKey: 'settings.newTabShows', helpKey: 'settings.newTabShowsHint', default: 'allEntries' as NewTabView,
+    options: labelledOptions(NEW_TAB_VIEWS, (v) => `settings.newTabShows${keyPart(v)}`),
+  }),
+  choiceSetting({
+    key: 'tabs.listClickOpens', section: 'areas', scope: 'vault', icon: MousePointerClick,
+    labelKey: 'settings.listClickOpens', helpKey: 'settings.listClickOpensHint', default: 'sameTab' as ListClickTarget,
+    options: labelledOptions(LIST_CLICK_TARGETS, (v) => `settings.listClickOpens${keyPart(v)}`),
+  }),
+
+  // Security — drawn among an encrypted vault's access rows (`SecurityPage`):
+  // a vault without a password has nothing to lock.
+  choiceSetting({
+    key: 'security.autoLockMinutes', section: 'security', scope: 'vault', icon: Timer, drawnBy: 'section',
+    labelKey: 'settings.autoLock', helpKey: 'settings.autoLockHint', default: null as AutoLockMinutes,
+    options: sizedOptions(AUTO_LOCK_MINUTES, (count, t) => t('settings.autoLockMinutes', { count }), 'settings.autoLockOff'),
+  }),
 
   // Storage
   // Days until a trashed item is deleted for good when the vault opens; `null` = never.
@@ -231,6 +326,40 @@ export const VAULT_SETTINGS = [
 const LANGUAGE_CODES = LANGUAGE_OPTIONS.map((o) => o.code);
 
 export const DEVICE_SETTINGS = [
+  // General — they apply before any vault is open.
+  choiceSetting({
+    key: 'startup', section: 'general', scope: 'device', icon: Play, card: 'settings.cardStart',
+    labelKey: 'settings.startup', helpKey: 'settings.startupHint', default: 'lastVault' as StartupChoice,
+    options: labelledOptions(STARTUP_CHOICES, (v) => `settings.startup${keyPart(v)}`),
+  }),
+  // How dates, times and weeks are written, laid over the language (`setDateOptions`).
+  choiceSetting({
+    key: 'dateFormat', section: 'general', scope: 'device', icon: Calendar, card: 'settings.cardDateTime',
+    labelKey: 'settings.dateFormat', helpKey: 'settings.dateFormatHint', default: 'language' as DateFormatChoice,
+    display: 'menu', sample: (value) => formatTodayAs(value),
+    options: labelledOptions(DATE_FORMATS, (v) => `settings.dateFormat${keyPart(v)}`),
+  }),
+  choiceSetting({
+    key: 'timeFormat', section: 'general', scope: 'device', icon: Clock, card: 'settings.cardDateTime',
+    labelKey: 'settings.timeFormat', helpKey: 'settings.timeFormatHint', default: 'language' as TimeFormatChoice,
+    options: TIME_FORMATS.map((value) => ({
+      value, label: (t) => (value === 'language' ? t('settings.byLanguage') : t('settings.timeFormatHours', { value })),
+    })),
+  }),
+  choiceSetting({
+    key: 'weekStart', section: 'general', scope: 'device', icon: CalendarDays, card: 'settings.cardDateTime',
+    labelKey: 'settings.weekStart', helpKey: 'settings.weekStartHint', default: 'language' as WeekStartChoice,
+    options: WEEK_STARTS.map((value) => ({
+      value, label: (t) => (value === 'language' ? t('settings.byLanguage') : formatWeekday(value, 'long')),
+    })),
+  }),
+
+  // Appearance
+  switchSetting({
+    key: 'reduceMotion', section: 'appearance', scope: 'device', icon: Wind,
+    labelKey: 'settings.reduceMotion', helpKey: 'settings.reduceMotionHint', default: false,
+  }),
+
   ownSetting<'language', AppLanguage>({
     key: 'language', section: 'language', scope: 'device', icon: Languages, labelKey: 'settings.language',
     default: 'en',
@@ -241,10 +370,22 @@ export const DEVICE_SETTINGS = [
     summary: (value) => LANGUAGE_OPTIONS.find((o) => o.code === value)?.label ?? value,
   }),
   // The selection checks against the custom themes beside it in the file.
-  ownSetting<'theme', ThemeSelection>({
+  // `system`: the light or the dark one below, as the operating system is set.
+  ownSetting<'theme', ThemeChoice>({
     key: 'theme', section: 'design', scope: 'device', icon: Palette, labelKey: 'start.design',
     default: DEFAULT_THEME_ID,
-    normalize: (raw, file) => normalizeThemeSelection(asString(raw), normalizeCustomThemes(file.customThemes)),
+    normalize: (raw, file) => normalizeThemeChoice(asString(raw), normalizeCustomThemes(file.customThemes)),
+  }),
+  // The light and the dark theme chosen last: what "like the system" shows.
+  ownSetting<'lightTheme', ThemeSelection>({
+    key: 'lightTheme', section: 'design', scope: 'device', icon: Sun, labelKey: 'start.design',
+    default: DEFAULT_LIGHT_THEME_ID,
+    normalize: (raw, file) => normalizeBaseTheme(asString(raw), normalizeCustomThemes(file.customThemes), 'light'),
+  }),
+  ownSetting<'darkTheme', ThemeSelection>({
+    key: 'darkTheme', section: 'design', scope: 'device', icon: Moon, labelKey: 'start.design',
+    default: DEFAULT_THEME_ID,
+    normalize: (raw, file) => normalizeBaseTheme(asString(raw), normalizeCustomThemes(file.customThemes), 'dark'),
   }),
   ownSetting<'customThemes', CustomTheme[]>({
     key: 'customThemes', section: 'design', scope: 'device', icon: SwatchBook, labelKey: 'start.design',
@@ -266,6 +407,12 @@ export const VAULT_LOCAL_SETTINGS = [
 // ── Lookups for general code ─────────────────────────────────────────────────
 
 export const ALL_SETTINGS: readonly SettingDef[] = [...VAULT_SETTINGS, ...DEVICE_SETTINGS, ...VAULT_LOCAL_SETTINGS];
+
+/** Whether a section's settings all belong to this installation: it can be set without a vault. */
+export function isDeviceSection(section: SectionId): boolean {
+  const defs = settingsInSection(section);
+  return defs.length > 0 && defs.every((def) => def.scope === 'device');
+}
 
 /** A section's settings, in catalog order. */
 export function settingsInSection(section: SectionId): SettingDef[] {

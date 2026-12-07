@@ -3,6 +3,7 @@ import { parseSavedLayout, tabAreaIds, type Layout } from '../lib/areaLayout';
 import { parseSavedTabs, serializeTabs, type SavedTabs } from '../lib/tabs';
 import { restoreTabs, useTabStore, type TabsState } from './tabStore';
 import { restoreLayout, useLayoutStore } from './layoutStore';
+import { useSettingsStore } from './settingsStore';
 
 /**
  * Every vault keeps its own workspace — the layout of the window (the areas,
@@ -28,6 +29,12 @@ const SAVE_DELAY_MS = 300;
 
 /** The vault whose workspace is in the stores — `null` while none is loaded. Then nothing is written. */
 let workspaceVaultId: string | null = null;
+/**
+ * The vault whose workspace was loaded last in this run, kept past its
+ * detaching: the same vault opened again — after locking, re-encrypting, a
+ * password cancelled in between — is not a start, and keeps its tabs.
+ */
+let lastLoadedVaultId: string | null = null;
 /** While `loadVaultWorkspace` fills the stores: the filling itself writes nothing back. */
 let hydrating = false;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -91,8 +98,16 @@ export function flushVaultWorkspace(): void {
   if (workspaceVaultId) write(workspaceVaultId);
 }
 
-/** Loads the workspace of `vaultId` into the stores — at startup and on every vault switch. */
-export function loadVaultWorkspace(vaultId: string): void {
+/**
+ * Loads the workspace of `vaultId` into the stores — at startup (`atStart`)
+ * and on every vault switch. Its tabs come back unless the vault's settings say
+ * not to ("Restore tabs", `tabs.restoreOnStart`, read after the settings are
+ * loaded); the same vault opened again in this run — after locking,
+ * re-encrypting — keeps them regardless. `atStart` keeps the app's start from
+ * counting as such a reopening: React runs the start effect twice in
+ * development, and the second run must still follow the setting.
+ */
+export function loadVaultWorkspace(vaultId: string, { atStart = false }: { atStart?: boolean } = {}): void {
   flushVaultWorkspace();
   let raw: string | null = null;
   try {
@@ -101,14 +116,18 @@ export function loadVaultWorkspace(vaultId: string): void {
     // Without storage the vault starts with the default layout and no tabs.
   }
   const { layout, tabs } = parseSavedWorkspace(raw);
+  const sameVaultAgain = !atStart && vaultId !== '' && vaultId === lastLoadedVaultId;
+  const withTabs = sameVaultAgain || useSettingsStore.getState().settings.tabs.restoreOnStart;
   hydrating = true;
   try {
     restoreLayout(layout);
-    restoreTabs(tabs, layout.main);
+    // Without its tabs the areas they filled go too (`restoreTabs` drops empty ones).
+    restoreTabs(withTabs ? tabs : { areas: {}, focused: null }, layout.main);
   } finally {
     hydrating = false;
   }
   workspaceVaultId = vaultId || null;
+  lastLoadedVaultId = workspaceVaultId;
 }
 
 /** Stops writing the open vault's workspace (pending changes are written first) — on closing it, and before another vault's load. */

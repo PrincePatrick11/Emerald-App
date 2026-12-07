@@ -1,5 +1,5 @@
 import { Archive, type LucideIcon } from 'lucide-react';
-import { LISTED_SECTIONS, SETTINGS_SECTIONS, type SectionId } from '../../../lib/settings/catalog';
+import { LISTED_SECTIONS, SETTINGS_SECTIONS, isDeviceSection, type SectionId } from '../../../lib/settings/catalog';
 import { SECTION_SOON } from '../settings/settingViews';
 
 /**
@@ -28,10 +28,12 @@ export const COCKPIT_SECTIONS = LISTED_SECTIONS;
 export type CockpitPageId = SectionId | CockpitExtraPage['id'];
 
 /**
- * Whether a page can open: design and backup always; a section only with a
- * vault to set, and not one a later version brings (`SECTION_SOON`).
+ * Whether a page can open: design and backup always, and so a section whose
+ * settings all belong to this installation (`isDeviceSection`); any other
+ * section only with a vault to set; never one a later version brings (`SECTION_SOON`).
  */
 export function canOpenCockpitPage(page: CockpitPageId, hasVault: boolean): boolean {
   if (COCKPIT_EXTRA_PAGES.some((p) => p.id === page)) return true;
-  return hasVault && !SECTION_SOON[page as SectionId];
+  if (SECTION_SOON[page as SectionId]) return false;
+  return hasVault || isDeviceSection(page as SectionId);
 }

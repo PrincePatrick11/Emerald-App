@@ -12,6 +12,8 @@ import { useVaultStore } from '../../../store/vaultStore';
 import { useVaultKeyStore } from '../../../store/vaultKeyStore';
 import SettingsSection, { SettingsCardBody, SettingsRow, SettingsStatus } from './SettingsSection';
 import type { CockpitVaultProps, SectionContentProps } from './settingViews';
+import { settingsInSection } from '../../../lib/settings/catalog';
+import SettingRow from './SettingRow';
 
 /**
  * The cockpit vault's key: remember, lock, change password — or, for a plain
@@ -168,7 +170,10 @@ function EncryptSection({ vaultId, onBlockClose, onStarted, onFinished }: {
   );
 }
 
-/** An encrypted vault: remember on this device, lock, change password. */
+/** The catalog's security settings this page draws among the access rows — the lock after a while without input. */
+const ACCESS_ROWS = settingsInSection('security').filter((def) => def.drawnBy === 'section');
+
+/** An encrypted vault: remember on this device, lock, lock by itself, change password. */
 function EncryptedVaultSecurity({ vaultId, onBlockClose }: {
   vaultId: string;
   onBlockClose: (blocked: boolean) => void;
@@ -279,6 +284,7 @@ function EncryptedVaultSecurity({ vaultId, onBlockClose }: {
             {t('security.lock')}
           </Button>
         </SettingsRow>
+        {ACCESS_ROWS.map((def) => <SettingRow key={def.key} def={def} />)}
       </SettingsSection>
 
       <SettingsSection title={t('security.changeTitle')} description={`${t('security.changeHint')} ${t('security.changeTooltip')}`}>

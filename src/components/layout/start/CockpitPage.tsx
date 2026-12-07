@@ -13,7 +13,8 @@ import { openCockpitPage } from '../../../store/vaultPickerStore';
  * the left the pages — the settings' sections, under a line design and
  * backup — and on the right the open one, its heading and its cards.
  * `blocked` holds the page: the other pages cannot be chosen. Without a
- * vault to set (`vaultId` empty) only design and backup can be chosen.
+ * vault to set (`vaultId` empty) only design, backup and the sections of this
+ * installation's settings can be chosen (`canOpenCockpitPage`).
  */
 export default function CockpitPage({ page, blocked, ...contentProps }: {
   page: CockpitPageId;

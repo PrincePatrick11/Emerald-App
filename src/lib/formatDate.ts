@@ -23,6 +23,64 @@ const LOCALE_LOADERS: Record<Exclude<AppLanguage, 'en'>, () => Promise<Locale>> 
 
 const loaded: Record<string, Locale> = { en: enUS };
 
+/**
+ * How dates, times and weeks are written, each either the app language's
+ * (`'language'`) or chosen on this device (Cockpit → General). The choices
+ * are laid over the language's locale (`dateLocaleWith`), so the date-fns
+ * helpers below and the start of the week follow them without knowing them.
+ * The two built on `Intl` instead (`formatDateRange`, `formatIsoDateShort`)
+ * cannot see that locale and check `dateOptions` themselves.
+ */
+export const DATE_FORMATS = ['language', 'dmy-dot', 'mdy-slash', 'dmy-slash', 'ymd-dash'] as const;
+export type DateFormatChoice = (typeof DATE_FORMATS)[number];
+export const TIME_FORMATS = ['language', '24', '12'] as const;
+export type TimeFormatChoice = (typeof TIME_FORMATS)[number];
+/** Monday, Sunday, Saturday — the weeks the world starts on. */
+export const WEEK_STARTS = ['language', 1, 0, 6] as const;
+export type WeekStartChoice = (typeof WEEK_STARTS)[number];
+
+export interface DateOptions {
+  dateFormat: DateFormatChoice;
+  timeFormat: TimeFormatChoice;
+  weekStart: WeekStartChoice;
+}
+
+export const LANGUAGE_DATE_OPTIONS: DateOptions = { dateFormat: 'language', timeFormat: 'language', weekStart: 'language' };
+
+/** A chosen date format: the full date, and the day without its year (the left list's short form). */
+const DATE_PATTERNS: Record<Exclude<DateFormatChoice, 'language'>, { full: string; dayMonth: string }> = {
+  'dmy-dot': { full: 'dd.MM.yyyy', dayMonth: 'dd.MM.' },
+  'mdy-slash': { full: 'MM/dd/yyyy', dayMonth: 'MM/dd' },
+  'dmy-slash': { full: 'dd/MM/yyyy', dayMonth: 'dd/MM' },
+  'ymd-dash': { full: 'yyyy-MM-dd', dayMonth: 'MM-dd' },
+};
+
+const TIME_PATTERNS: Record<Exclude<TimeFormatChoice, 'language'>, string> = {
+  24: 'HH:mm',
+  12: 'h:mm a',
+};
+
+/** The language's locale with the chosen formats and week start laid over it. */
+export function dateLocaleWith(base: Locale, options: DateOptions): Locale {
+  const { dateFormat, timeFormat, weekStart } = options;
+  if (dateFormat === 'language' && timeFormat === 'language' && weekStart === 'language') return base;
+  const date = dateFormat === 'language' ? null : DATE_PATTERNS[dateFormat].full;
+  const time = timeFormat === 'language' ? null : TIME_PATTERNS[timeFormat];
+  return {
+    ...base,
+    formatLong: base.formatLong && {
+      ...base.formatLong,
+      ...(date && { date: () => date }),
+      ...(time && { time: () => time }),
+    },
+    options: { ...base.options, ...(weekStart !== 'language' && { weekStartsOn: weekStart }) },
+  };
+}
+
+/** The language's locale, as loaded. */
+let languageLocale: Locale = enUS;
+let dateOptions: DateOptions = LANGUAGE_DATE_OPTIONS;
+/** What every helper formats with: the language's locale under the chosen options. */
 let activeLocale: Locale = enUS;
 
 /**
@@ -47,7 +105,19 @@ export async function preloadDateLocale(lng: string): Promise<Locale> {
 
 /** Activates a (preloaded) locale for all format* helpers. */
 export function setDateLocale(locale: Locale): void {
-  activeLocale = locale;
+  languageLocale = locale;
+  activeLocale = dateLocaleWith(languageLocale, dateOptions);
+}
+
+/** Applies the device's date, time and week choices to every helper below. */
+export function setDateOptions(options: DateOptions): void {
+  dateOptions = options;
+  activeLocale = dateLocaleWith(languageLocale, dateOptions);
+}
+
+/** Today in a date format as the lists write it (`formatEntryDate`) — the sample beside its choice. */
+export function formatTodayAs(dateFormat: DateFormatChoice): string {
+  return format(new Date(), 'PP', { locale: dateLocaleWith(languageLocale, { ...dateOptions, dateFormat }) });
 }
 
 // 'PP'/'PPP' instead of fixed US patterns: the locale also decides the order
@@ -96,6 +166,10 @@ export function formatIsoDate(iso: string): string {
 
 /** Two days as one range, as short as the app language puts it ("Sep 1 – Nov 28, 2026"); one day if both are the same. */
 export function formatDateRange(from: Date | number, to: Date | number): string {
+  if (dateOptions.dateFormat !== 'language') {
+    const [a, b] = [formatEntryDate(new Date(from)), formatEntryDate(new Date(to))];
+    return a === b ? a : `${a} – ${b}`;
+  }
   return new Intl.DateTimeFormat(activeLocale.code, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(from, to);
 }
 
@@ -106,7 +180,12 @@ export function formatDateRange(from: Date | number, to: Date | number): string 
 export function formatIsoDateShort(iso: string): string {
   const date = isoLocalDate(iso);
   if (!date) return iso;
-  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric';
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  if (dateOptions.dateFormat !== 'language') {
+    const pattern = DATE_PATTERNS[dateOptions.dateFormat];
+    return format(date, thisYear ? pattern.dayMonth : pattern.full);
+  }
+  const year = thisYear ? undefined : 'numeric';
   return new Intl.DateTimeFormat(activeLocale.code, { day: 'numeric', month: 'short', year }).format(date);
 }
 
@@ -136,7 +215,7 @@ export function formatWeekday(day: Weekday, width: 'short' | 'long'): string {
   return name.charAt(0).toLocaleUpperCase() + name.slice(1);
 }
 
-/** The seven weekdays, starting with the first one of the app language (enUS: Sunday, otherwise Monday). */
+/** The seven weekdays, starting with the first one of the week: the one chosen, else the app language's (enUS: Sunday, otherwise Monday). */
 export function weekdaysInLocaleOrder(): Weekday[] {
   const first = activeLocale.options?.weekStartsOn ?? 0;
   return Array.from({ length: 7 }, (_, i) => ((first + i) % 7) as Weekday);

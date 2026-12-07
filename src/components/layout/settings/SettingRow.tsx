@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { SettingDef } from '../../../lib/settings/define';
 import { useSettingValue } from '../../../hooks/useSettingValue';
 import type { FontChoice } from '../../../themes/theme';
+import FieldDropdown from '../../ui/FieldDropdown';
 import FontPicker from '../../ui/FontPicker';
 import SegmentedControl from '../../ui/SegmentedControl';
 import { Switch } from '../../ui/Switch';
@@ -29,7 +30,9 @@ export default function SettingRow({ def }: { def: SettingDef }) {
       control = <Switch id={id} checked={value === true} onChange={setValue} />;
       break;
     case 'choice':
-      control = (
+      control = def.display === 'menu' ? (
+        <ChoiceMenu def={def} value={value} label={label} onChange={setValue} />
+      ) : (
         <SegmentedControl
           ariaLabel={label}
           // Segments carry an index: an option's value may be `null` or a boolean.
@@ -73,8 +76,38 @@ export default function SettingRow({ def }: { def: SettingDef }) {
       htmlFor={def.kind === 'choice' || def.kind === 'list' ? undefined : id}
       wide={def.kind === 'list'}
     >
-      {control}
+      {def.kind === 'choice' && def.sample ? (
+        <span className="flex items-center gap-3">
+          <span className="settings-row-sample">{def.sample(value, t)}</span>
+          {control}
+        </span>
+      ) : control}
     </SettingsRow>
+  );
+}
+
+/** A choice as a menu to open, for options too many or too long for segments. */
+function ChoiceMenu({ def, value, label, onChange }: {
+  def: Extract<SettingDef, { kind: 'choice' }>;
+  value: unknown;
+  label: string;
+  onChange: (value: unknown) => void;
+}) {
+  const { t } = useTranslation();
+  // Options by index: a value may be `null`, a number or a boolean.
+  const options = def.options.map((o, index) => ({ value: String(index), label: o.label(t), title: o.title?.(t) }));
+  const current = String(def.options.findIndex((o) => o.value === value));
+  return (
+    <div className="w-56">
+      <FieldDropdown
+        variant="settings"
+        value={current}
+        options={options}
+        onChange={(index) => onChange(def.options[Number(index)].value)}
+        align="right"
+        ariaLabel={label}
+      />
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@ import { MoreHorizontal, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useHorizontalWheel } from '../../../hooks/useHorizontalWheel';
 import { pinnedCount } from '../../../lib/tabs';
-import { openTab, selectArea, useTabStore } from '../../../store/tabStore';
+import { newTabView, openTab, selectArea, useTabStore } from '../../../store/tabStore';
 import { useAreaLocked, useLayoutStore } from '../../../store/layoutStore';
 import { useFoldStore } from '../../../store/foldStore';
 import AreaLockMark from '../areas/AreaLockMark';
@@ -11,6 +11,7 @@ import { centreOf, tabAreaIds } from '../../../lib/areaLayout';
 import TabItem from './TabItem';
 import AreaMenu from '../areas/AreaMenu';
 import { useTabReorder } from './useTabReorder';
+import { prefersReducedMotion } from '../../../themes/theme';
 
 /**
  * Keeps the active tab visible — a new one via "+" as well as one opened or
@@ -29,7 +30,7 @@ function revealTab(list: HTMLElement, preferAttention: boolean): void {
   if (itemBox.left < listBox.left) delta = itemBox.left - listBox.left;
   else if (itemBox.right > listBox.right) delta = itemBox.right - listBox.right;
   if (delta === 0) return;
-  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const smooth = !prefersReducedMotion();
   list.scrollBy({ left: delta, behavior: smooth ? 'smooth' : 'auto' });
 }
 
@@ -126,7 +127,7 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
       {!locked && (
         <button
           type="button"
-          onClick={() => openTab(undefined, { area: areaId })}
+          onClick={() => openTab(newTabView(areaId), { area: areaId })}
           className="tab-add flex h-[var(--tab-pill-h)] w-[var(--tab-pill-h)] flex-shrink-0 items-center justify-center rounded-md transition-colors"
           title={t('tabBar.newTab')}
         >

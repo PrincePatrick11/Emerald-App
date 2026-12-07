@@ -7,9 +7,9 @@ import "./themes/emerald-parchment.css";
 import "./index.css";
 // The fonts ship with the app (`npm run fonts`) — nothing is loaded from the network.
 import "./fonts.css";
-import { applyEditorFont, applyEditorFontSize, applyTheme, applyUIFont, applyUIScale } from "./themes/theme";
+import { applyEditorFont, applyEditorFontSize, applyReduceMotion, applyTheme, applyUIFont, applyUIScale } from "./themes/theme";
 import { readAppearanceMirror } from "./lib/vaultSettings";
-import { mirrorExistedAtBoot, readDeviceMirror } from "./lib/deviceSettings";
+import { mirrorExistedAtBoot, readDeviceMirror, shownTheme } from "./lib/deviceSettings";
 import { platformName } from "./lib/platform";
 import { initSplash } from "./lib/splash";
 
@@ -19,7 +19,8 @@ import { initSplash } from "./lib/splash";
 // then (not even on the start page).
 const bootDevice = readDeviceMirror();
 const bootAppearance = readAppearanceMirror();
-applyTheme(bootDevice.theme, bootDevice.customThemes);
+applyTheme(shownTheme(bootDevice), bootDevice.customThemes);
+applyReduceMotion(bootDevice.reduceMotion);
 applyUIFont(bootAppearance.uiFont);
 applyEditorFont(bootAppearance.editorFont);
 applyUIScale(bootAppearance.uiScale);

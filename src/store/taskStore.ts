@@ -8,6 +8,7 @@ import { fromRow, toInt, type DbRow } from '../lib/row';
 import { readTagLinks, tagStatements } from '../lib/tagRefs';
 import { subtreeIds, wouldLeaveTree } from '../lib/tasks';
 import { isTaskPriority, type LinkTargetKind, type Task, type TaskLink } from '../types';
+import { useSettingsStore } from './settingsStore';
 
 /**
  * The Tasks module's store: the tasks outside the trash with their tags, and
@@ -176,7 +177,8 @@ export const useTaskStore = create<TaskState>((set, get) => {
         title: fields.title ?? '',
         category_id: fields.category_id ?? null,
         parent_task_id: fields.parent_task_id ?? null,
-        priority: fields.priority ?? 'medium',
+        // The vault's "Default priority" (Cockpit → Entries).
+        priority: fields.priority ?? useSettingsStore.getState().settings.tasks.defaultPriority,
         completed: false,
         description: fields.description ?? '',
         due_date: fields.due_date ?? null,

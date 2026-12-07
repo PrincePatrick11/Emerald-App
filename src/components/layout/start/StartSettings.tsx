@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import StartSection from './StartSection';
 import { COCKPIT_SECTIONS, canOpenCockpitPage } from './cockpitPages';
+import { isDeviceSection } from '../../../lib/settings/catalog';
 import { SectionSummary } from '../settings/SettingsSectionView';
 import { SECTION_SOON, type CockpitVaultProps } from '../settings/settingViews';
 import { openCockpitPage } from '../../../store/vaultPickerStore';
@@ -10,8 +11,8 @@ import { openCockpitPage } from '../../../store/vaultPickerStore';
  * The cockpit's settings: one line per section — its icon, its name, what it
  * is set to in grey, an arrow — that opens the section in the cockpit. A
  * section a later version brings stands greyed out with that version.
- * Without a vault to set (none yet, or none that can be read) the lines are
- * shown but do not open.
+ * Without a vault to set (none yet, or none that can be read) only the
+ * sections of this installation's settings open; the others are shown but do not.
  */
 export default function StartSettings(vault: CockpitVaultProps) {
   const { t } = useTranslation();
@@ -35,7 +36,7 @@ export default function StartSettings(vault: CockpitVaultProps) {
                 <span className="cockpit-list-value">
                   {soon
                     ? t('start.availableFrom', { version: soon })
-                    : vault.vaultId && <SectionSummary section={section} {...vault} />}
+                    : (vault.vaultId || isDeviceSection(section.id)) && <SectionSummary section={section} {...vault} />}
                 </span>
                 {!soon && <ChevronRight size={14} className="cockpit-list-chevron" />}
               </button>

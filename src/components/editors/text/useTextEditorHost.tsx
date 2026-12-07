@@ -15,6 +15,7 @@ import type { DropSpot } from './dropSpot';
 import { createDragChannel } from '../../../lib/dragChannel';
 import { isMacOS } from '../../../lib/platform';
 import { isCoveredByModal } from '../../ui/Modal';
+import { useSettingsStore } from '../../../store/settingsStore';
 
 interface TextEditorHostOptions {
   isEditing: boolean;
@@ -49,6 +50,7 @@ export function useTextEditorHost({ isEditing, getOrder, getContainer, navigate 
     useTextEditorRegistry(getOrder);
 
   useInternalLinkNavigation(isEditing, navigate, getContainer);
+  const showWordCount = useSettingsStore((s) => s.settings.editor.wordCount);
   // Both drops only reach editors that have the feature (image, link chip).
   const [spots] = useState(() => createDragChannel<DropSpot>());
   const fileDrop = useEditorFileDrop({
@@ -134,8 +136,8 @@ export function useTextEditorHost({ isEditing, getOrder, getContainer, navigate 
     </>
   );
 
-  /** Words and characters of all editors, while editing. */
-  const wordCount: ReactNode = isEditing ? <WordCount getEditors={orderedEditors} /> : null;
+  /** Words and characters of all editors, while editing — unless the vault's settings hide it ("Word count"). */
+  const wordCount: ReactNode = isEditing && showWordCount ? <WordCount getEditors={orderedEditors} /> : null;
 
   return {
     context,

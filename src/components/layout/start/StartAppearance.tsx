@@ -1,11 +1,14 @@
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Plus, X } from 'lucide-react';
+import { ChevronRight, MonitorCog, Plus, X } from 'lucide-react';
 import { useDeviceStore } from '../../../store/deviceStore';
+import { shownTheme } from '../../../lib/deviceSettings';
 import { openCockpitPage } from '../../../store/vaultPickerStore';
 import noctisCss from '../../../themes/emerald-noctis.css?raw';
 import parchmentCss from '../../../themes/emerald-parchment.css?raw';
-import { THEME_OPTIONS, customThemeSelection, type ThemeId, type ThemeSelection } from '../../../themes/theme';
+import {
+  SYSTEM_THEME, THEME_OPTIONS, customThemeSelection, systemPrefersDark, watchSystemDark, type ThemeId, type ThemeSelection,
+} from '../../../themes/theme';
 import {
   MAX_CUSTOM_THEMES, MAX_CUSTOM_THEME_FILE_BYTES, customThemeContrastProblems, parseCustomThemeFile,
 } from '../../../themes/customTheme';
@@ -63,6 +66,24 @@ function useThemes(): { selection: ThemeSelection; label: string; preview: Previ
       customId: theme.id,
     })),
   ];
+}
+
+/** Whether the system is set to dark, kept current while it changes. */
+function useSystemDark(): boolean {
+  return useSyncExternalStore(watchSystemDark, systemPrefersDark);
+}
+
+/** The theme shown now — for "like the system" the light or dark one remembered. */
+function useShownTheme(): ThemeSelection {
+  return shownTheme(useDeviceStore((s) => s.settings), useSystemDark());
+}
+
+/** "Like the system" in small: the light theme remembered, the dark one across it. */
+function useSystemPreview(): { light: Preview; dark: Preview } {
+  const { lightTheme, darkTheme } = useDeviceStore((s) => s.settings);
+  const themes = useThemes();
+  const previewOf = (selection: ThemeSelection) => (themes.find((th) => th.selection === selection) ?? themes[0]).preview;
+  return { light: previewOf(lightTheme), dark: previewOf(darkTheme) };
 }
 
 type Status = { tone: 'error' | 'muted'; text: string } | null;
@@ -130,8 +151,11 @@ export function StartDesignCard() {
   const theme = useDeviceStore((s) => s.settings.theme);
   const setTheme = useDeviceStore((s) => s.setTheme);
   const themes = useThemes();
+  const shown = useShownTheme();
+  const system = useSystemPreview();
   const { pick, input, status } = useThemeImport();
-  const current = themes.find((th) => th.selection === theme) ?? themes[0];
+  const current = themes.find((th) => th.selection === shown) ?? themes[0];
+  const followsSystem = theme === SYSTEM_THEME;
   const page = DESIGN_PAGE;
 
   return (
@@ -139,6 +163,16 @@ export function StartDesignCard() {
       <div className="cockpit-card">
         <ThemePreview {...current.preview} large />
         <div className="start-theme-dots" role="group" aria-label={t(page.labelKey)}>
+          <button
+            type="button"
+            className={`start-theme-dot${followsSystem ? ' start-theme-dot-active' : ''}`}
+            aria-pressed={followsSystem}
+            title={t('start.themeSystem')}
+            aria-label={t('start.themeSystem')}
+            onClick={() => setTheme(SYSTEM_THEME)}
+          >
+            <span style={{ background: `linear-gradient(135deg, ${system.light.sheet} 50%, ${system.dark.frame} 50%)` }} />
+          </button>
           {themes.map((th) => (
             <button
               key={th.selection}
@@ -162,7 +196,7 @@ export function StartDesignCard() {
             <Plus size={14} />
           </button>
           <button type="button" className="start-theme-name" onClick={() => openCockpitPage(page.id)}>
-            {current.label}
+            {followsSystem ? t('start.themeSystemShowing', { name: current.label }) : current.label}
             <ChevronRight size={14} />
           </button>
         </div>
@@ -183,12 +217,32 @@ export default function StartAppearance() {
   const setTheme = useDeviceStore((s) => s.setTheme);
   const removeCustomTheme = useDeviceStore((s) => s.removeCustomTheme);
   const themes = useThemes();
+  const system = useSystemPreview();
   const { pick, input, status, setStatus } = useThemeImport();
+  const followsSystem = theme === SYSTEM_THEME;
 
   return (
     <SettingsSection title={t('start.themes')}>
       <SettingsCardBody>
         <ul className="start-themes">
+          <li className="relative group">
+            <button
+              type="button"
+              className={`start-theme${followsSystem ? ' start-theme-active' : ''}`}
+              aria-pressed={followsSystem}
+              title={t('start.themeSystemHint')}
+              onClick={() => setTheme(SYSTEM_THEME)}
+            >
+              <span className="start-theme-system" aria-hidden>
+                <ThemePreview {...system.light} />
+                <ThemePreview {...system.dark} />
+              </span>
+              <span className="flex items-center gap-1.5 truncate px-0.5">
+                <MonitorCog size={12} className="shrink-0" />
+                {t('start.themeSystem')}
+              </span>
+            </button>
+          </li>
           {themes.map(({ selection, label, preview, customId }) => (
             <li key={selection} className="relative group">
               <button

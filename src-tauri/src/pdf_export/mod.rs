@@ -7,7 +7,7 @@
 //! without knowing which platform it's on.
 //!
 //! All three are implemented and verified end-to-end on real hardware; the
-//! A4 paper and margins on Linux are not yet tried on a Linux machine.
+//! paper and margins on Linux are not yet tried on a Linux machine.
 
 #[cfg(target_os = "windows")]
 mod windows;
@@ -25,10 +25,36 @@ pub use linux::export_pdf;
 
 use std::path::{Path, PathBuf};
 
-/// Every export page is A4, whatever the system's paper setting — in inches
-/// (210 × 297 mm). Linux names the paper instead (`iso_a4`).
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-pub(crate) const A4_INCHES: (f64, f64) = (210.0 / 25.4, 297.0 / 25.4);
+/// The paper of every export page, whatever the system's paper setting — the
+/// vault's choice (Cockpit → Entries → PDF paper, `export.pdfPaper`), A4
+/// unless the frontend says otherwise.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Paper {
+    #[default]
+    A4,
+    Letter,
+}
+
+impl Paper {
+    /// Width and height in inches: A4 is 210 × 297 mm, Letter 8.5 × 11 in.
+    #[cfg(any(target_os = "windows", target_os = "macos", test))]
+    pub(crate) fn inches(self) -> (f64, f64) {
+        match self {
+            Paper::A4 => (210.0 / 25.4, 297.0 / 25.4),
+            Paper::Letter => (8.5, 11.0),
+        }
+    }
+
+    /// The paper's name in GTK (PWG names).
+    #[cfg(any(target_os = "linux", test))]
+    pub(crate) fn gtk_name(self) -> &'static str {
+        match self {
+            Paper::A4 => "iso_a4",
+            Paper::Letter => "na_letter",
+        }
+    }
+}
 /// The page margins of the export's print styles, in inches — keep in step
 /// with `PDF_MARGINS` (`@page { margin: 2cm 2.5cm }`) in `src/lib/exportStyle.ts`.
 pub(crate) const MARGIN_VERTICAL_IN: f64 = 2.0 / 2.54;
@@ -91,5 +117,26 @@ pub fn sweep_leftovers() {
         if old && entry.file_type().is_ok_and(|t| t.is_file()) {
             let _ = std::fs::remove_file(entry.path());
         }
+    }
+}
+
+#[cfg(test)]
+mod paper_tests {
+    use super::Paper;
+
+    #[test]
+    fn papers_read_from_the_frontend_s_names() {
+        assert_eq!(serde_json::from_str::<Paper>("\"a4\"").unwrap(), Paper::A4);
+        assert_eq!(serde_json::from_str::<Paper>("\"letter\"").unwrap(), Paper::Letter);
+        assert!(serde_json::from_str::<Paper>("\"legal\"").is_err());
+        assert_eq!(Paper::default(), Paper::A4);
+    }
+
+    #[test]
+    fn papers_have_their_sizes() {
+        let (w, h) = Paper::A4.inches();
+        assert!((w * 25.4 - 210.0).abs() < 1e-9 && (h * 25.4 - 297.0).abs() < 1e-9);
+        assert_eq!(Paper::Letter.inches(), (8.5, 11.0));
+        assert_eq!(Paper::Letter.gtk_name(), "na_letter");
     }
 }

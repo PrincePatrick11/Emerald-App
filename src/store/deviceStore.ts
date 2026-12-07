@@ -1,15 +1,21 @@
 import { create } from 'zustand';
 import { changeAppLanguage, type AppLanguage } from '../i18n';
-import { applyTheme, customThemeSelection, DEFAULT_THEME_ID, type ThemeSelection } from '../themes/theme';
+import {
+  applyReduceMotion, applyTheme, customThemeSelection, watchSystemDark, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, SYSTEM_THEME, themeBase,
+  type ThemeChoice,
+} from '../themes/theme';
+import { setDateOptions } from '../lib/formatDate';
 import { MAX_CUSTOM_THEMES, type CustomTheme } from '../themes/customTheme';
 import { serialized } from '../lib/serialize';
 import {
-  readDeviceMirror, readDeviceSettings, writeDeviceMirror, writeDeviceSettings, type DeviceSettings,
+  dateOptionsOf, readDeviceMirror, readDeviceSettings, shownTheme, writeDeviceMirror, writeDeviceSettings,
+  type DeviceSettings,
 } from '../lib/deviceSettings';
 
 /**
- * Language and theme of this installation (`lib/deviceSettings.ts`). Applied
- * the moment they change, written to `device.json` and its mirror.
+ * The settings of this installation (`lib/deviceSettings.ts`): language,
+ * theme, start, dates, motion. Applied the moment they change, written to
+ * `device.json` and its mirror.
  */
 interface DeviceStore {
   settings: DeviceSettings;
@@ -23,14 +29,17 @@ interface DeviceStore {
   /** One value by its key in the catalog — what a generic settings row sets. */
   setValue: <K extends Exclude<keyof DeviceSettings, 'version'>>(key: K, value: DeviceSettings[K]) => void;
   setLanguage: (language: AppLanguage) => void;
-  setTheme: (theme: ThemeSelection) => void;
+  /** A theme — remembered as the light or dark one "like the system" shows — or "like the system" itself. */
+  setTheme: (theme: ThemeChoice) => void;
   /** Adds one theme and selects it. `false` when the list is full. */
   addCustomTheme: (theme: CustomTheme) => boolean;
   removeCustomTheme: (id: string) => void;
 }
 
 async function apply(settings: DeviceSettings): Promise<void> {
-  applyTheme(settings.theme, settings.customThemes);
+  applyTheme(shownTheme(settings), settings.customThemes);
+  applyReduceMotion(settings.reduceMotion);
+  setDateOptions(dateOptionsOf(settings));
   writeDeviceMirror(settings);
   await changeAppLanguage(settings.language).catch((err) => {
     console.error('[device] language switch failed', err);
@@ -40,6 +49,13 @@ async function apply(settings: DeviceSettings): Promise<void> {
 function persist(settings: DeviceSettings): void {
   // Logging already happens in `serialized`.
   void serialized('device-settings', () => writeDeviceSettings(settings)).catch(() => {});
+}
+
+/** `settings` with `theme` chosen; a theme is also remembered as the light or dark one "like the system" shows. */
+function withTheme(settings: DeviceSettings, theme: ThemeChoice): DeviceSettings {
+  if (theme === SYSTEM_THEME) return { ...settings, theme };
+  const base = themeBase(theme, settings.customThemes);
+  return { ...settings, theme, ...(base === 'light' ? { lightTheme: theme } : { darkTheme: theme }) };
 }
 
 export const useDeviceStore = create<DeviceStore>((set, get) => {
@@ -94,23 +110,32 @@ export const useDeviceStore = create<DeviceStore>((set, get) => {
 
     setLanguage: (language) => { void commit({ ...get().settings, language }); },
 
-    setTheme: (theme) => { void commit({ ...get().settings, theme }); },
+    setTheme: (theme) => { void commit(withTheme(get().settings, theme)); },
 
     addCustomTheme: (theme) => {
       const current = get().settings;
       if (current.customThemes.length >= MAX_CUSTOM_THEMES) return false;
-      void commit({ ...current, customThemes: [...current.customThemes, theme], theme: customThemeSelection(theme.id) });
+      const customThemes = [...current.customThemes, theme];
+      void commit(withTheme({ ...current, customThemes }, customThemeSelection(theme.id)));
       return true;
     },
 
     removeCustomTheme: (id) => {
       const current = get().settings;
-      const wasActive = current.theme === customThemeSelection(id);
+      const removed = customThemeSelection(id);
       void commit({
         ...current,
         customThemes: current.customThemes.filter((theme) => theme.id !== id),
-        theme: wasActive ? DEFAULT_THEME_ID : current.theme,
+        theme: current.theme === removed ? DEFAULT_THEME_ID : current.theme,
+        lightTheme: current.lightTheme === removed ? DEFAULT_LIGHT_THEME_ID : current.lightTheme,
+        darkTheme: current.darkTheme === removed ? DEFAULT_THEME_ID : current.darkTheme,
       });
     },
   };
+});
+
+// "Like the system" follows the operating system while the app runs.
+watchSystemDark(() => {
+  const { settings } = useDeviceStore.getState();
+  if (settings.theme === SYSTEM_THEME) applyTheme(shownTheme(settings), settings.customThemes);
 });

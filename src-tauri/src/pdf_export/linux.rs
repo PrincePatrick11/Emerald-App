@@ -102,12 +102,14 @@ const PRINT_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// `page_size` — `(width_in, height_in)` in inches, honoured on Windows only
 /// (see `windows.rs`; the frontend passes none at present). Not
-/// wired up here (would replace the A4 `GtkPaperSize`).
+/// wired up here (would replace the `GtkPaperSize`). `paper` is the page
+/// every export prints on.
 pub async fn export_pdf(
     app: &AppHandle,
     html: String,
     path: String,
     _page_size: Option<(f64, f64)>,
+    paper: super::Paper,
 ) -> Result<(), String> {
     eprintln!(
         "emerald pdf-export (webkitgtk): invoked ({} bytes html → {})",
@@ -175,7 +177,7 @@ pub async fn export_pdf(
             // `inner()` returns a `webkit2gtk::WebView` (already cloned,
             // refcounted).
             let wv: webkit2gtk::WebView = webview.inner();
-            if let Err(e) = run_print(&wv, &path_for_thread, pdf_tx.clone()) {
+            if let Err(e) = run_print(&wv, &path_for_thread, paper, pdf_tx.clone()) {
                 let tx = pdf_tx.lock().unwrap().take();
                 if let Some(tx) = tx {
                     let _ = tx.send(Err(e));
@@ -229,6 +231,7 @@ pub async fn export_pdf(
 fn run_print(
     webview: &webkit2gtk::WebView,
     path: &str,
+    paper: super::Paper,
     pdf_tx: PdfSender,
 ) -> Result<(), String> {
     let printer_name = find_pdf_printer_name().ok_or_else(|| {
@@ -252,12 +255,12 @@ fn run_print(
     let file_uri = format!("file://{path}");
     settings.set("output-uri", Some(&file_uri));
 
-    // A4 on every system, whatever paper the locale suggests, with the
+    // The chosen paper on every system, whatever paper the locale suggests, with the
     // export's margins — as on Windows and macOS.
-    let a4 = gtk::PaperSize::new(Some("iso_a4"));
-    settings.set_paper_size(&a4);
+    let size = gtk::PaperSize::new(Some(paper.gtk_name()));
+    settings.set_paper_size(&size);
     let page_setup = gtk::PageSetup::new();
-    page_setup.set_paper_size(&a4);
+    page_setup.set_paper_size(&size);
     page_setup.set_top_margin(super::MARGIN_VERTICAL_IN, gtk::Unit::Inch);
     page_setup.set_bottom_margin(super::MARGIN_VERTICAL_IN, gtk::Unit::Inch);
     page_setup.set_left_margin(super::MARGIN_HORIZONTAL_IN, gtk::Unit::Inch);

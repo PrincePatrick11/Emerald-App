@@ -9,9 +9,14 @@
 import { viewEntries } from '../lib/views';
 import type { ActiveView, Category, View, Entry, LinkTargetKind, Tag } from '../types';
 
-/** The page of entry `id`, shown in view `view` ("All entries" by default). */
-export function entryView(id: string, savedView = 'all', mode: 'view' | 'edit' = 'view'): ActiveView {
-  return { type: 'entry', id, savedView, mode };
+/**
+ * The page of entry `id`, shown in view `view` ("All entries" by default).
+ * Without `mode` it opens as the vault's settings say ("Open entries",
+ * applied where it is shown — `withEntryOpenMode` in `tabStore`); `'view'`
+ * where it has to be read — after Done or Cancel, or a locked entry.
+ */
+export function entryView(id: string, savedView = 'all', mode?: 'view' | 'edit'): ActiveView {
+  return mode ? { type: 'entry', id, savedView, mode } : { type: 'entry', id, savedView };
 }
 
 /** The view a link target opens in — the tasks, or the entry page in "All entries". */

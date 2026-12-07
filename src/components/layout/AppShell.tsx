@@ -47,6 +47,7 @@ import TabDockOverlay from './tabs/TabDockOverlay';
 import { AreaContext, NO_AREA } from './areas/AreaContext';
 import { useViewMenuChecks } from '../../hooks/useViewMenuChecks';
 import { startAutoBackup } from '../../lib/autoBackup';
+import { useAutoLock } from '../../hooks/useAutoLock';
 
 // No props, everything through their own store subscriptions: `memo` keeps them
 // out of the shell's re-renders — otherwise dragging the side area would push
@@ -103,6 +104,8 @@ interface SideDrag {
 
 export default function AppShell() {
   const { t, i18n } = useTranslation();
+  // An open encrypted vault locks itself after the time its settings name without input.
+  useAutoLock();
   const loadVaults = useVaultStore((s) => s.loadVaults);
   const vaultsLoaded = useVaultStore((s) => s.loaded);
   const vaults = useVaultStore((s) => s.vaults);
@@ -188,6 +191,9 @@ export default function AppShell() {
       const vaultState = useVaultStore.getState();
       const active = activeVault(vaultState);
       if (!active) return;
+      // "At startup: show the cockpit" — the vault open last stays chosen
+      // there, unopened, as after a cancelled password.
+      if (useDeviceStore.getState().settings.startup === 'cockpit') return closeToSetup(active.id);
       // Before anything else: an encrypted vault has to be unlocked before
       // drafts or the database are read. Whoever cancels picks another one in
       // the vault picker — the saved active vault stays until it is switched
@@ -201,7 +207,7 @@ export default function AppShell() {
         return restoreDrafts(vaultState.activeVaultId)
           .then(() => useSettingsStore.getState().loadForVault(vaultState.activeVaultId))
           .then(reloadAllStores)
-          .then(() => loadVaultWorkspace(vaultState.activeVaultId));
+          .then(() => loadVaultWorkspace(vaultState.activeVaultId, { atStart: true }));
       }).catch(async (err: unknown) => {
         // Cancelled, or the vault would not open (folder gone, from another
         // version): the picker comes up instead, and says why unless it
