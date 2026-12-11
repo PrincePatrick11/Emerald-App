@@ -7,7 +7,7 @@
 //! It prints rather than calling `createPDFWithConfiguration:`: that one
 //! captures the page as it looks on screen — one tall page, no `@media print`
 //! and no page breaks. `printOperationWithPrintInfo:` paginates like the
-//! other platforms (A4, the print styles, an entry per page in a bundle).
+//! other platforms (the chosen paper, the print styles, an entry per page in a bundle).
 //! The `NSPrintInfo` saves the job to the chosen path (`NSPrintSaveJob`), no
 //! panel is shown. WebKit prints asynchronously, so the operation runs
 //! "modal for the window" with a delegate whose `didRun` selector reports
@@ -103,12 +103,14 @@ thread_local! {
 
 /// `page_size` — `(width_in, height_in)` in inches, honoured on Windows only
 /// (see `windows.rs`; the frontend passes none at present). Not
-/// wired up here (would replace the A4 `paperSize`, in points).
+/// wired up here (would replace the `paperSize`, in points). `paper` is the
+/// page every export prints on.
 pub async fn export_pdf(
     app: &AppHandle,
     html: String,
     path: String,
     _page_size: Option<(f64, f64)>,
+    paper: super::Paper,
 ) -> Result<(), String> {
     eprintln!(
         "emerald pdf-export (wkwebview): invoked ({} bytes html → {})",
@@ -171,7 +173,7 @@ pub async fn export_pdf(
 
         win.with_webview(move |webview| {
             let wkv: &WKWebView = unsafe { &*(webview.inner() as *const WKWebView) };
-            if let Err(e) = start_print(wkv, &path_for_print, done.clone()) {
+            if let Err(e) = start_print(wkv, &path_for_print, paper, done.clone()) {
                 if let Some(tx) = done.lock().unwrap().take() {
                     let _ = tx.send(Err(e));
                 }
@@ -219,7 +221,7 @@ unsafe fn save_to(info: &AnyObject, url: &AnyObject) {
 
 /// Sets up `NSPrintInfo` to save into `path` and runs the web view's print
 /// operation without panels. Main thread only.
-fn start_print(wkv: &WKWebView, path: &str, done: Arc<Done>) -> Result<(), String> {
+fn start_print(wkv: &WKWebView, path: &str, paper: super::Paper, done: Arc<Done>) -> Result<(), String> {
     unsafe {
         let shared: Retained<AnyObject> = msg_send![class!(NSPrintInfo), sharedPrintInfo];
         let info: Retained<AnyObject> = msg_send![&shared, copy];
@@ -229,9 +231,10 @@ fn start_print(wkv: &WKWebView, path: &str, done: Arc<Done>) -> Result<(), Strin
         let url = url.ok_or("could not build a file URL for the PDF")?;
         save_to(&info, &url);
 
-        // A4 on every system, whatever paper the Mac is set to.
-        let a4 = NSSize::new(super::A4_INCHES.0 * POINTS_PER_INCH, super::A4_INCHES.1 * POINTS_PER_INCH);
-        let _: () = msg_send![&info, setPaperSize: a4];
+        // The chosen paper on every system, whatever paper the Mac is set to.
+        let (width_in, height_in) = paper.inches();
+        let size = NSSize::new(width_in * POINTS_PER_INCH, height_in * POINTS_PER_INCH);
+        let _: () = msg_send![&info, setPaperSize: size];
         let _: () = msg_send![&info, setTopMargin: MARGIN_VERTICAL];
         let _: () = msg_send![&info, setBottomMargin: MARGIN_VERTICAL];
         let _: () = msg_send![&info, setLeftMargin: MARGIN_HORIZONTAL];

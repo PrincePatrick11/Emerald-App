@@ -15,7 +15,7 @@ vi.hoisted(() => {
 
 import {
   areaOfTab, closeArea, closeTab, closeTabs, closeTabsBeside, duplicateTab, editInArea, endEditInTab, focusArea, getActiveTabId,
-  getActiveView, getAreaView, isInEdit, moveTab, moveTabToArea, navigateBack, navigateForward, openInMain, openInMainNewTab, openInNewTab, openTab,
+  getActiveView, getAreaView, isInEdit, moveTab, moveTabToArea, navigateBack, navigateForward, newTabView, openInMain, openInMainNewTab, openInNewTab, openTab,
   openTabs, resetAreas, resetTabs, restoreTabs, selectActivePage, selectArea, selectAreaPage, selectFocusedArea, selectTab, showInArea, areaOrFocused,
   setActiveView, setAreaView, setTabColor, setTabPinned, splitWithTab, useTabStore,
 } from './tabStore';
@@ -304,7 +304,7 @@ describe('duplicating', () => {
 
 describe('opening in a new tab', () => {
   const background = (openInBackground: boolean) =>
-    useSettingsStore.setState({ settings: { ...DEFAULT_VAULT_SETTINGS, tabs: { openInBackground } } });
+    useSettingsStore.setState({ settings: { ...DEFAULT_VAULT_SETTINGS, tabs: { ...DEFAULT_VAULT_SETTINGS.tabs, openInBackground } } });
 
   it('in the background: the active tab stays, the new one is pointed at', () => {
     const a = openTab(entry('a'));
@@ -711,5 +711,64 @@ describe('locked areas', () => {
     setAreaLocked(side, true);
     setMainArea(side);
     expect(leaves(centreOf(useLayoutStore.getState().layout.root)).find((leaf) => leaf.id === side)?.locked).toBeUndefined();
+  });
+});
+
+describe('the tab settings of the vault', () => {
+  const tabs = (patch: Partial<typeof DEFAULT_VAULT_SETTINGS.tabs>) =>
+    useSettingsStore.setState({ settings: { ...DEFAULT_VAULT_SETTINGS, tabs: { ...DEFAULT_VAULT_SETTINGS.tabs, ...patch } } });
+  const openEntries = (openEntriesIn: 'view' | 'edit') =>
+    useSettingsStore.setState({ settings: { ...DEFAULT_VAULT_SETTINGS, editor: { ...DEFAULT_VAULT_SETTINGS.editor, openEntriesIn } } });
+
+  it('a click in a view opens in the same tab by default', () => {
+    const a = openTab({ type: 'view', id: 'journal' });
+    showInArea(entry('x'), MAIN_AREA);
+    expect(openTabs()).toHaveLength(1);
+    expect(getActiveTabId()).toBe(a);
+    expect(getActiveView()).toMatchObject({ type: 'entry', id: 'x' });
+  });
+
+  it('a click in a view opens a new tab beside it, shown at once, when set so', () => {
+    tabs({ listClickOpens: 'newTab' });
+    const a = openTab({ type: 'view', id: 'journal' });
+    showInArea(entry('x'), MAIN_AREA);
+    expect(ids()).toEqual(['journal', 'x']);
+    expect(getActiveTabId()).not.toBe(a);
+    expect(selectAreaPage(useTabStore.getState(), MAIN_AREA).view).toMatchObject({ type: 'entry', id: 'x' });
+    // A list is no page: switching the view still happens in place.
+    showInArea({ type: 'view', id: 'knowledge' }, MAIN_AREA);
+    expect(openTabs()).toHaveLength(2);
+  });
+
+  it('the entry list beside the rail follows the same setting', () => {
+    const a = openTab({ type: 'view', id: 'journal' });
+    openInMain(entry('x'));
+    expect(openTabs()).toHaveLength(1);
+    tabs({ listClickOpens: 'newTab' });
+    openInMain(entry('y'));
+    expect(openTabs()).toHaveLength(2);
+    expect(getActiveTabId()).not.toBe(a);
+    expect(getActiveView()).toMatchObject({ type: 'entry', id: 'y' });
+  });
+
+  it('a new tab shows "All entries" by default, the list of the current tab when set so', async () => {
+    openTab({ type: 'view', id: 'journal' });
+    expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'all' });
+    tabs({ newTabShows: 'currentView' });
+    expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'journal' });
+    // An entry's page: the list it was opened from.
+    openTab({ type: 'entry', id: 'e', savedView: 'knowledge' });
+    expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'knowledge' });
+  });
+
+  it('an entry opened without a mode opens to read by default, to edit when set so', () => {
+    openTab(entry('a'));
+    expect(getActiveView().mode).toBe('view');
+    openEntries('edit');
+    openTab(entry('b'));
+    expect(getActiveView().mode).toBe('edit');
+    // A mode given stays: Done and Cancel show the entry to read.
+    setActiveView(entry('b', { mode: 'view' }));
+    expect(getActiveView().mode).toBe('view');
   });
 });

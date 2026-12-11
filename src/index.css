@@ -164,7 +164,7 @@
   }
 
   /* With more than one area the one worked in — where new tabs and links
-     go — stands out (Settings → General → Areas, `html[data-area-focus]`).
+     go — stands out (Cockpit → Areas & Tabs, `html[data-area-focus]`).
      "Frame" (the default): a fine accent frame inside the sheet's edge,
      following its corners, drawn over the content so no head or list
      covers it. Alone, an area has neither `data-focused` nor `data-idle`. */
@@ -572,9 +572,9 @@
     color: var(--menu-item-hover-text);
   }
 
-  /* The match in the title or in the text excerpt. The same accent mix
-     as `.picker-row-active .picker-badge` — the spot is tinted, not
-     outlined, so that a result list does not turn into a patchwork. */
+  /* The match in the title or in the text excerpt: an accent tint (22 %)
+     rather than an outline, so that a result list does not turn into a
+     patchwork. */
   /* The `rgba()` is the fallback for an engine without `color-mix` (WebKitGTK
      before 2.40). It takes `@supports`: a declaration with `var()` always parses,
      so a second line would win and then fail at computed-value time. */
@@ -1109,11 +1109,12 @@
     border-color: var(--border-strong);
   }
 
-  /* ── Start page (the vault picker) ─────────────────────────────────────
+  /* ── Start page (the vault picker), the cockpit ───────────────────────
      The whole window, as the shell is: the brand on the frame at the left,
      one sheet beside it. On the sheet the vaults as tiles across the width,
-     server and appearance side by side below, each headed as a view heads its
-     groups, and at its foot language and updates. Tiles and panels take
+     below them the settings as a list beside the design and backup cards,
+     each headed as a view heads its groups, and at its foot language and
+     updates. A page of the cockpit replaces vaults and columns. Tiles and panels take
      the tokens of `.panel-interactive` rather than the class: it carries
      per-theme overrides (html[data-theme=…] .panel-interactive, 0-2-1) that
      outrank an active tint on top (design.md, Specificity Traps). */
@@ -1164,15 +1165,186 @@
     max-width: 1080px;
   }
 
-  .start-columns {
-    @apply grid gap-10;
+  /* The overview is tighter than a page: tiles, the whole settings list down
+     to Sync, design and backup fit a 1280×800 window without scrolling. */
+  .start-content-overview {
+    @apply gap-7 pt-2 pb-4;
+  }
+
+  .start-content-overview .start-section-head {
+    @apply mb-2.5;
+  }
+
+  /* The settings list on the left, design and backup on the right; one
+     above the other in a narrow window. */
+  .cockpit-columns {
+    @apply grid gap-x-6 gap-y-8;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     align-items: start;
   }
 
-  /* The placeholders for what a later version brings, one above the other. */
-  .start-later {
-    @apply flex flex-col gap-10 min-w-0;
+  @media (min-width: 1100px) {
+    .cockpit-columns {
+      grid-template-columns: 1.2fr 1fr;
+    }
+  }
+
+  /* A card of the overview: the list, the design, the backup. */
+  .cockpit-card,
+  .cockpit-list,
+  .settings-card {
+    @apply rounded-xl border;
+    background-color: var(--bg-surface-1);
+    border-color: var(--border-soft);
+  }
+
+  .cockpit-card {
+    @apply p-3;
+  }
+
+  .cockpit-list {
+    @apply overflow-hidden;
+  }
+
+  .cockpit-list > li + li {
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .cockpit-list-item {
+    /* 40px, under the usual 44px row: the list with every section fits the
+       overview of a 1280×800 window without scrolling. */
+    @apply flex items-center gap-3 w-full h-10 px-3.5 text-left text-[13px] transition-colors duration-150;
+    color: var(--text-primary);
+  }
+
+  .cockpit-list-item:hover:not(:disabled) {
+    background-color: var(--interactive-hover);
+  }
+
+  .cockpit-list-item:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  .cockpit-list-item:disabled {
+    @apply cursor-default;
+  }
+
+  /* A section a later version brings. */
+  .cockpit-list-item:disabled .cockpit-list-icon,
+  .cockpit-list-item:disabled > span {
+    opacity: 0.5;
+  }
+
+  .cockpit-list-icon {
+    @apply shrink-0;
+    color: var(--accent-text);
+  }
+
+  .cockpit-list-value {
+    @apply text-xs truncate min-w-0 max-w-[55%];
+    color: var(--text-subtle);
+  }
+
+  .cockpit-list-chevron {
+    @apply shrink-0;
+    color: var(--text-subtle);
+  }
+
+  /* "‹ Cockpit · Vault" above a page. */
+  .cockpit-crumb {
+    @apply flex items-center gap-2 min-w-0 text-xs;
+    color: var(--text-subtle);
+  }
+
+  /* The vault whose settings the page shows: a choice of the others. */
+  .cockpit-crumb-vault {
+    @apply flex items-center gap-1 min-w-0 -mx-1 px-1 py-0.5 rounded-md font-medium transition-colors duration-150;
+    color: var(--text-primary);
+  }
+
+  .cockpit-crumb-vault:hover:not(:disabled) {
+    background-color: var(--interactive-hover);
+  }
+
+  .cockpit-crumb-vault:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  .cockpit-crumb-vault:disabled {
+    @apply cursor-not-allowed;
+    color: var(--text-subtle);
+  }
+
+  /* A vault's sign in the crumb's menu, in its colour. */
+  .cockpit-crumb-sign {
+    @apply flex shrink-0;
+    color: var(--vault-color);
+  }
+
+  /* A page: the pages on the left, the open one's cards on the right. */
+  .cockpit-page {
+    @apply flex gap-7 items-start;
+  }
+
+  .cockpit-nav {
+    @apply flex flex-col gap-0.5 w-[190px] shrink-0 sticky top-0;
+  }
+
+  .cockpit-nav-item {
+    @apply flex items-center gap-2.5 w-full px-2.5 py-2 rounded-md text-[13px] text-left transition-colors;
+  }
+
+  .cockpit-nav-item:disabled {
+    @apply cursor-default;
+    opacity: 0.5;
+  }
+
+  /* The danger zone in the theme's danger colour — on icon and label, since
+     each theme colours the item itself (`.settings-nav-item-idle`). Once open
+     it takes the selection's colours like every other page. */
+  .cockpit-nav-item-danger.settings-nav-item-idle > * {
+    color: var(--danger-text);
+  }
+
+  .cockpit-nav-rule {
+    @apply my-2 mx-1;
+    border: none;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .cockpit-main {
+    @apply flex flex-col gap-4 flex-1 min-w-0;
+  }
+
+  .cockpit-head {
+    @apply flex items-center gap-3 mt-0.5 mb-0.5;
+  }
+
+  .cockpit-head-icon {
+    @apply shrink-0;
+    color: var(--accent-text);
+  }
+
+  .cockpit-head-icon-danger {
+    color: var(--danger-text);
+  }
+
+  .cockpit-head-title {
+    @apply text-xl font-semibold;
+    color: var(--text-primary);
+  }
+
+  /* What the page is set to — "encrypted" — at the right of the heading. */
+  .cockpit-head-value {
+    @apply ml-auto rounded-md border px-2 py-0.5 text-xs;
+    border-color: var(--choice-active-border);
+    color: var(--accent-text);
+  }
+
+  .cockpit-head-value:empty {
+    display: none;
   }
 
   .start-section {
@@ -1188,26 +1360,19 @@
     color: var(--text-subtle);
   }
 
-  /* A panel that is no choice: the placeholders for sync and the store. */
-  .start-panel {
-    @apply rounded-xl border p-4;
-    background-color: var(--bg-surface-1);
-    border-color: var(--border-soft);
-  }
-
   /* ── The vault tiles ── */
   .start-tiles {
     @apply grid gap-3;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   }
 
-  /* An editor or a confirmation takes the whole width. */
+  /* The create row takes the whole width. */
   .start-tiles > li:has(.picker-row-open) {
     grid-column: 1 / -1;
   }
 
   .picker-tile {
-    @apply relative rounded-xl border transition-colors duration-150;
+    @apply relative overflow-hidden rounded-xl border transition-colors duration-150;
     background-color: var(--bg-surface-1);
     border-color: var(--border-soft);
   }
@@ -1225,15 +1390,8 @@
     border-color: var(--choice-active-border);
   }
 
-  /* Name and icon edited in the tile itself. */
-  .picker-tile.picker-tile-editing {
-    @apply flex flex-col justify-between gap-2 h-28 px-4 py-3;
-    background-color: var(--bg-surface-2);
-    border-color: var(--border-strong);
-  }
-
   .picker-tile-main {
-    @apply flex flex-col justify-between gap-3 w-full h-28 px-4 py-3.5 text-left rounded-xl;
+    @apply relative flex flex-col justify-between gap-3 w-full h-28 px-4 py-3.5 text-left rounded-xl;
   }
 
   .picker-tile-main:focus-visible {
@@ -1241,43 +1399,128 @@
     outline-offset: -2px;
   }
 
-  .picker-tile-main .picker-badge {
-    @apply w-9 h-9;
-  }
-
-  .picker-tile-active .picker-badge {
-    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
-    color: var(--accent-text);
-  }
-
   .picker-tile .picker-row-name {
     @apply font-medium;
     color: var(--text-primary);
   }
 
-  /* Top right: "open" on the open vault, edit and delete in its place on
-     hover or focus. */
-  .picker-tile-corner {
-    @apply absolute top-3 right-3 flex items-center;
+  /* Top right, on hover or focus: lock and pencil (ghost buttons) on a plate
+     of their own — the sheet's colour, so the banner behind does not run through them. */
+  .picker-tile-actions {
+    @apply absolute top-2.5 right-2.5 flex items-center gap-0.5 p-0.5 rounded-lg border opacity-0 transition-opacity duration-150;
+    background-color: var(--bg-surface-2);
+    border-color: var(--border-soft);
   }
 
-  .picker-tile-open {
-    @apply text-[11px] font-medium transition-opacity duration-150;
-    color: var(--accent-text);
-  }
-
-  .picker-tile-corner .picker-row-actions {
-    @apply absolute right-0;
-  }
-
-  .picker-tile:hover .picker-tile-open,
-  .picker-tile:focus-within .picker-tile-open {
-    opacity: 0;
-  }
-
-  .picker-tile:hover .picker-row-actions,
-  .picker-tile:focus-within .picker-row-actions {
+  .picker-tile:hover .picker-tile-actions,
+  .picker-tile:focus-within .picker-tile-actions {
     opacity: 1;
+  }
+
+  /* Bottom right of the open vault (Z9). */
+  .picker-tile-check {
+    @apply absolute bottom-3 right-3 flex items-center justify-center w-5 h-5 rounded-full pointer-events-none;
+    background-color: var(--accent);
+    /* The sheet's own colour: dark on Noctis' bright accent, light on
+       Parchment's deep one. */
+    color: var(--sheet-bg);
+  }
+
+  /* ── A vault's sign and colour (`VaultSign`, `VaultSymbolPicker`) ──
+     Everything here takes the vault's colour from `--vault-color`, set on
+     the tile, the preview or the badge itself (`vaultColorStyle`). */
+  .vault-badge {
+    @apply relative flex items-center justify-center w-8 h-8 rounded-lg border shrink-0 transition-colors duration-150;
+    color: var(--vault-color);
+    border-color: color-mix(in srgb, var(--vault-color) 50%, transparent);
+    background-color: color-mix(in srgb, var(--vault-color) 10%, transparent);
+  }
+
+  .vault-badge-interactive:hover {
+    background-color: color-mix(in srgb, var(--vault-color) 20%, transparent);
+  }
+
+  .vault-badge-interactive:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* The sign large, faint and thin, cut off at the top right. */
+  .vault-banner {
+    position: absolute;
+    right: -22px;
+    top: -20px;
+    width: 128px;
+    height: 128px;
+    color: var(--vault-color);
+    opacity: 0.2;
+    pointer-events: none;
+  }
+
+  .vault-symbol-picker {
+    @apply flex flex-col px-4 py-4;
+    width: min(30rem, calc(100vw - 1.5rem));
+  }
+
+  .vault-symbol-grid {
+    @apply grid grid-cols-6 gap-2 mb-4;
+  }
+
+  .vault-symbol-cell {
+    @apply flex flex-col items-center justify-center gap-1 min-w-0 h-14 px-1 rounded-lg border text-[10px] transition-colors duration-150;
+    border-color: var(--border-soft);
+    color: var(--text-secondary);
+  }
+
+  .vault-symbol-cell:hover {
+    background-color: var(--menu-item-hover-bg);
+    color: var(--text-primary);
+  }
+
+  /* The chosen sign tinted as on the tile's badge: in the vault's colour, not the accent. */
+  .vault-symbol-cell--active,
+  .vault-symbol-cell--active:hover {
+    border-color: color-mix(in srgb, var(--vault-color) 50%, transparent);
+    background-color: color-mix(in srgb, var(--vault-color) 10%, transparent);
+    color: var(--vault-color);
+  }
+
+  .vault-symbol-cell:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+
+  /* The chosen colour ringed in the text colour (Z9), not the accent —
+     the accent is a colour of the row itself. */
+  .vault-symbol-picker .color-swatches {
+    --swatch-gap: var(--menu-bg);
+    --swatch-ring: var(--text-primary);
+    gap: 10px;
+    padding-left: 3px;
+  }
+
+  .vault-symbol-picker .color-swatch {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* A small copy of the card, as it will look. */
+  .vault-symbol-preview {
+    @apply relative overflow-hidden ml-auto w-48 h-[70px] px-3 py-2.5 rounded-[10px] border shrink-0;
+    border-color: color-mix(in srgb, var(--vault-color) 60%, transparent);
+    background-color: color-mix(in srgb, var(--vault-color) 12%, transparent);
+  }
+
+  .vault-symbol-preview .vault-banner {
+    right: -18px;
+    top: -16px;
+    width: 100px;
+    height: 100px;
+  }
+
+  .vault-symbol-preview-name {
+    @apply relative block mt-7 text-[13px] font-medium truncate;
+    color: var(--text-primary);
   }
 
   .picker-tile-state {
@@ -1301,6 +1544,10 @@
     @apply h-28 text-[13px];
   }
 
+  .picker-tile-new:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
   .picker-tile-new:hover,
   .start-theme-new:hover {
     border-color: var(--border-strong);
@@ -1310,8 +1557,7 @@
   .picker-tile-new:focus-visible,
   .start-theme-new:focus-visible,
   .start-theme:focus-visible,
-  .start-theme-remove:focus-visible,
-  .picker-badge-interactive:focus-visible {
+  .start-theme-remove:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
   }
@@ -1349,12 +1595,110 @@
     @apply flex flex-col gap-1 flex-1 rounded p-1.5;
   }
 
+  /* "Like the system": the light and the dark theme it shows, side by side in one preview's room. */
+  .start-theme-system {
+    @apply grid grid-cols-2 gap-1;
+  }
+
+  .start-theme-system > .start-theme-preview {
+    @apply pl-2;
+  }
+
   .start-theme-sheet > span {
     @apply block rounded-full;
   }
 
   .start-theme-new {
     @apply h-full min-h-[104px];
+  }
+
+  /* The design card's preview: the theme large, a list on its frame. */
+  .start-theme-preview.start-theme-preview-large {
+    @apply h-28 p-2.5 gap-2.5 pl-2.5;
+    border: 1px solid var(--border-soft);
+  }
+
+  .start-theme-list {
+    @apply flex flex-col gap-2 w-16 pt-1.5;
+  }
+
+  .start-theme-list > span {
+    @apply block h-1 rounded-full;
+  }
+
+  .start-theme-preview-large .start-theme-sheet {
+    @apply gap-2 p-3;
+  }
+
+  /* A dot per theme under the preview, the plus to import one, the name at the right. */
+  .start-theme-dots {
+    @apply flex items-center gap-2 mt-2.5;
+  }
+
+  .start-theme-dot {
+    @apply flex items-center justify-center w-[30px] h-[30px] rounded-full border-2 border-transparent shrink-0 transition-colors;
+  }
+
+  .start-theme-dot > span {
+    @apply block w-[22px] h-[22px] rounded-full;
+    box-shadow: inset 0 0 0 1px var(--border-soft);
+  }
+
+  .start-theme-dot:hover {
+    border-color: var(--border-strong);
+  }
+
+  .start-theme-dot.start-theme-dot-active {
+    border-color: var(--accent);
+  }
+
+  .start-theme-dot.start-theme-dot-add {
+    border: 1px dashed var(--border-strong);
+    color: var(--text-muted);
+  }
+
+  .start-theme-dot-add:hover {
+    color: var(--text-primary);
+  }
+
+  .start-theme-name {
+    @apply ml-auto flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] transition-colors;
+    color: var(--text-secondary);
+  }
+
+  .start-theme-name:hover {
+    color: var(--text-primary);
+    background-color: var(--interactive-hover);
+  }
+
+  .start-theme-dot:focus-visible,
+  .start-theme-name:focus-visible,
+  .start-backup-foot:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  /* A bar per kept backup; the slots still to fill in grey. */
+  .start-backup-bars {
+    @apply flex gap-1.5 mt-3;
+  }
+
+  .start-backup-bars > span {
+    @apply flex-1 h-1.5 rounded-full;
+    background-color: var(--border-soft);
+  }
+
+  .start-backup-bars > .start-backup-bar-on {
+    background-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+
+  .start-backup-foot {
+    @apply flex items-center justify-between w-full mt-1.5 rounded text-[11px] transition-colors;
+    color: var(--text-subtle);
+  }
+
+  .start-backup-foot:hover {
+    color: var(--text-primary);
   }
 
   .start-theme-remove {
@@ -1411,7 +1755,7 @@
     outline-offset: 1px;
   }
 
-  /* The rows that open in a tile's place: edit, create, confirm. */
+  /* The row that opens across the tiles to create a vault. */
   .picker-row {
     @apply relative flex items-center gap-2 rounded-xl border px-3 py-2.5;
   }
@@ -1421,36 +1765,26 @@
     border-color: var(--border-strong);
   }
 
-  .picker-badge {
-    @apply flex items-center justify-center w-8 h-8 rounded-md shrink-0;
-    background-color: var(--interactive-active);
-    color: var(--text-muted);
-  }
-
-  .picker-badge-interactive:hover {
-    background-color: var(--interactive-hover);
-    color: var(--text-primary);
-  }
-
   .picker-row-name {
     @apply block text-sm truncate;
     color: var(--text-secondary);
   }
 
-  /* Edit and delete only where the pointer or the focus is. */
-  .picker-row-actions {
-    @apply flex items-center gap-1 shrink-0 opacity-0 transition-opacity duration-150;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .picker-tile,
-    .picker-tile-open,
+    .vault-badge,
+    .vault-symbol-cell,
     .picker-tile-new,
-    .picker-row-actions,
+    .picker-tile-actions,
     .start-foot-action,
     .start-theme,
     .start-theme-new,
-    .start-theme-remove {
+    .start-theme-remove,
+    .start-theme-dot,
+    .start-theme-name,
+    .start-backup-foot,
+    .cockpit-list-item,
+    .cockpit-nav-item {
       transition: none;
     }
   }
@@ -1644,6 +1978,7 @@
   .sidebar-row:focus-visible,
   .switch:focus-visible,
   .settings-choice-btn:focus-visible,
+  .settings-help-btn:focus-visible,
   .settings-nav-item-idle:focus-visible,
   .settings-nav-item-active:focus-visible,
   .sidebar-action-btn:focus-visible,
@@ -1695,22 +2030,117 @@
     box-shadow: inset 0 0 0 1px var(--choice-active-border);
   }
 
-  /* ── Settings window ───────────────────────────────────────────────────
-     One language for all pages: a section (SettingsSection) carries
-     heading, description and its content without a card around it. The
-     input fields compose `.input-field` (colours) with their sizes,
-     containers take `.panel`; classes of their own exist only for what
-     neither covers. */
-  /* The size of the fields in the settings window; the colours come from
-     `.input-field`, which this class is always used together with. */
+  /* ── Settings in the cockpit ───────────────────────────────────────────
+     One language for all pages (Z9): cards (`SettingsSection`) with a small
+     title and rows — icon, name, "?" on the left, the control on the right.
+     The input fields compose `.input-field` (colours) with their sizes. */
+  /* The size of the fields in the settings and the vault dialogs; the colours
+     come from `.input-field`, which this class is always used together with. */
   .settings-field {
     @apply w-full rounded-md px-3 py-2 text-sm outline-none transition-colors;
   }
 
-  .settings-row {
-    @apply flex items-center justify-between gap-3 rounded-md border px-3 py-2;
-    background-color: color-mix(in srgb, var(--bg-surface-1) 70%, transparent);
+  /* No `overflow: hidden`: a "?" opens its note over the card's edge. */
+  .settings-card-title {
+    @apply flex items-center gap-2 px-3.5 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider;
+    color: var(--text-subtle);
+  }
+
+  /* The danger zone at the foot of a page: what cannot be undone, edged in red. */
+  .settings-card.settings-card-danger {
+    border-color: var(--danger-soft-border);
+  }
+
+  .settings-card-danger .settings-card-title {
+    color: var(--danger-text);
+  }
+
+  .settings-card-body {
+    @apply px-3.5 py-3;
+  }
+
+  .settings-card-title + .settings-card-body {
+    @apply pt-1.5;
+  }
+
+  /* One row (`SettingsRow`): icon, name and "?" on the left, its control on
+     the right — or under the name, full width, when it does not fit beside
+     it. Rows of a card are parted by a fine line. */
+  .settings-setting-row {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 text-[13px];
+    color: var(--text-primary);
+  }
+
+  .settings-setting-row + .settings-setting-row,
+  .settings-card-body + .settings-setting-row,
+  .settings-setting-row + .settings-card-body {
+    border-top: 1px solid var(--border-soft);
+  }
+
+  /* The name keeps its line; a control that does not fit beside it wraps below. */
+  .settings-row-name {
+    @apply flex items-center gap-3 max-w-full;
+    flex: 1 0 auto;
+  }
+
+  .settings-row-name > svg {
+    color: var(--text-muted);
+  }
+
+  .settings-row-control {
+    @apply flex justify-end min-w-0 ml-auto;
+  }
+
+  /* What a choice looks like in use, grey before its control ("06.12.2026"). */
+  .settings-row-sample {
+    @apply text-xs tabular-nums whitespace-nowrap;
+    color: var(--text-muted);
+  }
+
+  /* The password fields side by side, one above the other when narrow. */
+  .settings-key-fields {
+    @apply grid gap-3;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  /* The editor's sample line; font and size come inline from the vault shown (`EditorSample`). */
+  .settings-editor-sample {
+    line-height: 1.5;
+    color: var(--text-primary);
+  }
+
+  /* The images' chain: what happens to a picture on the way in. */
+  .settings-flow {
+    @apply flex items-center gap-2.5;
+  }
+
+  .settings-flow-step {
+    @apply flex-1 min-w-0 rounded-lg border px-2.5 py-2 text-center text-xs;
     border-color: var(--border-soft);
+    background-color: var(--bg-surface-2);
+    color: var(--text-muted);
+  }
+
+  .settings-flow-step b {
+    @apply block text-[13px] font-semibold mb-0.5;
+    color: var(--text-primary);
+  }
+
+  .settings-flow-step.settings-flow-step-on {
+    border-color: var(--choice-active-border);
+    background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  /* The "?" behind a setting's name (`HelpTip`). */
+  .settings-help-btn {
+    @apply inline-flex items-center justify-center w-5 h-5 rounded-md transition-colors;
+    color: var(--text-muted);
+  }
+
+  .settings-help-btn:hover,
+  .settings-help-btn[aria-expanded='true'] {
+    color: var(--text-secondary);
+    background-color: var(--interactive-hover);
   }
 
   .input-field {
@@ -6098,4 +6528,26 @@ html[data-theme] .panel-interactive.row-selected:hover {
   margin-left: 0;
   overflow: visible;
   opacity: 1;
+}
+
+/* "Reduce motion" chosen in the cockpit (`applyReduceMotion`): what the
+   `prefers-reduced-motion` blocks above do for their parts, for every part
+   at once — no animation, no transition, no smooth scrolling. Where those
+   blocks put a still mark in place of a flash, it is repeated here. Kept, as
+   under the system's setting: the spinners — a stopped one looks like a hang —
+   and the loading screen, which `public/splash.css` calms on its own. */
+html[data-reduce-motion] :not(.animate-spin, #splash, #splash *),
+html[data-reduce-motion] :not(.animate-spin, #splash, #splash *)::before,
+html[data-reduce-motion] :not(.animate-spin, #splash, #splash *)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduce-motion][data-theme] .tab-item[data-attention] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+html[data-reduce-motion] .block-stack-item--revealed > .block-frame::after {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
 }

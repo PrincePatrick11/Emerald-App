@@ -38,7 +38,7 @@ What does not ask: switching to another tab (the edit continues there), and Done
 
 Whether a *background* tab holds changes is answered without mounting it: `holdsOpenEdit(view)` asks the **probes** registered by `draftStore` (a draft exists) and `entryEdit` (stored state differs from the baseline, the entry moved to another module, or it is new). Only such a tab is switched to; an unchanged edit-mode tab closes without a flicker.
 
-Whoever answers "keep editing" wants to be in the entry: the Settings and Vaults windows close on that answer (`useCloseOnKeepEditing`, fed by the `stays` counter in `leaveGuardStore`), whether they asked themselves or the window's close button did. `switchVault` resolves to `false` when the user keeps editing. The add-vault import asks *before* it starts and then passes `editsResolved`, so its own switch never asks again: a second "keep editing" would leave the old vault active, and the import would fill it instead of the new one.
+The cockpit asks before it opens (`openVaultPicker` and `openVaultSettings` settle the open edits), so "keep editing" never leaves it standing above an edit. `switchVault` resolves to `false` when the user keeps editing. The add-vault import asks *before* it starts and then passes `editsResolved`, so its own switch never asks again: a second "keep editing" would leave the old vault active, and the import would fill it instead of the new one.
 
 ## Changing an entry's category
 

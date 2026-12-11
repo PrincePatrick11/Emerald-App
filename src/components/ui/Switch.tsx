@@ -1,14 +1,17 @@
 import type { LucideIcon } from 'lucide-react';
 
 /**
- * An on/off switch with track and knob. For settings that take effect
+ * An on/off switch with track and knob — exported for a row that lays out its
+ * label itself (`SettingRow`); otherwise `SwitchRow`. For settings that take effect
  * immediately and have no third state: in the view sidebar,
  * grouping and display. A block's yes/no field (`ToggleSwitch` in the
  * yes/no kind's views) is deliberately something else: there the value is content, with
  * a label, not a control.
  */
-function Switch({ checked, onChange, disabled, title }: {
+export function Switch({ checked, onChange, disabled, title, id }: {
   checked: boolean;
+  /** For a `<label htmlFor>` outside it (a settings row). */
+  id?: string;
   onChange: (next: boolean) => void;
   disabled?: boolean;
   title?: string;
@@ -16,6 +19,7 @@ function Switch({ checked, onChange, disabled, title }: {
   return (
     <button
       type="button"
+      id={id}
       role="switch"
       aria-checked={checked}
       title={title}
@@ -37,8 +41,8 @@ function Switch({ checked, onChange, disabled, title }: {
  * `variant="sidebar"`: the edit sidebar (display of a custom
  * block), indented like its rows, with a hover surface.
  * `variant="panel"`: without indentation and hover surface, flush with the fields
- * above it, in a block's settings below its row and in the
- * sections of the settings window.
+ * above it, in a block's settings below its row and on the settings'
+ * Security page.
  */
 export function SwitchRow({ icon: Icon, label, hint, checked, onChange, disabled, title, variant = 'view' }: {
   icon?: LucideIcon;

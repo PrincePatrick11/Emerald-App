@@ -8,15 +8,13 @@ import GlyphPicker, { type GlyphPickerProps } from './GlyphPicker';
 interface EmojiPickerProps extends Pick<GlyphPickerProps, 'trigger' | 'align' | 'size' | 'wrapperClassName'> {
   value: string;
   onChange: (emoji: string) => void;
-  /** Defaults to the vault's emoji set (Settings → Entries) — pass only to offer a narrower selection. */
-  emojis?: string[];
 }
 
 /** Shared emoji-picker popover (`GlyphPicker`): the vault's emoji set, and a search across the full localised emoji set. */
-export default function EmojiPicker({ value, onChange, emojis, ...rest }: EmojiPickerProps) {
+export default function EmojiPicker({ value, onChange, ...rest }: EmojiPickerProps) {
   const { t } = useTranslation();
   const vaultEmojis = useSettingsStore((s) => s.settings.emojis.defaults);
-  const offered = emojis ?? vaultEmojis ?? DEFAULT_EMOJI_PICKER_EMOJIS;
+  const offered = vaultEmojis ?? DEFAULT_EMOJI_PICKER_EMOJIS;
   const [open, setOpen] = useState(false);
   const searchData = useEmojiSearchData(open);
 

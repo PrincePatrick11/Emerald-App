@@ -1,9 +1,8 @@
 import { create } from 'zustand';
 import { applyAreaFocus, applyEditorFont, applyEditorFontSize, applyUIFont, applyUIScale } from '../themes/theme';
-import { serialized } from '../lib/serialize';
-import { useDeviceStore } from './deviceStore';
+import { serialized, settled } from '../lib/serialize';
 import {
-  APPEARANCE_MIRROR_KEYS, DEFAULT_VAULT_SETTINGS, initialSettingsFor, normalizeVaultSettings,
+  APPEARANCE_MIRROR_KEYS, DEFAULT_VAULT_SETTINGS, normalizeVaultSettings,
   readVaultSettings, writeVaultSettings,
   type AppearanceSettings, type SettingsGroup, type VaultSettings,
 } from '../lib/vaultSettings';
@@ -47,8 +46,24 @@ async function applyAppearance(appearance: AppearanceSettings): Promise<void> {
   }
 }
 
-/** Write jobs run one after another, otherwise an early state overtakes a later one. */
-function persist(vaultId: string, settings: VaultSettings): Promise<void> {
+/**
+ * What applies after reading a vault's `settings.json`. For an unreadable file
+ * the defaults step in — except for the trash retention period: 30 days that
+ * nobody chose must not empty a trash set to "never", neither now nor after
+ * the next change has rewritten the file along with these values.
+ */
+export function settingsAsRead({ settings: stored, corrupt }: Awaited<ReturnType<typeof readVaultSettings>>): VaultSettings {
+  const fallback = structuredClone(DEFAULT_VAULT_SETTINGS);
+  return stored ?? (corrupt ? { ...fallback, trash: { ...fallback.trash, retentionDays: null } } : fallback);
+}
+
+/** A change to one group of a vault's settings, the rest kept. */
+export function mergeSettingsGroup<G extends SettingsGroup>(prev: VaultSettings, group: G, patch: Partial<VaultSettings[G]>): VaultSettings {
+  return { ...prev, [group]: { ...prev[group], ...patch } } as VaultSettings;
+}
+
+/** Writes a vault's `settings.json`. Write jobs run one after another, otherwise an early state overtakes a later one. */
+export function persistVaultSettings(vaultId: string, settings: VaultSettings): Promise<void> {
   // Logging already happens in `serialized`.
   return serialized('settings', () => writeVaultSettings(vaultId, settings)).catch(() => {});
 }
@@ -58,22 +73,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   settings: DEFAULT_VAULT_SETTINGS,
 
   loadForVault: async (vaultId) => {
-    const { settings: stored, corrupt } = await readVaultSettings(vaultId);
-    // For an unreadable file the defaults step in — except for the
-    // trash retention period: 30 days that nobody chose must not empty a trash
-    // set to "never", neither now nor after the next change has rewritten
-    // the file along with these values.
-    const fallback = initialSettingsFor(vaultId);
-    const settings = stored ?? (corrupt ? { ...fallback, trash: { ...fallback.trash, retentionDays: null } } : fallback);
+    // After every write still queued — the cockpit may just have changed this
+    // vault's settings while viewing it, and the file must say so first.
+    await settled('settings');
+    const read = await readVaultSettings(vaultId);
+    const settings = settingsAsRead(read);
     set({ vaultId, settings });
-    // What this vault still holds from when language and theme were vault
-    // settings: its custom themes join the device's, once; on the first start
-    // without a mirror its language and theme too.
-    await useDeviceStore.getState().adoptFromVault(vaultId, stored?.appearance);
     await applyAppearance(settings.appearance);
-    // Persist the initial values right away: otherwise the vault would get the
-    // snapshot of the old device settings again on the next open instead of what applied.
-    if (!stored && !corrupt) await persist(vaultId, settings);
+    // A vault without a file gets the defaults written, so the file says what applies.
+    if (!read.settings && !read.corrupt) await persistVaultSettings(vaultId, settings);
   },
 
   clear: async () => {
@@ -87,14 +95,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const settings = normalizeVaultSettings(next);
     set({ settings });
     await applyAppearance(settings.appearance);
-    if (vaultId) await persist(vaultId, settings);
+    if (vaultId) await persistVaultSettings(vaultId, settings);
   },
 
   update: (group, patch) => {
     const { vaultId, settings: prev } = get();
-    const settings = { ...prev, [group]: { ...prev[group], ...patch } } as VaultSettings;
+    const settings = mergeSettingsGroup(prev, group, patch);
     set({ settings });
     if (group === 'appearance') void applyAppearance(settings.appearance);
-    if (vaultId) void persist(vaultId, settings);
+    if (vaultId) void persistVaultSettings(vaultId, settings);
   },
 }));

@@ -3,6 +3,7 @@ import {
   type Vault,
   loadVaultsFile,
   setActiveVaultId,
+  probeVaultDir,
   addVault as addVaultToFile,
   updateVault as updateVaultInFile,
   applyVaultPatch,
@@ -23,8 +24,8 @@ import { resetTabs } from './tabStore';
 import { closePreview } from './previewStore';
 import { useUndoStore } from './undoStore';
 import { useSettingsStore } from './settingsStore';
-import { captureLegacySettings } from '../lib/vaultSettings';
-import { resolveOpenEdits } from '../lib/openEdits';
+import { withoutAutoLock } from '../lib/autoLock';
+import { resolveOpenEdits, saveOpenEdits } from '../lib/openEdits';
 import { changeVaultPassword, encryptVault, keyErrorOf, lockVault, type CreatedKey } from '../lib/vaultKeys';
 import { ensureVaultReady, useVaultKeyStore, VAULT_KEY_CANCELLED } from './vaultKeyStore';
 import { hideSplash } from '../lib/splash';
@@ -58,6 +59,12 @@ interface VaultStore {
    * way back to it until it opens (`retryOpen`).
    */
   openFailed: boolean;
+  /**
+   * The vault whose password was not given when it was to open — none open
+   * now. The cockpit sets its settings still (`settings.json` is not
+   * encrypted); a vault that failed for another reason is left alone. `''`: none.
+   */
+  lockedVaultId: string;
   /** Opens the active vault again, after `openFailed`. */
   retryOpen: () => Promise<void>;
   /**
@@ -71,8 +78,12 @@ interface VaultStore {
    * way back. Afterwards everything is reloaded, as after `changePassword`.
    */
   encryptActive: (password: string) => Promise<ReencryptResult | null>;
-  /** Locks the open vault and asks for the password right away — even if it is remembered. */
-  lockActive: () => Promise<void>;
+  /**
+   * Locks the open vault, ends "remember on this device" for it and asks for
+   * the password right away. Running edits are asked about first; `askAboutEdits: false`
+   * (the lock after a while without input) saves them without asking.
+   */
+  lockActive: (options?: { askAboutEdits?: boolean }) => Promise<void>;
 }
 
 /** A re-encryption's new recovery key — and whether reloading afterwards failed. */
@@ -83,7 +94,12 @@ export type ReencryptResult = CreatedKey & { reopenFailed?: true };
  * plain one — and reloads everything afterwards: the images are named
  * differently. `null` if a running edit should continue.
  */
-async function reencryptActive(id: string, run: () => Promise<CreatedKey>): Promise<ReencryptResult | null> {
+function reencryptActive(id: string, run: () => Promise<CreatedKey>): Promise<ReencryptResult | null> {
+  // The lock after a while without input would be undone by the reload at the end.
+  return withoutAutoLock(() => runReencryption(id, run));
+}
+
+async function runReencryption(id: string, run: () => Promise<CreatedKey>): Promise<ReencryptResult | null> {
   // Like a switch: settle open edits, write drafts out —
   // the re-encryption rewrites them under the new key.
   if (!(await resolveOpenEdits())) return null;
@@ -108,7 +124,7 @@ async function reencryptActive(id: string, run: () => Promise<CreatedKey>): Prom
     return result;
   } catch (err) {
     console.error('[vault] reopen after re-encryption failed', err);
-    if (keyErrorOf(err) === VAULT_KEY_CANCELLED) await closeToSetup();
+    if (keyErrorOf(err) === VAULT_KEY_CANCELLED) await closeToSetup(id);
     return { ...result, reopenFailed: true };
   }
 }
@@ -146,6 +162,8 @@ async function openActiveVault({ askPassword = false }: { askPassword?: boolean 
   const active = activeVault(useVaultStore.getState());
   if (active) await ensureVaultReady(active, { askPassword });
   await loadActiveVault().finally(hideSplash);
+  // A vault is open: none is waiting locked any more.
+  useVaultStore.setState({ lockedVaultId: '' });
 }
 
 /** What `openActiveVault` does past the password: the loading screen covers this part. */
@@ -182,13 +200,44 @@ async function loadActiveVault(): Promise<void> {
 /**
  * No vault is open: the vault picker takes over, settings and
  * lists revert to the defaults. `vaults.json` keeps the active vault —
- * the next start asks for it again.
+ * the next start asks for it again. `lockedId`: the vault whose password
+ * was cancelled (`lockedVaultId`).
  */
-export async function closeToSetup(): Promise<void> {
-  useVaultStore.setState({ activeVaultId: '' });
+export async function closeToSetup(lockedId = ''): Promise<void> {
+  useVaultStore.setState({ activeVaultId: '', lockedVaultId: lockedId });
   await useSettingsStore.getState().clear();
   detachVaultPrefs();
   detachVaultWorkspace();
+}
+
+/** The vault that moves up when `id` leaves `list` — the same expectation as when closing a tab. */
+function neighbourOf(list: readonly Vault[], id: string): Vault | undefined {
+  const index = list.findIndex((v) => v.id === id);
+  const remaining = list.filter((v) => v.id !== id);
+  return remaining[Math.min(Math.max(index, 0), remaining.length - 1)];
+}
+
+/**
+ * With no vault open: the cockpit shows `vault`'s settings without opening it,
+ * as it shows a locked vault's; `removeVault` has made it `vaults.json`'s
+ * active vault, so the next start begins with it. A vault whose folder is
+ * missing or denied has no settings to show, nor has `undefined` (none left):
+ * the cockpit then offers what needs no vault. (The locked vault's settings
+ * are otherwise read by `VaultPicker`; here the store reads them itself.)
+ */
+async function showInCockpit(vault: Vault | undefined): Promise<void> {
+  useVaultStore.setState({ lockedVaultId: '' });
+  if (vault) {
+    try {
+      if ((await probeVaultDir(vault.path)).has_db) {
+        await useSettingsStore.getState().loadForVault(vault.id);
+        return;
+      }
+    } catch (e) {
+      console.warn('[vault] reading the settings of the vault shown next failed', e);
+    }
+  }
+  await useSettingsStore.getState().clear();
 }
 
 export const useVaultStore = create<VaultStore>((set, get) => ({
@@ -200,6 +249,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
   loaded: false,
   locked: false,
   openFailed: false,
+  lockedVaultId: '',
 
   retryOpen: async () => {
     await openActiveVault();
@@ -208,7 +258,6 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
 
   loadVaults: async () => {
     const data = await loadVaultsFile();
-    captureLegacySettings(data.vaults.map((v) => v.id));
     set({ vaults: data.vaults, activeVaultId: data.activeVaultId, loaded: true });
   },
 
@@ -289,15 +338,26 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     // Before removing: a deferred draft write would otherwise place a
     // `drafts.json` in the folder that is about to disappear.
     if (wasActive) await detachDrafts();
+    // None open, and this is the vault the cockpit shows or the next start
+    // would begin with (the locked one): its neighbour takes both roles.
+    const remembered = !wasActive && !get().activeVaultId && (
+      get().lockedVaultId === id
+      || useSettingsStore.getState().vaultId === id
+      || (await loadVaultsFile()).activeVaultId === id
+    );
 
     // The change of active vault belongs in the same write as the removal:
     // in between, `vaults.json` would otherwise hold an active vault that is no
     // longer in its own list — the state that
-    // `getActiveVaultPath()` answers with NO_ACTIVE_VAULT. The successor
-    // is not decided yet, so for now to nobody.
+    // `getActiveVaultPath()` answers with NO_ACTIVE_VAULT. The successor of
+    // an open vault is not decided yet, so for now to nobody; a remembered
+    // one's neighbour is, from the list as it is at the write.
     let dirRemoved = true;
+    let shownNext: Vault | undefined;
     const removeFromFile = async () => {
-      dirRemoved = await removeVaultFromFile(id, deleteFiles, wasActive ? '' : undefined);
+      if (remembered) shownNext = neighbourOf(get().vaults, id);
+      const nextActiveId = wasActive ? '' : remembered ? (shownNext?.id ?? '') : undefined;
+      dirRemoved = await removeVaultFromFile(id, deleteFiles, nextActiveId);
     };
 
     // The file must be unlocked — and stay so until it is gone. Otherwise
@@ -314,25 +374,27 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     void import('../lib/autoBackup')
       .then(({ dropFromAutoBackup }) => dropFromAutoBackup(id))
       .catch((e: unknown) => console.warn('[vault] dropping from the automatic backup failed', e));
-    // A removed vault is locked too — with the files Rust has already forgotten
-    // the key; without them it would otherwise stay in memory.
-    void lockVault(id).catch((e) => console.warn('[vault] lock failed', e));
+    // A removed vault is locked too, and its remembered key leaves the
+    // keychain — with the files Rust has done both already; without them the
+    // key would otherwise stay in memory and in the keychain. A keychain that
+    // refuses (a macOS prompt declined) does not stop the removal: the entry
+    // is orphaned, not a way in — the folder, added again, gets a new id.
+    void lockVault(id, { forget: true }).catch((e) => console.warn('[vault] lock or keychain cleanup failed', e));
 
     // Position and remaining list both fresh: between entry and here
     // there are several awaits in which an `addVault` may have lengthened the list.
     // A position remembered beforehand would afterwards point at the wrong
     // neighbour.
     const list = get().vaults;
-    const index = list.findIndex((v) => v.id === id);
     const remaining = list.filter((v) => v.id !== id);
     if (!wasActive) {
       set({ vaults: remaining });
+      if (remembered) await showInCockpit(shownNext && remaining.find((v) => v.id === shownNext?.id));
       return dirRemoved;
     }
 
-    // The neighbour moves up — the same expectation as when closing a
-    // tab. Without a neighbour the app falls into the vault picker.
-    const successor = remaining[Math.min(Math.max(index, 0), remaining.length - 1)];
+    // The neighbour moves up. Without one the app falls into the vault picker.
+    const successor = neighbourOf(list, id);
     if (!successor) {
       set({ vaults: remaining, activeVaultId: '' });
       // As in the error case above: without a vault the defaults apply again.
@@ -358,7 +420,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
         set({ openFailed: true });
         throw err;
       }
-      await closeToSetup();
+      await closeToSetup(successor.id);
     }
     return dirRemoved;
   },
@@ -370,24 +432,35 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
 
   encryptActive: (password) => {
     const id = get().activeVaultId;
-    // Not remembered: the switch in Settings → Security offers it afterwards.
+    // Not remembered: the switch in Cockpit → Security offers it afterwards.
     return reencryptActive(id, () => encryptVault(id, password, undefined));
   },
 
-  lockActive: async () => {
-    if (!(await resolveOpenEdits())) return;
+  lockActive: async ({ askAboutEdits = true } = {}) => {
+    if (askAboutEdits) {
+      if (!(await resolveOpenEdits())) return;
+    } else {
+      await saveOpenEdits();
+    }
     await drainSerialized();
     await detachDrafts();
     const id = get().activeVaultId;
     set({ locked: true });
     try {
-      await withDbClosed(() => lockVault(id));
+      // Locking ends "remember on this device": afterwards the password is
+      // needed, after a restart too. A keychain that does not answer fails
+      // only that part — the key has left memory and the databases are closed
+      // before it is asked — so the password question still follows.
+      await withDbClosed(() => lockVault(id, { forget: true }).catch((e: unknown) => {
+        console.error('[vault] forgetting the remembered key failed', e);
+      }));
       await openActiveVault({ askPassword: true });
     } catch (err) {
       // Not unlocked — cancelled or failed: no vault is open,
       // the vault picker takes over. Never back to the old content without a database.
-      if (keyErrorOf(err) !== VAULT_KEY_CANCELLED) console.error('[vault] lock failed', err);
-      await closeToSetup();
+      const cancelled = keyErrorOf(err) === VAULT_KEY_CANCELLED;
+      if (!cancelled) console.error('[vault] lock failed', err);
+      await closeToSetup(cancelled ? id : '');
     } finally {
       set({ locked: false });
     }

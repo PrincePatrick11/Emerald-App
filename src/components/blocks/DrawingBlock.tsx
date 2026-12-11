@@ -46,7 +46,7 @@ export interface DrawingUnderlay {
  * (`saveImage`, see `parseDrawing`); base64 never enters the content.
  * The undo list lives only in the editor while editing; rendered images
  * that were saved in between are cleaned up by "Delete unused images"
- * (Settings → Storage).
+ * (Cockpit → Storage).
  *
  * Saving is asynchronous:
  * - It can outlast the mode switch: the editor hands over what is still

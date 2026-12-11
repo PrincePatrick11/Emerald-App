@@ -26,6 +26,7 @@ import CompactTaskRow from './CompactTaskRow';
 import LinkedEntryPicker, { LinkedEntryChip, LinkItemIcon, LinkTarget } from '../sidebar/fields/LinkedEntryPicker';
 import { TARGET_KIND_ICONS, TARGET_KIND_LABEL_KEYS, type SuggestionItem } from '../editors/text/SuggestionList';
 import { TextEditor, TextEditorHostContext, useTextEditorHost } from '../editors/text';
+import { useSettingsStore } from '../../store/settingsStore';
 
 /** What the dialog shows: a task to be created (with what it starts with) or an existing one. */
 export type TaskDialogTarget =
@@ -81,7 +82,7 @@ function NewTaskDialog({ init, onClose, onCreated }: {
     title: init.title ?? '',
     category_id: init.category_id ?? null,
     parent_task_id: init.parent_task_id ?? null,
-    priority: init.priority ?? 'medium',
+    priority: init.priority ?? useSettingsStore.getState().settings.tasks.defaultPriority,
     description: init.description ?? '',
     due_date: init.due_date ?? null,
   });

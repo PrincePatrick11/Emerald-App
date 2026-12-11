@@ -1,0 +1,444 @@
+import {
+  ALargeSmall, BookOpen, Calendar, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, HardDrive, History,
+  Image, Languages, LayoutGrid, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play,
+  Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type, Vault as VaultIcon,
+  Weight, WholeWord, Wind,
+} from 'lucide-react';
+import { LANGUAGE_OPTIONS, type AppLanguage } from '../../i18n';
+import {
+  DEFAULT_EDITOR_FONT_ID, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, DEFAULT_UI_FONT_ID,
+  DEFAULT_UI_SCALE, EDITOR_FONT_SIZE_OPTIONS, UI_SCALE_OPTIONS, normalizeBaseTheme, normalizeEditorFont,
+  normalizeThemeChoice, normalizeUIFont, type ThemeChoice, type ThemeSelection,
+} from '../../themes/theme';
+import { normalizeCustomThemes, type CustomTheme } from '../../themes/customTheme';
+import { asString } from '../helpers';
+import { TASK_PRIORITIES, type TaskPriority } from '../../types';
+import {
+  DATE_FORMATS, TIME_FORMATS, WEEK_STARTS, formatTodayAs, formatWeekday,
+  type DateFormatChoice, type TimeFormatChoice, type WeekStartChoice,
+} from '../formatDate';
+import {
+  choiceSetting, fontSetting, listSetting, ownSetting, switchSetting,
+  type ChoiceOption, type SectionDef, type SettingDef, type Translate,
+} from './define';
+
+/**
+ * Every setting of Emerald, each described once — the one place to add one.
+ * Its default, its validation when read and its row in the settings come from
+ * here; where it is stored follows from its `scope` and, for a vault setting,
+ * from the group in its key. The order within a section is the order here.
+ */
+
+// ── Sections ──────────────────────────────────────────────────────────────────
+
+export const SETTINGS_SECTIONS = [
+  // The vault itself — its name, its sign and colour (`VaultSection`): kept in `vaults.json`, not a setting.
+  { id: 'vault', icon: VaultIcon, labelKey: 'settings.sectionVault', own: true, withoutSettingsFile: true, placement: 'list' },
+  { id: 'appearance', icon: Type, labelKey: 'settings.sectionAppearance', placement: 'list' },
+  { id: 'editor', icon: PenLine, labelKey: 'settings.sectionEditor', helpKey: 'settings.sectionEditorHint', placement: 'list' },
+  { id: 'entries', icon: FileText, labelKey: 'settings.sectionEntries', placement: 'list' },
+  { id: 'images', icon: Image, labelKey: 'settings.sectionImages', helpKey: 'settings.imagesHint', placement: 'list' },
+  { id: 'areas', icon: Columns2, labelKey: 'settings.sectionAreas', placement: 'list' },
+  { id: 'security', icon: ShieldCheck, labelKey: 'settings.pageSecurity', own: true, placement: 'list' },
+  { id: 'storage', icon: HardDrive, labelKey: 'settings.storage', own: true, placement: 'list' },
+  // Comes with a later version: listed, not yet to open (`SECTION_SOON`).
+  { id: 'sync', icon: Cloud, labelKey: 'settings.pageSync', placement: 'list' },
+  // Removing and deleting the vault (`DangerSection`): a page of the cockpit, not a line of its overview.
+  { id: 'danger', icon: TriangleAlert, labelKey: 'settings.dangerZone', own: true, withoutSettingsFile: true, placement: 'page' },
+  // This installation's own (start, date and time, the rail's cockpit button): first under the
+  // line, before design and backup — only in a page's navigation, not on the overview.
+  { id: 'general', icon: Sun, labelKey: 'settings.sectionGeneral', placement: 'apart' },
+  // Shown elsewhere: the cockpit's foot has the language, its design page the theme, the templates their default.
+  // These exist only so their `own` settings can say where they are shown; the settings list shows none of them.
+  { id: 'language', icon: Languages, labelKey: 'settings.language', placement: 'elsewhere' },
+  { id: 'design', icon: SwatchBook, labelKey: 'start.design', placement: 'elsewhere' },
+  { id: 'templates', icon: FileText, labelKey: 'settings.groupTemplates', placement: 'elsewhere' },
+] as const satisfies readonly SectionDef[];
+
+export type SectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
+/** The sections that draw content of their own beside their rows. */
+export type OwnSectionId = Extract<(typeof SETTINGS_SECTIONS)[number], { own: true }>['id'];
+
+// ── Vault settings: `settings.json` ───────────────────────────────────────────
+
+/**
+ * The groups of `settings.json`, in the order the import lists them. A backup
+ * import adopts them one by one when merging, so a group is a unit a user can
+ * tell apart. A new group needs its line here.
+ */
+export const VAULT_SETTING_GROUPS = [
+  { id: 'appearance', labelKey: 'settings.groupAppearance' },
+  { id: 'trash', labelKey: 'settings.groupTrash' },
+  { id: 'leftList', labelKey: 'settings.groupLeftList' },
+  { id: 'emojis', labelKey: 'settings.groupEmojis' },
+  { id: 'images', labelKey: 'settings.groupImages' },
+  { id: 'tags', labelKey: 'settings.groupTags' },
+  { id: 'editor', labelKey: 'settings.groupEditor' },
+  { id: 'templates', labelKey: 'settings.groupTemplates' },
+  { id: 'tabs', labelKey: 'settings.groupTabs' },
+  { id: 'tasks', labelKey: 'settings.groupTasks' },
+  { id: 'export', labelKey: 'settings.groupExport' },
+  { id: 'security', labelKey: 'settings.groupSecurity' },
+] as const;
+
+export type SettingsGroup = (typeof VAULT_SETTING_GROUPS)[number]['id'];
+
+/** Options whose label is a number with a unit, the last one `null` with a word of its own. */
+function sizedOptions<const V extends number | null>(
+  values: readonly V[],
+  label: (value: number, t: Translate) => string,
+  nullKey: string,
+  title?: { value: (value: number, t: Translate) => string; nullKey: string },
+): ChoiceOption<V>[] {
+  return values.map((value) => ({
+    value,
+    label: (t) => (value === null ? t(nullKey) : label(value, t)),
+    ...(title && { title: (t) => (value === null ? t(title.nullKey) : title.value(value, t)) }),
+  }));
+}
+
+/** `frame`: a fine accent frame around the area worked in. `recede`: a fainter
+ *  frame with a glow, the other areas' content faded, its active tab underlined. */
+export const AREA_FOCUS_OPTIONS = ['frame', 'recede'] as const;
+export type AreaFocus = (typeof AREA_FOCUS_OPTIONS)[number];
+const AREA_FOCUS_LABEL_KEYS: Record<AreaFocus, string> = {
+  frame: 'settings.areaFocusFrame',
+  recede: 'settings.areaFocusRecede',
+};
+
+/** Cap for a custom emoji list — against bloated files, not for the UI. */
+const MAX_EMOJI_DEFAULTS = 500;
+const MAX_EMOJI_LENGTH = 32;
+
+function normalizeEmojiList(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const valid = raw.filter((e): e is string => typeof e === 'string' && e.length > 0 && e.length <= MAX_EMOJI_LENGTH);
+  // Empty would mean: every picker opens without a selection. Better the built-in one then.
+  return valid.length ? [...new Set(valid)].slice(0, MAX_EMOJI_DEFAULTS) : null;
+}
+
+/** How an existing entry opens: to read, or straight into editing. */
+export const ENTRY_OPEN_MODES = ['view', 'edit'] as const;
+export type EntryOpenMode = (typeof ENTRY_OPEN_MODES)[number];
+
+/** What a new tab (the plus, a split's new area) shows: "All entries", or the view of the tab worked in. */
+export const NEW_TAB_VIEWS = ['allEntries', 'currentView'] as const;
+export type NewTabView = (typeof NEW_TAB_VIEWS)[number];
+
+/** Where a click on a row of a view opens: in that tab, or in a new tab beside it. */
+export const LIST_CLICK_TARGETS = ['sameTab', 'newTab'] as const;
+export type ListClickTarget = (typeof LIST_CLICK_TARGETS)[number];
+
+/** The paper of a PDF export. */
+export const PDF_PAPERS = ['a4', 'letter'] as const;
+export type PdfPaper = (typeof PDF_PAPERS)[number];
+
+/** Minutes without input until the vault locks itself; `null` = never. */
+export const AUTO_LOCK_MINUTES = [null, 5, 15, 30, 60] as const;
+export type AutoLockMinutes = (typeof AUTO_LOCK_MINUTES)[number];
+
+/** What the app shows when it starts: the vault open last, or the cockpit. */
+export const STARTUP_CHOICES = ['lastVault', 'cockpit'] as const;
+export type StartupChoice = (typeof STARTUP_CHOICES)[number];
+
+/** Where the rail's cockpit button leads from an open vault: the cockpit's overview, or the vault's settings. */
+export const COCKPIT_BUTTON_CHOICES = ['overview', 'settings'] as const;
+export type CockpitButtonChoice = (typeof COCKPIT_BUTTON_CHOICES)[number];
+
+/** Options whose labels are translations, one key per value. */
+function labelledOptions<const V extends string>(values: readonly V[], keyOf: (value: V) => string): ChoiceOption<V>[] {
+  return values.map((value) => ({ value, label: (t) => t(keyOf(value)) }));
+}
+
+/** `allEntries` → `AllEntries`: a value as the end of its label's key. */
+const keyPart = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+
+const megabytes = (mb: number, t: (key: string) => string) => `${mb} ${t('common.megabytes')}`;
+
+export const VAULT_SETTINGS = [
+  // Appearance
+  fontSetting({
+    key: 'appearance.uiFont', section: 'appearance', scope: 'vault', icon: Type,
+    labelKey: 'settings.uiFont', helpKey: 'settings.uiFontHint',
+    default: DEFAULT_UI_FONT_ID, normalize: normalizeUIFont, fallback: 'sans',
+  }),
+  choiceSetting({
+    key: 'appearance.uiScale', section: 'appearance', scope: 'vault', icon: ALargeSmall,
+    labelKey: 'settings.uiScale', helpKey: 'settings.uiScaleHint',
+    default: DEFAULT_UI_SCALE, numeric: true,
+    options: UI_SCALE_OPTIONS.map((value) => ({ value, label: (t) => t('common.percentValue', { value }) })),
+  }),
+
+  // Editor
+  fontSetting({
+    key: 'appearance.editorFont', section: 'editor', scope: 'vault', icon: Type,
+    labelKey: 'settings.editorFont', helpKey: 'settings.editorFontHint',
+    default: DEFAULT_EDITOR_FONT_ID, normalize: normalizeEditorFont, fallback: 'serif',
+  }),
+  choiceSetting({
+    key: 'appearance.editorFontSize', section: 'editor', scope: 'vault', icon: ALargeSmall,
+    labelKey: 'settings.editorFontSize', helpKey: 'settings.editorFontSizeHint',
+    default: DEFAULT_EDITOR_FONT_SIZE, numeric: true,
+    options: EDITOR_FONT_SIZE_OPTIONS.map((value) => ({ value, label: (t) => t('common.pixelValue', { value }) })),
+  }),
+  // What the editor formats by itself while typing and pasting; applies to every editor opened afterwards.
+  switchSetting({
+    key: 'editor.markdownShortcuts', section: 'editor', scope: 'vault', icon: Pilcrow,
+    labelKey: 'settings.markdownShortcuts', helpKey: 'settings.markdownShortcutsHint', default: true,
+  }),
+  switchSetting({
+    key: 'editor.typography', section: 'editor', scope: 'vault', icon: Quote,
+    labelKey: 'settings.typography', helpKey: 'settings.typographyHint', default: true,
+  }),
+  switchSetting({
+    key: 'editor.autoLinks', section: 'editor', scope: 'vault', icon: Link,
+    labelKey: 'settings.autoLinks', helpKey: 'settings.autoLinksHint', default: true,
+  }),
+  // The emojis every picker offers without a search; `null` = the built-in selection.
+  listSetting<'emojis.defaults', string[] | null>({
+    key: 'emojis.defaults', section: 'editor', scope: 'vault', icon: Smile,
+    labelKey: 'settings.emojiDefaults', helpKey: 'settings.emojiDefaultsHint',
+    default: null, normalize: normalizeEmojiList, view: 'emojiDefaults',
+    summary: (value, t) => (value === null ? t('settings.emojiDefaultsBuiltIn') : String(value.length)),
+  }),
+  // Opening and reading.
+  // An existing entry opened anywhere — a list, a link, the search — opens so (`withEntryOpenMode`).
+  choiceSetting({
+    key: 'editor.openEntriesIn', section: 'editor', scope: 'vault', icon: BookOpen, card: 'settings.cardOpening',
+    labelKey: 'settings.openEntriesIn', helpKey: 'settings.openEntriesInHint', default: 'view' as EntryOpenMode,
+    options: labelledOptions(ENTRY_OPEN_MODES, (v) => `settings.openEntriesIn${keyPart(v)}`),
+  }),
+  // The words and characters under the text while editing.
+  switchSetting({
+    key: 'editor.wordCount', section: 'editor', scope: 'vault', icon: WholeWord, card: 'settings.cardOpening',
+    labelKey: 'settings.wordCount', helpKey: 'settings.wordCountHint', default: true,
+  }),
+  // A click on a web address in a text asks before the browser opens it.
+  switchSetting({
+    key: 'editor.confirmExternalLinks', section: 'editor', scope: 'vault', icon: ExternalLink, card: 'settings.cardOpening',
+    labelKey: 'settings.confirmExternalLinks', helpKey: 'settings.confirmExternalLinksHint', default: false,
+  }),
+
+  // Entries
+  // Whether unknown names become new tags — typed into the tag field, from a
+  // template, from a `.emerald` import. Off: only in the tags view. A backup
+  // always brings its tags along.
+  choiceSetting({
+    key: 'tags.createInline', section: 'entries', scope: 'vault', icon: Tag, card: 'settings.cardTags',
+    labelKey: 'settings.tagCreation', helpKey: 'settings.tagCreationHint', default: true,
+    options: [
+      { value: true, label: (t) => t('settings.tagCreateInline'), title: (t) => t('settings.tagCreateInlineHint') },
+      { value: false, label: (t) => t('settings.tagCreateViewOnly'), title: (t) => t('settings.tagCreateViewOnlyHint') },
+    ],
+  }),
+  // What a new task starts with — the task dialog and every other way one is made.
+  choiceSetting({
+    key: 'tasks.defaultPriority', section: 'entries', scope: 'vault', icon: Flag, card: 'settings.cardTasks',
+    labelKey: 'settings.defaultPriority', helpKey: 'settings.defaultPriorityHint', default: 'medium' as TaskPriority,
+    options: TASK_PRIORITIES.map((value) => ({ value, label: (t) => t(`tasks.priority.${value}`) })),
+  }),
+  // The page of every PDF export, on Windows and macOS alike.
+  choiceSetting({
+    key: 'export.pdfPaper', section: 'entries', scope: 'vault', icon: FileText, card: 'settings.cardExport',
+    labelKey: 'settings.pdfPaper', helpKey: 'settings.pdfPaperHint', default: 'a4' as PdfPaper,
+    options: labelledOptions(PDF_PAPERS, (v) => `settings.pdfPaper${keyPart(v)}`),
+  }),
+
+  // Images — all applied in `prepareImageDataUrl` (`lib/imageLimits.ts`).
+  // A photo that arrives as PNG is stored as JPEG at full size.
+  switchSetting({
+    key: 'images.optimizePhotos', section: 'images', scope: 'vault', icon: Sparkles,
+    labelKey: 'settings.imageOptimizePhotos', helpKey: 'settings.imageOptimizePhotosHint', default: true,
+  }),
+  // Longest edge in px; `null` = original.
+  choiceSetting({
+    key: 'images.maxEdge', section: 'images', scope: 'vault', icon: Maximize2,
+    labelKey: 'settings.imageMaxEdge', default: null,
+    options: sizedOptions([1024, 1920, 2560, 3840, null], (value, t) => t('common.pixelValue', { value }), 'settings.imageMaxEdgeOriginal', {
+      value: (value, t) => t('settings.imageMaxEdgeOption', { value }), nullKey: 'settings.imageMaxEdgeOriginalHint',
+    }),
+  }),
+  // Largest file size after shrinking in MB; `null` = unlimited.
+  choiceSetting({
+    key: 'images.maxSizeMb', section: 'images', scope: 'vault', icon: Weight,
+    labelKey: 'settings.imageMaxSize', default: null,
+    options: sizedOptions([1, 2, 5, 10, 20, null], megabytes, 'settings.imageMaxSizeUnlimited', {
+      value: (mb, t) => t('settings.imageMaxSizeOption', { max: megabytes(mb, t) }), nullKey: 'settings.imageMaxSizeUnlimitedHint',
+    }),
+  }),
+
+  // Areas & tabs
+  // Entries per list in the left sidebar; `null` = all.
+  choiceSetting({
+    key: 'leftList.limit', section: 'areas', scope: 'vault', icon: ListOrdered,
+    labelKey: 'settings.sidebarLimit', helpKey: 'settings.sidebarLimitHint', default: null,
+    options: sizedOptions([10, 25, 50, 100, null], (value) => String(value), 'settings.sidebarLimitAll'),
+  }),
+  // How the area worked in stands out while more than one area is open.
+  choiceSetting({
+    key: 'appearance.areaFocus', section: 'areas', scope: 'vault', icon: Columns2,
+    labelKey: 'settings.areaFocus', helpKey: 'settings.areasSectionHint', default: 'frame' as AreaFocus,
+    options: AREA_FOCUS_OPTIONS.map((value) => ({ value, label: (t) => t(AREA_FOCUS_LABEL_KEYS[value]) })),
+  }),
+  // A tab opened "in a new tab" (middle click, the menu's entry, Ctrl+Enter in
+  // the search, Duplicate) stays in the background; off: it becomes active at once.
+  switchSetting({
+    key: 'tabs.openInBackground', section: 'areas', scope: 'vault', icon: PanelTop,
+    labelKey: 'settings.openTabsInBackground', helpKey: 'settings.openTabsInBackgroundHint', default: true,
+  }),
+  // Off: a vault opened — at the start or by a switch — begins without its tabs; locking keeps them.
+  switchSetting({
+    key: 'tabs.restoreOnStart', section: 'areas', scope: 'vault', icon: History,
+    labelKey: 'settings.restoreTabs', helpKey: 'settings.restoreTabsHint', default: true,
+  }),
+  choiceSetting({
+    key: 'tabs.newTabShows', section: 'areas', scope: 'vault', icon: SquarePlus,
+    labelKey: 'settings.newTabShows', helpKey: 'settings.newTabShowsHint', default: 'allEntries' as NewTabView,
+    options: labelledOptions(NEW_TAB_VIEWS, (v) => `settings.newTabShows${keyPart(v)}`),
+  }),
+  choiceSetting({
+    key: 'tabs.listClickOpens', section: 'areas', scope: 'vault', icon: MousePointerClick,
+    labelKey: 'settings.listClickOpens', helpKey: 'settings.listClickOpensHint', default: 'sameTab' as ListClickTarget,
+    options: labelledOptions(LIST_CLICK_TARGETS, (v) => `settings.listClickOpens${keyPart(v)}`),
+  }),
+
+  // Security — drawn among an encrypted vault's access rows (`SecurityPage`):
+  // a vault without a password has nothing to lock.
+  choiceSetting({
+    key: 'security.autoLockMinutes', section: 'security', scope: 'vault', icon: Timer, drawnBy: 'section',
+    labelKey: 'settings.autoLock', helpKey: 'settings.autoLockHint', default: null as AutoLockMinutes,
+    options: sizedOptions(AUTO_LOCK_MINUTES, (count, t) => t('settings.autoLockMinutes', { count }), 'settings.autoLockOff'),
+  }),
+
+  // Storage
+  // Days until a trashed item is deleted for good when the vault opens; `null` = never.
+  choiceSetting({
+    key: 'trash.retentionDays', section: 'storage', scope: 'vault', icon: Trash2,
+    labelKey: 'settings.trashRetention', helpKey: 'settings.trashRetentionHint', default: 30,
+    options: sizedOptions([7, 14, 30, 60, 90, null], (count, t) => t('settings.trashRetentionDays', { count }), 'settings.trashRetentionNever'),
+    // Out of its row, "30 days" alone does not say what of.
+    summary: (value, t) => (value === null ? t('settings.trashSummaryNever') : t('settings.trashSummary', { count: value })),
+  }),
+
+  // Templates — set with the templates (`DefaultTemplateSection`).
+  // What a new entry starts with when its category has no start template of
+  // its own (`resolveStartTemplate`); `null`: such entries start empty. Only
+  // an ID of the harmless form; one whose template is gone resolves to none.
+  ownSetting<'templates.defaultTemplateId', string | null>({
+    key: 'templates.defaultTemplateId', section: 'templates', scope: 'vault',
+    labelKey: 'templates.defaultTemplate', default: null,
+    normalize: (raw) => (typeof raw === 'string' && /^[\w-]{1,100}$/.test(raw) ? raw : null),
+  }),
+] as const;
+
+// ── Device settings: `device.json` ────────────────────────────────────────────
+
+const LANGUAGE_CODES = LANGUAGE_OPTIONS.map((o) => o.code);
+
+export const DEVICE_SETTINGS = [
+  // General — they apply before any vault is open.
+  choiceSetting({
+    key: 'startup', section: 'general', scope: 'device', icon: Play, card: 'settings.cardStart',
+    labelKey: 'settings.startup', helpKey: 'settings.startupHint', default: 'lastVault' as StartupChoice,
+    options: labelledOptions(STARTUP_CHOICES, (v) => `settings.startup${keyPart(v)}`),
+  }),
+  choiceSetting({
+    key: 'cockpitButton', section: 'general', scope: 'device', icon: LayoutGrid, card: 'settings.cardCockpit',
+    labelKey: 'settings.cockpitButton', helpKey: 'settings.cockpitButtonHint', default: 'overview' as CockpitButtonChoice,
+    options: labelledOptions(COCKPIT_BUTTON_CHOICES, (v) => `settings.cockpitButton${keyPart(v)}`),
+  }),
+  // How dates, times and weeks are written, laid over the language (`setDateOptions`).
+  choiceSetting({
+    key: 'dateFormat', section: 'general', scope: 'device', icon: Calendar, card: 'settings.cardDateTime',
+    labelKey: 'settings.dateFormat', helpKey: 'settings.dateFormatHint', default: 'language' as DateFormatChoice,
+    display: 'menu', sample: (value) => formatTodayAs(value),
+    options: labelledOptions(DATE_FORMATS, (v) => `settings.dateFormat${keyPart(v)}`),
+  }),
+  choiceSetting({
+    key: 'timeFormat', section: 'general', scope: 'device', icon: Clock, card: 'settings.cardDateTime',
+    labelKey: 'settings.timeFormat', helpKey: 'settings.timeFormatHint', default: 'language' as TimeFormatChoice,
+    options: TIME_FORMATS.map((value) => ({
+      value, label: (t) => (value === 'language' ? t('settings.byLanguage') : t('settings.timeFormatHours', { value })),
+    })),
+  }),
+  choiceSetting({
+    key: 'weekStart', section: 'general', scope: 'device', icon: CalendarDays, card: 'settings.cardDateTime',
+    labelKey: 'settings.weekStart', helpKey: 'settings.weekStartHint', default: 'language' as WeekStartChoice,
+    options: WEEK_STARTS.map((value) => ({
+      value, label: (t) => (value === 'language' ? t('settings.byLanguage') : formatWeekday(value, 'long')),
+    })),
+  }),
+
+  // Appearance
+  switchSetting({
+    key: 'reduceMotion', section: 'appearance', scope: 'device', icon: Wind,
+    labelKey: 'settings.reduceMotion', helpKey: 'settings.reduceMotionHint', default: false,
+  }),
+
+  ownSetting<'language', AppLanguage>({
+    key: 'language', section: 'language', scope: 'device', icon: Languages, labelKey: 'settings.language',
+    default: 'en',
+    normalize: (raw) => {
+      const value = asString(raw);
+      return value && (LANGUAGE_CODES as readonly string[]).includes(value) ? (value as AppLanguage) : 'en';
+    },
+    summary: (value) => LANGUAGE_OPTIONS.find((o) => o.code === value)?.label ?? value,
+  }),
+  // The selection checks against the custom themes beside it in the file.
+  // `system`: the light or the dark one below, as the operating system is set.
+  ownSetting<'theme', ThemeChoice>({
+    key: 'theme', section: 'design', scope: 'device', icon: Palette, labelKey: 'start.design',
+    default: DEFAULT_THEME_ID,
+    normalize: (raw, file) => normalizeThemeChoice(asString(raw), normalizeCustomThemes(file.customThemes)),
+  }),
+  // The light and the dark theme chosen last: what "like the system" shows.
+  ownSetting<'lightTheme', ThemeSelection>({
+    key: 'lightTheme', section: 'design', scope: 'device', icon: Sun, labelKey: 'start.design',
+    default: DEFAULT_LIGHT_THEME_ID,
+    normalize: (raw, file) => normalizeBaseTheme(asString(raw), normalizeCustomThemes(file.customThemes), 'light'),
+  }),
+  ownSetting<'darkTheme', ThemeSelection>({
+    key: 'darkTheme', section: 'design', scope: 'device', icon: Moon, labelKey: 'start.design',
+    default: DEFAULT_THEME_ID,
+    normalize: (raw, file) => normalizeBaseTheme(asString(raw), normalizeCustomThemes(file.customThemes), 'dark'),
+  }),
+  ownSetting<'customThemes', CustomTheme[]>({
+    key: 'customThemes', section: 'design', scope: 'device', icon: SwatchBook, labelKey: 'start.design',
+    default: [], normalize: normalizeCustomThemes,
+  }),
+] as const;
+
+// ── This vault, on this machine only ─────────────────────────────────────────
+
+export const VAULT_LOCAL_SETTINGS = [
+  // In the keyring (`lib/vaultKeys.ts`); the security section reads and sets it.
+  ownSetting<'rememberOnDevice', boolean>({
+    key: 'rememberOnDevice', section: 'security', scope: 'vaultLocal', icon: Smartphone,
+    labelKey: 'vaultKey.remember', helpKey: 'security.rememberHint',
+    default: false, normalize: (raw) => raw === true,
+  }),
+] as const;
+
+// ── Lookups for general code ─────────────────────────────────────────────────
+
+export const ALL_SETTINGS: readonly SettingDef[] = [...VAULT_SETTINGS, ...DEVICE_SETTINGS, ...VAULT_LOCAL_SETTINGS];
+
+/** Whether a section's settings all belong to this installation: it can be set without a vault. */
+export function isDeviceSection(section: SectionId): boolean {
+  const defs = settingsInSection(section);
+  return defs.length > 0 && defs.every((def) => def.scope === 'device');
+}
+
+/** A section's settings, in catalog order. */
+export function settingsInSection(section: SectionId): SettingDef[] {
+  return ALL_SETTINGS.filter((def) => def.section === section);
+}
+
+/** The sections the settings list shows, in order. */
+export const LISTED_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.placement === 'list');
+
+/** The sections a page of the cockpit offers above its line: the listed ones and those only a page shows. */
+export const PAGE_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.placement === 'list' || s.placement === 'page');
+
+/** The sections first under the line, before design and backup. */
+export const APART_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.placement === 'apart');

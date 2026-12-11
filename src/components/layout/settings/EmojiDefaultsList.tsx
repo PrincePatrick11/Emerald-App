@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RotateCcw, Smile } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import Button from '../../ui/Button';
 import { DEFAULT_EMOJI_PICKER_EMOJIS, searchEmojis } from '../../../lib/emojiSearch';
 import { useEmojiSearchData } from '../../../hooks/useEmojiSearchData';
-import { useSettingsStore } from '../../../store/settingsStore';
-import SettingsSection from './SettingsSection';
 import SearchField from '../../ui/SearchField';
 
 /** From this many pixels of movement on, a press is a drag and no longer a click. */
@@ -21,7 +19,8 @@ interface DragState {
 }
 
 /**
- * The emojis every picker offers without a search. Click removes, dragging
+ * The editor of the emojis every picker offers without a search (the setting
+ * `emojis.defaults`; `null` = the built-in selection). Click removes, dragging
  * sorts, the search below adds.
  *
  * Dragging uses pointer events instead of HTML5 drag: on Windows,
@@ -33,10 +32,11 @@ interface DragState {
  * emoji has neighbours left and right — the target position therefore comes
  * from `elementFromPoint`.
  */
-export default function EmojiDefaultsSection() {
+export default function EmojiDefaultsList({ value: stored, onChange }: {
+  value: string[] | null;
+  onChange: (value: string[] | null) => void;
+}) {
   const { t } = useTranslation();
-  const stored = useSettingsStore((s) => s.settings.emojis.defaults);
-  const update = useSettingsStore((s) => s.update);
   const current = stored ?? DEFAULT_EMOJI_PICKER_EMOJIS;
 
   // A local order while dragging; it is only written on release.
@@ -50,7 +50,7 @@ export default function EmojiDefaultsSection() {
   const searchData = useEmojiSearchData(trimmedQuery !== '');
   const results = trimmedQuery && searchData ? searchEmojis(searchData, trimmedQuery) : [];
 
-  const save = (defaults: string[]) => update('emojis', { defaults });
+  const save = (defaults: string[]) => onChange(defaults);
   // As with the sidebar tabs, one is always left.
   const remove = (index: number) => { if (current.length > 1) save(current.filter((_, i) => i !== index)); };
 
@@ -102,77 +102,75 @@ export default function EmojiDefaultsSection() {
   }
 
   return (
-    <SettingsSection icon={<Smile size={14} />} title={t('settings.emojiDefaults')} description={t('settings.emojiDefaultsHint')}>
-      <div className="panel p-2 space-y-2">
-        <div className="flex flex-wrap gap-1">
-          {list.map((emoji, index) => (
-            <button
-              key={emoji}
-              type="button"
-              data-emoji-index={index}
-              // The last one stays (like the sidebar's last tab) — visibly
-              // greyed out, instead of merely not reacting to the click.
-              disabled={list.length === 1}
-              title={t('settings.emojiItemTitle')}
-              aria-label={t('settings.emojiRemove', { emoji })}
-              onPointerDown={(e) => onPointerDown(e, index)}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerCancel}
-              // Keyboard: Enter/Space removes like a click. Pointer clicks are
-              // handled by `onPointerUp`; `detail === 0` means triggered by key.
-              onClick={(e) => { if (e.detail === 0) remove(index); }}
-              className={`emoji-picker-item text-xl w-9 h-9 flex items-center justify-center rounded-md transition-colors touch-none disabled:opacity-50 disabled:cursor-default ${
-                draggingIndex === index ? 'emoji-picker-item-active cursor-grabbing' : 'emoji-picker-item-idle cursor-grab'
-              }`}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
+    <div className="panel p-2 space-y-2">
+      <div className="flex flex-wrap gap-1">
+        {list.map((emoji, index) => (
+          <button
+            key={emoji}
+            type="button"
+            data-emoji-index={index}
+            // The last one stays (like the sidebar's last tab) — visibly
+            // greyed out, instead of merely not reacting to the click.
+            disabled={list.length === 1}
+            title={t('settings.emojiItemTitle')}
+            aria-label={t('settings.emojiRemove', { emoji })}
+            onPointerDown={(e) => onPointerDown(e, index)}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            // Keyboard: Enter/Space removes like a click. Pointer clicks are
+            // handled by `onPointerUp`; `detail === 0` means triggered by key.
+            onClick={(e) => { if (e.detail === 0) remove(index); }}
+            className={`emoji-picker-item text-xl w-9 h-9 flex items-center justify-center rounded-md transition-colors touch-none disabled:opacity-50 disabled:cursor-default ${
+              draggingIndex === index ? 'emoji-picker-item-active cursor-grabbing' : 'emoji-picker-item-idle cursor-grab'
+            }`}
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
 
-        <div className="flex items-center gap-2">
-          <SearchField
-            value={query}
-            onValueChange={setQuery}
-            placeholder={t('common.searchEmoji')}
-            aria-label={t('common.searchEmoji')}
-            className="flex-1 min-w-0"
-          />
-          {stored !== null && (
-            <Button variant="secondary" onClick={() => update('emojis', { defaults: null })} className="shrink-0">
-              <RotateCcw size={14} />
-              {t('settings.emojiReset')}
-            </Button>
-          )}
-        </div>
-
-        {trimmedQuery && searchData && (
-          results.length === 0 ? (
-            <p className="text-xs px-1 text-muted">{t('common.noEmojiResults')}</p>
-          ) : (
-            <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
-              {results.map((emoji) => {
-                const added = current.includes(emoji);
-                return (
-                  <button
-                    key={emoji}
-                    type="button"
-                    disabled={added}
-                    aria-label={t('settings.emojiAdd', { emoji })}
-                    onClick={() => save([...current, emoji])}
-                    className={`emoji-picker-item text-xl w-9 h-9 flex items-center justify-center rounded-md transition-colors ${
-                      added ? 'emoji-picker-item-active cursor-default' : 'emoji-picker-item-idle'
-                    }`}
-                  >
-                    {emoji}
-                  </button>
-                );
-              })}
-            </div>
-          )
+      <div className="flex items-center gap-2">
+        <SearchField
+          value={query}
+          onValueChange={setQuery}
+          placeholder={t('common.searchEmoji')}
+          aria-label={t('common.searchEmoji')}
+          className="flex-1 min-w-0"
+        />
+        {stored !== null && (
+          <Button variant="secondary" onClick={() => onChange(null)} className="shrink-0">
+            <RotateCcw size={14} />
+            {t('settings.emojiReset')}
+          </Button>
         )}
       </div>
-    </SettingsSection>
+
+      {trimmedQuery && searchData && (
+        results.length === 0 ? (
+          <p className="text-xs px-1 text-muted">{t('common.noEmojiResults')}</p>
+        ) : (
+          <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
+            {results.map((emoji) => {
+              const added = current.includes(emoji);
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  disabled={added}
+                  aria-label={t('settings.emojiAdd', { emoji })}
+                  onClick={() => save([...current, emoji])}
+                  className={`emoji-picker-item text-xl w-9 h-9 flex items-center justify-center rounded-md transition-colors ${
+                    added ? 'emoji-picker-item-active cursor-default' : 'emoji-picker-item-idle'
+                  }`}
+                >
+                  {emoji}
+                </button>
+              );
+            })}
+          </div>
+        )
+      )}
+    </div>
   );
 }

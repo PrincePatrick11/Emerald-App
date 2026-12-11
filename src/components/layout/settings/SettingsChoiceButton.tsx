@@ -1,17 +1,16 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes } from 'react';
 
 /**
- * The settings' choice button: theme, language, sizes, lists,
- * tag rule, import mode. It carries its state through the three
+ * A choice button in the settings' style — today the import's mode cards. It carries its state through the three
  * `settings-choice-btn` classes; surface, border colour and text colour are in
  * the stylesheet for both themes, the focus ring in the shared
  * :focus-visible list. That is why there is no jade or stone utility
  * here any more: the theme rules beat them anyway, they would only be a second,
  * dead truth to copy from.
  *
- * The size comes along: almost every button in the window is a chip in a
- * row. `layout="card"` leaves it to the caller again — for the
- * import's mode cards, which are full rows with two lines of text.
+ * The size comes along as a chip in a row; `layout="card"` leaves it to the
+ * caller — for the import's mode cards, which are full rows with two lines of
+ * text.
  */
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   active: boolean;
@@ -29,8 +28,7 @@ export default function SettingsChoiceButton({
   return (
     <button
       type={type}
-      // Multiple choice like the sidebar lists needs it, single choice
-      // is not harmed by it — and so all buttons in the window carry it.
+      // Says which card is chosen to a screen reader.
       aria-pressed={active}
       className={`settings-choice-btn rounded-lg transition-all duration-150 ${
         layout === 'chip' ? 'px-3 py-1.5 text-sm ' : ''
@@ -42,7 +40,3 @@ export default function SettingsChoiceButton({
   );
 }
 
-/** The row such buttons sit in — wrapping, with the window's spacing. */
-export function SettingsChoiceRow({ children }: { children: ReactNode }) {
-  return <div className="flex gap-2 flex-wrap">{children}</div>;
-}

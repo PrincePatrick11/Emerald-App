@@ -1,0 +1,76 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { de } from 'date-fns/locale/de';
+import { enUS } from 'date-fns/locale/en-US';
+import {
+  LANGUAGE_DATE_OPTIONS, formatDateTime, formatEntryDate, formatIsoDate, formatIsoDateShort, setDateLocale, setDateOptions,
+  weekdaysInLocaleOrder, type DateOptions,
+} from './formatDate';
+import { currentDueFrame } from './tasks';
+
+const with_ = (options: Partial<DateOptions>) => setDateOptions({ ...LANGUAGE_DATE_OPTIONS, ...options });
+
+afterEach(() => {
+  setDateOptions(LANGUAGE_DATE_OPTIONS);
+  setDateLocale(enUS);
+});
+
+describe('dates, times and weeks by language or by choice', () => {
+  const moment = new Date(2026, 11, 6, 21, 5);
+
+  it('follow the language by default', () => {
+    setDateLocale(de);
+    expect(formatEntryDate(moment)).toBe('6. Dez. 2026');
+    expect(formatDateTime(moment)).toBe('6. Dez. 2026 21:05');
+    expect(weekdaysInLocaleOrder()[0]).toBe(1);
+    setDateLocale(enUS);
+    expect(formatEntryDate(moment)).toBe('Dec 6, 2026');
+    expect(weekdaysInLocaleOrder()[0]).toBe(0);
+  });
+
+  it('take a chosen date format over the language', () => {
+    setDateLocale(enUS);
+    with_({ dateFormat: 'dmy-dot' });
+    expect(formatEntryDate(moment)).toBe('06.12.2026');
+    with_({ dateFormat: 'ymd-dash' });
+    expect(formatIsoDate('2026-12-06')).toBe('2026-12-06');
+    with_({ dateFormat: 'mdy-slash' });
+    expect(formatEntryDate(moment)).toBe('12/06/2026');
+    expect(formatIsoDateShort('2020-03-04')).toBe('03/04/2020');
+  });
+
+  it('take a chosen clock over the language', () => {
+    setDateLocale(de);
+    with_({ timeFormat: '12' });
+    expect(formatDateTime(moment)).toBe('6. Dez. 2026 9:05 nachm.');
+    setDateLocale(enUS);
+    with_({ timeFormat: '24' });
+    expect(formatDateTime(moment)).toContain('21:05');
+  });
+
+  it('start the week on the chosen day, for the weekdays and the tasks due this week', () => {
+    setDateLocale(enUS);
+    with_({ weekStart: 1 });
+    expect(weekdaysInLocaleOrder()).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    with_({ weekStart: 6 });
+    expect(weekdaysInLocaleOrder()[0]).toBe(6);
+    // Keeps the language's choice across a switch of the language.
+    setDateLocale(de);
+    expect(weekdaysInLocaleOrder()[0]).toBe(6);
+  });
+
+  it('end "due this week" on the day before the chosen start', () => {
+    vi.useFakeTimers();
+    // Wednesday, 9 December 2026.
+    vi.setSystemTime(new Date(2026, 11, 9, 12));
+    try {
+      setDateLocale(de);
+      expect(currentDueFrame().weekEnd).toBe('2026-12-13');
+      with_({ weekStart: 0 });
+      expect(currentDueFrame().weekEnd).toBe('2026-12-12');
+      with_({ weekStart: 6 });
+      expect(currentDueFrame().weekEnd).toBe('2026-12-11');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

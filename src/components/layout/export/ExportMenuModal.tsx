@@ -38,6 +38,7 @@ import {
   saveExportPrefs, type ExportFormat, type ExportPeriod, type ExportPrefs, type ExportScope,
 } from '../../../lib/exportMenu';
 import type { Entry } from '../../../types';
+import { withoutAutoLock } from '../../../lib/autoLock';
 
 const SCOPES: readonly ExportScope[] = ['entry', 'bulk', 'vault'];
 const DAY = 'yyyy-MM-dd';
@@ -191,7 +192,10 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
     return ['Emerald', safeFileBase(label), ...days].join('_');
   }
 
-  async function handleExport() {
+  // No lock after a while without input while the export still reads the vault.
+  const handleExport = () => withoutAutoLock(runExport);
+
+  async function runExport() {
     if (!canExport) return;
     setBusy(true);
     try {

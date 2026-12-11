@@ -81,7 +81,7 @@ export async function runMenuAction(id: MenuActionId): Promise<void> {
       return;
     }
     // The way back: the default layout of the open vault — the hidden
-    // rail and side area come back, with them settings and the vault button.
+    // rail and side area come back, with them the cockpit button.
     // One area again: the tabs of every area go into it, none is closed.
     // Not over the vault picker (only the native macOS menu reaches it there):
     // it would change the vault's layout unseen.

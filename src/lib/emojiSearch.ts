@@ -1,4 +1,4 @@
-/** The built-in emoji set every picker offers until a vault chooses its own (Settings → Entries). */
+/** The built-in emoji set every picker offers until a vault chooses its own (Cockpit → Editor). */
 export const DEFAULT_EMOJI_PICKER_EMOJIS = [
   '✨', '🌟', '⭐', '💫', '🌙', '☀️', '🌑', '🌕', '🌈', '🌀',
   '🔮', '☯️', '🔯', '🔱', '🪬', '🧿', '⚡', '👁️', '💀', '🎭',

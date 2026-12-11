@@ -47,6 +47,7 @@ import TabDockOverlay from './tabs/TabDockOverlay';
 import { AreaContext, NO_AREA } from './areas/AreaContext';
 import { useViewMenuChecks } from '../../hooks/useViewMenuChecks';
 import { startAutoBackup } from '../../lib/autoBackup';
+import { useAutoLock } from '../../hooks/useAutoLock';
 
 // No props, everything through their own store subscriptions: `memo` keeps them
 // out of the shell's re-renders — otherwise dragging the side area would push
@@ -103,6 +104,8 @@ interface SideDrag {
 
 export default function AppShell() {
   const { t, i18n } = useTranslation();
+  // An open encrypted vault locks itself after the time its settings name without input.
+  useAutoLock();
   const loadVaults = useVaultStore((s) => s.loadVaults);
   const vaultsLoaded = useVaultStore((s) => s.loaded);
   const vaults = useVaultStore((s) => s.vaults);
@@ -180,8 +183,7 @@ export default function AppShell() {
 
   useEffect(() => {
     // Load vault metadata first so getDb() knows which DB file to open. The
-    // device's language and theme alongside: the start page shows them, and
-    // the first vault's settings may still have to lend them (`adoptFromVault`).
+    // device's language and theme alongside: the start page shows them.
     Promise.all([loadVaults(), useDeviceStore.getState().load()]).then(() => {
       // First start: there is no database yet to load anything from. The first
       // vault is activated through `switchVault`, which ends in
@@ -189,6 +191,9 @@ export default function AppShell() {
       const vaultState = useVaultStore.getState();
       const active = activeVault(vaultState);
       if (!active) return;
+      // "At startup: show the cockpit" — the vault open last stays chosen
+      // there, unopened, as after a cancelled password.
+      if (useDeviceStore.getState().settings.startup === 'cockpit') return closeToSetup(active.id);
       // Before anything else: an encrypted vault has to be unlocked before
       // drafts or the database are read. Whoever cancels picks another one in
       // the vault picker — the saved active vault stays until it is switched
@@ -202,18 +207,19 @@ export default function AppShell() {
         return restoreDrafts(vaultState.activeVaultId)
           .then(() => useSettingsStore.getState().loadForVault(vaultState.activeVaultId))
           .then(reloadAllStores)
-          .then(() => loadVaultWorkspace(vaultState.activeVaultId));
+          .then(() => loadVaultWorkspace(vaultState.activeVaultId, { atStart: true }));
       }).catch(async (err: unknown) => {
         // Cancelled, or the vault would not open (folder gone, from another
         // version): the picker comes up instead, and says why unless it
         // was the user's own choice. `vaults.json` keeps the vault for the
         // next start.
-        if (keyErrorOf(err) !== VAULT_KEY_CANCELLED) {
+        const cancelled = keyErrorOf(err) === VAULT_KEY_CANCELLED;
+        if (!cancelled) {
           console.error('[boot] opening the vault failed', err);
           useVaultPickerStore.setState({ notice: vaultOpenErrorKey(err, 'vault.openFailed') });
           void lockVault(active.id).catch(() => {});
         }
-        await closeToSetup();
+        await closeToSetup(cancelled ? active.id : '');
       });
     })
       // Without a `catch` the error would stay an unhandled rejection in the
@@ -340,7 +346,7 @@ export default function AppShell() {
   // `getDb()` from the sidebar, tab bar or main area would run into the
   // NO_ACTIVE_VAULT error from `getActiveVaultPath()`.
   //
-  // Three separate exits so the reason stays visible: while `loaded` is still
+  // Separate exits so the reason stays visible: while `loaded` is still
   // false, it is merely not yet known whether a vault exists — the picker
   // must not flash up then. And with a vault but before the end of the start,
   // its settings are still missing (see `bootSettled`).
@@ -349,10 +355,12 @@ export default function AppShell() {
   // (`openVaultPicker`), the open edits are settled first, and the stores stay
   // as they are, so going back mounts the same tabs again.
   if (!vaultsLoaded) return chrome(<main className="app-main flex-1 min-h-0" />);
+  // Locked: none of the content stays standing behind the password prompt —
+  // the cockpit's neither, where a lock can start (a tile, Security) or find it
+  // open (the lock after a while without input).
+  if (vaultLocked) return chrome(<main className="app-main flex-1 min-h-0" />);
   if (needsVault || pickerOpen) return chrome(<VaultPicker />, true);
   if (!bootSettled) return chrome(<main className="app-main flex-1 min-h-0" />);
-  // Locked: none of the content stays standing behind the password prompt.
-  if (vaultLocked) return chrome(<main className="app-main flex-1 min-h-0" />);
 
   const leftSidebarWidth = (railOpen ? RAIL_WIDTH : 0) + (leftListOpen ? entryListWidth : 0);
   // With nothing to its left, the sheet keeps its distance from the window

@@ -319,3 +319,16 @@ html[data-theme='custom'] {
     animation-name: splash-spark-still;
   }
 }
+
+/* The same for "Reduce motion" chosen in the cockpit, which `index.html`
+   sets as `data-reduce-motion` before the first frame. */
+html[data-reduce-motion] .splash-gem,
+html[data-reduce-motion] .splash-word {
+  animation: none;
+}
+html[data-reduce-motion] .splash-sheen {
+  display: none;
+}
+html[data-reduce-motion] .splash-spark {
+  animation-name: splash-spark-still;
+}

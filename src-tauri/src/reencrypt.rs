@@ -806,6 +806,10 @@ impl Drop for Reencrypting {
 async fn remember_new(vault_id: &str, key: &Key, wanted: Option<bool>) -> bool {
     let (id, key) = (vault_id.to_string(), key.clone());
     tauri::async_runtime::spawn_blocking(move || {
+        // An entry a lock could not delete is no wish to remember the new key.
+        if wanted != Some(true) && keys::forget_if_pending(&id) {
+            return false;
+        }
         let wanted = wanted.or_else(|| keys::is_remembered(&id).then_some(true));
         let remembered = keys::apply_remember(&id, &key, wanted);
         if wanted == Some(true) && !remembered {

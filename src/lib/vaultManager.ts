@@ -1,20 +1,24 @@
 import { invoke } from '@tauri-apps/api/core';
 import { appDataDir } from '@tauri-apps/api/path';
 import { isWindows } from './platform';
+import { serialized } from './serialize';
+import { vaultLook, type VaultColor, type VaultSymbolName } from './vaultSymbols';
 
 export interface Vault {
   id: string;        // UUID; only a pre-`vaults.json` install still carries 'default'
   name: string;      // user-editable display name
   path: string;      // absolute directory holding emerald.db and images/
   createdAt: string; // ISO timestamp
-  /** User-chosen emoji. Absent means the generic vault glyph. */
-  icon?: string;
+  /** The sign on the vault's card (`lib/vaultSymbols.tsx`). */
+  symbol: VaultSymbolName;
+  /** The card's colour, by name. */
+  color: VaultColor;
 }
 
 /**
  * `version` is not read anywhere, and records travel through this module whole
- * (`vaults.push(entry)`, `{ ...v, ...patch }`), so a field a newer build wrote —
- * `icon`, say — survives an older build round-tripping the file. It is bumped
+ * (`vaults.push(entry)`, `{ ...v, ...patch }`), so a field a newer build wrote
+ * survives an older build round-tripping the file. It is bumped
  * only when the shape changes in a way that needs handling, not per field.
  */
 interface VaultsFile {
@@ -225,9 +229,12 @@ async function readVaultsFile(): Promise<VaultsFile> {
   // and the record itself is written back unchanged with every save
   // (`_unreadRecords`), so that a converter can still find it.
   const records = Array.isArray(parsed.vaults) ? parsed.vaults : [];
-  const isVault = (entry: unknown): entry is Vault => typeof entry === 'object' && entry !== null
-    && typeof (entry as Vault).path === 'string' && !!(entry as Vault).path;
-  const vaults = records.filter(isVault);
+  const isVault = (entry: unknown): entry is RawVaultRecord => typeof entry === 'object' && entry !== null
+    && typeof (entry as RawVaultRecord).path === 'string' && !!(entry as RawVaultRecord).path;
+  // Sign and colour read through `vaultLook`: a missing or unknown one — an
+  // emoji `icon` from before the signs — shows as the default. Only in memory;
+  // the next write of the list carries the result and drops the `icon`.
+  const vaults = records.filter(isVault).map(withLook);
   _unreadRecords = records.filter((entry) => !isVault(entry));
 
   // The fallback goes to the first existing vault: returning an id the
@@ -250,6 +257,15 @@ async function readVaultsFile(): Promise<VaultsFile> {
   }
 
   return data;
+}
+
+/** A record as `vaults.json` holds it: a folder checked, everything else unchecked. */
+type RawVaultRecord = Omit<Vault, 'symbol' | 'color'> & { symbol?: unknown; color?: unknown; icon?: unknown };
+
+/** Sign and colour checked (`vaultLook`), the emoji `icon` of older builds dropped. */
+function withLook(record: RawVaultRecord): Vault {
+  const { icon: _icon, symbol, color, ...rest } = record;
+  return { ...rest, ...vaultLook(symbol, color) };
 }
 
 async function saveVaultsFile(data: VaultsFile): Promise<void> {
@@ -312,9 +328,8 @@ export function getActiveVaultIdSync(): string {
   return _activeVaultIdSync;
 }
 
-export async function setActiveVaultId(id: string): Promise<void> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({ ...data, activeVaultId: id });
+export function setActiveVaultId(id: string): Promise<void> {
+  return changeVaultsFile((data) => ({ ...data, activeVaultId: id }));
 }
 
 /** What a directory picked in the folder dialog already contains. */
@@ -407,7 +422,7 @@ export function newVaultBaseDir(): Promise<string> {
  */
 export async function newVaultRecord(
   name: string,
-  opts: { path?: string; icon?: string } = {},
+  opts: { path?: string; symbol?: VaultSymbolName; color?: VaultColor } = {},
 ): Promise<Vault> {
   const id = crypto.randomUUID();
   return {
@@ -415,9 +430,7 @@ export async function newVaultRecord(
     name,
     path: opts.path ?? (await defaultVaultDir(id)),
     createdAt: new Date().toISOString(),
-    // Conditionally spread, so that `'icon' in vault` means the same as after
-    // `applyVaultPatch(..., { icon: null })` — there the key disappears.
-    ...(opts.icon !== undefined && { icon: opts.icon }),
+    ...vaultLook(opts.symbol, opts.color),
   };
 }
 
@@ -431,8 +444,7 @@ export async function newVaultRecord(
  * {@link discardNewVaultDirs}).
  */
 export async function addVault(vault: Vault): Promise<boolean> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({ ...data, vaults: [...data.vaults, vault] });
+  await changeVaultsFile((data) => ({ ...data, vaults: [...data.vaults, vault] }));
   try {
     return await invoke<boolean>('create_vault_dirs', { vaultId: vault.id });
   } catch (err) {
@@ -442,7 +454,7 @@ export async function addVault(vault: Vault): Promise<boolean> {
     // Windows the name, the target is write-protected), the entry has to
     // go again: otherwise a vault would stand in the list whose folder can never
     // come into being and on which every `getDb()` fails.
-    await saveVaultsFile(data);
+    await changeVaultsFile((data) => ({ ...data, vaults: data.vaults.filter((v) => v.id !== vault.id) }));
     throw err;
   }
 }
@@ -459,43 +471,49 @@ export function discardNewVaultDirs(id: string, createdRoot: boolean): Promise<v
 
 export interface VaultPatch {
   name?: string;
-  /** `null` resets to the generic glyph; `undefined` leaves the icon alone. */
-  icon?: string | null;
+  symbol?: VaultSymbolName;
+  color?: VaultColor;
 }
 
 /**
  * Applies a patch to one record. Exported because the store mirrors the same
- * change into its own list and both have to agree on what `icon: null` means —
- * the key is removed, not written as `null`.
+ * change into its own list, and both have to agree on it.
  */
 export function applyVaultPatch(vault: Vault, patch: VaultPatch): Vault {
   const next: Vault = { ...vault };
   if (patch.name !== undefined) next.name = patch.name;
-  if (patch.icon === null) delete next.icon;
-  else if (patch.icon !== undefined) next.icon = patch.icon;
+  if (patch.symbol !== undefined) next.symbol = patch.symbol;
+  if (patch.color !== undefined) next.color = patch.color;
   return next;
 }
 
 /**
- * Edits a vault's display fields. Name and icon go in one write, because the
- * modal edits them in one step and a cancel has to leave both untouched.
+ * Reads `vaults.json`, changes it and writes it back — one change after another:
+ * two in quick succession (a sign and a colour picked at once, a pick while a
+ * removal runs) would otherwise both start from the file before either was
+ * written, and the later write would drop the earlier change.
  */
-export async function updateVault(id: string, patch: VaultPatch): Promise<void> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({
+function changeVaultsFile(change: (data: VaultsFile) => VaultsFile): Promise<void> {
+  return serialized('vaults-file', async () => {
+    await saveVaultsFile(change(await loadVaultsFile()));
+  });
+}
+
+/** Edits a vault's display fields — the cockpit's Vault section saves each pick on its own. */
+export function updateVault(id: string, patch: VaultPatch): Promise<void> {
+  return changeVaultsFile((data) => ({
     ...data,
     vaults: data.vaults.map((v) => (v.id === id ? applyVaultPatch(v, patch) : v)),
-  });
+  }));
 }
 
 /** Points an existing vault at a different directory — used to repair a vault
  *  whose folder was moved or renamed. */
-export async function relocateVault(id: string, path: string): Promise<void> {
-  const data = await loadVaultsFile();
-  await saveVaultsFile({
+export function relocateVault(id: string, path: string): Promise<void> {
+  return changeVaultsFile((data) => ({
     ...data,
     vaults: data.vaults.map((v) => (v.id === id ? { ...v, path } : v)),
-  });
+  }));
 }
 
 /**
@@ -526,12 +544,11 @@ export async function removeVault(
   if (deleteFiles) {
     dirRemoved = await invoke<boolean>('delete_vault_files', { vaultId: id });
   }
-  const data = await loadVaultsFile();
-  await saveVaultsFile({
+  await changeVaultsFile((data) => ({
     ...data,
     vaults: data.vaults.filter((v) => v.id !== id),
     activeVaultId: nextActiveId ?? data.activeVaultId,
-  });
+  }));
   return dirRemoved;
 }
 

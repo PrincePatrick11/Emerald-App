@@ -414,6 +414,60 @@ pub fn forget(vault_id: &str) -> Result<(), String> {
     }
 }
 
+/// Serializes turning "remember" on against a lock that ends it: without it a
+/// keychain write still running when the vault is locked (a macOS prompt can
+/// hold it for minutes) would land after the lock's delete.
+static REMEMBER_LOCK: Mutex<()> = Mutex::new(());
+
+/// Vaults whose keychain entry should be gone but whose delete the keychain
+/// refused — after a lock, or the switch turned off. Every way back in tries
+/// again first ([`forget_if_pending`]). Kept in memory only: an app quit
+/// before that leaves the entry for the next start.
+static FORGET_PENDING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn remember_lock() -> std::sync::MutexGuard<'static, ()> {
+    REMEMBER_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn forget_pending() -> std::sync::MutexGuard<'static, Vec<String>> {
+    FORGET_PENDING.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Ends "remember on this device" because the vault was locked. A keychain
+/// that refuses is noted ([`FORGET_PENDING`]) and the error goes up.
+fn forget_on_lock(vault_id: &str) -> Result<(), String> {
+    let _guard = remember_lock();
+    let result = forget(vault_id);
+    let mut pending = forget_pending();
+    pending.retain(|id| id != vault_id);
+    if result.is_err() {
+        pending.push(vault_id.to_string());
+    }
+    result
+}
+
+/// For a vault in [`FORGET_PENDING`]: tries the delete again (the vault stays
+/// noted if it fails once more) and answers `true`. Every way back into the
+/// vault asks this first — the old entry must neither open it nor count as
+/// the wish to remember it.
+pub(crate) fn forget_if_pending(vault_id: &str) -> bool {
+    if !forget_pending().iter().any(|id| id == vault_id) {
+        return false;
+    }
+    forget_on_lock(vault_id).unwrap_or_else(|e| eprintln!("[keys] keychain: {e}"));
+    true
+}
+
+/// [`apply_remember`] for an unlock: after a lock whose delete failed, an
+/// untouched switch and "off" try the delete again ([`forget_if_pending`]);
+/// "on" remembers as always.
+fn apply_remember_after_lock(vault_id: &str, key: &Key, wanted: Option<bool>) -> bool {
+    if wanted != Some(true) && forget_if_pending(vault_id) {
+        return false;
+    }
+    apply_remember(vault_id, key, wanted)
+}
+
 /// Applies the "remember on this device" switch. `None`: the user left it
 /// alone, so the keychain is not touched — a keychain that failed to answer
 /// once must not cost a valid entry. Returns whether the key is remembered
@@ -421,9 +475,14 @@ pub fn forget(vault_id: &str) -> Result<(), String> {
 pub(crate) fn apply_remember(vault_id: &str, key: &Key, wanted: Option<bool>) -> bool {
     match wanted {
         None => false,
-        Some(true) => remember(vault_id, key)
-            .map_err(|e| eprintln!("[keys] keychain: {e}"))
-            .is_ok(),
+        Some(true) => {
+            // A fresh entry by the user's wish: a delete a lock could not do
+            // is no longer owed.
+            forget_pending().retain(|id| id != vault_id);
+            remember(vault_id, key)
+                .map_err(|e| eprintln!("[keys] keychain: {e}"))
+                .is_ok()
+        }
         Some(false) => {
             forget(vault_id).unwrap_or_else(|e| eprintln!("[keys] keychain: {e}"));
             false
@@ -595,7 +654,7 @@ pub async fn vault_unlock(
     tauri::async_runtime::spawn_blocking(move || {
         let (_, file) = load_key_file(&app, &vault_id)?;
         let key = file.unlock_with_password(&password)?;
-        let remembered = apply_remember(&vault_id, &key, remember_key);
+        let remembered = apply_remember_after_lock(&vault_id, &key, remember_key);
         app.state::<VaultKeys>().insert(&vault_id, key);
         Ok(remembered)
     })
@@ -610,6 +669,10 @@ pub async fn vault_unlock(
 pub async fn vault_unlock_remembered(app: tauri::AppHandle, vault_id: String) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let (_, file) = load_key_file(&app, &vault_id)?;
+        // Locked on purpose, but the keychain kept the entry: not a way in.
+        if forget_if_pending(&vault_id) {
+            return Ok(false);
+        }
         match remembered(&vault_id) {
             Some(key) if file.accepts(&key) => {
                 app.state::<VaultKeys>().insert(&vault_id, key);
@@ -639,20 +702,46 @@ pub async fn vault_is_remembered(vault_id: String) -> bool {
 /// whether the key is remembered afterwards.
 #[tauri::command]
 pub async fn vault_set_remembered(app: tauri::AppHandle, vault_id: String, remember_key: bool) -> Result<bool, String> {
-    let key = app.state::<VaultKeys>().get(&vault_id).ok_or_else(|| VAULT_LOCKED.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || apply_remember(&vault_id, &key, Some(remember_key)))
-        .await
-        .map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        // Under the lock, and the key looked up only then: a lock that came
+        // first has taken it from memory, so nothing is written after its delete.
+        let _guard = remember_lock();
+        let key = app.state::<VaultKeys>().get(&vault_id).ok_or_else(|| VAULT_LOCKED.to_string())?;
+        // "Off" that the keychain refuses stays noted like a lock's delete,
+        // so the next unlock tries again.
+        let remembered = apply_remember(&vault_id, &key, Some(remember_key));
+        let still_there = !remember_key && is_remembered(&vault_id);
+        if still_there {
+            let mut pending = forget_pending();
+            if !pending.contains(&vault_id) {
+                pending.push(vault_id.clone());
+            }
+        }
+        Ok(remembered || still_there)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Drops the vault's key from memory and closes its databases. The key goes
 /// first: a `db_load` racing this one then fails instead of opening a pool
 /// that outlives the lock (`db_load` checks again before it keeps its pool).
-/// The remembered key, if any, stays — locking is not forgetting.
+///
+/// `forget`: the user locked the vault (by hand or after a while without
+/// input), so "remember on this device" ends too — the keychain entry goes,
+/// and the password is needed again, after a restart as well. Leaving a vault
+/// for another one locks it without `forget`: the entry stays. A keychain that
+/// does not answer does not stop the lock; the error goes up after the vault
+/// is locked, and the next way back in tries again ([`FORGET_PENDING`]).
 #[tauri::command]
-pub async fn vault_lock(app: tauri::AppHandle, vault_id: String) -> Result<(), String> {
+pub async fn vault_lock(app: tauri::AppHandle, vault_id: String, forget: Option<bool>) -> Result<(), String> {
     app.state::<VaultKeys>().remove(&vault_id);
     crate::db::close_vault(&app, &vault_id).await;
+    if forget == Some(true) {
+        tauri::async_runtime::spawn_blocking(move || forget_on_lock(&vault_id))
+            .await
+            .map_err(|e| e.to_string())??;
+    }
     Ok(())
 }
 
@@ -729,6 +818,28 @@ mod tests {
         std::fs::write(dir.join(vault::DB_FILE), crypto::random_bytes::<32>()).unwrap();
         assert!(!plain_database_or_none(&dir), "encrypted");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// What removing a vault from the list does with its remembered key
+    /// (`vault_lock` with `forget`): the keychain entry is gone afterwards and
+    /// nothing stays owed. Against the real keychain, so Windows only — the
+    /// Credential Manager answers without a prompt; macOS is tested by hand.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn forgetting_a_removed_vault_leaves_no_keychain_entry() {
+        let vault_id = format!("test-{}", uuid::Uuid::new_v4());
+        if let Err(e) = remember(&vault_id, &crypto::random_key()) {
+            // On CI a missing keychain must not pass as tested.
+            assert!(std::env::var_os("CI").is_none(), "no keychain to test against: {e}");
+            eprintln!("no keychain to test against: {e}");
+            return;
+        }
+        assert!(is_remembered(&vault_id));
+        forget_on_lock(&vault_id).unwrap();
+        assert!(!is_remembered(&vault_id));
+        assert!(!forget_pending().iter().any(|id| id == &vault_id));
+        // Once more: an entry already gone is not an error.
+        forget_on_lock(&vault_id).unwrap();
     }
 
     #[test]

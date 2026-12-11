@@ -14,13 +14,13 @@ import { TextColorMark } from './TextColorExtension';
 import { SearchExtension } from './SearchExtension';
 import { createHeadingFold } from './HeadingFoldExtension';
 import { useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { openUrl } from '@tauri-apps/plugin-opener';
 import { ExternalLink, Pencil, Unlink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { TEXT_ALIGN_TYPES } from './formatActions';
 import { applyLinkHref, insertImageFiles } from './editorCommands';
 import LinkHrefForm from './LinkHrefForm';
+import ExternalLinkQuestion, { openExternalUrl } from './ExternalLinkQuestion';
 import { ToolbarBtn } from '../shared/toolbarParts';
 import { FULL_TEXT_FEATURES, type TextFeatures } from './features';
 import { TextEditorHostContext, editorHas } from './hostContext';
@@ -119,6 +119,8 @@ export default function TextEditor({
   // Link popup state (edit mode only)
   const [linkPopup, setLinkPopup] = useState<LinkPopupState | null>(null);
   const [editingLink, setEditingLink] = useState(false);
+  /** A web address clicked while "Ask before opening web links" is on. */
+  const [askUrl, setAskUrl] = useState<string | null>(null);
   const linkPopupRef = useRef<HTMLDivElement>(null);
 
   // Always-fresh items ref so the extension closure never goes stale.
@@ -127,7 +129,7 @@ export default function TextEditor({
   itemsRef.current = linkItems;
 
   // What the editor formats by itself while typing and pasting
-  // (Settings → Entries). Read at creation: an open editor
+  // (Cockpit → Editor). Read at creation: an open editor
   // keeps what it opened with; a new one would otherwise get different rules mid-typing.
   // The features too: the schema cannot change on an open editor.
   const [features] = useState(featuresProp);
@@ -296,7 +298,7 @@ export default function TextEditor({
     if (editor && hasLiveView(editor) && editable && features.images) pinPercentImageWidths(editor);
   }, [editable, editor, features.images]);
 
-  // Open external links in browser (read mode only)
+  // Open external links in browser (read mode only) — after a question, if the vault's settings want one.
   useEffect(() => {
     if (editable || !editor || !hasLiveView(editor)) return;
     const handleClick = (e: MouseEvent) => {
@@ -306,7 +308,8 @@ export default function TextEditor({
       e.preventDefault();
       const href = anchor.getAttribute('href');
       if (href && (href.startsWith('http://') || href.startsWith('https://'))) {
-        openUrl(href).catch((err: unknown) => console.error('[link] open failed:', err));
+        if (useSettingsStore.getState().settings.editor.confirmExternalLinks) setAskUrl(href);
+        else openExternalUrl(href);
       }
     };
     const el = editor.view.dom;
@@ -322,6 +325,7 @@ export default function TextEditor({
   return (
     <div className="relative">
       <EditorContent editor={editor} />
+      {askUrl && <ExternalLinkQuestion url={askUrl} onClose={() => setAskUrl(null)} />}
       {/* Only while editing: each menu is a plugin of its own and follows every transaction. */}
       {editor && editable && <SelectionMenus editor={editor} />}
 

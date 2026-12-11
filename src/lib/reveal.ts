@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from '../themes/theme';
+
 /**
  * "It's here": scroll to an element and make it flash briefly —
  * for the link chip in the text (`revealEntryLink`) and the block in the stack
@@ -6,7 +8,7 @@
 
 /** Scrolls the element to the centre; with reduced motion, without animation. */
 export function scrollIntoViewCentered(el: HTMLElement): void {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = prefersReducedMotion();
   el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
 }
 

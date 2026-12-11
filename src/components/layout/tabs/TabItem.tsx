@@ -7,6 +7,7 @@ import { FALLBACK_TAB_LABEL, TAB_LABELS } from '../moduleTabLabels';
 import type { ActiveView } from '../../../types';
 import { opensMenu, pillClickAction } from './tabPointer';
 import TabMenu from './TabMenu';
+import { tabColorValue } from '../../../lib/tabColors';
 
 /**
  * Title, icon and edit dot of one tab. Mounted keyed by the view's type, so
@@ -129,7 +130,7 @@ const TabItem = memo(function TabItem({ id, areaId, onPointerDown }: Props) {
         data-color={color}
         // Lit like a hovered pill while its menu is open, so the menu's tab stays marked.
         data-menu-open={menu ? true : undefined}
-        style={color ? { '--tab-stripe': `var(--tab-color-${color})` } as CSSProperties : undefined}
+        style={color ? { '--tab-stripe': tabColorValue(color) } as CSSProperties : undefined}
         onPointerDown={(event) => onPointerDown(id, event)}
         onMouseDown={(event) => { if (event.button === 1) event.preventDefault(); }}
         onClick={onClick}

@@ -124,8 +124,13 @@ export function recoverVault(
   return invoke('vault_recover', { vaultId, recoveryKey, newPassword, rememberKey });
 }
 
-export function lockVault(vaultId: string): Promise<void> {
-  return invoke('vault_lock', { vaultId });
+/**
+ * Drops the key from memory and closes the vault's databases. `forget`: the
+ * user locked it, so "remember on this device" ends too — the keychain entry
+ * goes. Leaving a vault for another one locks it without `forget`: the entry stays.
+ */
+export function lockVault(vaultId: string, { forget = false }: { forget?: boolean } = {}): Promise<void> {
+  return invoke('vault_lock', { vaultId, forget });
 }
 
 /**

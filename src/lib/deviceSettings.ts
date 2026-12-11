@@ -1,13 +1,16 @@
 import { invoke } from '@tauri-apps/api/core';
-import { detectSystemLanguage, LANGUAGE_OPTIONS, LANGUAGE_STORAGE_KEY, type AppLanguage } from '../i18n';
-import { DEFAULT_THEME_ID, normalizeThemeSelection, type ThemeSelection } from '../themes/theme';
-import { normalizeCustomThemes, type CustomTheme } from '../themes/customTheme';
+import { detectSystemLanguage, LANGUAGE_STORAGE_KEY } from '../i18n';
+import { DEVICE_SETTINGS } from './settings/catalog';
+import type { SettingDef, SettingValue } from './settings/define';
 import type { VaultFileRead } from './vaultSettings';
-import { asRecord, asString } from './helpers';
+import { asRecord } from './helpers';
+import type { DateOptions } from './formatDate';
+import { resolveThemeChoice, systemPrefersDark, type ThemeSelection } from '../themes/theme';
 
 /**
- * What belongs to this installation rather than to a vault: the language and
- * the theme, custom themes included.
+ * What belongs to this installation rather than to a vault: the language, the
+ * theme with the custom themes, how the app starts, how dates are written,
+ * reduced motion — described in `settings/catalog.ts` with the scope `device`.
  *
  * `{appDataDir}/device.json`, next to `vaults.json` and `update.json`, so it
  * is there before any vault is unlocked — the start page and the loading
@@ -15,56 +18,42 @@ import { asRecord, asString } from './helpers';
  * localStorage keeps a mirror of it for the first frame (`index.html` and
  * `main.tsx` read it before the file can be).
  */
-export interface DeviceSettings {
-  version: 1;
-  language: AppLanguage;
-  theme: ThemeSelection;
-  customThemes: CustomTheme[];
-  /**
-   * The vaults whose old custom themes (from when themes were vault settings)
-   * have joined this list. Each is taken over once, so a theme removed here
-   * does not come back the next time its vault opens.
-   */
-  adoptedFrom: string[];
-}
+type DeviceSettingDef = (typeof DEVICE_SETTINGS)[number];
 
-/** A guard against a runaway list, not a limit anybody meets. */
-const MAX_ADOPTED = 500;
-
-const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
-  version: 1,
-  language: 'en',
-  theme: DEFAULT_THEME_ID,
-  customThemes: [],
-  adoptedFrom: [],
+export type DeviceSettings = { version: 1 } & {
+  -readonly [D in DeviceSettingDef as D['key']]: SettingValue<D>;
 };
 
-const LANGUAGES = new Set<string>(LANGUAGE_OPTIONS.map((o) => o.code));
+/** The theme the settings show now — for "like the system", the light or dark one as the system is set. */
+export function shownTheme(settings: DeviceSettings, prefersDark = systemPrefersDark()): ThemeSelection {
+  return resolveThemeChoice(settings.theme, { light: settings.lightTheme, dark: settings.darkTheme }, prefersDark);
+}
 
-/** The localStorage keys of the mirror. `theme-id` is read by hand in `index.html`. */
+/** The device's date, time and week choices, as the date helpers take them. */
+export function dateOptionsOf(settings: DeviceSettings): DateOptions {
+  return { dateFormat: settings.dateFormat, timeFormat: settings.timeFormat, weekStart: settings.weekStart };
+}
+
+/**
+ * The localStorage keys of the mirror — what the first frame needs. `theme-id`,
+ * `theme-light`, `theme-dark` and `reduce-motion` (`'true'`) are read by hand
+ * in `index.html`.
+ */
 const DEVICE_MIRROR_KEYS = {
   language: LANGUAGE_STORAGE_KEY,
   theme: 'theme-id',
+  lightTheme: 'theme-light',
+  darkTheme: 'theme-dark',
   customThemes: 'custom-themes',
+  reduceMotion: 'reduce-motion',
 } as const;
 
-/**
- * Anything in the shape of these settings — the file, the mirror, or the
- * `appearance` group a vault's `settings.json` held before they moved here.
- */
+/** The file or the mirror, each value through its description. */
 export function normalizeDeviceSettings(raw: unknown): DeviceSettings {
   const root = asRecord(raw);
-  const language = asString(root.language);
-  const customThemes = normalizeCustomThemes(root.customThemes);
-  return {
-    version: 1,
-    language: language && LANGUAGES.has(language) ? (language as AppLanguage) : DEFAULT_DEVICE_SETTINGS.language,
-    theme: normalizeThemeSelection(asString(root.theme), customThemes),
-    customThemes,
-    adoptedFrom: Array.isArray(root.adoptedFrom)
-      ? [...new Set(root.adoptedFrom.filter((id): id is string => typeof id === 'string'))].slice(0, MAX_ADOPTED)
-      : [],
-  };
+  const settings: Record<string, unknown> = { version: 1 };
+  for (const def of DEVICE_SETTINGS as readonly SettingDef[]) settings[def.key] = def.normalize(root[def.key], root);
+  return settings as DeviceSettings;
 }
 
 function readMirrorKey(key: string): string | null {
@@ -77,13 +66,13 @@ function readMirrorKey(key: string): string | null {
 
 /** Whether the mirror holds anything at all — an installation that ran before. */
 export function hasDeviceMirror(): boolean {
-  return Object.values(DEVICE_MIRROR_KEYS).some((key) => readMirrorKey(key) !== null) || readMirrorKey('theme') !== null;
+  return Object.values(DEVICE_MIRROR_KEYS).some((key) => readMirrorKey(key) !== null);
 }
 
 /**
  * Whether a mirror existed when the app started — taken while the modules load,
  * because `main.tsx` writes the language mirror before the first render and a
- * later question would always say yes. `main.tsx` and `deviceStore` both ask this.
+ * later question would always say yes. `main.tsx` asks this.
  */
 export const mirrorExistedAtBoot = hasDeviceMirror();
 
@@ -101,9 +90,11 @@ export function readDeviceMirror(): DeviceSettings {
   return normalizeDeviceSettings({
     // No language stored yet: the first start takes the system's.
     language: readMirrorKey(DEVICE_MIRROR_KEYS.language) ?? detectSystemLanguage(),
-    // `theme` is the key from before the theme ids ('light'/'dark').
-    theme: readMirrorKey(DEVICE_MIRROR_KEYS.theme) ?? readMirrorKey('theme'),
+    theme: readMirrorKey(DEVICE_MIRROR_KEYS.theme),
+    lightTheme: readMirrorKey(DEVICE_MIRROR_KEYS.lightTheme),
+    darkTheme: readMirrorKey(DEVICE_MIRROR_KEYS.darkTheme),
     customThemes,
+    reduceMotion: readMirrorKey(DEVICE_MIRROR_KEYS.reduceMotion) === 'true',
   });
 }
 
@@ -111,7 +102,10 @@ export function readDeviceMirror(): DeviceSettings {
 export function writeDeviceMirror(settings: DeviceSettings): void {
   try {
     localStorage.setItem(DEVICE_MIRROR_KEYS.theme, settings.theme);
+    localStorage.setItem(DEVICE_MIRROR_KEYS.lightTheme, settings.lightTheme);
+    localStorage.setItem(DEVICE_MIRROR_KEYS.darkTheme, settings.darkTheme);
     localStorage.setItem(DEVICE_MIRROR_KEYS.customThemes, JSON.stringify(settings.customThemes));
+    localStorage.setItem(DEVICE_MIRROR_KEYS.reduceMotion, String(settings.reduceMotion));
   } catch {
     // Without the mirror, at worst the default theme flashes on the next start.
   }

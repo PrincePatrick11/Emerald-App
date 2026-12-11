@@ -79,9 +79,8 @@ import { clearAllDrafts, flushDrafts } from '../store/draftStore';
 import { resumeEditorSaves, suspendEditorSaves } from './editorLock';
 import { drainSerialized } from './serialize';
 import { importViaStaging } from './importStaging';
-import { importableSettings, withSettingsGroups, withoutDeviceKeys, writeVaultSettings, type SettingsGroup } from './vaultSettings';
+import { importableSettings, withSettingsGroups, writeVaultSettings, type SettingsGroup } from './vaultSettings';
 import { useSettingsStore } from '../store/settingsStore';
-import { useDeviceStore } from '../store/deviceStore';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public types
@@ -777,10 +776,8 @@ export async function collectVaultContent(
     exportedAt: new Date().toISOString(),
     filters: options,
     data,
-    // Without what a `settings.json` from before still carries of language and
-    // theme: those belong to the device, and a backup must not bring them back.
     ...(options.includeSettings && {
-      settings: raw ? raw.settings : withoutDeviceKeys(useSettingsStore.getState().settings),
+      settings: raw ? raw.settings : useSettingsStore.getState().settings,
     }),
   };
   // A raw backup's pictures come from its own archive, not from this vault's folders.
@@ -1776,7 +1773,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
 
 /**
  * The content kinds of the backup and their labels. A record instead of a list,
- * as with the settings groups in the settings window: a new kind without a
+ * as with the settings catalog's sections: a new kind without a
  * label is a type error, not a forgotten entry.
  *
  * One truth for four places that previously each kept the same list:
@@ -1828,12 +1825,6 @@ export async function importDatabase(
   const backup = file.content;
   // Unchecked from the file — from here on only in checked form.
   const backupSettings = importableSettings(backup.settings);
-  // A backup from before language and theme moved to the device may hold
-  // custom themes; they join this device's list (`adoptCustomThemes` checks
-  // them), while its language and selection do not apply here.
-  const backupThemes = isRecord(backup.settings) && isRecord(backup.settings.appearance)
-    ? backup.settings.appearance.customThemes
-    : undefined;
 
   // For the duration of the import the automatic editor saves are suspended,
   // in all three modes. replace keeps the original IDs and add-vault switches
@@ -1914,8 +1905,6 @@ export async function importDatabase(
       }
       await doReplace(staging, filteredBackup, files);
     });
-    // Only once the import went through, as with replace and merge below.
-    if (backupThemes) useDeviceStore.getState().adoptCustomThemes(backupThemes);
   } else {
     // Never directly against the vault: `doReplace` deletes before it inserts, and
     // an aborted merge would leave half-imported data behind (see `importStaging.ts`).
@@ -1925,15 +1914,12 @@ export async function importDatabase(
 
     // Only after a successful swap: an aborted import leaves the
     // settings as they were, too.
-    if (backupThemes && (mode === 'replace' || settingsGroups.includes('appearance'))) {
-      useDeviceStore.getState().adoptCustomThemes(backupThemes);
-    }
     if (backupSettings) {
       const settingsStore = useSettingsStore.getState();
       if (mode === 'replace') {
         await settingsStore.replaceSettings(backupSettings);
       } else if (settingsGroups.length) {
-        await settingsStore.replaceSettings(withSettingsGroups(settingsStore.settings, backupSettings, settingsGroups));
+        await settingsStore.replaceSettings(withSettingsGroups(settingsStore.settings, backupSettings, settingsGroups, backup.settings));
       }
     }
   }

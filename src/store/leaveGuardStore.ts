@@ -40,8 +40,6 @@ interface LeaveGuardState {
   /** Per area id: the guard of the page being edited there. */
   guards: Readonly<Record<string, EditGuard>>;
   question: LeaveQuestion | null;
-  /** Counts the "Keep editing" answers — how windows above the page notice that they should give way (`useCloseOnKeepEditing`). */
-  stays: number;
   setGuard: (areaId: string, guard: EditGuard) => void;
   /** Clears only if the area's guard still belongs to this page — the next one may already have taken over. */
   clearGuard: (areaId: string, key: string) => void;
@@ -50,7 +48,6 @@ interface LeaveGuardState {
 export const useLeaveGuardStore = create<LeaveGuardState>((set, get) => ({
   guards: {},
   question: null,
-  stays: 0,
   setGuard: (areaId, guard) => set((s) => ({ guards: { ...s.guards, [areaId]: guard } })),
   clearGuard: (areaId, key) => {
     if (get().guards[areaId]?.key !== key) return;
@@ -121,7 +118,7 @@ export async function confirmLeave(areaId: string): Promise<boolean> {
     const choice = await new Promise<LeaveChoice>((answer) => {
       useLeaveGuardStore.setState({ question: { title, answer } });
     });
-    useLeaveGuardStore.setState((s) => ({ question: null, stays: choice === 'stay' ? s.stays + 1 : s.stays }));
+    useLeaveGuardStore.setState({ question: null });
     if (choice === 'stay') return false;
     await withoutLeaveGuard(guard.key, () => (choice === 'save' ? guard.save() : guard.discard()));
     return true;

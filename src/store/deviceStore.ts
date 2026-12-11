@@ -1,49 +1,45 @@
 import { create } from 'zustand';
 import { changeAppLanguage, type AppLanguage } from '../i18n';
-import { applyTheme, customThemeSelection, DEFAULT_THEME_ID, type ThemeSelection } from '../themes/theme';
-import { MAX_CUSTOM_THEMES, normalizeCustomThemes, type CustomTheme } from '../themes/customTheme';
+import {
+  applyReduceMotion, applyTheme, customThemeSelection, watchSystemDark, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, SYSTEM_THEME, themeBase,
+  type ThemeChoice,
+} from '../themes/theme';
+import { setDateOptions } from '../lib/formatDate';
+import { MAX_CUSTOM_THEMES, type CustomTheme } from '../themes/customTheme';
 import { serialized } from '../lib/serialize';
 import {
-  mirrorExistedAtBoot, normalizeDeviceSettings, readDeviceMirror, readDeviceSettings,
-  writeDeviceMirror, writeDeviceSettings, type DeviceSettings,
+  dateOptionsOf, readDeviceMirror, readDeviceSettings, shownTheme, writeDeviceMirror, writeDeviceSettings,
+  type DeviceSettings,
 } from '../lib/deviceSettings';
 
 /**
- * Language and theme of this installation (`lib/deviceSettings.ts`). Applied
- * the moment they change, written to `device.json` and its mirror.
+ * The settings of this installation (`lib/deviceSettings.ts`): language,
+ * theme, start, dates, motion. Applied the moment they change, written to
+ * `device.json` and its mirror.
  */
 interface DeviceStore {
   settings: DeviceSettings;
   loaded: boolean;
-  /**
-   * The first start with `device.json` found no mirror to take the values
-   * from: the first vault opened lends its old ones (`adoptFromVault`).
-   */
-  awaitsVault: boolean;
   /**
    * `device.json` did not read (Rust set it aside): the mirror stands in, and
    * nothing is written until the user chooses something.
    */
   corrupt: boolean;
   load: () => Promise<void>;
+  /** One value by its key in the catalog — what a generic settings row sets. */
+  setValue: <K extends Exclude<keyof DeviceSettings, 'version'>>(key: K, value: DeviceSettings[K]) => void;
   setLanguage: (language: AppLanguage) => void;
-  setTheme: (theme: ThemeSelection) => void;
+  /** A theme — remembered as the light or dark one "like the system" shows — or "like the system" itself. */
+  setTheme: (theme: ThemeChoice) => void;
   /** Adds one theme and selects it. `false` when the list is full. */
   addCustomTheme: (theme: CustomTheme) => boolean;
   removeCustomTheme: (id: string) => void;
-  /** A backup's themes join the list (up to the cap); the selection stays. */
-  adoptCustomThemes: (raw: unknown) => void;
-  /**
-   * What a vault's `settings.json` still holds from when language and theme
-   * were vault settings: its custom themes join the list once per vault, and on
-   * the first start without a mirror its language and theme apply as well.
-   * Resolves once they are applied.
-   */
-  adoptFromVault: (vaultId: string, appearance: unknown) => Promise<void>;
 }
 
 async function apply(settings: DeviceSettings): Promise<void> {
-  applyTheme(settings.theme, settings.customThemes);
+  applyTheme(shownTheme(settings), settings.customThemes);
+  applyReduceMotion(settings.reduceMotion);
+  setDateOptions(dateOptionsOf(settings));
   writeDeviceMirror(settings);
   await changeAppLanguage(settings.language).catch((err) => {
     console.error('[device] language switch failed', err);
@@ -55,21 +51,18 @@ function persist(settings: DeviceSettings): void {
   void serialized('device-settings', () => writeDeviceSettings(settings)).catch(() => {});
 }
 
-function themesJoined(current: CustomTheme[], raw: unknown): CustomTheme[] {
-  const own = new Set(current.map((theme) => theme.id));
-  const added = normalizeCustomThemes(raw).filter((theme) => !own.has(theme.id));
-  return [...current, ...added].slice(0, MAX_CUSTOM_THEMES);
+/** `settings` with `theme` chosen; a theme is also remembered as the light or dark one "like the system" shows. */
+function withTheme(settings: DeviceSettings, theme: ThemeChoice): DeviceSettings {
+  if (theme === SYSTEM_THEME) return { ...settings, theme };
+  const base = themeBase(theme, settings.customThemes);
+  return { ...settings, theme, ...(base === 'light' ? { lightTheme: theme } : { darkTheme: theme }) };
 }
 
 export const useDeviceStore = create<DeviceStore>((set, get) => {
-  /**
-   * `byUser`: a choice made here. It outranks what an old vault would lend
-   * later, and it is what ends a corrupt file's read-only state.
-   */
-  const commit = (next: DeviceSettings, { byUser = true } = {}): Promise<void> => {
-    const writable = byUser || !get().corrupt;
-    set({ settings: next, ...(byUser ? { awaitsVault: false, corrupt: false } : {}) });
-    if (writable) persist(next);
+  /** A choice made here — it is also what ends a corrupt file's read-only state. */
+  const commit = (next: DeviceSettings): Promise<void> => {
+    set({ settings: next, corrupt: false });
+    persist(next);
     return apply(next);
   };
 
@@ -93,11 +86,11 @@ export const useDeviceStore = create<DeviceStore>((set, get) => {
       set({ settings: readDeviceMirror(), loaded: true, corrupt: true });
       return;
     }
-    // First start with this version: the mirror holds what the last open
-    // vault applied. Without one, the first vault opened decides.
-    const migrated = readDeviceMirror();
-    set({ settings: migrated, loaded: true, awaitsVault: !mirrorExistedAtBoot });
-    persist(migrated);
+    // First start: what `main.tsx` applied from the mirror — on a new
+    // installation the system's language and the default theme.
+    const initial = readDeviceMirror();
+    set({ settings: initial, loaded: true });
+    persist(initial);
   }
 
   let loading: Promise<void> | null = null;
@@ -106,7 +99,6 @@ export const useDeviceStore = create<DeviceStore>((set, get) => {
     // The mirror until the file is read: what `main.tsx` already applied.
     settings: readDeviceMirror(),
     loaded: false,
-    awaitsVault: false,
     corrupt: false,
 
     // Once per run: StrictMode starts the boot effect twice, and a second read
@@ -114,47 +106,36 @@ export const useDeviceStore = create<DeviceStore>((set, get) => {
     // that for a first start.
     load: () => (loading ??= loadFile()),
 
+    setValue: (key, value) => { void commit({ ...get().settings, [key]: value }); },
 
     setLanguage: (language) => { void commit({ ...get().settings, language }); },
 
-    setTheme: (theme) => { void commit({ ...get().settings, theme }); },
+    setTheme: (theme) => { void commit(withTheme(get().settings, theme)); },
 
     addCustomTheme: (theme) => {
       const current = get().settings;
       if (current.customThemes.length >= MAX_CUSTOM_THEMES) return false;
-      void commit({ ...current, customThemes: [...current.customThemes, theme], theme: customThemeSelection(theme.id) });
+      const customThemes = [...current.customThemes, theme];
+      void commit(withTheme({ ...current, customThemes }, customThemeSelection(theme.id)));
       return true;
     },
 
     removeCustomTheme: (id) => {
       const current = get().settings;
-      const wasActive = current.theme === customThemeSelection(id);
+      const removed = customThemeSelection(id);
       void commit({
         ...current,
         customThemes: current.customThemes.filter((theme) => theme.id !== id),
-        theme: wasActive ? DEFAULT_THEME_ID : current.theme,
+        theme: current.theme === removed ? DEFAULT_THEME_ID : current.theme,
+        lightTheme: current.lightTheme === removed ? DEFAULT_LIGHT_THEME_ID : current.lightTheme,
+        darkTheme: current.darkTheme === removed ? DEFAULT_THEME_ID : current.darkTheme,
       });
     },
-
-    adoptCustomThemes: (raw) => {
-      const current = get().settings;
-      const customThemes = themesJoined(current.customThemes, raw);
-      if (customThemes.length === current.customThemes.length) return;
-      void commit({ ...current, customThemes });
-    },
-
-    adoptFromVault: async (vaultId, appearance) => {
-      const record = appearance && typeof appearance === 'object' ? (appearance as Record<string, unknown>) : {};
-      const current = get().settings;
-      const lendsAll = get().awaitsVault && ('theme' in record || 'language' in record);
-      set({ awaitsVault: false });
-      if (current.adoptedFrom.includes(vaultId) && !lendsAll) return;
-      const customThemes = themesJoined(current.customThemes, record.customThemes);
-      const base = lendsAll
-        ? normalizeDeviceSettings({ ...current, language: record.language, theme: record.theme, customThemes })
-        : { ...current, customThemes };
-      const next = { ...base, adoptedFrom: [...new Set([...current.adoptedFrom, vaultId])] };
-      await commit(next, { byUser: false });
-    },
   };
+});
+
+// "Like the system" follows the operating system while the app runs.
+watchSystemDark(() => {
+  const { settings } = useDeviceStore.getState();
+  if (settings.theme === SYSTEM_THEME) applyTheme(shownTheme(settings), settings.customThemes);
 });

@@ -688,6 +688,8 @@ pub struct VaultBackupStatus {
     dir: String,
     /// The day of its newest automatic backup there.
     newest: Option<String>,
+    /// How many of its automatic backups are there.
+    count: usize,
     running: bool,
     /// `dirMissing`, `vaultMissing`, `interrupted` (a re-encryption cut short),
     /// `keyMissing` (an encrypted database without `vault.key`) or `failed` —
@@ -707,15 +709,18 @@ pub async fn auto_backup_status(app: tauri::AppHandle, vault_ids: Vec<String>) -
         for vault_id in vault_ids {
             let Ok(vault_dir) = vault::vault_dir(&app, &vault_id) else { continue };
             let target = target(&vault_dir, state.dir.as_deref());
-            let newest = if target.missing {
-                None
+            let found = if target.missing {
+                Vec::new()
             } else {
-                own_backups(&target.dir, vault_tag(&vault_id)).ok().and_then(|mut found| found.pop()).map(|(date, _)| date)
+                own_backups(&target.dir, vault_tag(&vault_id)).unwrap_or_default()
             };
+            let count = found.len();
+            let newest = found.last().map(|(date, _)| date.clone());
             let run = runs.get(&vault_id).cloned().unwrap_or_default();
             out.push(VaultBackupStatus {
                 dir: target.dir.to_string_lossy().into_owned(),
                 newest,
+                count,
                 running: run.running,
                 error: run.error,
                 vault_id,

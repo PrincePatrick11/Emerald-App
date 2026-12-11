@@ -15,22 +15,11 @@ import {
   type ImportMode, type ImportTypeFilters, type OpenedVaultFile,
 } from '../../../lib/dbBackup';
 import { EmeraldNotice } from '../../../lib/emerald/file';
-import { SETTINGS_GROUPS, type SettingsGroup } from '../../../lib/vaultSettings';
+import type { SettingsGroup } from '../../../lib/vaultSettings';
+import { VAULT_SETTING_GROUPS } from '../../../lib/settings/catalog';
+import { withoutAutoLock } from '../../../lib/autoLock';
 import { resolveOpenEdits } from '../../../lib/openEdits';
 import { categoryLabel } from '../../../lib/categories';
-
-/** A record instead of a list: a new settings group without a label is a type error. */
-const SETTINGS_GROUP_LABEL_KEYS: Record<SettingsGroup, string> = {
-  appearance: 'settings.groupAppearance',
-  trash: 'settings.groupTrash',
-  leftList: 'settings.groupLeftList',
-  emojis: 'settings.groupEmojis',
-  images: 'settings.groupImages',
-  tags: 'settings.groupTags',
-  editor: 'settings.groupEditor',
-  templates: 'settings.groupTemplates',
-  tabs: 'settings.groupTabs',
-};
 
 /** The modes as choice cards — the one that touches nothing existing first, replacing last as the most destructive. */
 const MODES: readonly [ImportMode, string, string][] = [
@@ -130,14 +119,15 @@ export function useVaultImport({ file, advanced, initialMode, onMode }: {
       }
     }
     try {
-      await importDatabase(
+      // No lock after a while without input in the middle of it.
+      await withoutAutoLock(() => importDatabase(
         file,
         mode,
         mode === 'add-vault' ? { name: vaultName, path: vaultTarget ?? undefined } : undefined,
         // Normal brings everything; the choice of content is Advanced's.
         advanced ? typeFilters : allTypesIncluded(),
         mode === 'merge' && advanced ? settingsGroups : [],
-      );
+      ));
       return true;
     } catch (err) {
       // Cancelled at the new vault's password: not an error, just no import.
@@ -227,14 +217,14 @@ export function useVaultImport({ file, advanced, initialMode, onMode }: {
           file's settings entirely. */}
       {advanced && mode === 'merge' && preview.hasSettings && (
         <SettingsCheckboxGrid label={t('settings.importSettings')}>
-          {SETTINGS_GROUPS.map((group) => {
+          {VAULT_SETTING_GROUPS.map(({ id: group, labelKey }) => {
             const active = settingsGroups.includes(group);
             return (
               <BlockCheckbox
                 key={group}
                 checked={active}
                 onChange={() => setSettingsGroups((groups) => (active ? groups.filter((g) => g !== group) : [...groups, group]))}
-                label={t(SETTINGS_GROUP_LABEL_KEYS[group])}
+                label={t(labelKey)}
               />
             );
           })}

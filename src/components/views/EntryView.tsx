@@ -114,7 +114,7 @@ export default function EntryView() {
     if (!entry) return;
     cancelAutoSave();
     await updateEntry(entry.id, { title, content: contentRef.current });
-    setActiveView(entryView(entry.id, viewId));
+    setActiveView(entryView(entry.id, viewId, 'view'));
   };
 
   const handleCancel = async () => {
@@ -134,7 +134,7 @@ export default function EntryView() {
       setTitle(from.title);
       contentRef.current = from.content;
       setEditorEpoch((e) => e + 1);
-      setActiveView(entryView(entry.id, viewId));
+      setActiveView(entryView(entry.id, viewId, 'view'));
     }
   };
 

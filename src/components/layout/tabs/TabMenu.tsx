@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import ContextMenu, { type ContextMenuEntry } from '../../ui/ContextMenu';
 import ColorSwatches from '../../ui/ColorSwatches';
 import { tabsToClose } from '../../../lib/tabs';
-import { TAB_COLORS } from '../../../lib/tabColors';
+import { TAB_COLORS, tabColorValue } from '../../../lib/tabColors';
 import {
   areaOfTab, canSplitWithTab, closeTab, closeTabsBeside, duplicateTab, selectArea, setTabColor, setTabPinned, splitWithTab,
   useTabStore, type TabsState,
@@ -39,7 +39,7 @@ export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
   const color = useTabStore((s) => s.byId[id]?.color ?? null);
   const area = useTabStore((s) => areaOfTab(s, id));
   const canSplit = useTabStore((s) => !!area && canSplitWithTab(s, id, area));
-  const swatches = TAB_COLORS.map((value) => ({ value, fill: `var(--tab-color-${value})`, label: t(`tabBar.colors.${value}`) }));
+  const swatches = TAB_COLORS.map((value) => ({ value, fill: tabColorValue(value), label: t(`tabBar.colors.${value}`) }));
 
   const actions: ContextMenuEntry[] = [
     pinned

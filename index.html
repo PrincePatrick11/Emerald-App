@@ -40,7 +40,15 @@
       (function () {
         var raw = null;
         try {
-          raw = localStorage.getItem('theme-id') || localStorage.getItem('theme');
+          raw = localStorage.getItem('theme-id');
+          /* "Like the system": the light or dark theme chosen last, as the
+             system is set (`shownTheme` in `lib/deviceSettings.ts`). */
+          if (raw === 'system') {
+            var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            raw = localStorage.getItem(dark ? 'theme-dark' : 'theme-light') || (dark ? 'emerald-noctis' : 'emerald-parchment');
+          }
+          /* "Reduce motion" (`applyReduceMotion`), for the loading screen. */
+          if (localStorage.getItem('reduce-motion') === 'true') document.documentElement.dataset.reduceMotion = '';
         } catch (e) {
           /* No access to localStorage — then the default theme it is. */
         }

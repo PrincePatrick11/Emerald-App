@@ -14,6 +14,8 @@ import {
 import { getMainArea, removeArea, splitArea, useLayoutStore } from './layoutStore';
 import { floatArea } from './foldStore';
 import { useSettingsStore } from './settingsStore';
+import { findEntry, useEntryStore } from './entryStore';
+import { entryBlockSummary } from '../lib/blocks/entrySummary';
 import { useUIStore } from './uiStore';
 
 /**
@@ -293,12 +295,31 @@ function oneEditAtATime(s: TabsState, areaId: string, view: ActiveView): ActiveV
 }
 
 /**
+ * An entry opened without saying how — a click in a list, a link, the search —
+ * opens as the vault's settings say ("Open entries", `editor.openEntriesIn`):
+ * to read, or straight into editing. One already given a mode keeps it.
+ */
+export function withEntryOpenMode(view: ActiveView): ActiveView {
+  if (view.type !== 'entry' || !view.id || view.mode) return view;
+  const mode = useSettingsStore.getState().settings.editor.openEntriesIn;
+  if (mode === 'edit' && lockedByBlock(view.id)) return { ...view, mode: 'view' };
+  return { ...view, mode };
+}
+
+/** Whether a block locks the entry (a loaded sigil): it can only be read, as a new one does. */
+function lockedByBlock(id: string): boolean {
+  const entry = findEntry(useEntryStore.getState().entries, id);
+  return !!entry && entryBlockSummary(entry).effects.lockEntry;
+}
+
+/**
  * Shows `view` in area `areaId`'s active tab, as a step in its history.
  * Without a tab, a content view (an entry, a library page) opens one, which
  * continues the path before it: Back leads to where the entry was opened
  * from. `focus`: the area becomes the one worked in.
  */
-export function setAreaView(areaId: string, view: ActiveView, { focus = false }: { focus?: boolean } = {}): void {
+export function setAreaView(areaId: string, asked: ActiveView, { focus = false }: { focus?: boolean } = {}): void {
+  const view = withEntryOpenMode(asked);
   whenLeaveConfirmed(areaId, leavesPage(getAreaView(areaId), view), () => {
     set((s) => {
       // An area closed while the step waited (a save, a question) takes nothing in.
@@ -328,15 +349,42 @@ export function setActiveView(view: ActiveView): void {
 /**
  * Shows `view` in area `from`, in its active tab, which takes the focus — a
  * click in a list drawn there (`areaOrFocused`: outside an area with tabs, in
- * the area worked in).
+ * the area worked in). With "A click in a view opens: in a new tab"
+ * (`tabs.listClickOpens`) a page — an entry, a task, a library item — opens
+ * in a new tab of that area instead, shown at once.
  */
 export function showInArea(view: ActiveView, from: string): void {
-  setAreaView(areaOrFocused(from), view, { focus: true });
+  openFromList(view, areaOrFocused(from));
 }
 
-/** Shows `view` in the main area, which takes the focus — a click in the entry list beside the rail. */
+/** A click in a list: the page in the area's active tab, or in a new tab as the vault sets it. */
+function openFromList(view: ActiveView, areaId: string): void {
+  if (isContentView(view) && useSettingsStore.getState().settings.tabs.listClickOpens === 'newTab') {
+    openTab(view, { area: areaId });
+    return;
+  }
+  setAreaView(areaId, view, { focus: true });
+}
+
+/**
+ * What a new tab of area `areaId` shows — the plus, a new area beside it
+ * ("A new tab shows", `tabs.newTabShows`): "All entries", or the list the
+ * area shows now; for a page there, the list it was opened from.
+ */
+export function newTabView(areaId: string): ActiveView {
+  if (useSettingsStore.getState().settings.tabs.newTabShows !== 'currentView') return ALL_ENTRIES_VIEW;
+  const view = getAreaView(areaId);
+  if (view.type === 'entry') return { type: 'view', id: view.savedView ?? ALL_ENTRIES_VIEW.id };
+  if (isContentView(view)) return { type: view.type };
+  return view.id ? { type: view.type, id: view.id } : { type: view.type };
+}
+
+/**
+ * Shows `view` in the main area, which takes the focus — a click in the entry
+ * list beside the rail; like a list in an area, it follows `tabs.listClickOpens`.
+ */
 export function openInMain(view: ActiveView): void {
-  setAreaView(getMainArea(), view, { focus: true });
+  openFromList(view, getMainArea());
 }
 
 /** Opens `view` in a new tab in the main area — a middle click in the entry list beside the rail. */
@@ -482,7 +530,7 @@ export function openTab(view: ActiveView = ALL_ENTRIES_VIEW, options: OpenTabOpt
     const at = clamp(anchor < 0 ? range[1] : anchor + 1, range);
     const order = [...area.order.slice(0, at), id, ...area.order.slice(at)];
     // A page edited elsewhere opens read-only here: one edit at a time, as in `setAreaView`.
-    const opened = oneEditAtATime(s, NO_EDIT_AREA, view);
+    const opened = oneEditAtATime(s, NO_EDIT_AREA, withEntryOpenMode(view));
     const tab = withColor(withPinned({ id, view: opened, history: history ?? freshHistory(opened) }, pinned), color);
     const shown = activate || !area.activeTabId;
     return {
@@ -777,11 +825,12 @@ export function splitWithTab(id: string, targetId: string, side: SplitSide): str
   return areaId;
 }
 
-/** Splits area `targetId` on `side`; the new area opens with a fresh tab at "All entries". */
+/** Splits area `targetId` on `side`; the new area opens with a fresh tab, at what a new tab of `targetId` would show (`newTabView`). */
 export function splitAreaWithNewTab(targetId: string, side: SplitSide): string | null {
+  const view = newTabView(targetId);
   const areaId = splitArea(targetId, side);
   if (!areaId) return null;
-  openTab(ALL_ENTRIES_VIEW, { area: areaId });
+  openTab(view, { area: areaId });
   return areaId;
 }
 

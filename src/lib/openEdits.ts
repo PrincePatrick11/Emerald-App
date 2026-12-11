@@ -1,6 +1,8 @@
 import { askInTab, focusArea, getActiveTabId, getFocusedArea, openTabs, selectTab } from '../store/tabStore';
 import { flushVaultWorkspace } from '../store/vaultWorkspace';
-import { confirmLeave, guardedAreas, holdsOpenEdit, leaveNeedsConfirm } from '../store/leaveGuardStore';
+import {
+  confirmLeave, guardOf, guardedAreas, holdsOpenEdit, leaveNeedsConfirm, useLeaveGuardStore, withoutLeaveGuard,
+} from '../store/leaveGuardStore';
 import { flushDrafts } from '../store/draftStore';
 import { drainSerialized } from './serialize';
 
@@ -35,6 +37,29 @@ export async function resolveOpenEdits(): Promise<boolean> {
   if (origin) selectTab(origin);
   focusArea(originArea);
   return true;
+}
+
+/**
+ * Saves every page being edited with changes, without asking — as "Save" in
+ * `resolveOpenEdits` would, for the vault that locks itself after a while
+ * without input (`autoLock`). A question already open is answered "Keep
+ * editing", so the flow that asked drops its plan (a switch, an import), and
+ * its page is saved below with the others. An edit in a background tab is a
+ * draft: locking writes it, unlocking brings it back in its tab. A save that
+ * fails leaves its draft; the lock goes ahead.
+ */
+export async function saveOpenEdits(): Promise<void> {
+  useLeaveGuardStore.getState().question?.answer('stay');
+  for (const areaId of guardedAreas()) {
+    if (!leaveNeedsConfirm(areaId)) continue;
+    const guard = guardOf(areaId);
+    if (!guard) continue;
+    try {
+      await withoutLeaveGuard(guard.key, () => guard.save());
+    } catch (e) {
+      console.error('[openEdits] saving before the lock failed', e);
+    }
+  }
 }
 
 /** Is there an editing session anywhere that `resolveOpenEdits` would ask about? */

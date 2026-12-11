@@ -28,6 +28,7 @@ import {
 } from '../../../lib/importFile';
 import type { ImportTarget } from '../../../lib/emeraldFormat';
 import type { ManifestItem } from '../../../lib/emerald/manifest';
+import { withoutAutoLock } from '../../../lib/autoLock';
 
 /**
  * The import window, the export menu's counterpart: a file dragged in or
@@ -260,7 +261,10 @@ function ImportBody() {
       : vault.ready
   );
 
-  async function handleImport() {
+  // No lock after a while without input in the middle of writing the items.
+  const handleImport = () => withoutAutoLock(runImport);
+
+  async function runImport() {
     if (!canImport || !source) return;
     setBusy(true);
     setError('');
