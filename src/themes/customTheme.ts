@@ -203,6 +203,12 @@ export function customThemeTokens({ base, colors: c }: CustomTheme): Record<stri
     'menu-bg': c.panel,
     'menu-border': c.border,
     'menu-shadow': `0 14px 36px ${shadow}`,
+    'float-shadow': base === 'dark'
+      ? `0 0 0 1px ${borderSoft}, 0 4px 12px rgba(0, 0, 0, 0.3), 0 18px 44px rgba(0, 0, 0, 0.45)`
+      : `0 0 0 1px ${borderSoft}, 0 6px 16px rgba(0, 0, 0, 0.12), 0 22px 48px rgba(0, 0, 0, 0.22)`,
+    // As the built-in theme of the same base: stronger on a light sheet.
+    'area-focus-frame': fade(c.accent, base === 'dark' ? 45 : 80),
+    'area-focus-frame-faint': fade(c.accent, base === 'dark' ? 30 : 55),
     'menu-item-hover-bg': hover,
     'menu-item-hover-text': c.text,
     'menu-item-active-bg': accentSoft,

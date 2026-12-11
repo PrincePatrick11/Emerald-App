@@ -1,18 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListTree } from 'lucide-react';
 import { LEFT_AREA } from '../../../lib/areaLayout';
 import { closeFloating, toggleFloating, useFoldStore } from '../../../store/foldStore';
 import { selectAreaView, useTabStore } from '../../../store/tabStore';
-import { FALLBACK_TAB_LABEL, TAB_LABELS } from '../moduleTabLabels';
+import { TabLabelOf } from '../moduleTabLabels';
 import RailButton from '../../ui/RailButton';
-import type { ActiveView } from '../../../types';
-
-/** The label of the view a folded area shows — its title and icon, as on its tab. */
-function ViewLabel({ view, children }: { view: ActiveView; children: (title: string, icon: ReactNode) => ReactNode }) {
-  const { title, icon } = (TAB_LABELS[view.type] ?? FALLBACK_TAB_LABEL)(view);
-  return <>{children(title, icon)}</>;
-}
 
 /**
  * One button per area folded away for a narrow window, in the rail: a click
@@ -44,13 +37,14 @@ function FoldedTabArea({ id, active }: { id: string; active: boolean }) {
   const { t } = useTranslation();
   const view = useTabStore((s) => selectAreaView(s, id));
   return (
-    <ViewLabel key={view.type} view={view}>
-      {(title, icon) => (
+    // The title and icon of the page it shows, as on its tab.
+    <TabLabelOf view={view}>
+      {({ title, icon }) => (
         <RailButton active={active} onClick={() => toggleFloating(id)} title={t('areas.folded', { title })} data-folded-area={id}>
           <span className="flex items-center justify-center">{icon}</span>
         </RailButton>
       )}
-    </ViewLabel>
+    </TabLabelOf>
   );
 }
 

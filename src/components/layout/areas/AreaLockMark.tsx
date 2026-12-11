@@ -7,7 +7,7 @@ export default function AreaLockMark({ areaId }: { areaId: string }) {
   const { t } = useTranslation();
   if (!useAreaLocked(areaId)) return null;
   return (
-    <span className="area-lock" title={t('areas.lockedHint')} role="img" aria-label={t('areas.lockedHint')}>
+    <span className="area-mark" title={t('areas.lockedHint')} role="img" aria-label={t('areas.lockedHint')}>
       <Lock size={12} />
     </span>
   );

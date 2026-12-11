@@ -15,6 +15,8 @@ interface ModalProps {
   className?: string;
   /** The action row, pinned below the body whatever its height. */
   footer?: React.ReactNode;
+  /** A short muted note in the header, right of the title — what the window acts on. */
+  headerNote?: React.ReactNode;
   /** `false` removes every way out — no X, no Escape, no backdrop click. For a
    *  modal the app cannot continue past, such as the vault picker without a vault. */
   dismissible?: boolean;
@@ -113,6 +115,7 @@ export default function Modal({
   bodyClassName,
   className,
   footer,
+  headerNote,
   dismissible = true,
 }: ModalProps) {
   const [self] = useState(() => Symbol('modal'));
@@ -155,6 +158,7 @@ export default function Modal({
       >
         <div className="modal-header" onPointerDown={onPointerDown}>
           <h2 className="min-w-0 truncate text-sm font-semibold text-primary">{title}</h2>
+          {headerNote && <div className="modal-header-note">{headerNote}</div>}
           {dismissible && (
             <Button onClick={onClose} variant="ghost" className="-mr-1.5 shrink-0">
               <X size={16} />

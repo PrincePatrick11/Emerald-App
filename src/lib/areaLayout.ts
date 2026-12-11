@@ -160,6 +160,16 @@ export function tabAreaIds(root: AreaNode): string[] {
   return areaLeaves(root).filter((leaf) => leaf.content === 'tabs').map((leaf) => leaf.id);
 }
 
+/**
+ * How many areas with tabs are on screen: those of `root` not folded away for
+ * a narrow window, plus the folded one floating over them — it is worked in
+ * like the others. More than one: the area worked in is marked, and windows
+ * that act on it name it.
+ */
+export function drawnTabAreaCount(root: AreaNode, folded: readonly string[], floating: string | null): number {
+  return tabAreaIds(root).filter((id) => !folded.includes(id) || id === floating).length;
+}
+
 /** `root` with area `id` changed by `patch`; `root` itself if nothing changes. */
 export function withArea(root: AreaNode, id: string, patch: Partial<Pick<AreaLeaf, 'width' | 'open' | 'view'>>): AreaNode {
   if (root.kind === 'area') {

@@ -37,7 +37,7 @@ import { loadVaultWorkspace } from '../../store/vaultWorkspace';
 import { setAreaWidth, useLayoutStore } from '../../store/layoutStore';
 import { focusArea, useTabStore } from '../../store/tabStore';
 import {
-  AREA_MIN_WIDTH, centreOf, clampSideWidth, findArea, LEFT_AREA, MAIN_MIN_WIDTH, RAIL_WIDTH, tabAreaIds,
+  AREA_MIN_WIDTH, centreOf, clampSideWidth, drawnTabAreaCount, findArea, LEFT_AREA, MAIN_MIN_WIDTH, RAIL_WIDTH,
   type AreaLeaf, type AreaNode,
 } from '../../lib/areaLayout';
 import { areasToFold, minWidthOf, topEdgeLeaves, withoutLeaves } from '../../lib/areaTree';
@@ -162,8 +162,8 @@ export default function AppShell() {
   );
   const leftFolded = folded.includes(LEFT_AREA);
   const leftListOpen = !!left?.open && !leftFolded;
-  const drawnAreas = tabAreaIds(drawnCentre);
-  const several = drawnAreas.length > 1;
+  // A folded area floating over the others counts: it is worked in like them.
+  const several = drawnTabAreaCount(centre, folded, floating) > 1;
   // The areas that border the title bar carry their tabs there.
   const topAreas = topEdgeLeaves(drawnCentre).filter((leaf) => leaf.tabBar !== false).map((leaf) => leaf.id);
   const topKey = topAreas.join(' ');

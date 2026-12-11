@@ -2155,7 +2155,11 @@
     "folded": "Folded area: {{title}}",
     "lock": "Lock Against New Tabs",
     "unlock": "Unlock",
-    "lockedHint": "Locked: new tabs open in the main area"
+    "lockedHint": "Locked: new tabs open in the main area",
+    "isMain": "Main Area",
+    "mainHint": "Main area: clicks in the list on the left open here",
+    "target": "Area:",
+    "targetHint": "Applies to the area now showing “{{title}}”"
   },
   "viewHeader": {
     "filter": "Filter",

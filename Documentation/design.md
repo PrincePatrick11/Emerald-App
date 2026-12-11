@@ -74,7 +74,7 @@ Four levels. Only what floats casts a shadow.
 | --- | --- | --- | --- |
 | 0 | frame | `--shell-bg` | none |
 | 1 | sheet and panels | `--sheet-bg`, `--panel-bg`, with an edge | none |
-| 2 | menu, popover, toast | `--menu-bg`, with an edge | `--menu-shadow` |
+| 2 | menu, popover, toast; a folded area floating over a narrow window | `--menu-bg`, with an edge; the area's sheet | `--menu-shadow`; `--float-shadow` |
 | 3 | modal | `--shell-bg` with `--menu-border`, holding a sheet (`--sheet-bg`, `--sheet-border`) | `shadow-2xl` |
 
 Stacking is `z-10` within a column, `z-50` for modals and `z-[9999]` for overlays, nothing else.
@@ -99,7 +99,8 @@ Colour is inherited from the surrounding text colour, not set through a `color` 
 **Bar heights:**
 
 - `h-10` (40px) — window chrome: the title bar, which also holds the tab strip.
-- A list's head (`.view-header`, see [Shell Layout](#shell-layout)) is no fixed bar: at least 44px (36px in the left side area), growing with its 30px buttons.
+- A list's head (`.view-header`, see [Shell Layout](#shell-layout)) is no fixed bar: at least 44px (36px in the left side area, and in an area stacked under 480px high), growing with its 30px buttons.
+- An area's own strip head (`.area-head`) is 40px like the title bar, also in a low area.
 
 The split is deliberate: the title bar is window chrome, the list's head a slim tool row inside the sheet; neither borrows the other's height.
 
@@ -192,6 +193,8 @@ Where the code contradicts the rules above today. No prioritisation — each poi
 | `--danger-text` | `#f87171` | `#b63f32` |
 | `--panel-bg` | `rgba(38, 32, 27, 0.78)` | `#f7eddb` |
 | `--menu-shadow` | `0 14px 36px rgba(0,0,0,0.35)` | `0 18px 36px rgba(96,63,30,0.2)` |
+| `--float-shadow` (the floating folded area: a 1px ring, a near and a far shadow) | `0 0 0 1px rgba(113,94,77,0.35), 0 4px 12px rgba(0,0,0,0.3), 0 18px 44px rgba(0,0,0,0.45)` | `0 0 0 1px rgba(146,107,68,0.22), 0 6px 16px rgba(96,63,30,0.16), 0 22px 48px rgba(96,63,30,0.26)` |
+| `--area-focus-frame` / `--area-focus-frame-faint` (the focused area's frame, plain / with "Frame and recede") | `--accent` at 45% / 30% | `--accent` at 80% / 55% |
 | `--shell-bg` | `#100d0a` | `#ecdec7` |
 | `--sheet-bg` | `#1c1712` | `#faf3e6` |
 | `--sheet-border` | `rgba(87, 83, 78, 0.35)` | `rgba(145, 108, 70, 0.28)` |
@@ -241,10 +244,10 @@ Two things follow that are easy to forget:
 
 ### Shell Layout
 
-**Frame and sheet.** The title bar, the rail and the left entry list all sit on `--shell-bg` with no dividers between them and no gradients — together they read as one frame. Each area with tabs is a rounded "sheet" (`--sheet-bg`, `--sheet-border`, `--sheet-radius: 10px`) on top of that frame, inset by `--sheet-inset` (6px) on the right and bottom; between two areas a gap of the same 6px is the divider (`.area-divider`), showing a rounded 4px `--accent-wash-strong` strip on hover like the entry list's handle. A tab dragged to dock shows the target as an `--accent-wash` surface with an `--accent` edge (`.tab-dock-zone`) and itself as a small raised pill at the pointer (`.tab-dock-ghost`); an area folded away for a narrow window floats with `--menu-shadow` (`.area-floating`). The radius is one step under `rounded-xl` on purpose: the sheet is window surface, not a panel sitting on one, and a softer radius would balloon the corners against the frame.
+**Frame and sheet.** The title bar, the rail and the left entry list all sit on `--shell-bg` with no dividers between them and no gradients — together they read as one frame. Each area with tabs is a rounded "sheet" (`--sheet-bg`, `--sheet-border`, `--sheet-radius: 10px`) on top of that frame, inset by `--sheet-inset` (6px) on the right and bottom; between two areas a gap of the same 6px is the divider (`.area-divider`), showing a rounded 4px `--accent-wash-strong` strip on hover like the entry list's handle. A tab dragged to dock shows the target as an `--accent-wash` surface with an `--accent` edge (`.tab-dock-zone`) and itself as a small raised pill at the pointer (`.tab-dock-ghost`); an area folded away for a narrow window floats with `--float-shadow` (`.area-floating`, 12px clear of the title bar and the window's bottom edge). A custom theme gets both tokens by its base. The radius is one step under `rounded-xl` on purpose: the sheet is window surface, not a panel sitting on one, and a softer radius would balloon the corners against the frame.
 
 - `.app-sheet-main` carries the sheet's background, border and radius.
-- **The area worked in** stands out only while more than one area is drawn (`data-focused` on its sheet, `data-idle` on the others; alone, a sheet has neither). Settings → Areas & Tabs (`appearance.areaFocus`, mirrored as `html[data-area-focus]`) chooses how. *Frame* (default): a 1px inset frame in `--accent` at 45%, drawn by a `::before` over the content so it follows the rounded corners and no head covers it. *Frame and recede*: the frame at 30% (40% on Parchment, where 30% all but vanishes) plus an 18px glow at 8%, the other sheets' content at 80% opacity, and the active tab of that area's strip (`.tabbar[data-focused]`, in the title bar or the area's head) underlined with a 2px `--accent` line at its bottom, beneath the colour stripe's place.
+- **The area worked in** stands out only while more than one area is drawn (`data-focused` on its sheet, `data-idle` on the others; alone, a sheet has neither). Settings → Areas & Tabs (`appearance.areaFocus`, mirrored as `html[data-area-focus]`) chooses how. *Frame* (default): a 1px inset frame in `--area-focus-frame`, drawn by a `::before` over the content so it follows the rounded corners and no head covers it. *Frame and recede*: the frame in `--area-focus-frame-faint` plus an 18px glow at 8%, the other sheets' content at 80% opacity, and the active tab of that area's strip (`.tabbar[data-focused]`, in the title bar or the area's head) underlined with a 2px `--accent` line at its bottom, beneath the colour stripe's place.
 - The left inset applies only when nothing sits left of the sheet — once the rail and the entry list are both collapsed (`.app-sheet-frame-free-left`); otherwise the frame's own left edge provides it.
 - The splash and pre-paint colours match `--shell-bg` (see [Typography](#typography)), so the loading screen hands off to the frame without a visible seam.
 
@@ -255,6 +258,8 @@ Global search opens as `SearchModal` (`w-[560px]`, fixed `h-[70vh]`, matching `L
 **Window buttons** (`WindowControls.tsx`, Windows and Linux only): 46×40px, square, no gap, flush into the window corner — the Windows Fluent geometry. The glyphs are inline SVG on a 10×10 grid with a 1px stroke rather than lucide icons, because lucide has no correct "restore" symbol (two offset squares, the rear one clipped).
 
 **View header** (`ViewHeader.tsx`, `.view-header` in `index.css`; behaviour in [View Header](architecture/editing.md#view-header)). One slim row at the top of every list, on the sheet, divided from the list by a 1px `--sheet-border` line: `6px 32px` padding (the list's `px-8` inset) and at least 44px high on a page, `4px 6px` and 36px without a line in the left side area (`--side`, icons only). The search (`ListSearchField`) grows up to 260px; the tools sit at the right edge with a 4px gap. A menu button (`.view-header-button`) is 30px high like `Button` beside it, `text-xs`, `--text-secondary` with a 14px icon, label and a 12px chevron at 60% opacity; hover and open (`data-open`) take `--menu-item-hover-bg`/`--menu-item-hover-text`, a deviating menu (`data-active`) colours it `--accent-text`, focus shows the 2px `--focus-ring`. The filter count is a 16px round badge (`.view-header-badge`, 10px mono). The head is a size container (`container-name: view-header`): under 520px its labels and chevrons go and the icons stay. The exception is the red primary action (`.view-header-label--kept`), which keeps its text. The menus are `.menu-surface` with `.view-header-menu` (`py-1`, scrolling); their sections (`.view-menu-section`) are separated by a `--menu-border` line and headed by `.context-menu-label`; rows are `.menu-item`, the current one in `--text-primary` with a check (`.menu-item--checked`); toggles and the layout bar sit in `px-3 py-1.5`, the filter panel in `px-3 py-2`. The left side area's view switch (`.view-header-button--named`) fills the row and shows the view's name in `text-sm font-medium` `--text-primary`, truncated.
+
+In an area stacked with others (`.area-stacked`, a size container named `area`) under 480px high, the head is 36px with 2px vertical padding, the list's top padding is 8px and the list's big title (`.list-page-title`) is hidden, since the tab names the view; the area's strip head stays 40px. The rule is an unlayered `@container area` block at the end of `index.css`, after the `.view-header` rules it overrides. A single area is no size container, so a low window at a large UI size keeps its heads.
 
 **Left sidebar** (see [Left Sidebar](architecture/navigation.md#left-sidebar-rail--entry-list)): the 44px rail is part of the frame, with no divider against the entry list. `RAIL_WIDTH` is defined once in `lib/areaLayout.ts` and never repeated as a literal — the title bar's logo box derives from it, so a mismatch would produce a clipped rail *and* wrong widths elsewhere. `.app-sidebar-left-with-rail` trims the entry list's left padding next to the rail, which already carries 6px of breathing room; otherwise the list's icons would sit further from the rail's icons than the title bar's alignment suggests.
 

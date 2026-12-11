@@ -149,3 +149,17 @@ export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
 
 /** Should a view type ever slip through unknown: a neutral tab instead of a crash. */
 export const FALLBACK_TAB_LABEL: TabLabelHook = () => ({ title: '', icon: <MoreHorizontal size={ICON_SIZE} />, editing: false });
+
+function LabelOf({ view, children }: { view: ActiveView; children: (label: TabLabel) => ReactNode }) {
+  return <>{children((TAB_LABELS[view.type] ?? FALLBACK_TAB_LABEL)(view))}</>;
+}
+
+/**
+ * The label of `view` — title, icon, edit dot — handed to `children`, for
+ * whatever shows a page the way its tab does (a folded area's rail button, a
+ * window naming its area). Keyed by the view's type inside, so a page that
+ * changes kind swaps the label hook cleanly.
+ */
+export function TabLabelOf({ view, children }: { view: ActiveView; children: (label: TabLabel) => ReactNode }) {
+  return <LabelOf key={view.type} view={view}>{children}</LabelOf>;
+}

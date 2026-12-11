@@ -123,9 +123,9 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
  * only after the creating: "Keep editing" would leave an unasked-for item behind.
  * The same goes for a page locked by a running write, where it drops the navigation.
  */
-export async function createItem(view: CreatableViewId, options: { categoryId?: string } = {}): Promise<void> {
-  // Where one works now: a click elsewhere while creating does not move it.
-  const areaId = getFocusedArea();
+export async function createItem(view: CreatableViewId, options: { categoryId?: string; areaId?: string } = {}): Promise<void> {
+  // Where one works now, or the area the caller named: a click elsewhere while creating does not move it.
+  const areaId = options.areaId ?? getFocusedArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await creators[view](options.categoryId);
   setAreaView(areaId, target, { focus: true });

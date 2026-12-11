@@ -16,8 +16,8 @@ interface Props {
 
 /**
  * The menu of one area with tabs: make it the main area, show or hide its
- * tab strip, lock it against new tabs, split it, close it. The main area has
- * neither the first, the lock nor the last — it is the main area already, the
+ * tab strip, lock it against new tabs, split it, close it. The main area says
+ * instead that it is one, and has neither the lock nor the last — the
  * new tabs of locked areas open in it, and it is never closed.
  */
 export default function AreaMenu({ areaId, x, y, keyboard, onClose }: Props) {
@@ -29,7 +29,10 @@ export default function AreaMenu({ areaId, x, y, keyboard, onClose }: Props) {
   // Groups, split by `separator`: the area itself (main, strip, lock) · the
   // splits · closing it.
   const actions: ContextMenuEntry[] = [
-    ...(isMain ? [] : [{ label: t('areas.makeMain'), icon: <Crown size={12} />, onClick: () => { setMainArea(areaId); dropEmptyAreas(); } }]),
+    // The main area says that it is one, greyed out, where the others offer to become it.
+    isMain
+      ? { label: t('areas.isMain'), icon: <Crown size={12} />, onClick: () => {}, disabled: true }
+      : { label: t('areas.makeMain'), icon: <Crown size={12} />, onClick: () => { setMainArea(areaId); dropEmptyAreas(); } },
     tabBar
       ? { label: t('areas.hideTabBar'), icon: <EyeOff size={12} />, onClick: () => setTabBarShown(areaId, false) }
       : { label: t('areas.showTabBar'), icon: <Eye size={12} />, onClick: () => setTabBarShown(areaId, true) },

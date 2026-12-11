@@ -2155,7 +2155,11 @@
     "folded": "Área plegada: {{title}}",
     "lock": "Bloquear para pestañas nuevas",
     "unlock": "Desbloquear",
-    "lockedHint": "Bloqueada: las pestañas nuevas se abren en el área principal"
+    "lockedHint": "Bloqueada: las pestañas nuevas se abren en el área principal",
+    "isMain": "Área principal",
+    "mainHint": "Área principal: los clics en la lista de la izquierda se abren aquí",
+    "target": "Área:",
+    "targetHint": "Se aplica al área que ahora muestra «{{title}}»"
   },
   "viewHeader": {
     "filter": "Filtro",

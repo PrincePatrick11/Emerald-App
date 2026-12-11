@@ -84,7 +84,7 @@ describe('vault settings from the catalog', () => {
         openEntriesIn: 'view', wordCount: true, confirmExternalLinks: false,
       },
       templates: { defaultTemplateId: null },
-      tabs: { openInBackground: true, restoreOnStart: true, newTabShows: 'allEntries', listClickOpens: 'sameTab' },
+      tabs: { openInBackground: true, restoreOnStart: true, newTabShows: 'currentView', listClickOpens: 'sameTab' },
       tasks: { defaultPriority: 'medium' },
       export: { pdfPaper: 'a4' },
       security: { autoLockMinutes: null },
@@ -94,7 +94,7 @@ describe('vault settings from the catalog', () => {
   it('reads a settings file from before the new settings with their defaults', () => {
     const read = normalizeVaultSettings({ editor: { typography: false }, tabs: { openInBackground: false } });
     expect(read.editor).toMatchObject({ typography: false, openEntriesIn: 'view', wordCount: true, confirmExternalLinks: false });
-    expect(read.tabs).toEqual({ openInBackground: false, restoreOnStart: true, newTabShows: 'allEntries', listClickOpens: 'sameTab' });
+    expect(read.tabs).toEqual({ openInBackground: false, restoreOnStart: true, newTabShows: 'currentView', listClickOpens: 'sameTab' });
     expect(read.security.autoLockMinutes).toBeNull();
     expect(normalizeVaultSettings({ security: { autoLockMinutes: 7 }, export: { pdfPaper: 'legal' } })).toMatchObject({
       security: { autoLockMinutes: null }, export: { pdfPaper: 'a4' },

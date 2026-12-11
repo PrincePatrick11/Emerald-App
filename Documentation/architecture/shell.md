@@ -5,7 +5,7 @@
 The title bar is drawn by the app, not the OS: a 40px bar (`h-10`) in `src/components/layout/titlebar/`, above the three-column shell in `AppShell`. From left to right:
 
 - **Leading group** (`flex-shrink-0`): the Emerald logo and the application menu button (neither on macOS, which has the traffic lights and its native menu), the global-search magnifier, back/forward, and the Export and Import buttons. With tabs shown it grows to the left sidebar's width, so the tabs start flush with the sheet below.
-- **Middle**: one tab strip per area that borders the title bar (`titlebar/TitleBarStrips`, each a `tabs/TabBar`; see [Tabs and Workspace State](navigation.md#tabs-and-workspace-state)), each placed above its own area by measuring it; the space between and beside the strips stays a drag surface. Without tabs (vault picker, boot still running) the middle is an empty `flex-1` drag surface.
+- **Middle**: one tab strip per area that borders the title bar (`titlebar/TitleBarStrips`, each a `tabs/TabBar`; see [Tabs and Workspace State](navigation.md#tabs-and-workspace-state)), each placed above its own area by measuring it (an area with under `STRIP_MIN_PX` of room there is squeezed and carries its strip in its own head instead); the space between and beside the strips stays a drag surface. Without tabs (vault picker, boot still running) the middle is an empty `flex-1` drag surface.
 
 - **Trailing group**: the window controls on Windows/Linux. In an [MCP test instance](../mcp.md#the-instance) they are preceded by the branch of its checkout (`titlebar-branch`); everywhere else that label is compiled out.
 

@@ -5,12 +5,13 @@ import { useHorizontalWheel } from '../../../hooks/useHorizontalWheel';
 import { pinnedCount } from '../../../lib/tabs';
 import { newTabView, openTab, selectArea, useTabStore } from '../../../store/tabStore';
 import { useAreaLocked, useLayoutStore } from '../../../store/layoutStore';
-import { useFoldStore } from '../../../store/foldStore';
 import AreaLockMark from '../areas/AreaLockMark';
+import AreaMainMark from '../areas/AreaMainMark';
 import { centreOf, tabAreaIds } from '../../../lib/areaLayout';
 import TabItem from './TabItem';
 import AreaMenu from '../areas/AreaMenu';
 import { useTabReorder } from './useTabReorder';
+import { useSeveralAreasDrawn } from '../areas/useSeveralAreasDrawn';
 import { prefersReducedMotion } from '../../../themes/theme';
 
 /**
@@ -50,14 +51,13 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
   const listRef = useRef<HTMLUListElement>(null);
   const onPointerDown = useTabReorder(listRef, order);
   const hasTabs = order.length > 0;
-  const severalAreas = useLayoutStore((s) => tabAreaIds(centreOf(s.layout.root)).length > 1);
+  // In the layout, folded ones included: a tabless main area keeps its "+" while the others are folded away.
+  const severalInLayout = useLayoutStore((s) => tabAreaIds(centreOf(s.layout.root)).length > 1);
   // The strip of the area worked in, while more than one area is drawn (a
   // narrow window may fold the others away): with "Frame and recede" its
   // active tab is underlined (index.css), as the sheets mark themselves.
   const focused = useTabStore((s) => s.focused === areaId);
-  const tabAreas = useLayoutStore((s) => tabAreaIds(centreOf(s.layout.root)).join(' '));
-  const folded = useFoldStore((s) => s.folded);
-  const severalDrawn = tabAreas.split(' ').filter((id) => !folded.includes(id)).length > 1;
+  const severalDrawn = useSeveralAreasDrawn();
   const [menu, setMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   // A locked area takes no new tab: no "+".
   const locked = useAreaLocked(areaId);
@@ -101,7 +101,7 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
   useHorizontalWheel(listRef, [hasTabs]);
 
   // Alone without tabs the strip has nothing to offer; beside other areas it keeps its "+" and menu.
-  if (!hasTabs && !severalAreas) return null;
+  if (!hasTabs && !severalInLayout) return null;
 
   return (
     // Sits in the title bar and starts without padding, so flush with
@@ -123,6 +123,7 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
           <TabItem key={id} id={id} areaId={areaId} onPointerDown={onPointerDown} />,
         ])}
       </ul>
+      <AreaMainMark areaId={areaId} shown={severalDrawn} />
       <AreaLockMark areaId={areaId} />
       {!locked && (
         <button
@@ -147,7 +148,8 @@ function TabBar({ areaId, inTitleBar = false }: { areaId: string; inTitleBar?: b
       >
         <MoreHorizontal size={14} />
       </button>
-      <div {...dragRegion} className="min-w-8 flex-1 self-stretch" />
+      {/* In the title bar a piece always stays free to drag the window; in a head the strip may use it all. */}
+      <div {...dragRegion} className={`${inTitleBar ? 'min-w-8 ' : ''}flex-1 self-stretch`} />
       {menu && <AreaMenu areaId={areaId} {...menu} onClose={() => setMenu(null)} />}
     </div>
   );

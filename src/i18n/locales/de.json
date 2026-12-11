@@ -2155,7 +2155,11 @@
     "folded": "Eingeklappter Bereich: {{title}}",
     "lock": "Für neue Tabs sperren",
     "unlock": "Sperre aufheben",
-    "lockedHint": "Gesperrt: Neue Tabs öffnen im Hauptbereich"
+    "lockedHint": "Gesperrt: Neue Tabs öffnen im Hauptbereich",
+    "isMain": "Hauptbereich",
+    "mainHint": "Hauptbereich: Klicks in der Liste links öffnen hier",
+    "target": "Bereich:",
+    "targetHint": "Gilt für den Bereich, der gerade „{{title}}“ zeigt"
   },
   "viewHeader": {
     "filter": "Filter",

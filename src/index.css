@@ -70,6 +70,15 @@
     border-radius: var(--sheet-radius);
   }
 
+  /* An area stacked with others (`AreaNodeView`) is a size container: with
+     little height it tightens its heads (`@container area`, after the
+     `.view-header` rules it overrides). Its size always comes from the split
+     around it, never from its content. Only stacked ones, so a single area in
+     a low window at a large UI size keeps its heads. */
+  .area-stacked {
+    container: area / size;
+  }
+
   /* Icon buttons of the title bar: 30x30, small radius — `.rail-button`
      brings `rounded-lg` and the padding of `.btn-ghost` along. */
   .titlebar .rail-button {
@@ -173,7 +182,7 @@
     position: absolute;
     inset: 0;
     border-radius: calc(var(--sheet-radius) - 1px);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow: inset 0 0 0 1px var(--area-focus-frame);
     z-index: 25;
     pointer-events: none;
   }
@@ -186,12 +195,7 @@
   }
 
   html[data-area-focus='recede'] .app-sheet-main[data-focused]::before {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
-  }
-
-  /* On Parchment's light sheet 30% all but vanishes. */
-  html[data-theme='emerald-parchment'][data-area-focus='recede'] .app-sheet-main[data-focused]::before {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+    box-shadow: inset 0 0 0 1px var(--area-focus-frame-faint);
   }
 
   html[data-area-focus='recede'] .app-sheet-main[data-idle] > * {
@@ -248,9 +252,10 @@
     box-shadow: inset 0 0 0 2px var(--focus-ring);
   }
 
-  /* An area locked against new tabs (`AreaLockMark`): a lock in the strip after
-     the tabs; with the strip hidden, in the top right corner, always shown. */
-  .area-lock {
+  /* A mark in the strip after the tabs: the lock of an area locked against
+     new tabs (`AreaLockMark`; with the strip hidden, in the top right corner,
+     always shown) or the main area's crown (`AreaMainMark`). */
+  .area-mark {
     @apply flex flex-shrink-0 items-center px-1;
     color: var(--text-subtle);
   }
@@ -259,15 +264,58 @@
     @apply absolute top-2 right-2 z-10;
   }
 
-  /* An area folded away for a narrow window, floating over the others. */
+  /* While a page's code loads (`MainArea`, which waits a moment before it
+     shows it): the faint shape of a page head, fading in. */
+  .page-placeholder {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 32px;
+    animation: page-placeholder-in 200ms ease-out both;
+  }
+
+  .page-placeholder-bar {
+    border-radius: 6px;
+    background: var(--interactive-hover);
+  }
+
+  .page-placeholder-head {
+    width: min(260px, 60%);
+    height: 30px;
+  }
+
+  .page-placeholder-title {
+    width: min(220px, 50%);
+    height: 26px;
+    margin: 12px 0 8px;
+  }
+
+  .page-placeholder-row {
+    height: 44px;
+  }
+
+  @keyframes page-placeholder-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page-placeholder {
+      animation: none;
+    }
+  }
+
+  /* An area folded away for a narrow window, floating over the others: kept
+     clear of the title bar and the window's bottom edge, and lifted by a
+     shadow of its own (`--float-shadow`, stronger on a light theme). */
   .area-floating {
     position: absolute;
-    top: 0;
-    bottom: var(--sheet-inset);
+    top: 12px;
+    bottom: calc(var(--sheet-inset) + 12px);
     z-index: 30;
     display: flex;
     border-radius: var(--sheet-radius);
-    box-shadow: var(--menu-shadow);
+    box-shadow: var(--float-shadow);
   }
 
   .area-floating--side {
@@ -910,6 +958,13 @@
 
   .modal-header:active {
     cursor: grabbing;
+  }
+
+  /* What the window acts on (`Modal`'s `headerNote`), next to the X — such as
+     the area an export or a new item is for. */
+  .modal-header-note {
+    @apply ml-auto flex min-w-0 items-center gap-1.5 text-xs;
+    color: var(--text-subtle);
   }
 
   /* 14px plus the sheet's inset puts the content under the title's 20px. */
@@ -6468,4 +6523,25 @@ html[data-reduce-motion][data-theme] .tab-item[data-attention] {
 
 html[data-reduce-motion] .block-stack-item--revealed > .block-frame::after {
   box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+/* A low area — two or more stacked (`.area-stacked`) — keeps its room for the
+   content: a list's head and the space above it get tighter (its strip's head
+   stays as high as the title bar, with the strip above it in line), and a list's big title gives way, since the tab names the view
+   already. Outside `@layer`, after the rules it overrides. */
+@container area (max-height: 480px) {
+  .view-header {
+    min-height: 36px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  /* Doubled: it has to beat the element's `pt-5` utility. */
+  .list-page-body.list-page-body {
+    padding-top: 8px;
+  }
+
+  .list-page-title {
+    display: none;
+  }
 }

@@ -2155,7 +2155,11 @@
     "folded": "Zone repliée : {{title}}",
     "lock": "Verrouiller contre les nouveaux onglets",
     "unlock": "Déverrouiller",
-    "lockedHint": "Verrouillée : les nouveaux onglets s’ouvrent dans la zone principale"
+    "lockedHint": "Verrouillée : les nouveaux onglets s’ouvrent dans la zone principale",
+    "isMain": "Zone principale",
+    "mainHint": "Zone principale : les clics dans la liste de gauche s’ouvrent ici",
+    "target": "Zone :",
+    "targetHint": "S’applique à la zone qui affiche « {{title}} »"
   },
   "viewHeader": {
     "filter": "Filtre",

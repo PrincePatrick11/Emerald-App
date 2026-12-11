@@ -751,14 +751,14 @@ describe('the tab settings of the vault', () => {
     expect(getActiveView()).toMatchObject({ type: 'entry', id: 'y' });
   });
 
-  it('a new tab shows "All entries" by default, the list of the current tab when set so', async () => {
+  it('a new tab shows the list of the current tab by default, "All entries" when set so', async () => {
     openTab({ type: 'view', id: 'journal' });
-    expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'all' });
-    tabs({ newTabShows: 'currentView' });
     expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'journal' });
     // An entry's page: the list it was opened from.
     openTab({ type: 'entry', id: 'e', savedView: 'knowledge' });
     expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'knowledge' });
+    tabs({ newTabShows: 'allEntries' });
+    expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'all' });
   });
 
   it('an entry opened without a mode opens to read by default, to edit when set so', () => {

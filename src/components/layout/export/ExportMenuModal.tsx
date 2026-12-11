@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
 import { Download, Loader2 } from 'lucide-react';
 import Modal from '../../ui/Modal';
+import AreaTargetNote from '../areas/AreaTargetNote';
 import Button from '../../ui/Button';
 import SegmentedControl from '../../ui/SegmentedControl';
 import FieldDropdown from '../../ui/FieldDropdown';
@@ -55,10 +56,10 @@ export default function ExportMenuModal() {
   const request = useExportMenuStore((s) => s.request);
   if (!request) return null;
   // Remount per opening, so the menu starts from the view on screen then.
-  return <ExportMenuBody key={request.seq} target={request.target} />;
+  return <ExportMenuBody key={request.seq} target={request.target} area={request.area} />;
 }
 
-function ExportMenuBody({ target }: { target: ExportTarget }) {
+function ExportMenuBody({ target, area }: { target: ExportTarget; area: string }) {
   const { t } = useTranslation();
   const close = useExportMenuStore((s) => s.close);
   const entries = useEntryStore((s) => s.entries);
@@ -428,6 +429,8 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   return (
     <Modal
       title={t('exportMenu.title')}
+      // "This entry" is the one in the area worked in: say which, where there is one.
+      headerNote={target ? <AreaTargetNote areaId={area} /> : undefined}
       onClose={close}
       dismissible={!busy}
       widthClassName="w-[600px] max-w-full"

@@ -278,8 +278,9 @@ export default function ListPage<T>({
         filter={filters ? { content: <FilterPanel {...filters.panelProps} />, active: filters.activeFilterCount } : undefined}
       />
 
-      <div className="flex-1 overflow-y-auto px-8 pt-5 pb-6">
-        {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate mb-5`}>{title}</h1>}
+      <div className="list-page-body flex-1 overflow-y-auto px-8 pt-5 pb-6">
+        {/* In a low area the title gives way (index.css): the tab already names the view. */}
+        {title && <h1 className={`list-page-title ${ENTRY_TITLE_HEADING_CLASSES} truncate mb-5`}>{title}</h1>}
         {contentHeader}
         {renderContent()}
         {contentFooter}

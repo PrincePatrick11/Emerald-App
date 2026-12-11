@@ -308,7 +308,7 @@ export const VAULT_SETTINGS = [
   }),
   choiceSetting({
     key: 'tabs.newTabShows', section: 'areas', scope: 'vault', icon: SquarePlus,
-    labelKey: 'settings.newTabShows', helpKey: 'settings.newTabShowsHint', default: 'allEntries' as NewTabView,
+    labelKey: 'settings.newTabShows', helpKey: 'settings.newTabShowsHint', default: 'currentView' as NewTabView,
     options: labelledOptions(NEW_TAB_VIEWS, (v) => `settings.newTabShows${keyPart(v)}`),
   }),
   choiceSetting({

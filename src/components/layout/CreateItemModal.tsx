@@ -7,8 +7,10 @@ import { AUX_VIEWS, CREATABLE_VIEWS, DEFAULT_VIEW_ICON, ENTRY_ICON } from '../..
 import { useCategoryStore } from '../../store/categoryStore';
 import { useViewStore } from '../../store/viewStore';
 import { createViewAndOpen } from '../../store/viewActions';
+import { getFocusedArea } from '../../store/tabStore';
 import ViewGlyph from '../ui/ViewGlyph';
 import Modal from '../ui/Modal';
+import AreaTargetNote from './areas/AreaTargetNote';
 import SearchField from '../ui/SearchField';
 import type { Category, View } from '../../types';
 
@@ -46,7 +48,8 @@ function categoryIcon(category: Category): ReactNode {
  * alone with one for an entry there), the categories no view names, and
  * last everything else that can be created.
  */
-function useGroups(): Group[] {
+/** The tiles; what they create opens in `areaId`, the area named in the window's header. */
+function useGroups(areaId: string): Group[] {
   const { t } = useTranslation();
   const savedViews = useViewStore((s) => s.savedViews);
   const categories = useCategoryStore((s) => s.categories);
@@ -57,7 +60,7 @@ function useGroups(): Group[] {
       key: `entry:${savedView.id}:${category?.id ?? ''}`,
       label: category ? categoryLabel(t, category) : withoutCategory,
       icon: category ? categoryIcon(category) : <ENTRY_ICON size={16} />,
-      create: () => createEntryIn(savedView.id, { categoryId: category?.id }),
+      create: () => createEntryIn(savedView.id, { categoryId: category?.id, areaId }),
     };
   };
 
@@ -80,9 +83,9 @@ function useGroups(): Group[] {
     key: 'collections',
     title: t('createItem.collections'),
     tiles: [
-      ...CREATABLE_VIEWS.map(({ id, icon: Icon, labelKey }) => ({ key: id, label: t(labelKey), icon: <Icon size={16} />, create: () => createItem(id) })),
+      ...CREATABLE_VIEWS.map(({ id, icon: Icon, labelKey }) => ({ key: id, label: t(labelKey), icon: <Icon size={16} />, create: () => createItem(id, { areaId }) })),
       // The word the app uses for a view everywhere; no `createItem.kind` copy of it.
-      { key: 'new-view', label: t('views.view'), icon: <DEFAULT_VIEW_ICON size={16} />, create: createViewAndOpen },
+      { key: 'new-view', label: t('views.view'), icon: <DEFAULT_VIEW_ICON size={16} />, create: () => createViewAndOpen({ areaId }) },
     ],
   });
   return groups;
@@ -110,6 +113,8 @@ function tileInNextRow(tiles: HTMLElement[], from: HTMLElement, down: boolean): 
  */
 export default function CreateItemModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  // The area what is created opens in, as the window opened — named in its header.
+  const [areaId] = useState(getFocusedArea);
   const [search, setSearch] = useState('');
   const fieldRef = useRef<HTMLInputElement>(null);
   const tilesRef = useRef<HTMLDivElement>(null);
@@ -120,7 +125,7 @@ export default function CreateItemModal({ onClose }: { onClose: () => void }) {
   const [fieldFocused, setFieldFocused] = useState(true);
 
   const query = fold(search.trim());
-  const groups = useGroups()
+  const groups = useGroups(areaId)
     .map((g) => (!query || fold(g.title).includes(query) ? g : { ...g, tiles: g.tiles.filter((tile) => fold(tile.label).includes(query)) }))
     .filter((g) => g.tiles.length);
   const first = groups[0]?.tiles[0];
@@ -184,6 +189,7 @@ export default function CreateItemModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title={t('createItem.title')}
+      headerNote={<AreaTargetNote areaId={areaId} />}
       onClose={onClose}
       widthClassName="w-[620px] max-w-full"
       maxHeightClassName="max-h-[85vh]"
