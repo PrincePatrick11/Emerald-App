@@ -262,7 +262,6 @@ function ViewList({ id }: { id: string }) {
 // ── Tasks ────────────────────────────────────────────────────────────────────
 function useTasksConfig(): EntryListTabProps<Task> {
   const { t } = useTranslation();
-  const activeView = useActiveView();
   const { tasks, updateTask, toggleComplete } = useTaskStore(
     useShallow((s) => ({ tasks: s.tasks, updateTask: s.updateTask, toggleComplete: s.toggleComplete }))
   );
@@ -270,8 +269,8 @@ function useTasksConfig(): EntryListTabProps<Task> {
 
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
 
-  /** Tasks have no page of their own; the id makes `TasksView` show and
-   *  highlight the row and open the task in its dialog. */
+  /** Tasks have no page of their own; the id makes `TasksView` scroll to the
+   *  row and open the task in its dialog. */
   const openTask = (id: string) => openInMain({ type: 'tasks', id });
 
   // One payload for both drag spots (default config for the "All" tab and
@@ -287,8 +286,6 @@ function useTasksConfig(): EntryListTabProps<Task> {
   // content is custom — search bar, empty-state and the context menu
   // popup itself still come from EntryListTab. getIcon/getDateStr/onOpen go
   // unused behind renderRow here, but let the "All" tab render tasks plainly.
-  // `isActive` is the exception: EntryListTab hands it to the row, so both tabs
-  // mark the selected task from the same predicate.
   return {
     items: sorted,
     getId: (task) => task.id,
@@ -298,7 +295,6 @@ function useTasksConfig(): EntryListTabProps<Task> {
     getIcon: (task) => (task.completed
       ? <CheckSquare size={14} className="flex-shrink-0 text-subtle" />
       : <Square size={14} className="flex-shrink-0 text-subtle" />),
-    isActive: (task) => activeView.id === task.id,
     onOpen: (task) => openTask(task.id),
     onDragStart: taskDragItem,
     onRename: (task, title) => updateTask(task.id, { title }),

@@ -23,6 +23,8 @@ import {
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useDeepLink } from '../../hooks/useDeepLink';
+import { useAreaId, useOwnView } from '../layout/areas/AreaContext';
+import { replaceAreaView } from '../../store/tabStore';
 import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import { LinkPickerModal } from '../editors/text';
@@ -79,6 +81,8 @@ export default function TasksView() {
   const subtaskFieldCount = useRef(0);
   const [linkFor, setLinkFor] = useState<string | null>(null);
   const [dialog, setDialog] = useState<TaskDialogTarget | null>(null);
+  const areaId = useAreaId();
+  const ownView = useOwnView();
   const openTask = (id: string) => setDialog({ mode: 'edit', id });
 
   // No refetch on mount: AppShell loads the tasks at startup and on vault
@@ -186,6 +190,8 @@ export default function TasksView() {
       state.reset();
       reveal(target);
       openTask(target.id);
+      // The task is a dialog above the list: the tab stays the list's, in the history too.
+      replaceAreaView(areaId, ownView, { type: 'tasks' });
     },
   });
 

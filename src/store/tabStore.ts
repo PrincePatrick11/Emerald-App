@@ -341,6 +341,32 @@ export function setAreaView(areaId: string, asked: ActiveView, { focus = false }
   });
 }
 
+/**
+ * Turns the page `from` that area `areaId` shows into `to` without a step of
+ * its own: the history entry is replaced (or dropped, if the one before it is
+ * the same page already). For a view whose record opens in a dialog above its
+ * list — the tab then belongs to the list, not to the record. Does nothing if
+ * the area has moved on from `from` meanwhile.
+ */
+export function replaceAreaView(areaId: string, from: ActiveView, to: ActiveView): void {
+  set((s) => {
+    if (!isKnownArea(s, areaId)) return {};
+    const page = selectAreaPage(s, areaId);
+    // Compared by type and id, not by reference: a restored tab holds its view and its history entry as two copies.
+    const samePage = (a: ActiveView, b: ActiveView) => a.type === b.type && a.id === b.id;
+    if (!samePage(page.view, from)) return {};
+    const { views, index } = page.history;
+    const before = views[index - 1];
+    if (before && samePage(before, to)) {
+      const rest = views.filter((_, i) => i !== index);
+      return withAreaPage(s, areaId, { view: before, history: { views: rest, index: index - 1 } });
+    }
+    const next = views.slice();
+    next[index] = to;
+    return withAreaPage(s, areaId, { view: to, history: { views: next, index } });
+  });
+}
+
 /** Shows `view` in the area worked in last, in its active tab — links, new items, the rail. */
 export function setActiveView(view: ActiveView): void {
   setAreaView(get().focused, view);

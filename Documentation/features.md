@@ -204,7 +204,7 @@ The same applies to the page of one of your own blocks or a template.
 
 **View header.** Every list — All entries and every view, Journal, Practice, Knowledge, Tasks, Trash, Categories, Tags, Images, Symbols, or the Blocks, Templates and Lexicon lists — has its own slim head above it, wherever it is open: in any area, also a locked one. It holds the search, then **Display** (list, cards, wide cards, timeline, display switches such as "Show completed", and grouping), **Sort** and **Filter** (with the number of active filters), each opening a menu, then the view's own buttons (its settings; in the Trash select-all) and its labelled "+ New …" button (in the Trash the red bulk delete). The list's title sits below the head. In a narrow area the buttons keep only their icons; their names show as tooltips.
 
-**Internal link chips.** Links inserted with `[[` render as chips in both edit and view mode. A link can point at an entry (an altar too) or a Task — offered by the `[[` popup, the link picker (the toolbar's link button), and by dragging a row from the left entry list. Entries hold links, and so does a task's description. Clicking a Task chip opens the Tasks view, highlights the task and opens its dialog. A middle click on a chip opens its target in a new tab, in edit mode too, so the entry being edited stays; while editing, a left click does nothing. The link picker's tabs (All/Entries/Tasks) are icons, each with its match count.
+**Internal link chips.** Links inserted with `[[` render as chips in both edit and view mode. A link can point at an entry (an altar too) or a Task — offered by the `[[` popup, the link picker (the toolbar's link button), and by dragging a row from the left entry list. Entries hold links, and so does a task's description. Clicking a Task chip opens the Tasks view and the task's dialog. A middle click on a chip opens its target in a new tab, in edit mode too, so the entry being edited stays; while editing, a left click does nothing. The link picker's tabs (All/Entries/Tasks) are icons, each with its match count.
 
 ## Search
 
@@ -216,7 +216,7 @@ Each result shows what it is (entry, task, category …) and, for an entry, its 
 
 Keyboard: Up/Down moves the highlight without leaving the field, Enter opens, Ctrl/Cmd+Enter opens in a new tab, Escape closes (the × in the field clears just the text).
 
-Entries open directly, in "All entries". Tasks and tags have no page of their own: opening one goes to the Tasks or Tags list, scrolls the row into view and marks it for as long as it is the row you navigated to; a task also opens its dialog. Opening a task also clears any search, filter or collapsed group (category or due date) that would hide it, expands its parent tasks if it is a subtask, and turns on "Show completed" when the task or one of its parents is completed.
+Entries open directly, in "All entries". Tasks and tags have no page of their own: opening one goes to the Tasks or Tags list and scrolls the row into view; a tag is also selected, a task opens its dialog and its tab stays titled "Tasks". Opening a task also clears any search, filter or collapsed group (category or due date) that would hide it, expands its parent tasks if it is a subtask, and turns on "Show completed" when the task or one of its parents is completed.
 
 There is no keyboard shortcut to open the search. Templates and your own blocks are not searched — they are libraries you insert from, not entries you open.
 

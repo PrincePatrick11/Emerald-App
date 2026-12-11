@@ -112,7 +112,7 @@ const useTasksLabel: TabLabelHook = (view) => {
   const task = useTaskStore((s) => (view.id ? s.tasks.find((candidate) => candidate.id === view.id) : undefined));
   const Icon = TASKS_VIEW.icon;
   return {
-    title: view.id ? displayTitle(t, 'task', task?.title) : t(TASKS_VIEW.navLabelKey),
+    title: task ? displayTitle(t, 'task', task.title) : t(TASKS_VIEW.navLabelKey),
     icon: <Icon size={ICON_SIZE} />,
     editing: view.mode === 'edit',
   };

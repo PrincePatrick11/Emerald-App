@@ -2,8 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { Flag, Link2, Plus } from 'lucide-react';
 import { useTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
-import { selectAreaView, useTabStore } from '../../store/tabStore';
-import { useAreaId } from '../layout/areas/AreaContext';
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { displayTitle } from '../../lib/entryTitle';
 import { categoryLabel } from '../../lib/categories';
@@ -64,13 +62,6 @@ export interface TaskRowContext {
  */
 export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext }) {
   const { t } = useTranslation();
-  // Like `.sidebar-item.active`: the mark hangs on the active view — it stays
-  // while the deep link points at this row.
-  const areaId = useAreaId();
-  const isTarget = useTabStore((s) => {
-    const view = selectAreaView(s, areaId);
-    return view.type === 'tasks' && view.id === task.id;
-  });
   const allTasks = useTaskStore((s) => s.tasks);
   const links = useTaskStore((s) => s.links);
   const updateTask = useTaskStore((s) => s.updateTask);
@@ -94,7 +85,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
     <div>
       <ListRow
         data-task-id={task.id}
-        className={`${task.completed ? 'opacity-50' : ''} ${isTarget ? 'row-target' : ''}`}
+        className={`${task.completed ? 'opacity-50' : ''}`}
         onContextMenu={(e) => ctx.openMenu(task, e)}
         // A click on the row opens the task; its own controls (tick, chevron,
         // hover buttons, links, priority, their menus) and the rename field keep theirs.

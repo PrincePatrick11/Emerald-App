@@ -154,6 +154,7 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **A half-typed name in an add field is kept.** A task or subtask name still in an add field when the vault locks (by hand or by itself), the window closes, an update installs, you open the settings or the vault picker, switch vaults or replace by an import is added first, as Enter would, instead of being lost.
 - **Deleting a vault with its files no longer needs a database in its folder.** A vault created but never opened is deleted too; it fails only when the folder cannot be reached (gone, access refused) or is not a vault folder.
 - **A tag could vanish or come back while editing.** A tag added or removed in the properties window right as the entry autosaved could be undone by that save. Tags are now saved only by the properties window, so autosave and Done leave them alone.
+- **A tab on the task list took the name of the task opened in it.** A task opened from the left list or the global search shows its dialog above the Tasks list; the tab now stays titled "Tasks", also in Back and Forward. The opened task's row is no longer marked in the Tasks list and the left list.
 
 ## [0.1.3.6] - 2026-08-12
 

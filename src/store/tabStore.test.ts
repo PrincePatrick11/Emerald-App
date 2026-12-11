@@ -17,7 +17,7 @@ import {
   areaOfTab, closeArea, closeTab, closeTabs, closeTabsBeside, duplicateTab, editInArea, endEditInTab, focusArea, getActiveTabId,
   getActiveView, getAreaView, isInEdit, moveTab, moveTabToArea, navigateBack, navigateForward, newTabView, openInMain, openInMainNewTab, openInNewTab, openTab,
   openTabs, resetAreas, resetTabs, restoreTabs, selectActivePage, selectArea, selectAreaPage, selectFocusedArea, selectTab, showInArea, areaOrFocused,
-  setActiveView, setAreaView, setTabColor, setTabPinned, splitWithTab, useTabStore,
+  setActiveView, setAreaView, replaceAreaView, setTabColor, setTabPinned, splitWithTab, useTabStore,
 } from './tabStore';
 import { resetLayout, setAreaLocked, setMainArea, useLayoutStore } from './layoutStore';
 import { centreOf, MAIN_AREA, newTabAreaOf, tabAreaIds } from '../lib/areaLayout';
@@ -131,6 +131,40 @@ describe('navigating', () => {
     expect(isInEdit(useTabStore.getState(), 'entry', 'a')).toBe(false);
     expect(useTabStore.getState().byId[tabId!].view).toEqual(entry('a', { mode: 'view' }));
     expect(useTabStore.getState().byId[tabId!].history.views).toHaveLength(2);
+  });
+});
+
+describe('a record that opens in a dialog above its list', () => {
+  it('turns the deep link into the plain list, in the history too', () => {
+    openTab({ type: 'tasks' });
+    const link: ActiveView = { type: 'tasks', id: 't1' };
+    setActiveView(link);
+    expect(history()).toEqual(['tasks', 't1']);
+    replaceAreaView(MAIN_AREA, link, { type: 'tasks' });
+    // The one before is the plain list already: no second step for it.
+    expect(history()).toEqual(['tasks']);
+    expect(getActiveView()).toEqual({ type: 'tasks' });
+  });
+
+  it('keeps one step for the list when it came from elsewhere, and Back/Forward stay right', () => {
+    openTab(entry('a'));
+    const link: ActiveView = { type: 'tasks', id: 't1' };
+    setActiveView(link);
+    replaceAreaView(MAIN_AREA, link, { type: 'tasks' });
+    expect(history()).toEqual(['a', 'tasks']);
+    navigateBack();
+    expect(getActiveView().id).toBe('a');
+    navigateForward();
+    expect(getActiveView()).toEqual({ type: 'tasks' });
+  });
+
+  it('does nothing once the tab has moved on', () => {
+    openTab({ type: 'tasks' });
+    const link: ActiveView = { type: 'tasks', id: 't1' };
+    setActiveView(link);
+    setActiveView(entry('a'));
+    replaceAreaView(MAIN_AREA, link, { type: 'tasks' });
+    expect(history()).toEqual(['tasks', 't1', 'a']);
   });
 });
 
