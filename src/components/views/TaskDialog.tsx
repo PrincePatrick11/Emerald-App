@@ -7,7 +7,8 @@ import { useLinkItems } from '../../hooks/useLinkItems';
 import { displayTitle } from '../../lib/entryTitle';
 import { isImeComposing } from '../../lib/helpers';
 import { formatEntryDateLong } from '../../lib/formatDate';
-import { linkItemKey } from '../../lib/linkItems';
+import { linkItemKey, linkItemsByKey } from '../../lib/linkItems';
+import { useLinkSources } from '../../hooks/useLinkSources';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
 import {
   currentDueFrame, linksOfTask, PRIORITIES_HIGH_FIRST, subtasksOf, subtreeIds, TASK_PRIORITY_COLORS, taskLinkKey, taskLinkTarget, type TaskLinkTarget,
@@ -48,7 +49,8 @@ interface DraftLink { target_id: string; target_type: LinkTargetKind }
  * The Tasks module's one dialog, for a new task and for an existing one —
  * the same layout either way: title and description (the app's text editor)
  * on the left, with the subtasks below for an existing task; category,
- * priority, due date, parent task, tags and links on the right.
+ * priority, due date, parent task, tags, links and — for an existing task —
+ * who links to it on the right.
  *
  * A new task is created only by "Create"; Cancel and Escape leave nothing
  * behind. An existing task saves every change at once (title and
@@ -206,6 +208,7 @@ function EditTaskDialog({ id, onClose, onOpenTask }: { id: string; onClose: () =
           onOpenParent={open}
           onAddLink={(item) => void addLink(task.id, item.id, linkTargetKindOf(item.targetKind))}
           onRemoveLink={(link) => { if (link.link) void removeLink(link.link.id); }}
+          linkedFrom={<LinkedFromField taskId={task.id} onLinkOpened={close} />}
         />
       )}
     />
@@ -371,9 +374,9 @@ function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => vo
   );
 }
 
-/** The right column: category, priority, due date, parent task, tags, links. */
+/** The right column: category, priority, due date, parent task, tags, links, who links here. */
 function TaskProperties({
-  taskId, fields, onChange, tags, links, onLinkOpened, onOpenParent, onAddLink, onRemoveLink,
+  taskId, fields, onChange, tags, links, onLinkOpened, onOpenParent, onAddLink, onRemoveLink, linkedFrom,
 }: {
   /** `null` while the task is being created. */
   taskId: string | null;
@@ -386,6 +389,8 @@ function TaskProperties({
   onOpenParent?: (id: string) => void;
   onAddLink: (item: SuggestionItem) => void;
   onRemoveLink: (link: TaskLinkTarget) => void;
+  /** Who links to the task (`LinkedFromField`) — none while it is being created. */
+  linkedFrom?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -427,6 +432,8 @@ function TaskProperties({
       <SidebarGroup label={t('properties.linkedEntries')}>
         <LinksField taskId={taskId} links={links} onLinkOpened={onLinkOpened} onAdd={onAddLink} onRemove={onRemoveLink} />
       </SidebarGroup>
+
+      {linkedFrom && <SidebarGroup label={t('properties.linkedFrom')}>{linkedFrom}</SidebarGroup>}
     </div>
   );
 }
@@ -546,5 +553,34 @@ function LinksField({ taskId, links, onLinkOpened, onAdd, onRemove }: {
         }}
       />
     </>
+  );
+}
+
+/**
+ * The entries and tasks outside the trash that link to the task — in a text,
+ * a link field, a description or by hand (the link directory,
+ * `useLinkSources`) —, as chips like the task's own links; a click opens one
+ * and closes the dialog.
+ */
+function LinkedFromField({ taskId, onLinkOpened }: { taskId: string; onLinkOpened: () => void }) {
+  const { t } = useTranslation();
+  const sources = useLinkSources('task', taskId);
+  const byKey = linkItemsByKey(useLinkItems());
+  const items = useMemo(() => sources
+    .flatMap((s) => byKey.get(linkItemKey({ id: s.id, targetKind: s.kind })) ?? [])
+    .sort((a, b) => a.label.localeCompare(b.label)), [sources, byKey]);
+
+  if (!items.length) return <p className="sidebar-empty text-[13px]">{t('properties.noLinkedFrom')}</p>;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {items.map((item) => (
+        <LinkTarget
+          key={linkItemKey(item)}
+          target={{ id: item.id, targetKind: item.targetKind, label: item.label }}
+          openable
+          onOpen={onLinkOpened}
+        />
+      ))}
+    </div>
   );
 }

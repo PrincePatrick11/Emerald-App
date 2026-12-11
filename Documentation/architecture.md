@@ -128,6 +128,7 @@ src/
 │   ├── tagRefs.ts, templateTags.ts, templateRows.ts, blockDefinitionRows.ts, icons.ts
 │   ├── lexicon.ts, lexiconRows.ts
 │   ├── links.ts, linkItems.ts, internalLinkHtml.ts
+│   ├── linkDirectory.ts         the link directory: every link with the kind of both ends, written with blocks and tasks, rebuilt from the content
 │   ├── tabs.ts                  tab ids, navigation history helpers
 │   ├── areaLayout.ts            the area tree's model, clamps and saved-layout check
 │   ├── openEdits.ts             resolve open edits before closing everything

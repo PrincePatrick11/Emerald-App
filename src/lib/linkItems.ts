@@ -80,6 +80,19 @@ function splitIcon(icon: string | null | undefined, emojiFallback: string) {
   return { icon: icon || emojiFallback, displayIcon: undefined };
 }
 
+/**
+ * By category, within it by title; without a category last — the order of the
+ * entry's "Linked entries" and "Linked from".
+ */
+export function byCategory(a: SuggestionItem, b: SuggestionItem): number {
+  const ca = a.categoryLabel ?? '';
+  const cb = b.categoryLabel ?? '';
+  // First the question "does it have a category at all?"; a placeholder character at
+  // the end of the alphabet would be shorter, but the collation may ignore it.
+  if (!ca !== !cb) return ca ? -1 : 1;
+  return ca.localeCompare(cb) || a.label.localeCompare(b.label);
+}
+
 export function buildLinkItems(s: LinkItemSources, t: TFunction): SuggestionItem[] {
   const catById = new Map(s.categories.map((c) => [c.id, c]));
   return [

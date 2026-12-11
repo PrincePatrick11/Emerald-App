@@ -15,7 +15,7 @@ import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
 import { viewOfLinkTarget } from '../../../store/entryViews';
 import {
-  linkItemKey as itemKey, linkItemsByKey, resolveLink, type ResolvedLink as LinkedRow,
+  byCategory, linkItemKey as itemKey, linkItemsByKey, resolveLink, type ResolvedLink as LinkedRow,
 } from '../../../lib/linkItems';
 import {
   TARGET_KIND_ICONS,
@@ -43,23 +43,13 @@ function byRecency(a: SuggestionItem, b: SuggestionItem): number {
   return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '');
 }
 
-/** By category, within it by title. Entries without a category come last. */
-function byCategory(a: SuggestionItem, b: SuggestionItem): number {
-  const ca = a.categoryLabel ?? '';
-  const cb = b.categoryLabel ?? '';
-  // First the question "does it have a category at all?"; a placeholder character at
-  // the end of the alphabet would be shorter, but the collation may ignore it.
-  if (!ca !== !cb) return ca ? -1 : 1;
-  return ca.localeCompare(cb) || a.label.localeCompare(b.label);
-}
-
 const NO_ITEMS: SuggestionItem[] = [];
 const NO_KEYS: string[] = [];
 
 /**
  * The links of an entry, sorted by category: what its blocks report as
- * linked (`linkedIdsOf` — the list `block_refs` holds, from the content
- * being edited), each shown with what its chip stored (title, kind). `pending`/`removed` bridge the autosave when editing
+ * linked (`linkedIdsOf` — what the link directory holds for its blocks, but
+ * from the content being edited), each shown with what its chip stored (title, kind). `pending`/`removed` bridge the autosave when editing
  * (see `LinkedEntriesField`).
  *
  * A target in the trash or deleted for good keeps its row, with the title the

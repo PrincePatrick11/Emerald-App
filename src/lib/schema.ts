@@ -16,7 +16,8 @@ import type Database from './sqlite';
  * tags as JSON and icons as data URLs in the rows, v102/v103, whose tasks
  * had neither description, due date nor tags, and v104, which kept the views
  * in a table `dashboards`: none of them was released. Their data comes over
- * only through the converter (#115), which writes this schema.
+ * only through the converter (#115), which writes this schema and then
+ * builds the link directory (`rebuildLinks`).
  */
 export const FRESH_START_VERSION = 105;
 
@@ -25,7 +26,7 @@ export const FRESH_START_VERSION = 105;
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 105;
+export const BASELINE_VERSION = 106;
 
 /**
  * Tables in dependency order: parents before children.
@@ -50,6 +51,7 @@ export const TABLES = [
   'template_tags',
   'tasks',
   'task_links',
+  'links',
   'task_tags',
   'languages',
   'lexicon_entries',
@@ -213,17 +215,17 @@ export const TABLE_DDL: Record<TableName, string> = {
       UNIQUE (template_id, id)
     )`,
 
-  // What a block points at: an entry or a tag by ID, a picture or an icon by
-  // its stored file name, with the role it plays there (`lib/blocks/blockRefs.ts`;
-  // each block type reports its own). A tag here is one the block gives its
-  // entry while it is there — never in `entry_tags`.
+  // What a block points at besides links (those are in `links`): a tag by ID,
+  // a picture or an icon by its stored file name, with the role it plays there
+  // (`lib/blocks/blockRefs.ts`; each block type reports its own). A tag here is
+  // one the block gives its entry while it is there — never in `entry_tags`.
   // Rewritten whenever its block is written; gone with it. Not `WITHOUT ROWID`:
   // re-encrypting a vault renames pictures in every table by `rowid`
   // (`rewrite_database` in `reencrypt.rs`).
   block_refs: `
     CREATE TABLE block_refs (
       block_row INTEGER NOT NULL REFERENCES blocks(row_id) ON DELETE CASCADE,
-      target_kind TEXT NOT NULL CHECK (target_kind IN ('entry', 'image', 'icon', 'tag')),
+      target_kind TEXT NOT NULL CHECK (target_kind IN ('image', 'icon', 'tag')),
       target TEXT NOT NULL,
       role TEXT NOT NULL CHECK (role IN ('content', 'render', 'layer', 'background', 'default', 'icon', 'tag')),
       PRIMARY KEY (block_row, target_kind, target, role)
@@ -276,6 +278,29 @@ export const TABLE_DDL: Record<TableName, string> = {
       target_id TEXT NOT NULL,
       target_type TEXT NOT NULL CHECK (target_type IN ('entry', 'task')),
       UNIQUE (task_id, target_id, target_type)
+    )`,
+
+  // The link directory: every link of the vault, one row per source and
+  // target, with the kind of both (`lib/linkDirectory.ts`). Derived, never
+  // edited: rebuilt from the content at any time (`rebuildLinks`) — the links
+  // an entry's blocks show (`via` 'block', gone with the block), those in a
+  // task's description ('description', gone with the task) and the hand-set
+  // links of `task_links` ('manual', gone with their row). Exactly one of the
+  // three owner columns is set, the one `via` names. A sync does not carry it:
+  // each device builds its own. Links from templates are not in it.
+  links: `
+    CREATE TABLE links (
+      source_kind TEXT NOT NULL CHECK (source_kind IN ('entry', 'task')),
+      source_id TEXT NOT NULL,
+      target_kind TEXT NOT NULL CHECK (target_kind IN ('entry', 'task')),
+      target_id TEXT NOT NULL,
+      via TEXT NOT NULL CHECK (via IN ('block', 'description', 'manual')),
+      block_row INTEGER REFERENCES blocks(row_id) ON DELETE CASCADE,
+      task_id TEXT REFERENCES tasks(id) ON DELETE CASCADE,
+      task_link_id TEXT REFERENCES task_links(id) ON DELETE CASCADE,
+      CHECK ((block_row IS NOT NULL) = (via = 'block')
+        AND (task_id IS NOT NULL) = (via = 'description')
+        AND (task_link_id IS NOT NULL) = (via = 'manual'))
     )`,
 
   // The tags of a task, like `entry_tags`: one row per tag in the order
@@ -381,8 +406,8 @@ const ENTRIES_INDEX_DDL: readonly string[] = [
 
 /**
  * All indexes of the schema — what a fresh vault gets: on the foreign key
- * columns, on both sides of `task_links`, an owner's blocks in order, every
- * block pointing at an entry or a picture, and every `deleted_at` column,
+ * columns, on both sides of `task_links` and `links`, an owner's blocks in
+ * order, every block pointing at a picture or a tag, and every `deleted_at` column,
  * because `runPeriodicCleanup` runs a range scan over all soft-delete tables
  * every time a vault is opened.
  */
@@ -400,8 +425,15 @@ const INDEX_DDL: readonly string[] = [
   ...ENTRIES_INDEX_DDL,
   'CREATE INDEX idx_blocks_entry ON blocks(entry_id, position)',
   'CREATE INDEX idx_blocks_template ON blocks(template_id, position)',
-  // What is pointed at, by kind ("Images", linked entries, a block's tags).
+  // What is pointed at, by kind ("Images", a block's tags).
   'CREATE INDEX idx_block_refs_target ON block_refs(target_kind, target)',
+  // The link directory both ways ("Linked from", the export's link lists) and
+  // its three owner columns, which the CASCADE deletes look up.
+  'CREATE INDEX idx_links_target ON links(target_kind, target_id)',
+  'CREATE INDEX idx_links_source ON links(source_kind, source_id)',
+  'CREATE INDEX idx_links_block ON links(block_row)',
+  'CREATE INDEX idx_links_task ON links(task_id)',
+  'CREATE INDEX idx_links_task_link ON links(task_link_id)',
   // The other side of the tag links: what carries a tag (`TagsView`, a
   // view filter by tag, merging tags).
   'CREATE INDEX idx_entry_tags_tag ON entry_tags(tag_id)',

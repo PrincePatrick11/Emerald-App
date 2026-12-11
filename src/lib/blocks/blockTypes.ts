@@ -129,19 +129,15 @@ export function blockInterfaces(block: BlockInstance): BlockReaders {
 
 /**
  * Whether a block's links count as the entry's linked entries — one rule for
- * "Linked entries", the export's link lists and "include linked entries"
- * (`typesLinkingWhenHidden` in SQL). Shown: always. Hidden (the eye): only
- * where its registered type allows it (`BlockTypeDef.linksWhenHidden`),
- * readable or not, as the database goes by the stored type. What a block this
- * version cannot read links to comes from what it stores (`UNREADABLE_BLOCK.refs`).
+ * "Linked entries" and the link directory (`blockLinksOf`), which "Linked
+ * from", the export's link lists and "include linked entries" read. Shown:
+ * always. Hidden (the eye): only where its registered type allows it
+ * (`BlockTypeDef.linksWhenHidden`), readable or not, by the stored type. What
+ * a block this version cannot read links to comes from what it stores
+ * (`UNREADABLE_BLOCK.refs`).
  */
 export function blockCountsLinks(block: BlockInstance): boolean {
   return !isBlockHidden(block) || registeredBlockType(block)?.linksWhenHidden === true;
-}
-
-/** The types whose hidden blocks still count their links — the same rule in SQL (`linkedEntriesOf`), by the stored type. */
-export function typesLinkingWhenHidden(): string[] {
-  return [...BLOCK_TYPES.values()].filter((def) => def.linksWhenHidden).map((def) => def.id);
 }
 
 /** What one block is called (its own title aside) and its icon: what the type says of this block (`properties.name`), else nothing. */

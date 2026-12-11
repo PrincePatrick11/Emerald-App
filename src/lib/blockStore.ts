@@ -6,9 +6,11 @@ import { remapBlock } from './blocks/blockRemap';
 import { isPositionKey, positionsFor } from './blocks/position';
 import { STORED_REF_KINDS } from './blocks/toolkit';
 import type { BlockInstance } from './blocks/types';
+import { blockLinkStatements } from './linkDirectory';
 
 /**
- * The blocks of entries and templates as rows (`blocks`, `block_refs`) —
+ * The blocks of entries and templates as rows (`blocks`, `block_refs`, and an
+ * entry's links in `links`, `linkDirectory.ts`) —
  * reading, and writing only what changed. The rows are the
  * only record: there is no `content` column any more. In memory the stores
  * still carry an owner's blocks as one string (`contentOf`, the block HTML of
@@ -230,6 +232,8 @@ function blockStatements(owner: BlockOwner, block: BlockInstance, position: stri
       [...chunk.flatMap((r) => [r.kind, r.target, r.role]), owner.id, block.id],
     ]);
   }
+  // Its links: the link directory (an entry's blocks only).
+  statements.push(...blockLinkStatements(owner, block));
   return statements;
 }
 

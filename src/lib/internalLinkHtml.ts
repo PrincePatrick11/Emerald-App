@@ -91,6 +91,27 @@ export function extractInternalLinks(
 }
 
 /**
+ * The link targets of a text's chips as a task's description counts them:
+ * valid targets only (`isValidLinkTarget`), each target once, in text order,
+ * with the title its first chip stored. The one rule for the task dialog's
+ * links (`descriptionLinks`) and the link directory (`descriptionLinksOf`),
+ * the two ends of the same link.
+ */
+export function uniqueLinkTargets(html: string): Array<{ id: string; targetKind: LinkTargetKind; label: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ id: string; targetKind: LinkTargetKind; label: string }> = [];
+  for (const chip of extractInternalLinks(html)) {
+    if (!isValidLinkTarget(chip)) continue;
+    const targetKind = linkTargetKindOf(chip.targetKind);
+    const key = `${targetKind}:${chip.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: chip.id, targetKind, label: chip.label });
+  }
+  return out;
+}
+
+/**
  * The target kind a chip's `data-target-kind` stands for: `task`, or an
  * entry of whatever kind. Entries have no type — the kind they show under
  * is looked up live.

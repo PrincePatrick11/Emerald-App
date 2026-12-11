@@ -15,9 +15,9 @@ Emerald uses one SQLite file per vault, always named `emerald.db`, inside the va
 `runMigrations` first reads the highest version in `schema_version` — before it writes anything — and then takes one of these routes:
 
 - **Empty file** — a new vault. It runs the DDL from `schema.ts`, seeds the built-in categories, the starter categories, the built-in views and the `core-journal`, `core-dreams`, `core-sigil`, `core-altar`, `core-ritual`, `core-bindrunes`, `core-deities` and `core-crystals` templates (one as the start template of each of the eight categories) — in the language active at first open, since `main.tsx` waits for the stored language before anything touches the database — and stamps one `baseline` row at `BASELINE_VERSION`, last. A new vault whose creation was cut short before the stamp — tables of `schema.ts` only, no entries or tasks — is dropped and created again on the next open.
-- **Below `FRESH_START_VERSION`** (105), or tables without a version that are not such an unfinished new vault — a vault from before the fresh start of the schema, built by the old migration chain v1–v66 that this version no longer has, or by one of the fresh schemas before (v100, entries with a type; v101, tags as JSON and icons as data URLs in the rows; v102/v103, tasks without description, due date and tags; v104, the views still in a table `dashboards`; none of them released). It is refused with `VAULT_OUTDATED` and left exactly as it was; the vault picker says so (`vault.outdated`). A converter for such vaults is a task of its own (#115); it writes this schema, so the views of an older vault land in the table `views`.
+- **Below `FRESH_START_VERSION`** (105), or tables without a version that are not such an unfinished new vault — a vault from before the fresh start of the schema, built by the old migration chain v1–v66 that this version no longer has, or by one of the fresh schemas before (v100, entries with a type; v101, tags as JSON and icons as data URLs in the rows; v102/v103, tasks without description, due date and tags; v104, the views still in a table `dashboards`; none of them released). It is refused with `VAULT_OUTDATED` and left exactly as it was; the vault picker says so (`vault.outdated`). A converter for such vaults is a task of its own (#115); it writes this schema, so the views of an older vault land in the table `views`, and builds the link directory afterwards (`rebuildLinks`).
 - **Above `BASELINE_VERSION`** — a vault of a newer app: refused with `VAULT_TOO_NEW` (`vault.tooNew`), unchanged too.
-- **Between the two** — the steps of `MIGRATIONS` above the stored version run in order, each stamping `schema_version` with version, name and ISO timestamp. There is none yet: `MIGRATIONS` is empty and `BASELINE_VERSION` equals `FRESH_START_VERSION`. A step carries its own DDL, so it never changes with `schema.ts`, and `runMigrations` throws at startup if the last step and `BASELINE_VERSION` disagree.
+- **Between the two** — the steps of `MIGRATIONS` above the stored version run in order, each stamping `schema_version` with version, name and ISO timestamp. There is one: v106 `link_directory` adds [`links`](#links), takes the links (kind `entry`) out of `block_refs` and builds the directory from the content (`rebuildLinks`). A step carries its own DDL, so it never changes with `schema.ts`, and `runMigrations` throws at startup if the last step and `BASELINE_VERSION` disagree.
 
 Encryption does not decide this: an unencrypted vault (one created without it, see [Vault Encryption](features.md#vault-encryption)) runs through the same routes as an encrypted one. Its database starts as an empty file made by `vault_create_plain` and is then a new vault like any other.
 
@@ -32,7 +32,7 @@ Two consequences shape how this schema is changed:
 - A constraint takes effect the moment it is declared. There is no grace period.
 - `PRAGMA foreign_keys = OFF` and `BEGIN` are **not usable across separate `execute()` calls** — each call reaches one pooled connection, and which one serves the next call is not controllable. That rules out the SQLite documentation's table-rebuild recipe spread over several calls. A *single* call is different: sqlx runs the `;`-separated statements of one string in order on the one connection it picked, so one multi-statement `execute()` can hold a real `BEGIN … COMMIT`. `importStaging.ts`'s `swapIn` does this — see [DB Backup / Restore](#db-backup--restore-vaultemerald). The other way is `Database.batch` (`db_batch` in `db.rs`): a list of statements with bound values, run as one transaction on one connection, all or none. Write loops use it; it cannot wrap a whole import, whose statements are built from reads in between.
 
-Seventeen relations are declared, each with a deliberately chosen delete behaviour:
+Twenty relations are declared, each with a deliberately chosen delete behaviour:
 
 | Relation | ON DELETE | Reason |
 |---|---|---|
@@ -40,6 +40,7 @@ Seventeen relations are declared, each with a deliberately chosen delete behavio
 | `blocks.entry_id` → `entries.id` | CASCADE | a block is part of its entry |
 | `blocks.template_id` → `templates.id` | CASCADE | likewise for a template |
 | `block_refs.block_row` → `blocks.row_id` | CASCADE | a reference is part of its block |
+| `links.block_row` → `blocks.row_id`, `links.task_id` → `tasks.id`, `links.task_link_id` → `task_links.id` | CASCADE | a row of the link directory goes with what it was read from |
 | `lexicon_entries.language_id` → `languages.id` | CASCADE | a word without its language is nothing |
 | `entry_tags.entry_id` → `entries.id`, `template_tags.template_id` → `templates.id`, `task_tags.task_id` → `tasks.id`, `image_tags.image_id` → `images.id` | CASCADE | a tag link is part of its owner |
 | `entry_tags.tag_id`, `template_tags.tag_id`, `task_tags.tag_id`, `image_tags.tag_id` → `tags.id` | CASCADE | a tag deleted for good leaves every owner |
@@ -52,7 +53,7 @@ Both `category_id` columns point at the one `categories` table and are nullable 
 
 ### What foreign keys cannot cover
 
-`task_links.target_id` is **polymorphic** — `target_type` (`'entry' | 'task'`) decides what kind of row the target is, and SQL has no polymorphic foreign key. The same applies to the JSON references in `views.filter` (category and tag ids). Tags themselves are links with foreign keys ([entry_tags, template_tags, task_tags, image_tags](#entry_tags-template_tags-task_tags-image_tags)).
+`task_links.target_id` is **polymorphic** — `target_type` (`'entry' | 'task'`) decides what kind of row the target is, and SQL has no polymorphic foreign key. So is `links.target_id`, but the link directory needs no guard: it is rebuilt from the content, and a link to a gone target is what the content still holds (a chip showing its stored title). The same applies to the JSON references in `views.filter` (category and tag ids). Tags themselves are links with foreign keys ([entry_tags, template_tags, task_tags, image_tags](#entry_tags-template_tags-task_tags-image_tags)).
 
 These are exactly the places where orphans accumulate. Three things stand in for the missing constraints:
 
@@ -74,7 +75,7 @@ The built-ins, `journal`, `sigils` and `altars`, cannot be deleted: the journal'
 
 ## Tables
 
-Eighteen tables. `TABLES` in `schema.ts` declares the dependency order, parents before children; the sections below group related tables. The order is not cosmetic: inserts are checked against foreign keys immediately, so it governs the creation of the schema and the import swap.
+Nineteen tables. `TABLES` in `schema.ts` declares the dependency order, parents before children; the sections below group related tables. The order is not cosmetic: inserts are checked against foreign keys immediately, so it governs the creation of the schema and the import swap.
 
 ### schema_version
 
@@ -288,25 +289,52 @@ The blocks of entries and templates, one row each. An entry or a template is the
 
 `UNIQUE (entry_id, id)` and `UNIQUE (template_id, id)` (NULL is distinct, so each covers only its owner kind); indexes `idx_blocks_entry` and `idx_blocks_template` on `(owner, position)`.
 
-**Writing (`src/lib/blockStore.ts`).** The stores keep an owner's blocks in memory as one string, `content` (`contentOf`: the block HTML of `serializeBlocks`, loaded from the rows). The stores (`createEntry`, `updateEntry`, `createTemplate`, `updateTemplate`) and "Images" write through `planContentWrite` (that string → blocks → `planBlockWrite`), which compares the blocks to what was last saved (kept per owner in memory, read from the rows when missing, forgotten with `resetDbCache`/`markDbReplaced`) and write only blocks that are new, changed or moved (a move writes `position` alone), delete removed ones, and rewrite each written block's [block_refs](#block_refs) (`planBlockWrite`). A keystroke thus writes its own block. A single plain text block carries no ID in `content` (`serializeBlocks`, rule 2); it keeps the ID it was saved under (`blocksOfContent`).
+**Writing (`src/lib/blockStore.ts`).** The stores keep an owner's blocks in memory as one string, `content` (`contentOf`: the block HTML of `serializeBlocks`, loaded from the rows). The stores (`createEntry`, `updateEntry`, `createTemplate`, `updateTemplate`) and "Images" write through `planContentWrite` (that string → blocks → `planBlockWrite`), which compares the blocks to what was last saved (kept per owner in memory, read from the rows when missing, forgotten with `resetDbCache`/`markDbReplaced`) and write only blocks that are new, changed or moved (a move writes `position` alone), delete removed ones, and rewrite each written block's [block_refs](#block_refs) and, for an entry's block, its rows of the [link directory](#links) (`planBlockWrite`). A keystroke thus writes its own block. A single plain text block carries no ID in `content` (`serializeBlocks`, rule 2); it keeps the ID it was saved under (`blocksOfContent`).
 
 **Whole stacks.** A path that has a whole block stack and nothing saved to compare with — the seeded templates of a fresh vault (`insertTemplateRow` in `templateRows.ts`), the MCP seed — replaces the owner's rows in its own batch (`replaceOwnerBlocks`). `serializeBlocks` writes the instance attributes in a fixed order (`orderedBlockAttrs`), so the same block written from its row or from the stack is the same string. The `entries` and `templates` tables have no `content` column; a backup brings the rows themselves (`copyBlockStatements`: each block with its position and `updated_at`, its references written from it; see [Import](#import)). A backup import forgets what was saved (`clearSavedBlocks`).
 
 
 ### block_refs
 
-What a block points at, rewritten whenever its block is written (`blockRefs` in `src/lib/blocks/blockRefs.ts`; each block type reports its own, see [Blocks](architecture/blocks.md#registry-and-interfaces)).
+What a block points at besides links — pictures, icons and tags; its links are in the [link directory](#links) —, rewritten whenever its block is written (`blockRefs` in `src/lib/blocks/blockRefs.ts`; each block type reports its own, see [Blocks](architecture/blocks.md#registry-and-interfaces)).
 
 | Column | Type | Notes |
 |---|---|---|
 | block_row | INTEGER | NOT NULL, **FK → blocks.row_id**, CASCADE |
-| target_kind | TEXT | NOT NULL, `'entry'`, `'image'`, `'icon'` or `'tag'` (a block's category filter is reported but not stored) |
-| target | TEXT | NOT NULL; the entry's or tag's ID, or the stored file name of the picture or the icon. A tag is written only while a row in `tags` has that ID (in the trash too) |
-| role | TEXT | NOT NULL; `content` (a chip, a picture in a text, an image field, a picture on a canvas), `render` (a canvas's or drawing's rendered picture), `layer` (a drawing layer's picture), `background` (a canvas's or a sigil drawing's background), `default` (a custom block's prefill), `icon` (a custom block copy's icon, kind `icon` — every copy names the same file), `tag` (a tag the block gives its entry while it is there, kind `tag` — never in `entry_tags`) |
+| target_kind | TEXT | NOT NULL, `'image'`, `'icon'` or `'tag'` (a block's links go to `links`, its category filter is reported but not stored) |
+| target | TEXT | NOT NULL; the tag's ID, or the stored file name of the picture or the icon. A tag is written only while a row in `tags` has that ID (in the trash too) |
+| role | TEXT | NOT NULL; `content` (a picture in a text, an image field, a picture on a canvas), `render` (a canvas's or drawing's rendered picture), `layer` (a drawing layer's picture), `background` (a canvas's or a sigil drawing's background), `default` (a custom block's prefill), `icon` (a custom block copy's icon, kind `icon` — every copy names the same file), `tag` (a tag the block gives its entry while it is there, kind `tag` — never in `entry_tags`) |
 
-`PRIMARY KEY (block_row, target_kind, target, role)` — with a `rowid`, since re-encrypting a vault renames pictures in every table by it (`reencrypt.rs`); `idx_block_refs_target` on `(target_kind, target)` answers "who points at this". A drawing without a vector document has its render as its only layer, as `parseDrawing` reads it. Who reads it: "Images" (`collectImageUses` in `imageUsage.ts`, whose roles are these — `render` and `layer` are the drawing itself, not pictures of their own, so "Images" does not list them), the image cleanup (`collectUsedImageFilenames`, every role, the trash included — and, since deleting a file is for good, every image name in the rows of `blocks` as well, so a block `blockRefs` cannot fully read keeps its pictures), the backup, "include linked entries" in the export (`linkedEntriesOf`), and the entry list, which reads the block tags with the entries (`readBlockTags`; view filters and the tags view count them, `entryTagIds`). "Linked entries" and the search ask the same block interfaces over the open stores' content instead: they must see what is being typed.
+`PRIMARY KEY (block_row, target_kind, target, role)` — with a `rowid`, since re-encrypting a vault renames pictures in every table by it (`reencrypt.rs`); `idx_block_refs_target` on `(target_kind, target)` answers "who points at this". A drawing without a vector document has its render as its only layer, as `parseDrawing` reads it. Who reads it: "Images" (`collectImageUses` in `imageUsage.ts`, whose roles are these — `render` and `layer` are the drawing itself, not pictures of their own, so "Images" does not list them), the image cleanup (`collectUsedImageFilenames`, every role, the trash included — and, since deleting a file is for good, every image name in the rows of `blocks` as well, so a block `blockRefs` cannot fully read keeps its pictures), the backup, and the entry list, which reads the block tags with the entries (`readBlockTags`; view filters and the tags view count them, `entryTagIds`). The search asks the same block interfaces over the open stores' content instead: it must see what is being typed.
 
 **The tags blocks give, when tags change.** No foreign key ties a `tag` reference to `tags`; the blocks name their tags by ID in their own data, so the rows follow the blocks: a tag merging into another (`retagBlocks`, `blockStore.ts`) rewrites the data of the blocks that give it and their references; a tag deleted for good drops its references (`dropBlockTagStatements`, with every purge: `purgeTags` in `tagStore.ts`, `runPeriodicCleanup` in `db.ts`), and a block still naming it gives nothing on its next write. An import rebuilds the references from the blocks after pointing them at the tags here — see [Import](#import) and the `.emerald` file's `blockTags`.
+
+### links
+
+The link directory: every link of the vault, one row per source and target, with the kind of both (`src/lib/linkDirectory.ts`). It is derived, never edited — `rebuildLinks` makes it anew from the content at any time — and holds four sources:
+
+- **An entry's blocks** (`via = 'block'`, `block_row` set): the chips in its texts and the link fields of its blocks, whatever the block type — each type reports its links through `refs` (`blockLinksOf` in `blocks/blockRefs.ts`, the same rule as "Linked entries": shown links only, not a prefill, of a hidden block only where its type says so). Written with the block (`blockLinkStatements`, from `blockStatements` in `blockStore.ts`) and gone with it.
+- **A task's description** (`via = 'description'`, `task_id` set): its link chips with a valid target. Written whenever the task's description is (`taskLinkStatements` from `taskStore`).
+- **A task's hand-set links** (`via = 'manual'`, `task_link_id` set): one row per [task_links](#task_links) row, written with it and gone with it.
+
+Templates are no source. A link of a source to itself is left out.
+
+| Column | Type | Notes |
+|---|---|---|
+| source_kind | TEXT | NOT NULL, `'entry'` or `'task'` |
+| source_id | TEXT | NOT NULL; the entry's or task's ID |
+| target_kind | TEXT | NOT NULL, `'entry'` or `'task'` — the chip's `data-target-kind`, a hand-set link's `target_type` |
+| target_id | TEXT | NOT NULL; polymorphic, no foreign key — a link to a gone target stays, as its chip does |
+| via | TEXT | NOT NULL, `'block'`, `'description'` or `'manual'` |
+| block_row | INTEGER | **FK → blocks.row_id**, CASCADE; set for `block` only |
+| task_id | TEXT | **FK → tasks.id**, CASCADE; set for `description` only |
+| task_link_id | TEXT | **FK → task_links.id**, CASCADE; set for `manual` only |
+
+A CHECK ties the three owner columns to `via`. Indexes on the target (`idx_links_target`, "Linked from"), the source (`idx_links_source`, the export) and each owner column.
+
+Who reads it: "Linked from" of an entry and of a task and an entry's "Tasks" section (`linkSourcesOf`, `hooks/useLinkSources.ts`: sources outside the trash, so a trashed source disappears and comes back on restore), the HTML export's "Links to"/"Linked from" (`entryLinkTargets`) and "include linked entries" (`linkedEntriesOf`). "Linked entries" itself reads the same rule over the content being edited (`linkedIdsOf`), so it shows a link while it is typed.
+
+**Rebuilt, not carried.** No backup or `.emerald` file brings it: every import rebuilds it at its end (`doReplace`, `doMerge`), as the migration v106 and the MCP seed do; the `.emerald` import writes through the stores. A sync must not transfer it either — each device builds its own from the content it holds (`rebuildLinks` after applying incoming rows).
 
 ### Moon phase
 
@@ -339,7 +367,7 @@ A creation call site that omits `category_id` leaves the row without a category 
 
 Links a task to an entry or another task. `target_id` is polymorphic — no foreign key possible (see [What foreign keys cannot cover](#what-foreign-keys-cannot-cover)).
 
-Only the links set by hand are rows here; the link chips in a task's description count as its links too but are read from the text (`linksOfTask` in `lib/tasks.ts`), so the sweep and the integrity check never see them — a chip to a gone target keeps its stored title, struck through, like any chip.
+Only the links set by hand are rows here — content, which a backup carries; the link chips in a task's description count as its links too but are read from the text (`linksOfTask` in `lib/tasks.ts`), so the sweep and the integrity check never see them — a chip to a gone target keeps its stored title, struck through, like any chip. Both are in the [link directory](#links), each row of this table as one `manual` row that goes with it.
 
 A task in the Trash keeps its rows, so restoring it brings its links back; `taskStore` loads only the links of tasks outside the Trash. They go when the task is deleted for good (`ON DELETE CASCADE`).
 
@@ -354,7 +382,7 @@ A task in the Trash keeps its rows, so restoring it brings its links back; `task
 
 ## Indexes
 
-Declared in `INDEX_DDL` in `schema.ts`: one on every foreign-key column, one on each side of `task_links`, one on every `deleted_at` column (for `entries` the leading column of `idx_entries_list`), `idx_categories_template`, `idx_tasks_due` (tasks by due date), the unique `idx_entries_number`, the list index `idx_entries_list` — see [entries](#entries) —, the tag links' `tag_id` and the block indexes (an owner's blocks in order, references by target) — see [blocks](#blocks).
+Declared in `INDEX_DDL` in `schema.ts`: one on every foreign-key column, one on each side of `task_links` and `links`, one on every `deleted_at` column (for `entries` the leading column of `idx_entries_list`), `idx_categories_template`, `idx_tasks_due` (tasks by due date), the unique `idx_entries_number`, the list index `idx_entries_list` — see [entries](#entries) —, the tag links' `tag_id` and the block indexes (an owner's blocks in order, references by target) — see [blocks](#blocks).
 
 The `deleted_at` indexes matter because `runPeriodicCleanup` runs a range scan across every soft-delete table each time a vault is opened.
 
@@ -466,7 +494,7 @@ The version is bumped whenever an older build would otherwise import a file *wro
 - `views` travel whenever entries are included, trashed ones only with `includeDeleted`, like the entries.
 - `includeDeleted` applies to entries, tasks, views and `tags` — a trashed tag travels with the Trash, since the trashed entries carrying its id come along too.
 - `task_links` is scoped to the exported task ids. A task row carries its tags as `tags` (ids) and its description; the pictures in the description travel as files.
-- `blocks` is scoped to the exported entries and templates (`exportBlockRows`). `block_refs` does not travel: the import writes it from the blocks. The pictures of the blocks are taken from the blocks themselves (`blockRefs`) plus every stored name anywhere in the row, so a picture that only stands in a block's JSON — a copy's image prefill — travels too, and a block `blockRefs` cannot fully read keeps its pictures.
+- `blocks` is scoped to the exported entries and templates (`exportBlockRows`). `block_refs` and `links` do not travel: the import writes the one from the blocks and rebuilds the other (`rebuildLinks`). The pictures of the blocks are taken from the blocks themselves (`blockRefs`) plus every stored name anywhere in the row, so a picture that only stands in a block's JSON — a copy's image prefill — travels too, and a block `blockRefs` cannot fully read keeps its pictures.
 
 ID lists for `IN (...)` clauses are bound as parameters, never concatenated into the SQL string. The ids are not necessarily app-generated — an import takes them verbatim from the file — and sqlx splits a statement on `;`, so concatenating them would let a crafted backup run arbitrary SQL during a later export.
 

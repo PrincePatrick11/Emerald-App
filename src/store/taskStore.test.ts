@@ -148,7 +148,9 @@ describe('links', () => {
   it('adds a link once', async () => {
     await useTaskStore.getState().addLink('root', 'e9', 'entry');
     await useTaskStore.getState().addLink('root', 'e9', 'entry');
-    expect(db.execute).toHaveBeenCalledTimes(1);
+    expect(db.batch).toHaveBeenCalledTimes(1);
+    // The row and its line in the link directory, in one batch.
+    expect(written().map(([sql]) => sql.trim().split(' ').slice(0, 3).join(' '))).toEqual(['INSERT INTO task_links', 'INSERT INTO links']);
     expect(useTaskStore.getState().links.filter((l) => l.target_id === 'e9').length).toBe(1);
   });
 });

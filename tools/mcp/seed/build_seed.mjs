@@ -146,6 +146,7 @@ async function loadAppModules(checkout, workDir) {
      export { internalLinkChipHtml } from '${src}/internalLinkHtml';
      export { runMigrations } from '${src}/db';
      export { replaceOwnerBlocks } from '${src}/blockStore';
+     export { rebuildLinks } from '${src}/linkDirectory';
      export { seedBuiltinTemplates } from '${src}/templateRows';`
   );
 
@@ -407,6 +408,9 @@ export async function buildSeed(opts) {
     }
 
     await fitViews(db, fixture);
+    // The link directory from the rows, as after an import: the tasks and their
+    // hand-set links went in as plain rows. A checkout without one has nothing to build.
+    if (app.rebuildLinks) await app.rebuildLinks(db);
 
     await db.execute(
       'INSERT INTO schema_version (version, name, applied_at) VALUES ($1, $2, $3)',

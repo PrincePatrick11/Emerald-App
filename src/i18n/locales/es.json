@@ -989,6 +989,8 @@
     "noTags": "Sin etiquetas",
     "linkedEntries": "Entradas enlazadas",
     "noLinkedEntries": "Aún no hay entradas enlazadas",
+    "linkedFrom": "Enlazado desde",
+    "noLinkedFrom": "Nada enlaza aquí",
     "linkedTasks": "Tareas",
     "noLinkedTasks": "Sin tareas",
     "addLinkedTask": "Añadir tarea …",

@@ -7,6 +7,7 @@ import { serialKey, serialized } from '../lib/serialize';
 import { fromRow, toInt, type DbRow } from '../lib/row';
 import { readTagLinks, tagStatements } from '../lib/tagRefs';
 import { subtreeIds, wouldLeaveTree } from '../lib/tasks';
+import { manualLinkStatement, taskLinkStatements } from '../lib/linkDirectory';
 import { isTaskPriority, type LinkTargetKind, type Task, type TaskLink } from '../types';
 import { useSettingsStore } from './settingsStore';
 
@@ -194,6 +195,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
           [task.id, task.title, task.category_id, task.parent_task_id, task.priority, 0, task.description, task.due_date, now, now],
         ],
         ...tagStatements('task', task.id, task.tags),
+        ...taskLinkStatements(task.id, task.description),
       ]);
       set((s) => ({ tasks: [task, ...s.tasks] }));
       return task;
@@ -214,6 +216,8 @@ export const useTaskStore = create<TaskState>((set, get) => {
       await db.batch([
         rowStatement(merged),
         ...('tags' in fields ? tagStatements('task', id, merged.tags) : []),
+        // The description's chips: the link directory.
+        ...('description' in fields ? taskLinkStatements(id, merged.description) : []),
       ]);
       set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? merged : t)) }));
     }),
@@ -282,15 +286,20 @@ export const useTaskStore = create<TaskState>((set, get) => {
       if (get().links.some((l) => l.task_id === taskId && l.target_id === targetId && l.target_type === targetType)) return;
       const db = await getDb();
       const link: TaskLink = { id: generateId(), task_id: taskId, target_id: targetId, target_type: targetType };
-      await db.execute(
-        'INSERT INTO task_links (id, task_id, target_id, target_type) VALUES ($1,$2,$3,$4)',
-        [link.id, link.task_id, link.target_id, link.target_type]
-      );
+      await db.batch([
+        [
+          'INSERT INTO task_links (id, task_id, target_id, target_type) VALUES ($1,$2,$3,$4)',
+          [link.id, link.task_id, link.target_id, link.target_type],
+        ],
+        // And in the link directory; it goes with the row (CASCADE).
+        manualLinkStatement(link.id),
+      ]);
       set((s) => ({ links: [...s.links, link] }));
     },
 
     removeLink: async (id) => {
       const db = await getDb();
+      // Its row in the link directory goes with it (CASCADE).
       await db.execute('DELETE FROM task_links WHERE id=$1', [id]);
       set((s) => ({ links: s.links.filter((l) => l.id !== id) }));
     },

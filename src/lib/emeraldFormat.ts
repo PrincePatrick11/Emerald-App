@@ -6,7 +6,6 @@ import { storedImageName, storedImageNamesIn } from './schema';
 import { parseBlocks } from './blocks/blockHtml';
 import { blockKeepsPicture } from './imageUsage';
 import { blockCategoriesOf, blockRefs, blockTagsOf } from './blocks/blockRefs';
-import { typesLinkingWhenHidden } from './blocks/blockTypes';
 import { save, message } from '@tauri-apps/plugin-dialog';
 import { exportFilename } from './helpers';
 import { marked } from 'marked';
@@ -335,7 +334,7 @@ async function usedDefinitions(contents: readonly string[]): Promise<ManifestBlo
 }
 
 /**
- * The entries the given ones link to (`block_refs`, kind `entry`), without
+ * The entries the given ones link to (the link directory, `links`), without
  * the given ones and without entries in the trash — with `recursive`, also
  * those the linked ones link to, and so on. For the export menu's
  * "include linked entries". `blocked` entries (ticked off in the menu) are
@@ -351,16 +350,15 @@ export async function linkedEntriesOf(
   const found: string[] = [];
   let frontier = [...ids];
   while (frontier.length > 0) {
+    // The link directory holds what "Linked entries" lists (`blockLinksOf`):
+    // shown links only, of a hidden block only where its type says so.
     const rows = await db.select<{ target: string }[]>(
-      `SELECT DISTINCT r.target AS target
-         FROM block_refs r
-         JOIN blocks b ON b.row_id = r.block_row
-         JOIN entries e ON e.id = r.target AND e.deleted_at IS NULL
-        WHERE r.target_kind = 'entry' AND r.role = 'content' AND b.entry_id IN (SELECT value FROM json_each($1))
-          AND (b.hidden = 0 OR b.type IN (SELECT value FROM json_each($2)))`,
-      // The rule of "Linked entries" (`linkedIdsOf`): only links a block shows (`isLinkRef`,
-      // not a prefill), and of a hidden block only where its type says so (`blockCountsLinks`).
-      [JSON.stringify(frontier), JSON.stringify(typesLinkingWhenHidden())],
+      `SELECT DISTINCT l.target_id AS target
+         FROM links l
+         JOIN entries e ON e.id = l.target_id AND e.deleted_at IS NULL
+        WHERE l.source_kind = 'entry' AND l.target_kind = 'entry'
+          AND l.source_id IN (SELECT value FROM json_each($1))`,
+      [JSON.stringify(frontier)],
     );
     const fresh = rows.map((r) => r.target).filter((id) => !seen.has(id));
     fresh.forEach((id) => { seen.add(id); found.push(id); });

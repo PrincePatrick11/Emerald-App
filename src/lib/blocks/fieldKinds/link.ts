@@ -53,7 +53,7 @@ export const linkFieldKind: FieldKindDef<LinkElement> = {
     parse: parseLinkDefault,
     toStored: (prefill) => internalLinkChipHtml(prefill as LinkDefault),
     fromStored: (stored) => parseLinkDefault(linkFromSlot(storedString(stored))),
-    refs: (prefill, report) => report.entry((prefill as LinkDefault).id, 'default'),
+    refs: (prefill, report) => report.link((prefill as LinkDefault).id, (prefill as LinkDefault).targetKind, 'default'),
     remap: (raw, map) => {
       if (!isRecord(raw) || typeof raw.id !== 'string') return raw;
       const target = map.link({

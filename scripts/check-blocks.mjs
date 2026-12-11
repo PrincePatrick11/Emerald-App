@@ -38,7 +38,7 @@ writeFileSync(
    export { group, ungroup, withGroups, moveInStack, copiesOf, align } from '${root}/src/components/editors/canvas/canvasActions';
    export { renderBlocksForExport } from '${root}/src/lib/blocks/exportRender';
    export { createPaintBlock, PAINT_BLOCK_TYPE, parseDrawing, withDrawing, withDrawingImage, drawingImage } from '${root}/src/lib/blocks/paint';
-   export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, typesLinkingWhenHidden } from '${root}/src/lib/blocks/blockTypes';
+   export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects } from '${root}/src/lib/blocks/blockTypes';
    export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext } from '${root}/src/lib/blocks/toolkit';
    export { linkValueTitle, compareBlockValues } from '${root}/src/lib/blocks/blockValue';
    export { blockSuggestions, resolveProperty } from '${root}/src/lib/blocks/entryProperties';
@@ -48,7 +48,7 @@ writeFileSync(
    export { extractInternalLinks, withCurrentLinkTitles } from '${root}/src/lib/internalLinkHtml';
    export { toBlockRow, fromBlockRow } from '${root}/src/lib/blocks/blockRows';
    export { htmlPlainText } from '${root}/src/lib/blocks/plainText';
-   export { blockRefs, blockTagsOf, blockCategoriesOf, linkedIdsOf } from '${root}/src/lib/blocks/blockRefs';
+   export { blockRefs, blockTagsOf, blockCategoriesOf, linkedIdsOf, blockLinksOf } from '${root}/src/lib/blocks/blockRefs';
    export { blockKeepsPicture } from '${root}/src/lib/imageUsage';
    export { keyBetween, evenKeys, positionsFor, isPositionKey } from '${root}/src/lib/blocks/position';
    export { blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf } from '${root}/src/lib/blockStore';
@@ -105,8 +105,8 @@ const {
   MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment, blockContext, blockTypePresets,
   createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, bindruneBackground, withBindruneBackground, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT, SYMBOLS_BY_ID,
   createPaintBlock, PAINT_BLOCK_TYPE, resolveBlockType,
-  registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, typesLinkingWhenHidden,
-  readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf,
+  registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects,
+  readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf, blockLinksOf,
   toBlockRow, fromBlockRow, htmlPlainText, blockRefs, blockKeepsPicture, keyBetween, evenKeys, positionsFor, isPositionKey,
   blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf,
   contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem,
@@ -1226,14 +1226,14 @@ console.log('\n7. Blocks as rows (blocks, block_refs)\n');
 
   const withoutVersion = (b) => ({ ...b, attrs: Object.fromEntries(Object.entries(b.attrs).filter(([k]) => k !== 'data-block-v')) });
   const refs = (b) => blockRefs(b).map((r) => `${r.kind}:${r.target === linked ? 'L' : r.target.slice(0, 1)}:${r.role}`).sort().join(' ');
-  check('refs: a text block points at its chip and its picture', refs(withoutVersion(titled)) === 'entry:L:content image:1:content', refs(withoutVersion(titled)));
-  check('refs: the same text block in a newer format (v3) keeps its picture as its own', refs(titled) === 'entry:L:content image:1:default', refs(titled));
-  check('refs: link and image fields', refs(withLink) === 'entry:L:content' && refs(withImage) === 'image:1:content', [refs(withLink), refs(withImage)]);
+  check('refs: a text block points at its chip and its picture', refs(withoutVersion(titled)) === 'image:1:content link:L:content', refs(withoutVersion(titled)));
+  check('refs: the same text block in a newer format (v3) keeps its picture as its own', refs(titled) === 'image:1:default link:L:content', refs(titled));
+  check('refs: link and image fields', refs(withLink) === 'link:L:content' && refs(withImage) === 'image:1:content', [refs(withLink), refs(withImage)]);
   check('refs: a drawing has its render and its layers', refs(paint) === 'image:2:layer image:3:render', refs(paint));
   check('refs: a canvas has its pictures, its background and its render', refs(canvas) === 'image:1:content image:3:render image:4:background', refs(canvas));
   check('refs: a prefill is a default', refs(withDefault) === 'image:5:default', refs(withDefault));
   check('refs: a sigil\'s drawing part is a drawing', refs(sigilPart) === 'image:2:layer image:3:render', refs(sigilPart));
-  check('refs: an unknown type shows what its markup shows', refs(oddAttrs) === 'entry:L:content', refs(oddAttrs));
+  check('refs: an unknown type shows what its markup shows', refs(oddAttrs) === 'link:L:content', refs(oddAttrs));
   check('refs: no duplicates', blockRefs({ ...titled, html: titled.html + titled.html }).length === 2);
   {
     const t0 = performance.now();
@@ -1435,8 +1435,18 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
   const hiddenText = { ...createTextBlock(`<p>${chip}</p>`), attrs: { [BLOCK_ATTR.hidden]: '1' } };
   check('a hidden block adds nothing to the linked entries',
     linkedIdsOf(serializeBlocks([hiddenText, createCanvasBlock()])).size === 0, [...linkedIdsOf(serializeBlocks([hiddenText]))]);
-  check('a hidden block keeps its references (block_refs)',
-    blockRefs(hiddenText).some((r) => r.kind === 'entry' && r.target === target), blockRefs(hiddenText));
+  check('a hidden block still reports its links (it only does not count them)',
+    blockRefs(hiddenText).some((r) => r.kind === 'link' && r.target === target), blockRefs(hiddenText));
+  {
+    // The target kind travels with every link: a chip to a task is a link to a task.
+    const taskChip = internalLinkChipHtml({ id: target, targetKind: 'task', label: 'Aufgabe' }); // lang-ok
+    const refs = blockRefs(createTextBlock(`<p>${chip} ${taskChip}</p>`)).filter((r) => r.kind === 'link');
+    check('a link reference carries its target kind (entry / task)',
+      refs.length === 2 && refs.some((r) => r.targetKind === 'entry') && refs.some((r) => r.targetKind === 'task'), refs);
+    check('blockLinksOf: each target once, with its kind',
+      JSON.stringify(blockLinksOf(createTextBlock(`<p>${taskChip} ${taskChip}</p>`))) === JSON.stringify([{ id: target, targetKind: 'task' }]));
+    check('blockLinksOf: nothing of a hidden block whose type does not count it', blockLinksOf(hiddenText).length === 0);
+  }
   registerBlockType({
     id: 'test.linker', origin: 'plugin', icon: resolveBlockType(createTextBlock('')).icon, labelKey: 'x', descriptionKey: 'x',
     group: 'text', dataVersion: 1, defaultShowTitle: false, linksWhenHidden: true,
@@ -1445,8 +1455,7 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
   const hiddenLinker = { id: 'lk', type: 'test.linker', html: `<p>${chip}</p>`, attrs: { [BLOCK_ATTR.hidden]: '1' } };
   check('a hidden block whose type allows it still counts its links',
     [...linkedIdsOf(serializeBlocks([hiddenLinker]))].join() === target);
-  check('the same rule for the database: the types whose hidden blocks count',
-    typesLinkingWhenHidden().join() === 'test.linker', typesLinkingWhenHidden());
+  check('the same rule for the link directory', blockLinksOf(hiddenLinker).map((l) => l.id).join() === target);
 
   // A block this version cannot read counts by what it stores, everywhere alike; hidden, by its registered type.
   const foreign = { id: 'fx', type: 'plugin.unknown', html: `<p>${chip}</p>`, attrs: {} };
@@ -1485,7 +1494,7 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
   const reporter = new RefReporter();
   reporter.image('not-a-picture.txt');
   reporter.icon('🙂');
-  reporter.entry('');
+  reporter.link('', 'entry');
   check('the reporter drops what is no reference', reporter.refs.length === 0, reporter.refs);
 }
 

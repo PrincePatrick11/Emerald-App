@@ -2,13 +2,13 @@ import { TASK_PRIORITIES, type LinkTargetKind, type Task, type TaskLink, type Ta
 import { localIsoDay } from './helpers';
 import { sortItems } from './sortItems';
 import { weekdaysInLocaleOrder } from './formatDate';
-import { extractInternalLinks, isValidLinkTarget, linkTargetKindOf } from './internalLinkHtml';
+import { uniqueLinkTargets } from './internalLinkHtml';
 import { linkItemKey } from './linkItems';
 
 /**
  * The rules of the Tasks module that need no database: the branch of a task,
- * the groups by due date and the tasks that link to an entry. Pure, so the
- * store, the views and the tests share them.
+ * the groups by due date and a task's links. Pure, so the store, the views and
+ * the tests share them.
  */
 
 /** `id` first, then all its subtasks at any depth, in the order of `tasks`. */
@@ -145,16 +145,7 @@ export function descriptionLinks(description: string): TaskLinkTarget[] {
   if (!description) return [];
   let found = textLinkCache.get(description);
   if (!found) {
-    const seen = new Set<string>();
-    found = [];
-    for (const chip of extractInternalLinks(description)) {
-      if (!isValidLinkTarget(chip)) continue;
-      const link: TaskLinkTarget = { target_id: chip.id, target_type: linkTargetKindOf(chip.targetKind), label: chip.label };
-      const key = taskLinkKey(link);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      found.push(link);
-    }
+    found = uniqueLinkTargets(description).map((l) => ({ target_id: l.id, target_type: l.targetKind, label: l.label }));
     if (textLinkCache.size > TEXT_LINK_CACHE_LIMIT) textLinkCache.clear();
     textLinkCache.set(description, found);
   }
@@ -173,17 +164,6 @@ export function linksOfTask(task: Pick<Task, 'id' | 'description'>, links: reado
     ...descriptionLinks(task.description).filter((l) =>
       !hand.has(taskLinkKey(l)) && !(l.target_type === 'task' && l.target_id === task.id)),
   ];
-}
-
-/**
- * The tasks that link to entry `entryId` (#42: the "Tasks" section of an
- * entry's sidebar), by hand or in their description, in the order of
- * `tasks`. Only those in `tasks` — the store holds the active ones and their links.
- */
-export function tasksLinkingTo(tasks: readonly Task[], links: readonly TaskLink[], entryId: string): Task[] {
-  const linking = new Set(links.filter((l) => l.target_type === 'entry' && l.target_id === entryId).map((l) => l.task_id));
-  return tasks.filter((t) => linking.has(t.id)
-    || descriptionLinks(t.description).some((l) => l.target_type === 'entry' && l.target_id === entryId));
 }
 
 /**

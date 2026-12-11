@@ -1,7 +1,8 @@
 import { useEntryStore } from '../store/entryStore';
 import { liveTags } from '../store/tagStore';
 import { renderBlocksForExport, type ExportText } from './blocks/exportRender';
-import { linkedIdsOf } from './blocks/blockRefs';
+import { getDb } from './db';
+import { entryLinkTargets } from './linkDirectory';
 import type { BlockExportFormat } from './blocks/blockType';
 import { blockLabel } from './blocks/blockAttrs';
 import { translatedOr } from './blocks/toolkit';
@@ -48,7 +49,7 @@ export interface ExportData {
   title: string;
   entryNumber?: number;
   content: string;
-  /** The entries and tasks it links to — what its blocks report (`linkedIdsOf` over the stored blocks, not the rendered `content`). */
+  /** The entries and tasks it links to — its rows in the link directory (`links`), not the rendered `content`. */
   linkedIds: string[];
   createdAt: string;
   // the entry's category, shown in the header line; its ID groups the HTML export's sidebar
@@ -81,8 +82,8 @@ export async function collectExportDataFor(id: string, format: BlockExportFormat
     // Every link — a chip in a text, a link field — names its target's current
     // title, as in the app; the stored one only once the target is gone.
     content: withCurrentLinkTitles(await renderBlocksForExport(entry.content, format, exportText(linkTitle), { createdAt: entry.created_at }), linkTitle),
-    // Exactly what "Linked entries" lists (`linkedIdsOf`).
-    linkedIds: [...linkedIdsOf(entry.content)],
+    // From the link directory: what "Linked entries" lists.
+    linkedIds: ((await entryLinkTargets(await getDb(), [entry.id])).get(entry.id) ?? []).map((target) => target.id),
     createdAt: entry.created_at,
     category: cat ? { id: cat.id, label: categoryLabel(i18n.t, cat), icon: cat.emoji } : undefined,
     // An uploaded icon as a data URL: the export document cannot reach the vault's files.

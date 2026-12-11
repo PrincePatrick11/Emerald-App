@@ -4,8 +4,9 @@ import { Flag } from 'lucide-react';
 import { useTaskStore } from '../../../store/taskStore';
 import { displayTitle } from '../../../lib/entryTitle';
 import {
-  currentDueFrame, priorityLabel, sortLinkedTasks, tasksLinkingTo, TASK_PRIORITY_COLORS, type DueFrame,
+  currentDueFrame, priorityLabel, sortLinkedTasks, TASK_PRIORITY_COLORS, type DueFrame,
 } from '../../../lib/tasks';
+import { useLinkSources } from '../../../hooks/useLinkSources';
 import type { Task } from '../../../types';
 import TaskCheck from '../../views/TaskCheck';
 import TaskDueDate from '../../views/TaskDueDate';
@@ -14,14 +15,15 @@ import SidebarSection, { SidebarEmpty, SidebarItemRow } from './SidebarSection';
 import { useTaskDialog } from '../../../hooks/useTaskDialog';
 
 /**
- * The tasks that link to an entry (#42), by hand or in their description,
- * in the properties window. Reading and editing show the same list: a row ticks
- * the task off (its whole branch, as in the list) and opens it in the task
- * dialog on a click; the open ones come first, the done ones struck through
- * at the end (`sortLinkedTasks`). Like the tags (`TagsField`/`TagsSection`):
- * without tasks it says so, and only while `editing` a field below creates
- * a task by its title, linked to the entry; its details are set in the
- * dialog. "Linked entries" shows what the entry itself links to; a task
+ * The tasks that link to an entry (#42), by hand or in their description
+ * (the link directory, `useLinkSources`), in the properties window. Reading
+ * and editing show the same list: a row ticks the task off (its whole branch,
+ * as in the list) and opens it in the task dialog on a click; the open ones
+ * come first, the done ones struck through at the end (`sortLinkedTasks`).
+ * Like the tags (`TagsField`/`TagsSection`): without tasks it says so, and
+ * only while `editing` a field below creates a task by its title, linked to
+ * the entry; its details are set in the dialog. "Linked entries" shows what
+ * the entry itself links to, "Linked from" the entries linking here; a task
  * linking here appears only in this section.
  *
  * Its state — the open dialog, the typed title — belongs to one entry: the
@@ -32,8 +34,11 @@ import { useTaskDialog } from '../../../hooks/useTaskDialog';
 export default function LinkedTasksSection({ entryId, editing }: { entryId: string; editing: boolean }) {
   const { t } = useTranslation();
   const tasks = useTaskStore((s) => s.tasks);
-  const links = useTaskStore((s) => s.links);
-  const linked = useMemo(() => sortLinkedTasks(tasksLinkingTo(tasks, links, entryId)), [tasks, links, entryId]);
+  const sources = useLinkSources('entry', entryId);
+  const linked = useMemo(() => {
+    const linking = new Set(sources.filter((s) => s.kind === 'task').map((s) => s.id));
+    return sortLinkedTasks(tasks.filter((task) => linking.has(task.id)));
+  }, [tasks, sources]);
   const createTask = useTaskStore((s) => s.createTask);
   const addLink = useTaskStore((s) => s.addLink);
   const { open: openTask, dialog } = useTaskDialog();

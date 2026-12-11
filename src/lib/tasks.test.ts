@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Task, TaskLink } from '../types';
 import { isoDayOrNull } from './helpers';
 import {
-  descriptionLinks, dueFrame, dueGroupOf, groupByDue, linksOfTask, sortLinkedTasks, subtasksOf, subtreeIds, tasksLinkingTo,
+  descriptionLinks, dueFrame, dueGroupOf, groupByDue, linksOfTask, sortLinkedTasks, subtasksOf, subtreeIds,
   wouldLeaveTree,
 } from './tasks';
 
@@ -91,19 +91,6 @@ describe('a due date', () => {
   });
 });
 
-describe('tasks linking to an entry', () => {
-  it('are those with a link to the entry, not to a task of the same ID', () => {
-    const tasks = [task('t1'), task('t2'), task('t3')];
-    const links: TaskLink[] = [
-      { id: 'l1', task_id: 't2', target_id: 'e1', target_type: 'entry' },
-      { id: 'l2', task_id: 't3', target_id: 'e1', target_type: 'task' },
-      { id: 'l3', task_id: 't1', target_id: 'e2', target_type: 'entry' },
-    ];
-    expect(tasksLinkingTo(tasks, links, 'e1').map((t) => t.id)).toEqual(['t2']);
-    expect(tasksLinkingTo(tasks, links, 'none')).toEqual([]);
-  });
-});
-
 describe('links in the description (#222)', () => {
   const E1 = '11111111-1111-4111-8111-111111111111';
   const E2 = '22222222-2222-4222-8222-222222222222';
@@ -122,11 +109,6 @@ describe('links in the description (#222)', () => {
     const links: TaskLink[] = [{ id: 'l1', task_id: T1, target_id: E1, target_type: 'entry' }];
     const shown = linksOfTask(own, links);
     expect(shown.map((l) => [l.target_id, !!l.link])).toEqual([[E1, true], [E2, false]]);
-  });
-
-  it('make the task one linking to the entry', () => {
-    const tasks = [task('t1', { description: `<p>${chip(E2)}</p>` }), task('t2')];
-    expect(tasksLinkingTo(tasks, [], E2).map((t) => t.id)).toEqual(['t1']);
   });
 });
 

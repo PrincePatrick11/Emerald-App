@@ -989,6 +989,8 @@
     "noTags": "Aucun tag",
     "linkedEntries": "Entrées liées",
     "noLinkedEntries": "Aucune entrée liée pour l'instant",
+    "linkedFrom": "Lié depuis",
+    "noLinkedFrom": "Rien ne renvoie ici",
     "linkedTasks": "Tâches",
     "noLinkedTasks": "Aucune tâche",
     "addLinkedTask": "Ajouter une tâche …",

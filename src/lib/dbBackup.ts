@@ -25,6 +25,7 @@ import { remapBlock, renameAll, type BlockRemap } from './blocks/blockRemap';
 import { invoke } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { getDb, runMigrations, sweepDanglingTaskLinks, VAULT_OUTDATED, VAULT_TOO_NEW, vaultVersionErrorOf } from './db';
+import { rebuildLinks } from './linkDirectory';
 import Database from './sqlite';
 import {
   addVault,
@@ -1657,6 +1658,8 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   // just-replaced targets — and imported task_links
   // can point to deselected types. Same sweep as for the trash.
   await sweepDanglingTaskLinks(db);
+  // The link directory anew from what is here now: the file brings none.
+  await rebuildLinks(db);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1765,6 +1768,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   // Imported task_links can point to targets that the type filter
   // has just deselected — sweep them out as in doReplace.
   await sweepDanglingTaskLinks(db);
+  await rebuildLinks(db);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import { isImageIcon, isRecord, isTagId, localIsoDay } from '../helpers';
-import { decodeHtmlAttr, extractInternalLinks } from '../internalLinkHtml';
+import { decodeHtmlAttr, extractInternalLinks, linkTargetKindOf } from '../internalLinkHtml';
+import type { LinkTargetKind } from '../../types';
 import { storedImageName, storedImageNamesIn } from '../schema';
 import { readBlockJson } from './blockJson';
 import type { BlockContext, BlockSettingDef, BlockSettingValue } from './blockType';
@@ -18,21 +19,23 @@ import { BLOCK_ATTR, type BlockInstance } from './types';
 /* ---------------- References (11) ---------------- */
 
 /**
- * What a reference points at: an entry or task, a stored picture, an icon
- * file of the vault's `icons/`, a tag the block gives its entry, or a category
- * a setting of the block names (a link field's filter).
+ * What a reference points at: a link to an entry or task (`targetKind` says
+ * which), a stored picture, an icon file of the vault's `icons/`, a tag the
+ * block gives its entry, or a category a setting of the block names (a link
+ * field's filter).
  *
- * A category is not kept in `block_refs` (`STORED_REF_KINDS`): nothing looks a
- * block up by it. It is reported so that an import can point the block at the
- * categories here (`remapBlock`) and bring along those it names.
+ * Links go to the link directory (`links`, `lib/linkDirectory.ts`), not to
+ * `block_refs`. A category is kept in neither (`STORED_REF_KINDS`): nothing
+ * looks a block up by it. It is reported so that an import can point the
+ * block at the categories here (`remapBlock`) and bring along those it names.
  */
-export type BlockRefKind = 'entry' | 'image' | 'icon' | 'tag' | 'category';
+export type BlockRefKind = 'link' | 'image' | 'icon' | 'tag' | 'category';
 
 /**
- * The kinds `block_refs` holds — every kind but `category`. Must equal the
+ * The kinds `block_refs` holds — pictures, icons and tags. Must equal the
  * `target_kind` CHECK of `block_refs` in `schema.ts`: a kind added here needs a migration.
  */
-export const STORED_REF_KINDS: ReadonlySet<BlockRefKind> = new Set(['entry', 'image', 'icon', 'tag']);
+export const STORED_REF_KINDS: ReadonlySet<BlockRefKind> = new Set(['image', 'icon', 'tag']);
 
 /**
  * The role a reference plays in its block:
@@ -50,9 +53,11 @@ export type BlockRefRole = 'content' | 'render' | 'layer' | 'background' | 'defa
 
 export interface BlockRef {
   kind: BlockRefKind;
-  /** The entry's or tag's ID, or the stored file name of the picture or the icon. */
+  /** The linked entry's or task's, the tag's or the category's ID, or the stored file name of the picture or the icon. */
   target: string;
   role: BlockRefRole;
+  /** A link's target: an entry or a task (the chip's `data-target-kind`). Only on kind `link`. */
+  targetKind?: LinkTargetKind;
 }
 
 /**
@@ -64,17 +69,17 @@ export class RefReporter {
   private readonly seen = new Set<string>();
   readonly refs: BlockRef[] = [];
 
-  private add(kind: BlockRefKind, target: string | null | undefined, role: BlockRefRole): void {
+  private add(kind: BlockRefKind, target: string | null | undefined, role: BlockRefRole, targetKind?: LinkTargetKind): void {
     if (!target) return;
-    const key = `${kind}\u0000${target}\u0000${role}`;
+    const key = `${kind}\u0000${target}\u0000${role}\u0000${targetKind ?? ''}`;
     if (this.seen.has(key)) return;
     this.seen.add(key);
-    this.refs.push({ kind, target, role });
+    this.refs.push(targetKind ? { kind, target, role, targetKind } : { kind, target, role });
   }
 
   /** An entry or task the block links to. */
-  entry(id: string | null | undefined, role: BlockRefRole = 'content'): void {
-    this.add('entry', id, role);
+  link(id: string | null | undefined, targetKind: LinkTargetKind | string | null | undefined, role: BlockRefRole = 'content'): void {
+    this.add('link', id, role, linkTargetKindOf(targetKind));
   }
 
   /** A stored picture; anything that is no stored name is left out. */
@@ -105,7 +110,7 @@ export class RefReporter {
 
   /** The link chips in markup. */
   links(html: string, role: BlockRefRole = 'content'): void {
-    for (const link of extractInternalLinks(html)) this.entry(link.id, role);
+    for (const link of extractInternalLinks(html)) this.link(link.id, link.targetKind, role);
   }
 
   /** Every stored picture named anywhere in a text (markup, JSON). */

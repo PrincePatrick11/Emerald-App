@@ -989,6 +989,8 @@
     "noTags": "No tags",
     "linkedEntries": "Linked entries",
     "noLinkedEntries": "No linked entries yet",
+    "linkedFrom": "Linked from",
+    "noLinkedFrom": "Nothing links here",
     "linkedTasks": "Tasks",
     "noLinkedTasks": "No tasks",
     "addLinkedTask": "Add task …",

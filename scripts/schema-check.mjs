@@ -137,6 +137,7 @@ writeFileSync(
    export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
+   export { rebuildLinks, taskLinkStatements, linkSourcesOf } from '${root}/src/lib/linkDirectory';
    export { clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, dropBlockTagStatements, placeholders } from '${root}/src/lib/blockStore';
    export { BUILTIN_TEMPLATE_IDS } from '${root}/src/lib/blocks/templates';
    export { parseBlocks } from '${root}/src/lib/blocks/blockHtml';
@@ -183,6 +184,7 @@ const {
   assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, insertBlockDefinitions,
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
+  rebuildLinks, taskLinkStatements, linkSourcesOf,
   invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
   imageDetailsOf, importImageDetails,
 } = await import(pathToFileURL(bundlePath).href);
@@ -814,13 +816,17 @@ console.log('\n9. Block rows\n');
   await insertWithStack(db, 'entries', { id: 'p1', title: 'Plain', created_at: now, updated_at: now }, `<p>Text ${chip}</p>`);
   const [p1] = await db.select("SELECT type, text FROM blocks WHERE entry_id = 'p1'");
   check('a text entry is one text row with its plain text', p1?.type === 'core.text' && p1.text === 'Text Ziel', p1); // lang-ok
-  check('its chip is a reference', (await db.select('SELECT COUNT(*) AS n FROM block_refs WHERE target = $1', [linked]))[0].n === 1);
+  const linkRows = await db.select('SELECT source_kind, source_id, target_kind, via FROM links WHERE target_id = $1', [linked]);
+  check('its chip is a row of the link directory, from the entry, to an entry',
+    linkRows.length === 1 && linkRows[0].source_kind === 'entry' && linkRows[0].source_id === 'p1'
+      && linkRows[0].target_kind === 'entry' && linkRows[0].via === 'block', JSON.stringify(linkRows));
+  check('a link is no row of block_refs', (await db.select('SELECT COUNT(*) AS n FROM block_refs WHERE target = $1', [linked]))[0].n === 0);
 
-  // An entry deleted for good takes its blocks along (CASCADE), and their references.
+  // An entry deleted for good takes its blocks along (CASCADE), and their links.
   await db.execute("DELETE FROM entries WHERE id = 'p1'");
-  check('deleting an entry deletes its blocks and refs',
+  check('deleting an entry deletes its blocks and links',
     (await db.select("SELECT COUNT(*) AS n FROM blocks WHERE entry_id = 'p1'"))[0].n === 0
-      && (await db.select('SELECT COUNT(*) AS n FROM block_refs WHERE target = $1', [linked]))[0].n === 0);
+      && (await db.select('SELECT COUNT(*) AS n FROM links WHERE target_id = $1', [linked]))[0].n === 0);
 
   // A row with both owners or none is refused.
   let refused = 0;
@@ -1109,6 +1115,11 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('restore: "Images" names the task as a place the picture is used',
     ((await collectImageUses(dst)).get(names.get(pic('9'))) ?? []).some((u) => u.kind === 'task' && u.id === TASK && u.role === 'content'));
   check("restore: schema identical to the fresh vault", JSON.stringify(await readSchema(dst)) === JSON.stringify(schemaA));
+  const linksTo = async (db, target) => (await db.select(
+    'SELECT source_kind, source_id, target_kind, via FROM links WHERE target_id = $1 ORDER BY source_kind, source_id, via', [target]))
+    .map((r) => `${r.source_kind}:${r.source_id}>${r.target_kind}:${r.via}`).join(' ');
+  check('restore: the link directory is built anew — the entry\'s chip, the task\'s description and its hand-set link',
+    (await linksTo(dst, W)) === `entry:${J}>entry:block task:${TASK}>entry:description task:${TASK}>entry:manual`, await linksTo(dst, W));
   dst.close();
 
   // (b) Merge into the vault it came from: copies under fresh IDs, links pointing at the copies.
@@ -1127,8 +1138,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check("merge: the copy's chip and link prefill point at the copied target",
     !!copy && copyStack.includes(`data-id="${copyWId}"`) && !copyStack.includes(`data-id="${W}"`)
       && copyStack.includes(`&quot;id&quot;:&quot;${copyWId}&quot;`), copyStack);
-  check("merge: the copy's references to entries point at the copied target",
-    !!copy && (await refRows(src, 'entry', copy.id)).filter((r) => r.target_kind === 'entry').every((r) => r.target === copyWId));
+  check("merge: the copy's links in the directory point at the copied target",
+    !!copy && (await src.select("SELECT target_id FROM links WHERE source_kind = 'entry' AND source_id = $1", [copy.id]))
+      .map((r) => r.target_id).join() === copyWId);
   check("merge: the original keeps its blocks", JSON.stringify(await blockRows(src, 'entry', J)) === JSON.stringify(journalBefore));
   check("merge: a template that is already there gets no second set of blocks", (await blockRows(src, 'template', TPL)).length === 1);
   check('merge: the copy carries the tags of its original, the template keeps its own',
@@ -1142,6 +1154,11 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check("merge: the chip in the task copy's description points at the copied entry, its picture at the one stored here",
     !!taskCopy && taskCopy.description.includes(`data-id="${copyWId}"`) && !taskCopy.description.includes(`data-id="${W}"`)
       && taskCopy.description.includes(again.files.images.get(pic('9'))), taskCopy?.description);
+  check("merge: the task copy's description and hand-set link are in the directory, pointing at the copy",
+    !!taskCopy && (await src.select("SELECT via, target_id FROM links WHERE source_kind = 'task' AND source_id = $1 ORDER BY via", [taskCopy.id]))
+      .map((r) => `${r.via}:${r.target_id === copyWId}`).join() === 'description:true,manual:true');
+  check('merge: the originals keep their rows in the directory',
+    (await linksTo(src, W)) === `entry:${J}>entry:block task:${TASK}>entry:description task:${TASK}>entry:manual`, await linksTo(src, W));
   check('merge: the original task keeps its tags and its subtask',
     (await readTagLinks(src, 'task', [TASK])).get(TASK)?.join() === 't-b,t-a'
       && (await src.select('SELECT parent_task_id AS p FROM tasks WHERE id = $1', [SUB]))[0]?.p === TASK);
@@ -1156,8 +1173,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('partial restore: the journal entry has its blocks, the second entry neither row nor blocks',
     (await blockRows(dst2, 'entry', J)).length === 4 && (await blockRows(dst2, 'entry', W)).length === 0
       && (await dst2.select('SELECT COUNT(*) AS n FROM entries WHERE id = $1', [W]))[0].n === 0);
-  check('partial restore: the task link to the article left out is swept',
-    (await dst2.select('SELECT COUNT(*) AS n FROM task_links'))[0].n === 0);
+  check('partial restore: the task link to the article left out is swept, and its row in the directory with it',
+    (await dst2.select('SELECT COUNT(*) AS n FROM task_links'))[0].n === 0
+      && (await dst2.select("SELECT COUNT(*) AS n FROM links WHERE via = 'manual'"))[0].n === 0);
   dst2.close();
 
   // As a new vault (add-vault): the seeded built-in templates go first (as `importDatabase` does), the file's arrive with their own blocks.
@@ -1725,6 +1743,96 @@ console.log('\n13. Mirrored constants\n');
     'img-src allows both URL forms of the scheme',
     tauriConf.includes('emerald-img:') && tauriConf.includes('http://emerald-img.localhost')
   );
+}
+
+console.log('\n14. The link directory: every source, the kind of both ends, built anew from the content\n');
+
+{
+  const A = '14000000-0000-4000-8000-00000000000a';
+  const B = '14000000-0000-4000-8000-00000000000b';
+  const T = '14000000-0000-4000-8000-00000000000c';
+  const T2 = '14000000-0000-4000-8000-00000000000d';
+  const chip = (id, kind) => `<span data-type="internalLink" class="internal-link" data-id="${id}" data-target-kind="${kind}" data-label="X">X</span>`;
+  const rowsOf = async (db) => (await db.select(
+    'SELECT source_kind, source_id, target_kind, target_id, via FROM links ORDER BY source_id, target_id, via'))
+    .map((r) => `${r.source_kind}:${r.source_id.slice(-1)}>${r.target_kind}:${r.target_id.slice(-1)}:${r.via}`).join(' ');
+  const sourcesOf = async (db, kind, id) => (await linkSourcesOf(db, { kind, id })).map((s) => `${s.kind}:${s.id.slice(-1)}`).sort().join(' ');
+
+  /** Entries A (text: chips to B and task T, and to itself), B; task T (description: chip to A), T2 (hand-set link to T). */
+  const fill = async (db) => {
+    await db.batch([
+      ["INSERT INTO tasks (id,title,description,created_at,updated_at) VALUES ($1,'T',$2,$3,$3), ($4,'T2','',$3,$3)", [T, `<p>${chip(A, 'entry')} ${chip(T, 'task')}</p>`, now, T2]],
+      ["INSERT INTO task_links (id,task_id,target_id,target_type) VALUES ('m1',$1,$2,'task')", [T2, T]],
+    ]);
+    await insertWithStack(db, 'entries', { id: A, title: 'A', created_at: now, updated_at: now }, `<p>${chip(B, 'entry')} ${chip(T, 'task')} ${chip(A, 'entry')}</p>`);
+    // B: a link field of a block, to task T2 — the fourth source, through the field kind's own report.
+    const config = JSON.stringify({ elements: [{ id: 'src', kind: 'link', label: 'Quelle' }] }).replace(/"/g, '&quot;'); // lang-ok
+    const linkField = `<section data-block="core.fields" data-block-id="f1" data-block-config="${config}"><dl><dt>Quelle</dt><dd data-block-slot="el:src">${chip(T2, 'task')}</dd></dl></section>`; // lang-ok
+    await insertWithStack(db, 'entries', { id: B, title: 'B', created_at: now, updated_at: now }, '<p>B</p>' + linkField);
+    await db.batch([...taskLinkStatements(T, `<p>${chip(A, 'entry')} ${chip(T, 'task')}</p>`), ...taskLinkStatements(T2, '')]);
+  };
+  const expected = 'entry:a>entry:b:block entry:a>task:c:block entry:b>task:d:block task:c>entry:a:description task:d>task:c:manual';
+
+  const db = await freshVault('link-directory.db');
+  clearSavedBlocks();
+  await fill(db);
+  check('all sources are in the directory — text, link field, description, hand-set — each end with its kind, no link to itself',
+    (await rowsOf(db)) === expected, await rowsOf(db));
+  check('"Linked from" of a task: the entry linking to it and the task linking by hand',
+    (await sourcesOf(db, 'task', T)) === 'entry:a task:d', await sourcesOf(db, 'task', T));
+  check('"Linked from" of an entry: the entry and the task linking to it',
+    (await sourcesOf(db, 'entry', A)) === 'task:c' && (await sourcesOf(db, 'entry', B)) === 'entry:a');
+  const before = await rowsOf(db);
+  await rebuildLinks(db);
+  check('rebuilt from the content, the directory is the same', (await rowsOf(db)) === before, await rowsOf(db));
+  await db.execute("DELETE FROM links");
+  await rebuildLinks(db);
+  check('emptied, it is rebuilt from the content alone', (await rowsOf(db)) === expected, await rowsOf(db));
+
+  await db.execute('UPDATE entries SET deleted_at = $1 WHERE id = $2', [now, A]);
+  check('a source in the trash links from nowhere', (await sourcesOf(db, 'entry', B)) === '' && (await sourcesOf(db, 'task', T)) === 'task:d');
+  await db.execute('UPDATE entries SET deleted_at = NULL WHERE id = $1', [A]);
+  check('restored, it links again', (await sourcesOf(db, 'entry', B)) === 'entry:a');
+  await db.execute('UPDATE entries SET title = $1 WHERE id = $2', ['A neu', A]);
+  check('a rename changes nothing: links go by ID', (await rowsOf(db)) === expected);
+
+  await db.execute("DELETE FROM task_links WHERE id = 'm1'");
+  check('a hand-set link taken out leaves the directory with it (CASCADE)', !(await rowsOf(db)).includes(':manual'));
+  await db.execute('DELETE FROM tasks WHERE id = $1', [T]);
+  check('a task deleted for good takes its description\'s links along', !(await rowsOf(db)).includes('task:c>'));
+  await db.execute('DELETE FROM entries WHERE id = $1', [A]);
+  check('an entry deleted for good takes its links along', !(await rowsOf(db)).includes('entry:a>'), await rowsOf(db));
+  check('foreign_key_check empty', (await db.select('PRAGMA foreign_key_check')).length === 0);
+  db.close();
+
+  // A vault at v105, from before the directory: block_refs held the links (kind `entry`), there was no `links`.
+  const old = await freshVault('link-directory-v105.db');
+  clearSavedBlocks();
+  await fill(old);
+  old.raw.exec(`
+    DROP TABLE links;
+    CREATE TABLE block_refs_old (
+      block_row INTEGER NOT NULL REFERENCES blocks(row_id) ON DELETE CASCADE,
+      target_kind TEXT NOT NULL CHECK (target_kind IN ('entry', 'image', 'icon', 'tag')),
+      target TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('content', 'render', 'layer', 'background', 'default', 'icon', 'tag')),
+      PRIMARY KEY (block_row, target_kind, target, role)
+    );
+    INSERT INTO block_refs_old SELECT * FROM block_refs;
+    INSERT INTO block_refs_old SELECT row_id, 'entry', '${B}', 'content' FROM blocks WHERE entry_id = '${A}';
+    DROP TABLE block_refs;
+    ALTER TABLE block_refs_old RENAME TO block_refs;
+    CREATE INDEX idx_block_refs_target ON block_refs(target_kind, target);
+    DELETE FROM schema_version;
+    INSERT INTO schema_version VALUES (105, 'baseline', '2026-12-01');`);
+  await runMigrations(old);
+  check('a v105 vault is brought up: its schema is the fresh one',
+    JSON.stringify(await readSchema(old)) === JSON.stringify(schemaA));
+  check('… stamped with the step', (await old.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === BASELINE_VERSION);
+  check('… its directory built from the content', (await rowsOf(old)) === expected, await rowsOf(old));
+  check("… and block_refs keeps no links", (await old.select("SELECT COUNT(*) AS n FROM block_refs WHERE target_kind = 'entry'"))[0].n === 0);
+  check('… foreign_key_check empty', (await old.select('PRAGMA foreign_key_check')).length === 0);
+  old.close();
 }
 
 /* ------------------------------------------------------------------ */

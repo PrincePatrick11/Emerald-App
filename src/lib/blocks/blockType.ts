@@ -370,14 +370,16 @@ export interface BlockTypeDef {
   searchText?: (block: BlockInstance, ctx: ReadContext) => string;
   /** 10 — commands of the block. */
   actions?: readonly BlockActionDef[];
-  /** 11 — what the block points at: entries, pictures, icons (`block_refs`). Tags come from `properties.tags`. */
+  /** 11 — what the block points at: entries and tasks (the link directory, `links`), pictures, icons (`block_refs`). Tags come from `properties.tags`. */
   refs?: (block: BlockInstance, report: RefReporter) => void;
   /**
    * 11 — whether the block's links still count in "Linked entries" (and so in
    * "include linked entries" of the export) while it is hidden (the eye).
    * Hidden, a block contributes only what its type says; its references are
-   * stored all the same, so no picture of it is cleaned away. No built-in type
-   * sets it; it is there for a type whose links matter while it is hidden.
+   * stored all the same, so no picture of it is cleaned away. Decided when the
+   * block is written (and on every rebuild of the link directory), not when
+   * it is read. No built-in type sets it; it is there for a type whose links
+   * matter while it is hidden.
    */
   linksWhenHidden?: boolean;
   /**

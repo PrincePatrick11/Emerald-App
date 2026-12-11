@@ -989,6 +989,8 @@
     "noTags": "Keine Tags",
     "linkedEntries": "Verlinkungen",
     "noLinkedEntries": "Noch keine Verlinkungen",
+    "linkedFrom": "Verlinkt von",
+    "noLinkedFrom": "Nichts verlinkt hierher",
     "linkedTasks": "Aufgaben",
     "noLinkedTasks": "Keine Aufgaben",
     "addLinkedTask": "Aufgabe hinzufügen …",

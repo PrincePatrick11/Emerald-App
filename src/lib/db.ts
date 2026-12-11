@@ -7,6 +7,7 @@ import i18n from '../i18n';
 import { useSettingsStore } from '../store/settingsStore';
 import { clearSavedBlocks, dropBlockTagStatements } from './blockStore';
 import { purgeableFiles } from './imageUsage';
+import { rebuildLinks } from './linkDirectory';
 
 /**
  * A vault from before the fresh start (`FRESH_START_VERSION`): its schema came
@@ -190,7 +191,53 @@ type Migration = {
  * changes `schema.ts`, appends a step here and raises `BASELINE_VERSION` to
  * its version (see "Rules for Future Schema Changes" in `database.md`).
  */
-const MIGRATIONS: Migration[] = [];
+const MIGRATIONS: Migration[] = [
+  {
+    // One link directory for every link (#305): `links` with the kind of
+    // source and target, built from the content; `block_refs` keeps pictures,
+    // icons and tags only — its rows of kind `entry` were the links.
+    version: 106,
+    name: 'link_directory',
+    up: async (db) => {
+      await db.batch([
+        // Safe to run again: a stop between this batch and the version stamp
+        // leaves `links` behind, and the step must not fail on it next time.
+        ['DROP TABLE IF EXISTS links', []],
+        ['DROP TABLE IF EXISTS block_refs_new', []],
+        [`CREATE TABLE block_refs_new (
+            block_row INTEGER NOT NULL REFERENCES blocks(row_id) ON DELETE CASCADE,
+            target_kind TEXT NOT NULL CHECK (target_kind IN ('image', 'icon', 'tag')),
+            target TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('content', 'render', 'layer', 'background', 'default', 'icon', 'tag')),
+            PRIMARY KEY (block_row, target_kind, target, role)
+          )`, []],
+        ["INSERT INTO block_refs_new SELECT block_row, target_kind, target, role FROM block_refs WHERE target_kind <> 'entry'", []],
+        ['DROP TABLE block_refs', []],
+        ['ALTER TABLE block_refs_new RENAME TO block_refs', []],
+        ['CREATE INDEX idx_block_refs_target ON block_refs(target_kind, target)', []],
+        [`CREATE TABLE links (
+            source_kind TEXT NOT NULL CHECK (source_kind IN ('entry', 'task')),
+            source_id TEXT NOT NULL,
+            target_kind TEXT NOT NULL CHECK (target_kind IN ('entry', 'task')),
+            target_id TEXT NOT NULL,
+            via TEXT NOT NULL CHECK (via IN ('block', 'description', 'manual')),
+            block_row INTEGER REFERENCES blocks(row_id) ON DELETE CASCADE,
+            task_id TEXT REFERENCES tasks(id) ON DELETE CASCADE,
+            task_link_id TEXT REFERENCES task_links(id) ON DELETE CASCADE,
+            CHECK ((block_row IS NOT NULL) = (via = 'block')
+              AND (task_id IS NOT NULL) = (via = 'description')
+              AND (task_link_id IS NOT NULL) = (via = 'manual'))
+          )`, []],
+        ['CREATE INDEX idx_links_target ON links(target_kind, target_id)', []],
+        ['CREATE INDEX idx_links_source ON links(source_kind, source_id)', []],
+        ['CREATE INDEX idx_links_block ON links(block_row)', []],
+        ['CREATE INDEX idx_links_task ON links(task_id)', []],
+        ['CREATE INDEX idx_links_task_link ON links(task_link_id)', []],
+      ]);
+      await rebuildLinks(db);
+    },
+  },
+];
 
 /**
  * Where the file stands: `'empty'` (a new vault), `'unfinished'` (a new vault
