@@ -589,9 +589,10 @@
     }
   }
 
-  /* The task row that a hit of the global search is currently pointing at.
-     It hangs off the active view like `.sidebar-item.active`, not off a
-     timer — the highlight stays for as long as the deep link stands.
+  /* A target row: the task open in its dialog (`TaskRow`, for as long as the
+     dialog is open), a category a deep link points at (`CategoriesView`
+     through `CollectionList.highlighted`, for two seconds), a category being
+     dragged.
 
      A ring instead of a fill, via `outline`: the row is a
      `.panel-interactive`, and its `background`, `border-color` and

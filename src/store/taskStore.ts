@@ -20,6 +20,24 @@ import { useSettingsStore } from './settingsStore';
  * deleting and restoring always take the whole branch.
  */
 
+/**
+ * The task that is open in the task list's dialog right now, if any. The list
+ * and the sidebar mark its row from this — the tab itself stays on the plain
+ * list, so it cannot carry the id. Not saved: a restart has no dialog open.
+ * Fed by the task list's dialog only.
+ */
+export const useOpenTaskStore = create<{ id: string | null }>(() => ({ id: null }));
+
+/** Tells the open-task mark which task is shown; `null` when no dialog is open. */
+export function setOpenTaskId(id: string | null): void {
+  if (useOpenTaskStore.getState().id !== id) useOpenTaskStore.setState({ id });
+}
+
+/** Clears the mark if it is still `id`'s — another task list may have taken it since. */
+export function clearOpenTaskId(id: string): void {
+  if (useOpenTaskStore.getState().id === id) useOpenTaskStore.setState({ id: null });
+}
+
 /** What a task can be given — on creation and on change. */
 export type TaskFields = Pick<Task, 'title' | 'category_id' | 'parent_task_id' | 'priority' | 'description' | 'due_date' | 'tags'>;
 

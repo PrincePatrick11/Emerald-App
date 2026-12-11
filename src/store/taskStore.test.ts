@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
 
 vi.mock('../lib/db', () => ({ getDb: async () => db }));
 
-import { useTaskStore } from './taskStore';
+import { clearOpenTaskId, setOpenTaskId, useOpenTaskStore, useTaskStore } from './taskStore';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -152,5 +152,28 @@ describe('links', () => {
     // The row and its line in the link directory, in one batch.
     expect(written().map(([sql]) => sql.trim().split(' ').slice(0, 3).join(' '))).toEqual(['INSERT INTO task_links', 'INSERT INTO links']);
     expect(useTaskStore.getState().links.filter((l) => l.target_id === 'e9').length).toBe(1);
+  });
+});
+
+describe('the task open in its dialog', () => {
+  beforeEach(() => useOpenTaskStore.setState({ id: null }));
+
+  it('is the one marked, until the dialog closes', () => {
+    expect(useOpenTaskStore.getState().id).toBeNull();
+    setOpenTaskId('t1');
+    expect(useOpenTaskStore.getState().id).toBe('t1');
+    setOpenTaskId('t2');
+    expect(useOpenTaskStore.getState().id).toBe('t2');
+    setOpenTaskId(null);
+    expect(useOpenTaskStore.getState().id).toBeNull();
+  });
+
+  it('is cleared by a closing dialog only while it is still that dialog\'s', () => {
+    setOpenTaskId('t1');
+    setOpenTaskId('t2');
+    clearOpenTaskId('t1');
+    expect(useOpenTaskStore.getState().id).toBe('t2');
+    clearOpenTaskId('t2');
+    expect(useOpenTaskStore.getState().id).toBeNull();
   });
 });

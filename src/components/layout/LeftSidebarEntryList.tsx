@@ -15,7 +15,7 @@ import { useEntryStore } from '../../store/entryStore';
 import { useViewEntries } from '../../hooks/useViewEntries';
 import { useViewPrefs } from '../../hooks/useViewPrefs';
 import { viewOrAll, useViewStore } from '../../store/viewStore';
-import { useTaskStore } from '../../store/taskStore';
+import { useTaskStore, useOpenTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
 import { setDragItem } from '../../lib/dragState';
@@ -267,6 +267,8 @@ function useTasksConfig(): EntryListTabProps<Task> {
   );
   const categories = useCategoryStore((s) => s.categories);
 
+  const openTaskId = useOpenTaskStore((s) => s.id);
+
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
 
   /** Tasks have no page of their own; the id makes `TasksView` scroll to the
@@ -295,6 +297,7 @@ function useTasksConfig(): EntryListTabProps<Task> {
     getIcon: (task) => (task.completed
       ? <CheckSquare size={14} className="flex-shrink-0 text-subtle" />
       : <Square size={14} className="flex-shrink-0 text-subtle" />),
+    isActive: (task) => task.id === openTaskId,
     onOpen: (task) => openTask(task.id),
     onDragStart: taskDragItem,
     onRename: (task, title) => updateTask(task.id, { title }),

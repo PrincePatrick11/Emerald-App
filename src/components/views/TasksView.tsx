@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarCheck, CalendarClock, CalendarOff, CalendarRange, CalendarX,
   CheckSquare, Flag, FolderOpen, Link2, List, Pencil, Plus, Square, Trash2, type LucideIcon,
 } from 'lucide-react';
-import { useTaskStore } from '../../store/taskStore';
+import { useTaskStore, setOpenTaskId, clearOpenTaskId } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
@@ -84,6 +84,13 @@ export default function TasksView() {
   const areaId = useAreaId();
   const ownView = useOwnView();
   const openTask = (id: string) => setDialog({ mode: 'edit', id });
+  // The row of the task in the dialog stays marked, in the list and the sidebar.
+  const openId = dialog?.mode === 'edit' ? dialog.id : null;
+  useEffect(() => {
+    if (!openId) return;
+    setOpenTaskId(openId);
+    return () => clearOpenTaskId(openId);
+  }, [openId]);
 
   // No refetch on mount: AppShell loads the tasks at startup and on vault
   // switch; after that the store keeps itself up to date.

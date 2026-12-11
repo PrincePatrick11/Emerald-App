@@ -212,7 +212,7 @@ Consequence: a new "active" variant on a `.panel` card needs either a selector t
 
 - The vault picker's `.picker-tile*` forgo `.panel-interactive` and are classes of their own on its tokens, so the open vault's tint applies in both themes.
 - `.color-swatch`'s focus outline and chosen ring are written as `html[data-theme] .color-swatch…`, to stay above the generic `button:focus-visible` rule of Parchment and custom themes, which would swap them for its halo; the chosen ring doubles the class so that it also wins over the focus rule's `box-shadow: none`.
-- `.row-target` marks the row a search hit points at, or a category being dragged, using `outline` rather than `background`/`border`/`box-shadow` — all three would be overridden by `html[data-theme=…] .panel-interactive`.
+- `.row-target` marks the row a search hit points at, the task open in its dialog, or a category being dragged, using `outline` rather than `background`/`border`/`box-shadow` — all three would be overridden by `html[data-theme=…] .panel-interactive`.
 
 `.search-match` and `.row-target` carry an `rgba()` fallback with their `color-mix()` behind `@supports`, for WebKitGTK before 2.40. The other `color-mix()` sites (vault picker rows, `.input-field`, …) have none yet.
 

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Flag, Link2, Plus } from 'lucide-react';
-import { useTaskStore } from '../../store/taskStore';
+import { useTaskStore, useOpenTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { displayTitle } from '../../lib/entryTitle';
@@ -62,6 +62,7 @@ export interface TaskRowContext {
  */
 export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext }) {
   const { t } = useTranslation();
+  const isOpen = useOpenTaskStore((s) => s.id === task.id);
   const allTasks = useTaskStore((s) => s.tasks);
   const links = useTaskStore((s) => s.links);
   const updateTask = useTaskStore((s) => s.updateTask);
@@ -85,7 +86,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
     <div>
       <ListRow
         data-task-id={task.id}
-        className={`${task.completed ? 'opacity-50' : ''}`}
+        className={`${task.completed ? 'opacity-50' : ''} ${isOpen ? 'row-target' : ''}`}
         onContextMenu={(e) => ctx.openMenu(task, e)}
         // A click on the row opens the task; its own controls (tick, chevron,
         // hover buttons, links, priority, their menus) and the rename field keep theirs.
