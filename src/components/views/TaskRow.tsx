@@ -46,7 +46,7 @@ export interface TaskRowContext {
   startAddingSubtask: (task: Task) => void;
   /** The task whose name field is shown. */
   addingSubtask: { parentId: string; token: number } | null;
-  createSubtask: (parent: Task, title: string) => void;
+  createSubtask: (parent: Task, title: string) => Promise<unknown>;
   /** Closes the field opened with `token` — unless it was opened again meanwhile. */
   stopAddingSubtask: (token: number) => void;
   pickLink: (task: Task) => void;

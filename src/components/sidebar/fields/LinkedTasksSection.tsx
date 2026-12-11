@@ -39,11 +39,9 @@ export default function LinkedTasksSection({ entryId, editing }: { entryId: stri
   const { open: openTask, dialog } = useTaskDialog();
   // Two writes: a failed link leaves the task without it — it exists, in the
   // Tasks list, but not here. Either failure is logged; the field is empty again.
-  const create = (title: string) => {
-    void createTask({ title })
-      .then((task) => addLink(task.id, entryId, 'entry'))
-      .catch((e: unknown) => console.error('[LinkedTasksSection] creating or linking the task failed:', e));
-  };
+  const create = (title: string) => createTask({ title })
+    .then((task) => addLink(task.id, entryId, 'entry'))
+    .catch((e: unknown) => console.error('[LinkedTasksSection] creating or linking the task failed:', e));
   const frame = currentDueFrame();
 
   return (

@@ -518,8 +518,8 @@ export function relocateVault(id: string, path: string): Promise<void> {
 
 /**
  * Removes a vault from the list. `deleteFiles` additionally erases its
- * directory — irreversibly, and only if that directory really holds a vault
- * database (see `delete_vault_files`).
+ * directory — irreversibly, and only the vault's own files in it; one never
+ * opened, without a database yet, goes as well (see `delete_vault_files`).
  *
  * The files are deleted while the vault is still registered: the command
  * resolves the id against the registry, and an unregistered id has no path.

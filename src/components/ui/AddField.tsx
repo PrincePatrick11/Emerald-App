@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { isImeComposing } from '../../lib/helpers';
+import { registerPendingAdd } from '../../lib/pendingAdds';
 import { ListRow, RENAME_INPUT_CLASS } from './ListItem';
 
 /**
  * A field that creates something by its name: type, Enter adds it and
  * empties the field. In the sidebar's inset look (`.sidebar-add-field`), like
  * the tag and link fields beside it. A task's subtasks in its dialog and in
- * the task list, an entry's tasks in the sidebar.
+ * the task list, an entry's tasks in the sidebar. A name still in the field
+ * when the vault locks or the window closes is added first (`pendingAdds`).
  */
 export default function AddField({ onAdd, placeholder, icon, className = '', autoFocus, onDone, asRow, titleSpacer }: {
-  /** The trimmed name; never called with an empty one. */
-  onAdd: (name: string) => void;
+  /** The trimmed name; never called with an empty one. Resolves once it is written —
+   *  locking and closing wait for that — and handles its own failure. */
+  onAdd: (name: string) => void | Promise<unknown>;
   placeholder: string;
   /** Default "+" — 14 in the inset look, 16 (the tick's size) as a row. */
   icon?: ReactNode;
@@ -34,6 +37,21 @@ export default function AddField({ onAdd, placeholder, icon, className = '', aut
   titleSpacer?: boolean;
 }) {
   const [draft, setDraft] = useState('');
+  // For the lock and the close (`pendingAdds`), which ask outside a render.
+  const latest = useRef({ draft, onAdd });
+  latest.current = { draft, onAdd };
+  // The trimmed name, the field emptied at once — in the ref too, so the blur
+  // a lock causes, or a lock before the next render, does not add it again.
+  const takeDraft = () => {
+    const name = latest.current.draft.trim();
+    latest.current.draft = '';
+    setDraft('');
+    return name;
+  };
+  useEffect(() => registerPendingAdd(() => {
+    const name = takeDraft();
+    return name ? latest.current.onAdd(name) : undefined;
+  }), []);
   // Escape leaves without adding; the blur that follows must not add what was typed.
   const discarded = useRef(false);
   // Whether a mouse button is held: the blur it causes must not close the field
@@ -67,16 +85,14 @@ export default function AddField({ onAdd, placeholder, icon, className = '', aut
         }
         if (e.key !== 'Enter' || isImeComposing(e)) return;
         e.preventDefault();
-        const name = draft.trim();
-        if (!name) return;
-        setDraft('');
-        onAdd(name);
+        const name = takeDraft();
+        if (name) void onAdd(name);
       }}
       onFocus={() => { discarded.current = false; }}
       onBlur={() => {
         if (!onDone || discarded.current) return;
-        const name = draft.trim();
-        if (name) { setDraft(''); onAdd(name); }
+        const name = takeDraft();
+        if (name) void onAdd(name);
         if (!pointerDown.current) { onDone(); return; }
         // After the click has been delivered.
         const finish = () => {

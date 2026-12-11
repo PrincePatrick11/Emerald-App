@@ -730,6 +730,28 @@ pub fn new_vault_base_dir(app: tauri::AppHandle) -> Result<String, String> {
     Ok(base.to_string_lossy().into_owned())
 }
 
+/// [`directory_state`], plus: its contents can be listed. Statting a directory
+/// can succeed while listing it is refused — on macOS that is exactly what a
+/// TCC-protected folder looks like. The probe that enables "Delete vault" and
+/// the delete itself both ask this, so "reachable" means the same in both.
+fn listable_dir(dir: &Path) -> Result<std::fs::ReadDir, String> {
+    match directory_state(dir) {
+        Ok(()) => {}
+        Err(e) if e.starts_with(ACCESS_DENIED) => return Err(e),
+        Err(_) => return Err(format!("{NOT_FOUND}: {}", dir.display())),
+    }
+    std::fs::read_dir(dir).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::PermissionDenied {
+            format!("{ACCESS_DENIED}: {}", dir.display())
+        } else {
+            e.to_string()
+        }
+    })
+}
+
+/// Prefix of [`listable_dir`]'s error for a folder that is gone (or not a folder).
+const NOT_FOUND: &str = "vault directory not found";
+
 /// Reports what a directory chosen in the folder dialog contains, so the UI
 /// can tell "create a vault here" from "open the one already here".
 #[tauri::command]
@@ -738,18 +760,11 @@ pub fn probe_vault_dir(path: String) -> Result<VaultProbe, String> {
     let denied = VaultProbe { exists: true, denied: true, has_db: false, is_empty: false };
     let gone = VaultProbe { exists: false, denied: false, has_db: false, is_empty: true };
 
-    match directory_state(&dir) {
-        Ok(()) => {}
-        Err(e) if e.starts_with(ACCESS_DENIED) => return Ok(denied),
-        Err(_) => return Ok(gone),
-    }
-
-    // Statting the directory can succeed while listing it is refused — on
-    // macOS that is exactly what a TCC-protected folder looks like.
-    let mut entries = match std::fs::read_dir(&dir) {
+    let mut entries = match listable_dir(&dir) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => return Ok(denied),
-        Err(e) => return Err(e.to_string()),
+        Err(e) if e.starts_with(ACCESS_DENIED) => return Ok(denied),
+        Err(e) if e.starts_with(NOT_FOUND) => return Ok(gone),
+        Err(e) => return Err(e),
     };
 
     Ok(VaultProbe {
@@ -778,9 +793,16 @@ pub fn probe_vault_dir(path: String) -> Result<VaultProbe, String> {
 /// Returns whether the vault directory itself is gone, so the UI can say "the
 /// folder stayed".
 ///
+/// A vault that was created but never opened has no database yet — only its
+/// skeleton (`create_vault_dirs`), perhaps a settings or key file. That is no
+/// error: what is there goes, what is missing is skipped. Only a folder that
+/// cannot be reached at all (gone, access refused) errs, so an unplugged drive
+/// is not reported as deleted.
+///
 /// A half-deleted vault cannot come back as an empty one: the caller takes
 /// it out of `vaults.json` after every `Ok`, and an `Err` only occurs while
-/// the database is still there (deletion locked/refused).
+/// the database is still there (deletion locked/refused) or the folder is out
+/// of reach.
 ///
 /// Waits for a raw backup of the vault that is running (`raw_backup.rs`) —
 /// in this process, or a background run's in another (`background_backup.rs`).
@@ -795,8 +817,25 @@ pub async fn delete_vault_files(app: tauri::AppHandle, vault_id: String) -> Resu
 
 fn delete_files(app: &tauri::AppHandle, vault_id: &str) -> Result<bool, String> {
     let dir = vault_dir(app, vault_id)?;
-    if !dir.join(DB_FILE).is_file() {
-        return Err("not a vault directory: no database found".to_string());
+    let removed = delete_vault_tree(&dir)?;
+    // With the files gone the key is worthless — the remembered one too.
+    crate::keys::discard(app, vault_id);
+    Ok(removed)
+}
+
+/// [`delete_vault_files`] on the folder itself: removes the vault's own
+/// artefacts by name, never anything else, never above `dir`.
+///
+/// A folder must look like a vault: its database, or — for one never opened —
+/// the skeleton [`create_vault_dirs`] builds (`images/` and `icons/`). A
+/// registry entry pointing anywhere else deletes nothing.
+fn delete_vault_tree(dir: &Path) -> Result<bool, String> {
+    // Out of reach, or not listable: every delete would fail silently and the
+    // vault leave the list with all its files.
+    listable_dir(dir)?;
+    let skeleton = dir.join(IMAGES_SUBDIR).is_dir() && dir.join(ICONS_SUBDIR).is_dir();
+    if !dir.join(DB_FILE).is_file() && !skeleton {
+        return Err("not a vault directory: neither a database nor its folders found".to_string());
     }
     // The database first: it is the only piece that can still be locked, and
     // a failure then at least leaves the images in place.
@@ -844,9 +883,7 @@ fn delete_files(app: &tauri::AppHandle, vault_id: &str) -> Result<bool, String> 
             }
         }
     }
-    crate::reencrypt::remove_leftovers(&dir);
-    // With the files gone the key is worthless — the remembered one too.
-    crate::keys::discard(app, vault_id);
+    crate::reencrypt::remove_leftovers(dir);
 
     // An *empty* `backups/` (`create_vault_dirs` creates it) or `export/`
     // should not prevent the folder from being removed. `remove_dir` fails as
@@ -855,7 +892,7 @@ fn delete_files(app: &tauri::AppHandle, vault_id: &str) -> Result<bool, String> 
         std::fs::remove_dir(dir.join(sub)).ok();
     }
 
-    Ok(std::fs::remove_dir(&dir).is_ok())
+    Ok(std::fs::remove_dir(dir).is_ok())
 }
 
 /// What [`read_vault_settings`] and [`read_vault_drafts`] found.
@@ -1199,6 +1236,59 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn deleting_a_never_opened_vault_removes_its_skeleton_and_folder() {
+        let root = scratch().join("v");
+        create_vault_tree(&root).unwrap();
+        write(&root.join(SETTINGS_FILE), "{}");
+        write(&root.join(crate::keys::KEY_FILE), "key");
+        assert!(!root.join(DB_FILE).exists());
+        assert_eq!(delete_vault_tree(&root), Ok(true));
+        assert!(!root.exists());
+    }
+
+    #[test]
+    fn deleting_a_vault_with_a_database_removes_it_as_before() {
+        let root = scratch().join("v");
+        create_vault_tree(&root).unwrap();
+        write(&root.join(DB_FILE), "db");
+        write(&root.join(format!("{DB_FILE}-journal")), "j");
+        write(&root.join(IMAGES_SUBDIR).join(format!("{}.png", "a".repeat(64))), "img");
+        assert_eq!(delete_vault_tree(&root), Ok(true));
+        assert!(!root.exists());
+    }
+
+    #[test]
+    fn deleting_stays_inside_the_vault_folder_and_keeps_foreign_files() {
+        let parent = scratch();
+        let root = parent.join("v");
+        create_vault_tree(&root).unwrap();
+        write(&parent.join(DB_FILE), "a neighbour's");
+        write(&root.join("notes.txt"), "mine");
+        write(&root.join(IMAGES_SUBDIR).join("holiday.png"), "photo");
+        write(&root.join(BACKUP_SUBDIR).join("old.zip"), "backup");
+        assert_eq!(delete_vault_tree(&root), Ok(false));
+        assert!(root.join("notes.txt").is_file());
+        assert!(root.join(IMAGES_SUBDIR).join("holiday.png").is_file());
+        assert!(root.join(BACKUP_SUBDIR).join("old.zip").is_file());
+        assert!(parent.join(DB_FILE).is_file());
+    }
+
+    #[test]
+    fn deleting_refuses_a_folder_that_is_no_vault() {
+        let root = scratch().join("v");
+        write(&root.join(SETTINGS_FILE), "{}");
+        write(&root.join("letter.txt"), "mine");
+        assert!(delete_vault_tree(&root).is_err());
+        assert!(root.join(SETTINGS_FILE).is_file());
+    }
+
+    #[test]
+    fn deleting_a_vault_whose_folder_is_gone_errs() {
+        let root = scratch().join("missing");
+        assert!(delete_vault_tree(&root).is_err());
     }
 
     #[test]

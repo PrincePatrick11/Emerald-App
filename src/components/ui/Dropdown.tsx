@@ -17,6 +17,8 @@ export interface DropdownOption<T extends string> {
    *  sorting in the timeline); `title` explains why. */
   disabled?: boolean;
   title?: string;
+  /** Quiet text at the row's right end, after the label (SettingRow: today's date in that format). */
+  hint?: string;
 }
 
 interface Props<T extends string> {
@@ -94,6 +96,7 @@ export default function Dropdown<T extends string>({
           {o.emoji && <span>{o.emoji}</span>}
           {o.icon}
           {o.label}
+          {o.hint && <span className="ml-auto pl-4 text-subtle tabular-nums">{o.hint}</span>}
         </button>
       ))}
     </div>

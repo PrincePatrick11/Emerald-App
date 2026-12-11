@@ -19,35 +19,55 @@ const INPUT_CLASS = 'input-field flex-1 min-w-0 rounded-md px-2.5 py-1.5 text-sm
 /**
  * Choose-folder button plus the folder the vault will actually land in.
  * Shared by the create row here, the add-vault backup import and the
- * Backup page in Settings — same choice, same display, same reset.
+ * backup plan in Settings — same choice, same display, same reset.
+ *
+ * `inline`: the folder as a value on one line before the buttons, for a
+ * settings row; when space runs short its parent path is shortened and the
+ * folder's own name stays (the full path in
+ * the tooltip). Otherwise it stands in full on a line of its own.
  */
 export function VaultLocationRow({
-  target, customPath, onPickFolder, onResetFolder,
+  target, customPath, onPickFolder, onResetFolder, inline = false,
 }: {
   target: string | null;
   customPath: string | null;
   onPickFolder: () => void;
   onResetFolder: () => void;
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const { parent: targetParent, leaf: targetLeaf } = splitPath(target ?? '');
+  const buttons = (
+    <div className="flex items-center gap-2 shrink-0">
+      <Button variant="secondary" className="shrink-0" onClick={onPickFolder}>
+        <FolderOpen size={14} />
+        {t('vault.chooseFolder')}
+      </Button>
+      {customPath && (
+        <Button variant="ghost" className="shrink-0" title={t('vault.defaultFolder')} aria-label={t('vault.defaultFolder')} onClick={onResetFolder}>
+          <RotateCcw size={14} />
+        </Button>
+      )}
+    </div>
+  );
+  if (inline) {
+    return (
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="flex min-w-0 max-w-[18rem] text-xs" title={target ?? undefined}>
+          <span className="text-subtle truncate">{targetParent}</span>
+          <span className="text-muted shrink-0 max-w-full truncate">{targetLeaf}</span>
+        </span>
+        {buttons}
+      </div>
+    );
+  }
   // The path appears in full length on a line of its own — `break-all`,
   // because a Windows path needs no spaces at which `break-words`
   // could wrap. Nothing is cut off: where the vault goes
   // has to be fully readable.
   return (
     <div className="space-y-1 min-w-0">
-      <div className="flex items-center gap-2">
-        <Button variant="secondary" className="shrink-0" onClick={onPickFolder}>
-          <FolderOpen size={14} />
-          {t('vault.chooseFolder')}
-        </Button>
-        {customPath && (
-          <Button variant="ghost" className="shrink-0" title={t('vault.defaultFolder')} aria-label={t('vault.defaultFolder')} onClick={onResetFolder}>
-            <RotateCcw size={14} />
-          </Button>
-        )}
-      </div>
+      {buttons}
       <span className="block text-xs break-all">
         <span className="text-subtle">{targetParent}</span>
         <span className="text-muted">{targetLeaf}</span>

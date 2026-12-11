@@ -45,9 +45,10 @@ export const SETTINGS_SECTIONS = [
   {
     id: 'backupPlan', icon: CalendarClock, labelKey: 'autoBackup.planTitle', helpKey: 'autoBackup.planHint', own: true, group: 'app',
     rows: [
-      { key: 'backupPlan.interval', labelKey: 'autoBackup.interval' },
-      { key: 'backupPlan.weekday', labelKey: 'autoBackup.weekday' },
+      { key: 'backupPlan.interval', labelKey: 'autoBackup.interval', helpKey: 'autoBackup.intervalHint' },
+      { key: 'backupPlan.weekday', labelKey: 'autoBackup.weekday', helpKey: 'autoBackup.weekdayHint' },
       { key: 'backupPlan.keep', labelKey: 'autoBackup.keep', helpKey: 'autoBackup.keepHint' },
+      // The search knows the tip; with a folder of one's own the row's "?" says `folderHint` instead.
       { key: 'backupPlan.folder', labelKey: 'autoBackup.folder', helpKey: 'autoBackup.folderTip' },
       { key: 'backupPlan.background', labelKey: 'autoBackup.background', helpKey: 'autoBackup.backgroundHint' },
     ],
@@ -226,12 +227,12 @@ export const VAULT_SETTINGS = [
     labelKey: 'settings.confirmExternalLinks', helpKey: 'settings.confirmExternalLinksHint', default: false,
   }),
 
-  // Entries
+  // Entries — one card without a title: each topic has a single setting.
   // Whether unknown names become new tags — typed into the tag field, from a
   // template, from a `.emerald` import. Off: only in the tags view. A backup
   // always brings its tags along.
   choiceSetting({
-    key: 'tags.createInline', section: 'entries', scope: 'vault', icon: Tag, card: 'settings.cardTags',
+    key: 'tags.createInline', section: 'entries', scope: 'vault', icon: Tag,
     labelKey: 'settings.tagCreation', helpKey: 'settings.tagCreationHint', default: true,
     options: [
       { value: true, label: (t) => t('settings.tagCreateInline'), title: (t) => t('settings.tagCreateInlineHint') },
@@ -240,19 +241,19 @@ export const VAULT_SETTINGS = [
   }),
   // What a new task starts with — the task dialog and every other way one is made.
   choiceSetting({
-    key: 'tasks.defaultPriority', section: 'entries', scope: 'vault', icon: Flag, card: 'settings.cardTasks',
+    key: 'tasks.defaultPriority', section: 'entries', scope: 'vault', icon: Flag,
     labelKey: 'settings.defaultPriority', helpKey: 'settings.defaultPriorityHint', default: 'medium' as TaskPriority,
     options: TASK_PRIORITIES.map((value) => ({ value, label: (t) => t(`tasks.priority.${value}`) })),
   }),
   // The page of every PDF export, on Windows and macOS alike.
   choiceSetting({
-    key: 'export.pdfPaper', section: 'entries', scope: 'vault', icon: FileText, card: 'settings.cardExport',
+    key: 'export.pdfPaper', section: 'entries', scope: 'vault', icon: FileText,
     labelKey: 'settings.pdfPaper', helpKey: 'settings.pdfPaperHint', default: 'a4' as PdfPaper,
     options: labelledOptions(PDF_PAPERS, (v) => `settings.pdfPaper${keyPart(v)}`),
   }),
   // Days until a trashed item is deleted for good when the vault opens; `null` = never.
   choiceSetting({
-    key: 'trash.retentionDays', section: 'entries', scope: 'vault', icon: Trash2, card: 'settings.cardTrash',
+    key: 'trash.retentionDays', section: 'entries', scope: 'vault', icon: Trash2,
     labelKey: 'settings.trashRetention', helpKey: 'settings.trashRetentionHint', default: 30,
     options: sizedOptions([7, 14, 30, 60, 90, null], (count, t) => t('settings.trashRetentionDays', { count }), 'settings.trashRetentionNever'),
     // Out of its row, "30 days" alone does not say what of.

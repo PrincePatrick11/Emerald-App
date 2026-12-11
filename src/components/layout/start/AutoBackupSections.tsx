@@ -213,7 +213,7 @@ export function BackupPlan() {
   return (
     // The section's heading names the plan and its "?" says what it applies to.
     <SettingsSection>
-      <SettingsRow icon={CalendarClock} label={t('autoBackup.interval')} setting="backupPlan.interval">
+      <SettingsRow icon={CalendarClock} label={t('autoBackup.interval')} help={t('autoBackup.intervalHint')} setting="backupPlan.interval">
         <SegmentedControl
           ariaLabel={t('autoBackup.interval')}
           options={BACKUP_INTERVAL_OPTIONS.map((interval) => ({
@@ -225,7 +225,7 @@ export function BackupPlan() {
       </SettingsRow>
       {/* The weekday belongs to "Weekly" and only shows with it. */}
       {settings.interval === 'weekly' && (
-        <SettingsRow icon={CalendarDays} label={t('autoBackup.weekday')} setting="backupPlan.weekday">
+        <SettingsRow icon={CalendarDays} label={t('autoBackup.weekday')} help={t('autoBackup.weekdayHint')} setting="backupPlan.weekday">
           <SegmentedControl
             ariaLabel={t('autoBackup.weekday')}
             options={weekdaysInLocaleOrder().map((day) => ({
@@ -245,8 +245,9 @@ export function BackupPlan() {
           onChange={(index) => void run('save', () => saveAutoBackupSettings(() => ({ keep: BACKUP_KEEP_OPTIONS[index] })))}
         />
       </SettingsRow>
-      <SettingsRow icon={Folder} label={t('autoBackup.folder')} help={settings.customDir ? undefined : t('autoBackup.folderTip')} setting="backupPlan.folder">
+      <SettingsRow icon={Folder} label={t('autoBackup.folder')} help={t(settings.customDir ? 'autoBackup.folderHint' : 'autoBackup.folderTip')} setting="backupPlan.folder">
         <VaultLocationRow
+          inline
           target={settings.customDir ?? t('autoBackup.ownFolder')}
           customPath={settings.customDir}
           onPickFolder={() => void run('folder', pickAutoBackupDir)}

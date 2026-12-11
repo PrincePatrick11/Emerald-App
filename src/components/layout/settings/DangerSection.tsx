@@ -28,16 +28,17 @@ export default function DangerSection({ vaultId, onRemoveVault }: SectionContent
   const vault = useVaultStore((s) => s.vaults.find((v) => v.id === vaultId));
   const [confirming, setConfirming] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
-  // `null` until probed: whether the folder holds the vault's database.
-  const [hasFiles, setHasFiles] = useState<boolean | null>(null);
+  // `null` until probed: whether the folder can be reached. A vault never
+  // opened has no database yet; its files can still be deleted (`delete_vault_files`).
+  const [reachable, setReachable] = useState<boolean | null>(null);
 
   const path = vault?.path;
   useEffect(() => {
     if (!path) return;
     let cancelled = false;
     probeVaultDir(path)
-      .then((probe) => { if (!cancelled) setHasFiles(probe.has_db); })
-      .catch(() => { if (!cancelled) setHasFiles(false); });
+      .then((probe) => { if (!cancelled) setReachable(probe.exists && !probe.denied); })
+      .catch(() => { if (!cancelled) setReachable(false); });
     return () => { cancelled = true; };
   }, [path]);
 
@@ -56,7 +57,7 @@ export default function DangerSection({ vaultId, onRemoveVault }: SectionContent
 
   const row = (kind: Action) => {
     const { icon: Icon, label, confirm, action } = ACTIONS[kind];
-    const help = kind === 'delete' && hasFiles === false ? 'settings.deleteVaultUnreachable' : ACTIONS[kind].help;
+    const help = kind === 'delete' && reachable === false ? 'settings.deleteVaultUnreachable' : ACTIONS[kind].help;
     return (
       <SettingsRow icon={Icon} label={t(label)} help={t(help)}>
         {confirming === kind ? (
@@ -69,7 +70,7 @@ export default function DangerSection({ vaultId, onRemoveVault }: SectionContent
         ) : (
           <Button
             tone="danger"
-            disabled={busy || confirming !== null || (kind === 'delete' && hasFiles !== true)}
+            disabled={busy || confirming !== null || (kind === 'delete' && reachable !== true)}
             onClick={() => setConfirming(kind)}
           >
             <Icon size={14} />

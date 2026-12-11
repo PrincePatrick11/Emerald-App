@@ -71,7 +71,7 @@ export interface ChoiceSetting<K extends string = string, T = unknown> extends S
   options: readonly ChoiceOption<T>[];
   /** `menu`: a menu to open instead of the segments — for options too many or too long to stand side by side. */
   display?: 'segments' | 'menu';
-  /** What the value looks like in use, shown grey before the control ("06.12.2026"). */
+  /** What the value looks like in use, shown grey before the control ("06.12.2026") and beside each option of a menu. */
   sample?(value: T, t: Translate): string;
 }
 

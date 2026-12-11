@@ -364,7 +364,7 @@ function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => vo
       <AddField
         asRow
         placeholder={t('tasks.dialog.addSubtask')}
-        onAdd={(title) => void createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
+        onAdd={(title) => createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
           .catch((e: unknown) => console.error('[TaskDialog] creating the subtask failed:', e))}
       />
     </SidebarGroup>

@@ -5,10 +5,13 @@ import {
 } from '../store/leaveGuardStore';
 import { flushDrafts } from '../store/draftStore';
 import { drainSerialized } from './serialize';
+import { flushPendingAdds } from './pendingAdds';
 
 /**
- * Before anything that closes every open page at once — vault switch,
- * replacing from a backup, update, closing the window: asks in turn about
+ * Before anything that closes every open page at once — a vault switch, the
+ * manual lock, opening Settings or the vault picker, a re-encryption, a replace
+ * or add-vault import, and through `settleBeforeExit` an update install and
+ * closing the window (`saveOpenEdits` instead for the automatic lock): asks in turn about
  * each running editing session with changes (`leaveGuardStore`), first the
  * page of the area worked in, then those of the other areas, then the
  * background tabs. The view switches there so that one can see what it is
@@ -16,8 +19,13 @@ import { drainSerialized } from './serialize';
  *
  * `false` as soon as someone chooses "Keep editing": then one is on exactly
  * that page, and the caller drops its plan.
+ *
+ * First, before any question switches tabs and unmounts them: a name left in
+ * an add field is added, as Enter would (`pendingAdds`) — also when the
+ * answer is "Keep editing".
  */
 export async function resolveOpenEdits(): Promise<boolean> {
+  await flushPendingAdds();
   const origin = getActiveTabId();
   const originArea = getFocusedArea();
   if (!(await confirmLeave(originArea))) return false;
@@ -46,9 +54,11 @@ export async function resolveOpenEdits(): Promise<boolean> {
  * editing", so the flow that asked drops its plan (a switch, an import), and
  * its page is saved below with the others. An edit in a background tab is a
  * draft: locking writes it, unlocking brings it back in its tab. A save that
- * fails leaves its draft; the lock goes ahead.
+ * fails leaves its draft; the lock goes ahead. A name left in an add field
+ * is added first (`pendingAdds`).
  */
 export async function saveOpenEdits(): Promise<void> {
+  await flushPendingAdds();
   useLeaveGuardStore.getState().question?.answer('stay');
   for (const areaId of guardedAreas()) {
     if (!leaveNeedsConfirm(areaId)) continue;

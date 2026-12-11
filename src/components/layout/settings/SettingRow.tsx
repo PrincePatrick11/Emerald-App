@@ -94,8 +94,11 @@ function ChoiceMenu({ def, value, label, onChange }: {
   onChange: (value: unknown) => void;
 }) {
   const { t } = useTranslation();
-  // Options by index: a value may be `null`, a number or a boolean.
-  const options = def.options.map((o, index) => ({ value: String(index), label: o.label(t), title: o.title?.(t) }));
+  // Options by index: a value may be `null`, a number or a boolean. Each with
+  // its sample, where the setting has one: what it would look like, chosen.
+  const options = def.options.map((o, index) => ({
+    value: String(index), label: o.label(t), title: o.title?.(t), hint: def.sample?.(o.value, t),
+  }));
   const current = String(def.options.findIndex((o) => o.value === value));
   return (
     <div className="w-56">

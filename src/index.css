@@ -2902,12 +2902,20 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
   background-color: var(--field-inset-bg);
 }
 
-.panel-field-label {
+/* Also a field's name inside a settings card (the password fields, `KeyField`). */
+.panel-field-label,
+.settings-card-body .label-xs {
   display: block;
   margin-bottom: 6px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
+}
+
+/* Normal case: it must not compete with the card's uppercase title. */
+.settings-card-body .label-xs {
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .panel-subheading {

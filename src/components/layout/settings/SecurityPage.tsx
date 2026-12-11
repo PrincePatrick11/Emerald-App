@@ -251,7 +251,8 @@ function EncryptedVaultSecurity({ vaultId, onBlockClose }: {
 
   return (
     <>
-      <SettingsSection title={t('security.access')}>
+      {/* The page's first card of rows: its title is the page's (`SettingsSection` in Documentation/components.md). */}
+      <SettingsSection>
         <SettingsRow
           icon={Smartphone}
           label={t('vaultKey.remember')}

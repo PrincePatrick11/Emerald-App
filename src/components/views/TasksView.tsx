@@ -158,10 +158,8 @@ export default function TasksView() {
     setAddingSubtask({ parentId: parent.id, token: ++subtaskFieldCount.current });
   };
 
-  const createSubtask = (parent: Task, title: string) => {
-    void createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
-      .catch((e: unknown) => console.error('[TasksView] creating the subtask failed:', e));
-  };
+  const createSubtask = (parent: Task, title: string) => createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
+    .catch((e: unknown) => console.error('[TasksView] creating the subtask failed:', e));
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
