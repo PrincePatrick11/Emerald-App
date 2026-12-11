@@ -247,7 +247,7 @@ export function applyEditorFontSize(size: EditorFontSize) {
 }
 
 /**
- * "Reduce motion" (Cockpit → Appearance): `data-reduce-motion` on the root,
+ * "Reduce motion" (Settings → Appearance): `data-reduce-motion` on the root,
  * which the stylesheet treats like the system's `prefers-reduced-motion` —
  * no animations, transitions or flashing. The system's wish keeps working
  * whether this is on or off.

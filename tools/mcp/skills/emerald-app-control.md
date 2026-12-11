@@ -1,6 +1,6 @@
 ---
 name: emerald-app-control
-description: Drives the Emerald Tauri/journal app through the emerald-devtools MCP server. Covers the rail with its views (All entries, Journal, Practice, Knowledge, own ones), the collections (Templates, Blocks, Symbols, Images, Categories, Tags), Tasks, Lexicon, Trash, the Start page (cockpit) with every setting, the one entry page, theme and language switching, and what to do when a native message stops the page.
+description: Drives the Emerald Tauri/journal app through the emerald-devtools MCP server. Covers the rail with its views (All entries, Journal, Practice, Knowledge, own ones), the collections (Templates, Blocks, Symbols, Images, Categories, Tags), Tasks, Lexicon, Trash, the start page with every setting, the one entry page, theme and language switching, and what to do when a native message stops the page.
 version: 1.0.0
 platforms: [windows, macos, linux]
 metadata:
@@ -142,9 +142,9 @@ where one only clicks, right-clicks or types, the tool is now the shorter way.
 - **Stack:** Tauri 2 + React 19 + Vite + Zustand + SQLite (local, SQLCipher through the app's own SQL layer in `db.rs`)
 - **Editor:** Tiptap (ProseMirror). Body = `<div class="tiptap ProseMirror" contenteditable="true">`
 - **Title:** `<input class="entry-view-title">` (placeholder "Untitled Entry" in English)
-- **i18n:** react-i18next, 4 languages (EN/DE/ES/FR), switchable live in the cockpit's foot (language menu)
+- **i18n:** react-i18next, 4 languages (EN/DE/ES/FR), switchable live on the settings page's foot (language menu)
 - **Themes:** "Emerald Noctis" (dark, default), "Emerald Parchment" (light)
-- **Persistence:** SQLite encrypted with SQLCipher, one `emerald.db` per vault; no sync (the cockpit lists Sync greyed out until v0.3.0)
+- **Persistence:** SQLite encrypted with SQLCipher, one `emerald.db` per vault; no sync (the settings page lists Sync greyed out until v0.3.0)
 - **Content model:** one kind of entry; the category decides what it is. Views are filtered views (by category and tag); collections (Tags, Categories, Images, Templates, Blocks, Lexicon, Symbols) have their own pages. Tasks are separate.
 - **Hot reload:** Vite reloads automatically on code changes in `src/`
 
@@ -171,7 +171,7 @@ that then appears in the head, or View → Properties, brings it back. Edit, Don
 (`button.edit-bar-done`), Delete and Cancel sit in the entry's header row.
 
 **Tabs:** `.tab-button` per open view, `button.tab-add` for a new one, `button.tab-close`.
-**The Start page has no rail** — it is the vault picker and the cockpit (open/new vault, the settings, design, automatic backup, language, updates). Its way back is the vault's name at the top left, the open vault's tile, or Escape.
+**The Start page has no rail** — it is the vault picker and the settings page (open/new vault, the settings, design, automatic backup, language, updates). Its way back is the vault's name at the top left, the open vault's tile, or Escape.
 **Title bar:** Menu (Switch Vault…, Check for Updates…, About, Edit, View), Search (global search modal), Back/Forward, Export (opens the export menu: this entry, a collective export or the whole database), Import (opens the import window; a file can also be dragged into the app window) — all `.rail-button` icon buttons, no longer four text menus.
 
 ### Selectors — the important part
@@ -202,7 +202,7 @@ Top to bottom the rail holds:
 | Categories | `lucide-folder-open` | collection |
 | Tags | `lucide-tag` | collection |
 | Trash | `lucide-trash2` | list |
-| Cockpit (start page, settings) | `lucide-layout-grid` | leaves the vault view |
+| Settings (start page) | `lucide-settings` | leaves the vault view, opens on General |
 
 `:has()` is supported by WebView2 — verified against the running build.
 
@@ -275,16 +275,17 @@ Tasks are grouped by category. "New task" (`button.sidebar-action-btn` in a grou
 
 ### Switch language
 ```js
-// The language belongs to the installation: its menu sits at the start page's bottom left.
-await mcp.call_tool("click", { selector: ".left-sidebar-rail button:has(.lucide-layout-grid)" });
-await mcp.call_tool("click", { selector: "button.start-foot-action[aria-haspopup='listbox']" });
+// The language belongs to the installation: on top of Settings → General.
+await mcp.call_tool("click", { selector: ".left-sidebar-rail button:has(.lucide-settings)" });
+// The rail's Settings button opens the settings page on General; the language row carries data-setting="language".
+await mcp.call_tool("click", { selector: ".settings-page-main [data-setting='language'] button" });
 // language names are shown natively, so the German option reads "Deutsch" in every language
 await mcp.call_tool("click", { selector: "text=Deutsch" });
 ```
-The settings are in the cockpit, the Start page (rail `lucide-layout-grid`). Its list has a line per section, `.cockpit-list-item[data-section=<id>]` (vault, appearance, editor, entries, images, areas, security, storage; sync is disabled); a click opens the section as a page: `.cockpit-nav-item[data-section=<id>]` on the left switches pages (also `danger`, `general`, `design` and `backup`, which have no line in the list — General opens from any page's navigation, with no vault through the Design or Backup card), the crumb `‹ Cockpit` or Escape goes back to the overview; the crumb's vault name (`.cockpit-crumb-vault`) is a dropdown that shows another vault's settings without opening it. A vault tile's pencil (`.picker-tile-actions button:has(.lucide-pencil)`) opens that vault's `vault` page. Each setting row carries `data-setting="<key>"` — `group.field` for a vault setting, the plain key (`startup`, `dateFormat`) for a device setting. The database export is in the export menu, restoring in Import, the automatic backup on the cockpit's `backup` page. There is no settings modal and no gear in the rail.
+The settings are one page, the start page (rail `lucide-settings`, which opens it on General). Its navigation on the left has the search, then APP (`general`, `design`, `backupPlan`, `updates`), then VAULT (`editor`, `entries`, `images`, `areas`, `security`, `backup`, `sync` disabled, `danger`) — greyed out while no vault is open — and at its foot `vaults`, the vault tiles; each is `.settings-page-nav-item[data-section=<id>]`. `‹ Back` (`.entry-back-link`) or Escape goes back to the vault. Each setting row carries `data-setting="<key>"` — `group.field` for a vault setting, the plain key (`startup`, `dateFormat`) for a device setting. The database export is in the export menu, restoring in Import, the automatic backup on the `backup` and `backupPlan` pages. There is no settings modal.
 
 ### Switch theme
-The theme choice is on the cockpit's Design card: a dot per theme (`.start-theme-dot`, title Noctis / Parchment) and a plus to import one; its Design page (`[data-section=design]`) lists them as cards.
+The theme choice is on the settings page's Design section (`[data-section=design]`): a card per theme (`button[aria-label=Noctis]`, `Parchment`) and one to import a theme.
 
 ### Trash → Restore
 ```js
@@ -324,7 +325,7 @@ stays in the DOM and visible, but `click` fails with "covered by div" — close 
 `press_key` `Escape` (reliable). Escape closes a dialog without saving.
 
 ### The Start page replaces the whole vault view
-No rail, no tabs. On a page of the cockpit, Escape goes to its overview; on the overview, Escape or the vault's name at the top left goes back to the vault.
+No rail, no tabs. On a page of the settings page, Escape goes to its overview; on the overview, Escape or the vault's name at the top left goes back to the vault.
 
 ### Reload = the reset button
 `navigate` to `http://localhost:<vite_port>/` (the port `status` names) remounts the app (React state gone, SQLite DB stays).
@@ -369,7 +370,7 @@ Call `status`, then check the UI with `eval`:
 
 ```js
 const icons = ['plus','layout-list','book-open','wand-sparkles','library','square-check-big','languages',
-               'copy-plus','box','shapes','images','folder-open','tag','trash2','layout-grid'];
+               'copy-plus','box','shapes','images','folder-open','tag','trash2','settings'];
 const missing = icons.filter(i => !document.querySelector(`.left-sidebar-rail button:has(.lucide-${i})`));
 document.querySelector('.left-sidebar-rail button:has(.lucide-wand-sparkles)').click();
 await new Promise(s => setTimeout(s, 700));
@@ -395,5 +396,5 @@ before running tests.
 | `click` says "covered by div" | A modal is open | Escape, or answer the modal |
 | Rail buttons do nothing | the Start page is showing (no rail) or a modal is open | open the vault; Escape |
 | The entry looks unsaved | The page is still in edit mode | click Done |
-| `Suchen...` instead of `Search...` | the language is set to German | intended, or switch back in the cockpit's foot (language menu) |
+| `Suchen...` instead of `Search...` | the language is set to German | intended, or switch back on the settings page's foot (language menu) |
 | `.ProseMirror` is null | no entry page is open, or it is still loading | `wait_for` it |

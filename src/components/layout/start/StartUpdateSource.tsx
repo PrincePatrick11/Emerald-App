@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 import Button from '../../ui/Button';
-import BlockCheckbox from '../../blocks/BlockCheckbox';
-import { asUpdateError, setUpdateSettings, updateSettings } from '../../../lib/updates';
+import { asUpdateError, setUpdateSettings } from '../../../lib/updates';
 
 /** Saving the source has codes of its own: the same words mean something else there. */
 const SOURCE_ERROR_KEYS: Record<string, string> = {
@@ -14,37 +13,28 @@ const SOURCE_ERROR_KEYS: Record<string, string> = {
 type Feedback = { kind: 'saved' } | { kind: 'error'; code: string } | null;
 
 /**
- * Where updates come from and whether the app looks on start, in the popover
- * of the foot's "Update server". Empty is the built-in source. It belongs to
- * the installation (`{appDataDir}/update.json`, `updates.rs`).
- * `onSourceChanged` lets the foot drop a result from the old source.
+ * The update server's address on the Updates section's source card. Empty is
+ * the built-in source. Saving goes through the updater (`set_update_settings`),
+ * which accepts only a complete https address; the check on start is passed
+ * along unchanged (`autoCheck`), as `update.json` holds both.
  */
-export default function StartUpdateSource({ onSourceChanged }: { onSourceChanged: () => void }) {
+export default function StartUpdateSource({ savedEndpoint, autoCheck, onSaved }: {
+  savedEndpoint: string;
+  autoCheck: boolean;
+  /** The address as saved — a change of source drops an earlier check's result. */
+  onSaved: (endpoint: string) => void;
+}) {
   const { t } = useTranslation();
-  const [endpoint, setEndpoint] = useState('');
-  const [savedEndpoint, setSavedEndpoint] = useState('');
-  const [autoCheck, setAutoCheck] = useState(true);
+  const [endpoint, setEndpoint] = useState(savedEndpoint);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
-  useEffect(() => {
-    updateSettings()
-      .then((s) => {
-        setEndpoint(s.endpoint);
-        setSavedEndpoint(s.endpoint);
-        setAutoCheck(s.auto_check);
-      })
-      .catch((e: unknown) => console.error('[updates] settings failed:', e));
-  }, []);
-
-  async function save(nextEndpoint: string, nextAutoCheck: boolean, { keepTyped = false } = {}) {
+  async function save(nextEndpoint: string) {
     setFeedback(null);
     try {
-      const saved = await setUpdateSettings(nextEndpoint, nextAutoCheck);
-      if (!keepTyped) setEndpoint(saved.endpoint);
-      setSavedEndpoint(saved.endpoint);
-      setAutoCheck(saved.auto_check);
+      const saved = await setUpdateSettings(nextEndpoint, autoCheck);
+      setEndpoint(saved.endpoint);
       setFeedback({ kind: 'saved' });
-      if (saved.endpoint !== savedEndpoint) onSourceChanged();
+      onSaved(saved.endpoint);
     } catch (e: unknown) {
       const err = asUpdateError(e);
       console.error('[updates] saving the source failed:', err.detail);
@@ -59,10 +49,9 @@ export default function StartUpdateSource({ onSourceChanged }: { onSourceChanged
           type="text"
           value={endpoint}
           onChange={(e) => { setEndpoint(e.target.value); setFeedback(null); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && endpoint.trim() !== savedEndpoint) void save(endpoint, autoCheck); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && endpoint.trim() !== savedEndpoint) void save(endpoint); }}
           placeholder={t('settings.updateSourcePlaceholder')}
           aria-label={t('settings.updateSource')}
-          autoFocus
           spellCheck={false}
           className="input-field settings-field flex-1 min-w-0"
         />
@@ -71,20 +60,15 @@ export default function StartUpdateSource({ onSourceChanged }: { onSourceChanged
           compact
           title={t('settings.updateSourceReset')}
           aria-label={t('settings.updateSourceReset')}
-          onClick={() => save('', autoCheck)}
+          onClick={() => save('')}
           disabled={savedEndpoint === '' && endpoint === ''}
         >
           <RotateCcw size={12} />
         </Button>
-        <Button tone="jade" className="shrink-0" onClick={() => save(endpoint, autoCheck)} disabled={endpoint.trim() === savedEndpoint}>
+        <Button tone="jade" className="shrink-0" onClick={() => save(endpoint)} disabled={endpoint.trim() === savedEndpoint}>
           {t('common.save')}
         </Button>
       </div>
-      <BlockCheckbox
-        checked={autoCheck}
-        onChange={(next) => save(savedEndpoint, next, { keepTyped: true })}
-        label={t('settings.updateAutoCheck')}
-      />
       {feedback?.kind === 'saved' && <p className="text-xs px-0.5 text-subtle">{t('settings.updateSourceSaved')}</p>}
       {feedback?.kind === 'error' && (
         <p className="text-xs px-0.5 text-danger">{t(SOURCE_ERROR_KEYS[feedback.code] ?? 'settings.updateSourceInvalid')}</p>

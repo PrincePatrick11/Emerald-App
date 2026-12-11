@@ -3,7 +3,7 @@ import { AlertTriangle, Check, CloudOff, type LucideIcon } from 'lucide-react';
 import HelpTip from './HelpTip';
 
 /**
- * A card of the cockpit's settings (Z9): a small uppercase title — with a "?"
+ * A card on the settings page (Z9): a small uppercase title — with a "?"
  * (`HelpTip`) for what the card is about, not a sentence under it — and below
  * it rows (`SettingsRow`, `SettingRow`) parted by fine lines, or free content
  * in `SettingsCardBody`. Without a title the rows start at the top.

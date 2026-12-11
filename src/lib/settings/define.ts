@@ -171,11 +171,12 @@ export function ownSetting<const K extends string, T>(d: Omit<OwnSetting<K, T>, 
 
 /**
  * A section of the settings. `own`: besides its rows it draws content of its
- * own (security, cleaning up the storage), registered under its id in
- * `SECTION_CONTENT` (`components/layout/settings/settingViews.tsx`). `placement: 'list'` is a
- * page of the settings and a line of the cockpit's overview; `page` only a page (the danger zone);
- * `apart` a page under the line, with design and backup (General); `elsewhere` is a place in the app that shows its
- * settings itself (the start page, the templates).
+ * own (security, cleaning up pictures, the backup), registered under its id in
+ * `SECTION_CONTENT` (`components/layout/settings/settingViews.tsx`). `group`
+ * is where the settings page lists it, and so what it promises without a word:
+ * `app` — this installation's, every setting in it a device one, open without
+ * a vault; `vault` — the open vault's, shown only while one is open;
+ * `elsewhere` — a place in the app that shows its settings itself (the templates).
  */
 export interface SectionDef {
   id: string;
@@ -183,11 +184,13 @@ export interface SectionDef {
   labelKey: string;
   helpKey?: string;
   own?: boolean;
-  /** Its content needs no `settings.json` — it keeps what it sets elsewhere
-   *  (the vault's name and sign in `vaults.json`): it opens for a vault whose
-   *  settings cannot be read, a folder that is missing or denied. */
-  withoutSettingsFile?: boolean;
-  placement: 'list' | 'page' | 'apart' | 'elsewhere';
+  group: 'app' | 'vault' | 'elsewhere';
+  /**
+   * Rows the section draws itself without a setting of the catalog behind
+   * them (the language, the updates), so the settings page's search finds them too:
+   * `key` is the row's `data-setting`.
+   */
+  rows?: readonly { key: string; labelKey: string; helpKey?: string }[];
 }
 
 /**

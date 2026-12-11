@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Loader2, Lock, LockOpen, ShieldCheck, Smartphone } from 'lucide-react';
+import { KeyRound, Loader2, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import Button from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import RecoveryKeyBox from '../RecoveryKeyBox';
@@ -8,92 +8,42 @@ import {
   KeyField, NewPasswordFields, ReencryptProgressLine, keyErrorText, newPasswordProblem, onEnter,
 } from '../vaultKeyParts';
 import { holdAutoLock } from '../../../lib/autoLock';
-import { isVaultRemembered, keychainAvailable, setVaultRemembered, vaultKeyStatus } from '../../../lib/vaultKeys';
+import { isVaultRemembered, keychainAvailable, setVaultRemembered } from '../../../lib/vaultKeys';
 import { useVaultStore } from '../../../store/vaultStore';
 import { useVaultKeyStore } from '../../../store/vaultKeyStore';
 import SettingsSection, { SettingsCardBody, SettingsRow, SettingsStatus } from './SettingsSection';
-import type { CockpitVaultProps, SectionContentProps } from './settingViews';
+import type { SettingsVaultProps, SectionContentProps } from './settingViews';
 import { settingsInSection } from '../../../lib/settings/catalog';
 import SettingRow from './SettingRow';
 
 /**
- * The cockpit vault's key: remember, lock, change password — or, for a plain
- * vault, encrypt it. A locked vault offers to unlock it: all of this needs it open.
+ * The open vault's key: remember, lock, change password — or, for a plain
+ * vault, encrypt it.
  *
  * Changing the password re-encrypts the vault under a new key and brings a
  * new recovery key; so does encrypting. It is shown here until it is
  * confirmed to be stored — for that long, and while the run is going,
  * `onBlockClose` keeps the section open.
  */
-export default function SecurityPage({ vaultId, vaultOpen, onOpenVault, onBlockClose }: SectionContentProps) {
-  const { t } = useTranslation();
+export default function SecurityPage({ vaultId, onBlockClose }: SectionContentProps) {
   // As the gate found it on opening; `undefined` would offer what may not apply.
   const encrypted = useVaultKeyStore((s) => s.encrypted[vaultId]);
   // The encrypt section stays until its recovery key is confirmed, although
   // the reopened vault already counts as encrypted.
   const [encrypting, setEncrypting] = useState(false);
-  const closedEncrypted = useClosedVaultEncrypted(vaultId, vaultOpen);
 
-  if (!vaultId) return null;
-  if (!vaultOpen) {
-    if (closedEncrypted === undefined) return null;
-    // A vault the cockpit shows without having it open (the crumb's choice):
-    // locked only if it has a password; a plain one is merely not open.
-    return (
-      <SettingsSection title={t('security.access')}>
-        {closedEncrypted ? (
-          <SettingsRow icon={Lock} label={t('security.lockedRow')} help={t('security.lockedHint')}>
-            <Button tone="jade" onClick={onOpenVault}>
-              <LockOpen size={14} />
-              {t('security.unlock')}
-            </Button>
-          </SettingsRow>
-        ) : (
-          <SettingsRow icon={ShieldCheck} label={t('security.closedRow')} help={t('security.closedHint')}>
-            <Button tone="jade" onClick={onOpenVault}>{t('security.open')}</Button>
-          </SettingsRow>
-        )}
-      </SettingsSection>
-    );
-  }
-  if (encrypted === undefined) return null;
+  if (!vaultId || encrypted === undefined) return null;
   return encrypted && !encrypting
     ? <EncryptedVaultSecurity vaultId={vaultId} onBlockClose={onBlockClose} />
     : <EncryptSection vaultId={vaultId} onBlockClose={onBlockClose} onStarted={() => setEncrypting(true)} onFinished={() => setEncrypting(false)} />;
 }
 
-/** The section's value: encrypted or not, or locked. */
-export function SecurityValue({ vaultId, vaultOpen }: CockpitVaultProps) {
+/** The section's value: encrypted or not. */
+export function SecurityValue({ vaultId }: SettingsVaultProps) {
   const { t } = useTranslation();
   const encrypted = useVaultKeyStore((s) => s.encrypted[vaultId]);
-  const closedEncrypted = useClosedVaultEncrypted(vaultId, vaultOpen);
-  if (!vaultId) return null;
-  if (!vaultOpen) {
-    if (closedEncrypted === undefined) return null;
-    return <>{t(closedEncrypted ? 'security.stateLocked' : 'security.statePlain')}</>;
-  }
-  if (encrypted === undefined) return null;
+  if (!vaultId || encrypted === undefined) return null;
   return <>{t(encrypted ? 'security.stateEncrypted' : 'security.statePlain')}</>;
-}
-
-/**
- * Whether a vault that is not open has a password — asked of the vault's
- * folder, since the gate only knows the vaults it opened. `undefined` while
- * asking, and for an open vault (the gate's answer applies there).
- */
-function useClosedVaultEncrypted(vaultId: string, vaultOpen: boolean): boolean | undefined {
-  const [answer, setAnswer] = useState<{ vaultId: string; encrypted: boolean } | null>(null);
-  useEffect(() => {
-    if (!vaultId || vaultOpen) return;
-    let live = true;
-    vaultKeyStatus(vaultId).then(
-      (status) => { if (live) setAnswer({ vaultId, encrypted: status.encrypted }); },
-      // Unreadable: the old answer — locked — keeps its Unlock, which then says why.
-      () => { if (live) setAnswer({ vaultId, encrypted: true }); },
-    );
-    return () => { live = false; };
-  }, [vaultId, vaultOpen]);
-  return !vaultOpen && answer?.vaultId === vaultId ? answer.encrypted : undefined;
 }
 
 /**

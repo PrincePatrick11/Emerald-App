@@ -5,7 +5,7 @@ import { BADGE_SIGN_SIZE, VaultSign, vaultColorStyle } from './VaultSign';
 import type { VaultLook } from '../../lib/vaultSymbols';
 
 /** The badge doubles as the trigger of the sign-and-colour picker — in the
- *  create row of the vault tiles, and in the cockpit's Vault section. */
+ *  create row of the vault tiles, and in the Vault section of Settings. */
 export default function VaultLookField({ look, name, onChange, anchorRef }: {
   look: VaultLook;
   name: string;

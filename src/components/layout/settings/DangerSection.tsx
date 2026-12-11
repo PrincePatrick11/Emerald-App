@@ -17,7 +17,7 @@ const ACTIONS: Record<Action, { icon: LucideIcon; label: string; help: string; c
 };
 
 /**
- * The cockpit's danger zone for the vault it shows: taking it off the list
+ * The settings page's danger zone for the vault it shows: taking it off the list
  * ("Entfernen" — the folder stays and can be opened again) and deleting it
  * ("Löschen" — database and images are gone for good). Each asks once more
  * in its row. Opens for a vault whose folder is missing too: it can be

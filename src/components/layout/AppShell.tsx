@@ -191,9 +191,9 @@ export default function AppShell() {
       const vaultState = useVaultStore.getState();
       const active = activeVault(vaultState);
       if (!active) return;
-      // "At startup: show the cockpit" — the vault open last stays chosen
+      // "At startup: show the settings page" — the vault open last stays chosen
       // there, unopened, as after a cancelled password.
-      if (useDeviceStore.getState().settings.startup === 'cockpit') return closeToSetup(active.id);
+      if (useDeviceStore.getState().settings.startup === 'settings') return closeToSetup(active.id);
       // Before anything else: an encrypted vault has to be unlocked before
       // drafts or the database are read. Whoever cancels picks another one in
       // the vault picker — the saved active vault stays until it is switched
@@ -356,7 +356,7 @@ export default function AppShell() {
   // as they are, so going back mounts the same tabs again.
   if (!vaultsLoaded) return chrome(<main className="app-main flex-1 min-h-0" />);
   // Locked: none of the content stays standing behind the password prompt —
-  // the cockpit's neither, where a lock can start (a tile, Security) or find it
+  // nor Settings, where a lock can start (a tile, Security) or find it
   // open (the lock after a while without input).
   if (vaultLocked) return chrome(<main className="app-main flex-1 min-h-0" />);
   if (needsVault || pickerOpen) return chrome(<VaultPicker />, true);

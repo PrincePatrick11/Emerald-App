@@ -9,8 +9,8 @@ import { resolveThemeChoice, systemPrefersDark, type ThemeSelection } from '../t
 
 /**
  * What belongs to this installation rather than to a vault: the language, the
- * theme with the custom themes, how the app starts, how dates are written,
- * reduced motion — described in `settings/catalog.ts` with the scope `device`.
+ * theme with the custom themes, the interface's font and size, how the app
+ * starts, how dates are written, reduced motion — described in `settings/catalog.ts` with the scope `device`.
  *
  * `{appDataDir}/device.json`, next to `vaults.json` and `update.json`, so it
  * is there before any vault is unlocked — the start page and the loading
@@ -46,6 +46,10 @@ const DEVICE_MIRROR_KEYS = {
   darkTheme: 'theme-dark',
   customThemes: 'custom-themes',
   reduceMotion: 'reduce-motion',
+  // The same keys the vault's mirror used while these were vault settings: an
+  // installation from before takes the last vault's font and size from them.
+  uiFont: 'ui-font-id',
+  uiScale: 'ui-scale',
 } as const;
 
 /** The file or the mirror, each value through its description. */
@@ -95,6 +99,8 @@ export function readDeviceMirror(): DeviceSettings {
     darkTheme: readMirrorKey(DEVICE_MIRROR_KEYS.darkTheme),
     customThemes,
     reduceMotion: readMirrorKey(DEVICE_MIRROR_KEYS.reduceMotion) === 'true',
+    uiFont: readMirrorKey(DEVICE_MIRROR_KEYS.uiFont),
+    uiScale: readMirrorKey(DEVICE_MIRROR_KEYS.uiScale),
   });
 }
 
@@ -106,6 +112,8 @@ export function writeDeviceMirror(settings: DeviceSettings): void {
     localStorage.setItem(DEVICE_MIRROR_KEYS.darkTheme, settings.darkTheme);
     localStorage.setItem(DEVICE_MIRROR_KEYS.customThemes, JSON.stringify(settings.customThemes));
     localStorage.setItem(DEVICE_MIRROR_KEYS.reduceMotion, String(settings.reduceMotion));
+    localStorage.setItem(DEVICE_MIRROR_KEYS.uiFont, settings.uiFont);
+    localStorage.setItem(DEVICE_MIRROR_KEYS.uiScale, String(settings.uiScale));
   } catch {
     // Without the mirror, at worst the default theme flashes on the next start.
   }
@@ -121,12 +129,50 @@ type DeviceSettingsRead =
   | { kind: 'found'; settings: DeviceSettings }
   | { kind: 'corrupt' };
 
+/**
+ * The file's settings, a setting it does not hold yet taken from the mirror
+ * rather than its default — a setting that became the device's after the
+ * file was written (the interface's font and size, once each vault's) keeps
+ * what the mirror last showed.
+ */
+function withMirrorFor(raw: unknown): DeviceSettings {
+  const file = normalizeDeviceSettings(raw);
+  const root = asRecord(raw);
+  const mirror = readDeviceMirror();
+  const missing = Object.keys(DEVICE_MIRROR_KEYS).filter((key) => !(key in root)) as (keyof typeof DEVICE_MIRROR_KEYS)[];
+  takenFromVault = missing.filter((key): key is FromVaultKey => FROM_VAULT_KEYS.includes(key as FromVaultKey));
+  return missing.length ? { ...file, ...Object.fromEntries(missing.map((key) => [key, mirror[key]])) } : file;
+}
+
+/** The device settings that were each vault's appearance until 0.2.x. */
+const FROM_VAULT_KEYS = ['uiFont', 'uiScale'] as const;
+type FromVaultKey = (typeof FROM_VAULT_KEYS)[number];
+/** Of them, those `device.json` did not hold yet when it was read. */
+let takenFromVault: FromVaultKey[] = [];
+
+/**
+ * The interface font and size an older vault kept for itself, for those the
+ * device has not held yet — once, from the first vault opened after the
+ * update. The mirror's value stands in until then, but it may be the
+ * defaults: the old version reset it whenever no vault was open.
+ * `{}` once taken, or when there is nothing to take.
+ */
+export function takeVaultAppearance(vaultAppearance: unknown): Partial<Pick<DeviceSettings, FromVaultKey>> {
+  if (!takenFromVault.length) return {};
+  const old = asRecord(vaultAppearance);
+  const keys = takenFromVault.filter((key) => key in old);
+  takenFromVault = [];
+  if (!keys.length) return {};
+  const normalized = normalizeDeviceSettings(Object.fromEntries(keys.map((key) => [key, old[key]])));
+  return Object.fromEntries(keys.map((key) => [key, normalized[key]]));
+}
+
 export async function readDeviceSettings(): Promise<DeviceSettingsRead> {
   const read = await invoke<VaultFileRead>('read_device_settings');
   if (read.kind === 'missing') return { kind: 'missing' };
   if (read.kind === 'found') {
     try {
-      return { kind: 'found', settings: normalizeDeviceSettings(JSON.parse(read.contents)) };
+      return { kind: 'found', settings: withMirrorFor(JSON.parse(read.contents)) };
     } catch (err) {
       console.warn('[device] unreadable device.json', err);
     }

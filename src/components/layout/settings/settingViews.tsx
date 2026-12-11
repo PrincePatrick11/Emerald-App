@@ -4,9 +4,12 @@ import type { OwnSectionId, SectionId } from '../../../lib/settings/catalog';
 import EmojiDefaultsList from './EmojiDefaultsList';
 import SecurityPage, { SecurityValue } from './SecurityPage';
 import StorageCleanup from './StorageCleanup';
-import VaultSection from './VaultSection';
 import DangerSection from './DangerSection';
 import { EditorSample, ImageFlow } from './SectionIntros';
+import DesignThemes from '../start/DesignThemes';
+import UpdatesSection from '../start/UpdatesSection';
+import { LanguageCard } from '../start/StartLanguage';
+import { BackupPlan, VaultBackup } from '../start/AutoBackupSections';
 
 /**
  * What the catalog's descriptions cannot draw by themselves, registered under
@@ -24,44 +27,43 @@ export const LIST_VIEWS: Record<ListViewId, ComponentType<ListViewProps>> = {
   emojiDefaults: EmojiDefaultsList as ComponentType<ListViewProps>,
 };
 
-/** The vault the cockpit shows the settings of. */
-export interface CockpitVaultProps {
-  /** `''` when there is none. */
+/** The vault the settings page shows the settings of: the open one. */
+export interface SettingsVaultProps {
+  /** `''` when there is none — then only the app's sections show. */
   vaultId: string;
-  /** Unlocked and loaded — what needs its database waits for that. */
-  vaultOpen: boolean;
 }
 
-/** What a section with content of its own gets from the cockpit around it. */
-export interface SectionContentProps extends CockpitVaultProps {
-  /** Opens the vault (asking for its password) — for what needs it open. */
-  onOpenVault: () => void;
+/** What a section with content of its own gets from the settings page around it. */
+export interface SectionContentProps extends SettingsVaultProps {
   /** Holds the section while `true` — a recovery key not yet stored, a re-encryption under way. */
   onBlockClose: (blocked: boolean) => void;
-  /** Removes the vault from the list — with its files on `deleteFiles` — and goes back to the overview. */
+  /** Removes the vault from the list — with its files on `deleteFiles` — and goes back to the vaults. */
   onRemoveVault: (deleteFiles: boolean) => Promise<void>;
 }
 
 /** A section's own content, drawn after its rows. */
 export const SECTION_CONTENT: Record<OwnSectionId, ComponentType<SectionContentProps>> = {
-  vault: VaultSection,
-  danger: DangerSection,
+  backupPlan: BackupPlan,
+  updates: UpdatesSection,
+  images: StorageCleanup,
   security: SecurityPage,
-  storage: StorageCleanup,
+  backup: VaultBackup,
+  danger: DangerSection,
 };
 
 /** A card above a section's rows that shows what they do: a sample, a chain. */
 export const SECTION_INTRO: Partial<Record<SectionId, ComponentType>> = {
+  general: LanguageCard,
+  design: DesignThemes,
   editor: EditorSample,
   images: ImageFlow,
 };
 
 /**
- * The short value of a section whose rows do not say it — shown grey in the
- * cockpit's list and beside the section's heading. The others show their
- * settings' values (`SectionSummary`).
+ * The short value of a section whose rows do not say it, beside the
+ * section's heading on the settings page.
  */
-export const SECTION_VALUE: Partial<Record<SectionId, ComponentType<CockpitVaultProps>>> = {
+export const SECTION_VALUE: Partial<Record<SectionId, ComponentType<SettingsVaultProps>>> = {
   security: SecurityValue,
 };
 

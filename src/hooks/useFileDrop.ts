@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { isWindows } from '../lib/platform';
-import { useSettingsStore } from '../store/settingsStore';
+import { useDeviceStore } from '../store/deviceStore';
 
 /**
  * A position of Tauri's drag-drop event in the page's CSS pixels. The event
@@ -11,7 +11,7 @@ import { useSettingsStore } from '../store/settingsStore';
  * (wry: `wkwebview/drag_drop.rs`, `webkitgtk/drag_drop.rs`).
  */
 export function dropPositionToCss(position: { x: number; y: number }): { x: number; y: number } {
-  const factor = isWindows ? window.devicePixelRatio : useSettingsStore.getState().settings.appearance.uiScale / 100;
+  const factor = isWindows ? window.devicePixelRatio : useDeviceStore.getState().settings.uiScale / 100;
   return { x: position.x / factor, y: position.y / factor };
 }
 

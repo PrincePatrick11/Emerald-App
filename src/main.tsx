@@ -13,7 +13,7 @@ import { mirrorExistedAtBoot, readDeviceMirror, shownTheme } from "./lib/deviceS
 import { platformName } from "./lib/platform";
 import { initSplash } from "./lib/splash";
 
-// The device's theme and the last opened vault's fonts before the first
+// The device's theme and interface font and the last opened vault's editor font before the first
 // render, from their localStorage mirrors: `device.json` and the vault's
 // settings are only read once the app runs, and nothing should flash until
 // then (not even on the start page).
@@ -21,9 +21,9 @@ const bootDevice = readDeviceMirror();
 const bootAppearance = readAppearanceMirror();
 applyTheme(shownTheme(bootDevice), bootDevice.customThemes);
 applyReduceMotion(bootDevice.reduceMotion);
-applyUIFont(bootAppearance.uiFont);
+applyUIFont(bootDevice.uiFont);
 applyEditorFont(bootAppearance.editorFont);
-applyUIScale(bootAppearance.uiScale);
+applyUIScale(bootDevice.uiScale);
 applyEditorFontSize(bootAppearance.editorFontSize);
 
 // Expose the platform to CSS (html[data-platform='macos'] reserves room for

@@ -499,7 +499,7 @@ function changeVaultsFile(change: (data: VaultsFile) => VaultsFile): Promise<voi
   });
 }
 
-/** Edits a vault's display fields — the cockpit's Vault section saves each pick on its own. */
+/** Edits a vault's display fields — the settings page's Vault section saves each pick on its own. */
 export function updateVault(id: string, patch: VaultPatch): Promise<void> {
   return changeVaultsFile((data) => ({
     ...data,

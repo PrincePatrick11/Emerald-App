@@ -1,80 +1,85 @@
 import { create } from 'zustand';
 import { resolveOpenEdits } from '../lib/openEdits';
-import type { CockpitPageId } from '../components/layout/start/cockpitPages';
-import { stopViewingVaultSettings } from './viewedSettingsStore';
+import type { SettingsPageId } from '../components/layout/start/settingsPages';
+
+const VAULTS_PAGE = 'vaults';
 
 /** What the start page turns to when it opens: a check for updates. */
 type StartFocus = 'updates';
 
 /**
- * Whether the start page — the cockpit: vaults, settings, design, backup —
- * was asked for while a vault is open, what it should turn to, and which of
- * its pages is open.
+ * Whether the start page — the settings page: one page of the app's and the open
+ * vault's settings, and the choice of vault — was asked for while a vault is
+ * open, what it should turn to, and which of its pages is open.
  *
  * Without an open vault `AppShell` shows it anyway — on a first start, after
  * the last vault was removed, or when the vault to start with could not be
  * opened. `open` is only the way in by hand: menu Emerald → "Switch vault…",
- * "About Emerald App", "Check for Updates…", and the cockpit button at the
+ * "About Emerald App", "Check for Updates…", and the Settings button at the
  * bottom of the rail (with its update dot, the page opens checking; with the
- * backup's failure dot, on the backup page).
+ * backup's failure dot, on the open vault's Backup section when that vault
+ * failed, else on the Backup plan).
  */
 interface VaultPickerStore {
   open: boolean;
   /** Taken by the part it names (`takeStartFocus`), so it acts once. */
   focus: StartFocus | null;
-  /** The cockpit page open beside the overview (`start/cockpitPages.ts`); `null`: the overview. */
-  page: CockpitPageId | null;
-  /** Said once at the top of the list: why it came up instead of the vault. */
+  /** The open page of Settings (`start/settingsPages.ts`); "Vaults" unless asked otherwise. */
+  page: SettingsPageId;
+  /** Said once above the vaults: why the settings page came up instead of the vault. */
   notice: string | null;
   /**
-   * The cockpit was opened straight from the open vault on a page (the rail's
-   * button set to "Settings"): the way back — the crumb, Escape — leads to the
-   * vault, not to the overview. Kept across its pages; cleared on the
-   * overview and when the cockpit closes.
+   * The open page must not be left: a recovery key not yet stored, a
+   * re-encryption or an update install under way. Held here, not in the
+   * picker, so the menu's ways in (About, Switch vault, Check for Updates)
+   * cannot turn the page away either.
    */
-  fromVault: boolean;
+  blocked: boolean;
 }
 
-export const useVaultPickerStore = create<VaultPickerStore>(() => ({ open: false, focus: null, page: null, notice: null, fromVault: false }));
+export const useVaultPickerStore = create<VaultPickerStore>(() => ({
+  open: false, focus: null, page: VAULTS_PAGE, notice: null, blocked: false,
+}));
 
 /**
  * Settles the open edits first, as a switch does — the start page hides every
  * page, and a vault chosen there closes them all. `false` if someone keeps
- * editing. `'updates'` turns to the check for updates, which sits in the foot
- * of every page; `'backup'` opens the backup page.
+ * editing. `'updates'` turns to the check for updates on the Updates page; `'backup'` opens the vault's backup page, `'backupPlan'` the
+ * backup plan with every vault's failure.
  */
-export async function openVaultPicker(target?: StartFocus | 'backup'): Promise<boolean> {
-  const state = useVaultPickerStore.getState();
+export async function openVaultPicker(target?: StartFocus | 'backup' | 'backupPlan'): Promise<boolean> {
   const focus = target === 'updates' ? target : null;
-  const page = target === 'backup' ? target : state.page;
+  const page: SettingsPageId = target === 'updates' ? 'updates' : target === 'backup' || target === 'backupPlan' ? target : VAULTS_PAGE;
+  const state = useVaultPickerStore.getState();
   if (state.open) {
-    useVaultPickerStore.setState({ page, ...(focus && { focus }) });
+    // Already up: a way in without a target leaves the page as it is, and a
+    // page that must not be left stays.
+    if (target && !state.blocked) useVaultPickerStore.setState({ page, ...(focus && { focus }) });
     return true;
   }
   if (!(await resolveOpenEdits())) return false;
-  useVaultPickerStore.setState({ open: true, notice: null, page, focus, fromVault: false });
+  useVaultPickerStore.setState({ open: true, notice: null, page, focus });
   return true;
 }
 
-/**
- * The rail's cockpit button set to "Settings" (`cockpitButton`): the open
- * vault's settings at their first section, with the way back to the vault.
- */
-export async function openVaultSettings(): Promise<boolean> {
+/** The rail's Settings button: the settings page, opened on General. */
+export async function openSettings(): Promise<boolean> {
   if (useVaultPickerStore.getState().open) return true;
   if (!(await resolveOpenEdits())) return false;
-  useVaultPickerStore.setState({ open: true, notice: null, page: 'vault', focus: null, fromVault: true });
+  useVaultPickerStore.setState({ open: true, notice: null, page: 'general', focus: null });
   return true;
 }
 
-/** Opens a page of the cockpit; `null` goes back to the overview, which shows the open vault's settings again. */
-export function openCockpitPage(page: CockpitPageId | null): void {
-  if (page === null) {
-    stopViewingVaultSettings();
-    useVaultPickerStore.setState({ page, fromVault: false });
-    return;
-  }
+/** Opens a page of Settings. */
+export function openSettingsPage(page: SettingsPageId): void {
+  const state = useVaultPickerStore.getState();
+  if (state.blocked && page !== state.page) return;
   useVaultPickerStore.setState({ page });
+}
+
+/** Holds the open page (`blocked`) or lets it go. */
+export function setSettingsBlocked(blocked: boolean): void {
+  useVaultPickerStore.setState({ blocked });
 }
 
 /** Clears the focus once its part has acted on it. */
@@ -83,6 +88,5 @@ export function takeStartFocus(): void {
 }
 
 export function closeVaultPicker(): void {
-  stopViewingVaultSettings();
-  useVaultPickerStore.setState({ open: false, notice: null, focus: null, page: null, fromVault: false });
+  useVaultPickerStore.setState({ open: false, notice: null, focus: null, page: VAULTS_PAGE, blocked: false });
 }

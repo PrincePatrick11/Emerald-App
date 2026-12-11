@@ -1,7 +1,7 @@
 import {
-  ALargeSmall, BookOpen, Calendar, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, HardDrive, History,
-  Image, Languages, LayoutGrid, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play,
-  Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type, Vault as VaultIcon,
+  ALargeSmall, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
+  Image, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
+  Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
   Weight, WholeWord, Wind,
 } from 'lucide-react';
 import { LANGUAGE_OPTIONS, type AppLanguage } from '../../i18n';
@@ -32,27 +32,51 @@ import {
 // ── Sections ──────────────────────────────────────────────────────────────────
 
 export const SETTINGS_SECTIONS = [
-  // The vault itself — its name, its sign and colour (`VaultSection`): kept in `vaults.json`, not a setting.
-  { id: 'vault', icon: VaultIcon, labelKey: 'settings.sectionVault', own: true, withoutSettingsFile: true, placement: 'list' },
-  { id: 'appearance', icon: Type, labelKey: 'settings.sectionAppearance', placement: 'list' },
-  { id: 'editor', icon: PenLine, labelKey: 'settings.sectionEditor', helpKey: 'settings.sectionEditorHint', placement: 'list' },
-  { id: 'entries', icon: FileText, labelKey: 'settings.sectionEntries', placement: 'list' },
-  { id: 'images', icon: Image, labelKey: 'settings.sectionImages', helpKey: 'settings.imagesHint', placement: 'list' },
-  { id: 'areas', icon: Columns2, labelKey: 'settings.sectionAreas', placement: 'list' },
-  { id: 'security', icon: ShieldCheck, labelKey: 'settings.pageSecurity', own: true, placement: 'list' },
-  { id: 'storage', icon: HardDrive, labelKey: 'settings.storage', own: true, placement: 'list' },
+  // APP — this installation's own; they open with no vault at all. Every setting in them is a device one.
+  // The language on top (`SECTION_INTRO`: `LanguageCard`), then start, date and time.
+  {
+    id: 'general', icon: Sun, labelKey: 'settings.sectionGeneral', group: 'app',
+    rows: [{ key: 'language', labelKey: 'settings.language', helpKey: 'settings.languageHint' }],
+  },
+  // The themes first (`SECTION_INTRO`), then the interface's font, size and motion.
+  { id: 'design', icon: SwatchBook, labelKey: 'start.design', group: 'app' },
+  // The automatic backup's plan, shared by every vault backed up (`BackupPlan`); whether a
+  // vault is one of them is its own Backup page's. Its values live in `auto-backup.json`.
+  {
+    id: 'backupPlan', icon: CalendarClock, labelKey: 'autoBackup.planTitle', helpKey: 'autoBackup.planHint', own: true, group: 'app',
+    rows: [
+      { key: 'backupPlan.interval', labelKey: 'autoBackup.interval' },
+      { key: 'backupPlan.weekday', labelKey: 'autoBackup.weekday' },
+      { key: 'backupPlan.keep', labelKey: 'autoBackup.keep', helpKey: 'autoBackup.keepHint' },
+      { key: 'backupPlan.folder', labelKey: 'autoBackup.folder', helpKey: 'autoBackup.folderTip' },
+      { key: 'backupPlan.background', labelKey: 'autoBackup.background', helpKey: 'autoBackup.backgroundHint' },
+    ],
+  },
+  // The installed version, the check and install, the check on start, the source (`UpdatesSection`).
+  {
+    id: 'updates', icon: RefreshCw, labelKey: 'settings.updates', own: true, group: 'app',
+    rows: [
+      { key: 'updates.version', labelKey: 'settings.installedVersion' },
+      { key: 'updates.check', labelKey: 'settings.updateCheckLabel', helpKey: 'settings.updateCheckHint' },
+      { key: 'updates.autoCheck', labelKey: 'settings.updateAutoCheck', helpKey: 'settings.updateAutoCheckHint' },
+      { key: 'updates.source', labelKey: 'start.updateServer', helpKey: 'settings.updateSourceHint' },
+    ],
+  },
+  // VAULT — the open vault's: shown only while one is open.
+  { id: 'editor', icon: PenLine, labelKey: 'settings.sectionEditor', helpKey: 'settings.sectionEditorHint', group: 'vault' },
+  { id: 'entries', icon: FileText, labelKey: 'settings.sectionEntries', group: 'vault' },
+  // Its own part: cleaning up pictures nothing uses any more (`StorageCleanup`).
+  { id: 'images', icon: Image, labelKey: 'settings.sectionImages', helpKey: 'settings.imagesHint', own: true, group: 'vault' },
+  { id: 'areas', icon: Columns2, labelKey: 'settings.sectionAreas', group: 'vault' },
+  { id: 'security', icon: ShieldCheck, labelKey: 'settings.pageSecurity', own: true, group: 'vault' },
+  // This vault's automatic backup (`VaultBackup`); the plan it follows is General's.
+  { id: 'backup', icon: Archive, labelKey: 'start.backup', own: true, group: 'vault' },
   // Comes with a later version: listed, not yet to open (`SECTION_SOON`).
-  { id: 'sync', icon: Cloud, labelKey: 'settings.pageSync', placement: 'list' },
-  // Removing and deleting the vault (`DangerSection`): a page of the cockpit, not a line of its overview.
-  { id: 'danger', icon: TriangleAlert, labelKey: 'settings.dangerZone', own: true, withoutSettingsFile: true, placement: 'page' },
-  // This installation's own (start, date and time, the rail's cockpit button): first under the
-  // line, before design and backup — only in a page's navigation, not on the overview.
-  { id: 'general', icon: Sun, labelKey: 'settings.sectionGeneral', placement: 'apart' },
-  // Shown elsewhere: the cockpit's foot has the language, its design page the theme, the templates their default.
-  // These exist only so their `own` settings can say where they are shown; the settings list shows none of them.
-  { id: 'language', icon: Languages, labelKey: 'settings.language', placement: 'elsewhere' },
-  { id: 'design', icon: SwatchBook, labelKey: 'start.design', placement: 'elsewhere' },
-  { id: 'templates', icon: FileText, labelKey: 'settings.groupTemplates', placement: 'elsewhere' },
+  { id: 'sync', icon: Cloud, labelKey: 'settings.pageSync', group: 'vault' },
+  // Removing and deleting the vault (`DangerSection`).
+  { id: 'danger', icon: TriangleAlert, labelKey: 'settings.dangerZone', own: true, group: 'vault' },
+  // Shown elsewhere: the templates have their default. Exists only so its `own` setting can say where it is shown.
+  { id: 'templates', icon: FileText, labelKey: 'settings.groupTemplates', group: 'elsewhere' },
 ] as const satisfies readonly SectionDef[];
 
 export type SectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
@@ -137,13 +161,9 @@ export type PdfPaper = (typeof PDF_PAPERS)[number];
 export const AUTO_LOCK_MINUTES = [null, 5, 15, 30, 60] as const;
 export type AutoLockMinutes = (typeof AUTO_LOCK_MINUTES)[number];
 
-/** What the app shows when it starts: the vault open last, or the cockpit. */
-export const STARTUP_CHOICES = ['lastVault', 'cockpit'] as const;
+/** What the app shows when it starts: the vault open last, or the settings page. */
+export const STARTUP_CHOICES = ['lastVault', 'settings'] as const;
 export type StartupChoice = (typeof STARTUP_CHOICES)[number];
-
-/** Where the rail's cockpit button leads from an open vault: the cockpit's overview, or the vault's settings. */
-export const COCKPIT_BUTTON_CHOICES = ['overview', 'settings'] as const;
-export type CockpitButtonChoice = (typeof COCKPIT_BUTTON_CHOICES)[number];
 
 /** Options whose labels are translations, one key per value. */
 function labelledOptions<const V extends string>(values: readonly V[], keyOf: (value: V) => string): ChoiceOption<V>[] {
@@ -156,19 +176,6 @@ const keyPart = (value: string) => value.charAt(0).toUpperCase() + value.slice(1
 const megabytes = (mb: number, t: (key: string) => string) => `${mb} ${t('common.megabytes')}`;
 
 export const VAULT_SETTINGS = [
-  // Appearance
-  fontSetting({
-    key: 'appearance.uiFont', section: 'appearance', scope: 'vault', icon: Type,
-    labelKey: 'settings.uiFont', helpKey: 'settings.uiFontHint',
-    default: DEFAULT_UI_FONT_ID, normalize: normalizeUIFont, fallback: 'sans',
-  }),
-  choiceSetting({
-    key: 'appearance.uiScale', section: 'appearance', scope: 'vault', icon: ALargeSmall,
-    labelKey: 'settings.uiScale', helpKey: 'settings.uiScaleHint',
-    default: DEFAULT_UI_SCALE, numeric: true,
-    options: UI_SCALE_OPTIONS.map((value) => ({ value, label: (t) => t('common.percentValue', { value }) })),
-  }),
-
   // Editor
   fontSetting({
     key: 'appearance.editorFont', section: 'editor', scope: 'vault', icon: Type,
@@ -243,6 +250,14 @@ export const VAULT_SETTINGS = [
     labelKey: 'settings.pdfPaper', helpKey: 'settings.pdfPaperHint', default: 'a4' as PdfPaper,
     options: labelledOptions(PDF_PAPERS, (v) => `settings.pdfPaper${keyPart(v)}`),
   }),
+  // Days until a trashed item is deleted for good when the vault opens; `null` = never.
+  choiceSetting({
+    key: 'trash.retentionDays', section: 'entries', scope: 'vault', icon: Trash2, card: 'settings.cardTrash',
+    labelKey: 'settings.trashRetention', helpKey: 'settings.trashRetentionHint', default: 30,
+    options: sizedOptions([7, 14, 30, 60, 90, null], (count, t) => t('settings.trashRetentionDays', { count }), 'settings.trashRetentionNever'),
+    // Out of its row, "30 days" alone does not say what of.
+    summary: (value, t) => (value === null ? t('settings.trashSummaryNever') : t('settings.trashSummary', { count: value })),
+  }),
 
   // Images — all applied in `prepareImageDataUrl` (`lib/imageLimits.ts`).
   // A photo that arrives as PNG is stored as JPEG at full size.
@@ -310,16 +325,6 @@ export const VAULT_SETTINGS = [
     options: sizedOptions(AUTO_LOCK_MINUTES, (count, t) => t('settings.autoLockMinutes', { count }), 'settings.autoLockOff'),
   }),
 
-  // Storage
-  // Days until a trashed item is deleted for good when the vault opens; `null` = never.
-  choiceSetting({
-    key: 'trash.retentionDays', section: 'storage', scope: 'vault', icon: Trash2,
-    labelKey: 'settings.trashRetention', helpKey: 'settings.trashRetentionHint', default: 30,
-    options: sizedOptions([7, 14, 30, 60, 90, null], (count, t) => t('settings.trashRetentionDays', { count }), 'settings.trashRetentionNever'),
-    // Out of its row, "30 days" alone does not say what of.
-    summary: (value, t) => (value === null ? t('settings.trashSummaryNever') : t('settings.trashSummary', { count: value })),
-  }),
-
   // Templates — set with the templates (`DefaultTemplateSection`).
   // What a new entry starts with when its category has no start template of
   // its own (`resolveStartTemplate`); `null`: such entries start empty. Only
@@ -341,11 +346,6 @@ export const DEVICE_SETTINGS = [
     key: 'startup', section: 'general', scope: 'device', icon: Play, card: 'settings.cardStart',
     labelKey: 'settings.startup', helpKey: 'settings.startupHint', default: 'lastVault' as StartupChoice,
     options: labelledOptions(STARTUP_CHOICES, (v) => `settings.startup${keyPart(v)}`),
-  }),
-  choiceSetting({
-    key: 'cockpitButton', section: 'general', scope: 'device', icon: LayoutGrid, card: 'settings.cardCockpit',
-    labelKey: 'settings.cockpitButton', helpKey: 'settings.cockpitButtonHint', default: 'overview' as CockpitButtonChoice,
-    options: labelledOptions(COCKPIT_BUTTON_CHOICES, (v) => `settings.cockpitButton${keyPart(v)}`),
   }),
   // How dates, times and weeks are written, laid over the language (`setDateOptions`).
   choiceSetting({
@@ -369,14 +369,27 @@ export const DEVICE_SETTINGS = [
     })),
   }),
 
-  // Appearance
+  // Design — the interface itself, the same for every vault. (Until 0.2.0 the font and size
+  // were each vault's, as `appearance.uiFont`/`uiScale` in `settings.json`; an installation
+  // without them in `device.json` takes them from the start mirror, which held the last vault's.)
+  fontSetting({
+    key: 'uiFont', section: 'design', scope: 'device', icon: Type,
+    labelKey: 'settings.uiFont', helpKey: 'settings.uiFontHint',
+    default: DEFAULT_UI_FONT_ID, normalize: normalizeUIFont, fallback: 'sans',
+  }),
+  choiceSetting({
+    key: 'uiScale', section: 'design', scope: 'device', icon: ALargeSmall,
+    labelKey: 'settings.uiScale', helpKey: 'settings.uiScaleHint',
+    default: DEFAULT_UI_SCALE, numeric: true,
+    options: UI_SCALE_OPTIONS.map((value) => ({ value, label: (t) => t('common.percentValue', { value }) })),
+  }),
   switchSetting({
-    key: 'reduceMotion', section: 'appearance', scope: 'device', icon: Wind,
+    key: 'reduceMotion', section: 'design', scope: 'device', icon: Wind,
     labelKey: 'settings.reduceMotion', helpKey: 'settings.reduceMotionHint', default: false,
   }),
 
   ownSetting<'language', AppLanguage>({
-    key: 'language', section: 'language', scope: 'device', icon: Languages, labelKey: 'settings.language',
+    key: 'language', section: 'general', scope: 'device', icon: Languages, labelKey: 'settings.language',
     default: 'en',
     normalize: (raw) => {
       const value = asString(raw);
@@ -423,22 +436,18 @@ export const VAULT_LOCAL_SETTINGS = [
 
 export const ALL_SETTINGS: readonly SettingDef[] = [...VAULT_SETTINGS, ...DEVICE_SETTINGS, ...VAULT_LOCAL_SETTINGS];
 
-/** Whether a section's settings all belong to this installation: it can be set without a vault. */
-export function isDeviceSection(section: SectionId): boolean {
-  const defs = settingsInSection(section);
-  return defs.length > 0 && defs.every((def) => def.scope === 'device');
-}
-
 /** A section's settings, in catalog order. */
 export function settingsInSection(section: SectionId): SettingDef[] {
   return ALL_SETTINGS.filter((def) => def.section === section);
 }
 
-/** The sections the settings list shows, in order. */
-export const LISTED_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.placement === 'list');
+/** The settings page's APP sections, in order: this installation's, open without a vault. */
+export const APP_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.group === 'app');
 
-/** The sections a page of the cockpit offers above its line: the listed ones and those only a page shows. */
-export const PAGE_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.placement === 'list' || s.placement === 'page');
+/** The settings page's VAULT sections, in order: the open vault's. */
+export const VAULT_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.group === 'vault');
 
-/** The sections first under the line, before design and backup. */
-export const APART_SECTIONS = SETTINGS_SECTIONS.filter((s) => s.placement === 'apart');
+/** Whether a section is one of the app's — every setting in it must then be a device one (`catalog.test.ts`). */
+export function isAppSection(section: SectionId): boolean {
+  return APP_SECTIONS.some((s) => s.id === section);
+}

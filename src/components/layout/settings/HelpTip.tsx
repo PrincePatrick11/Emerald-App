@@ -6,10 +6,10 @@ import AnchoredPopover from '../../ui/AnchoredPopover';
 /**
  * The "?" beside a setting's or a section's name: its explanation, opened on a
  * click instead of standing under every row. Hovering shows the same text as a
- * tooltip. The note is an `AnchoredPopover`: out of the cockpit's scrolling
+ * tooltip. The note is an `AnchoredPopover`: out of the settings page's scrolling
  * page, so the last row's note is not cut off, flipped above where there is no
  * room below. Escape and a click outside close it; Escape in the capture
- * phase, so the cockpit page around it stays open.
+ * phase, so the settings page around it stays open.
  */
 export default function HelpTip({ text, label }: {
   text: string;

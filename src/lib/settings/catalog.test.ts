@@ -45,6 +45,15 @@ describe('the catalog', () => {
     }
   });
 
+  it('lists under APP only what applies to the installation, under VAULT only what applies to the vault', () => {
+    for (const section of SETTINGS_SECTIONS) {
+      for (const def of ALL_SETTINGS.filter((d) => d.section === section.id)) {
+        if (section.group === 'app') expect(def.scope, def.key).toBe('device');
+        if (section.group === 'vault') expect(def.scope, def.key).not.toBe('device');
+      }
+    }
+  });
+
   it('keeps every vault setting in a group of settings.json', () => {
     const groups = new Set<string>(VAULT_SETTING_GROUPS.map((g) => g.id));
     for (const def of ALL_SETTINGS.filter((d) => d.scope === 'vault')) {
@@ -63,7 +72,7 @@ describe('vault settings from the catalog', () => {
   it('has the same defaults as before the catalog', () => {
     expect(DEFAULT_VAULT_SETTINGS).toEqual({
       version: 1,
-      appearance: { uiFont: 'inter', editorFont: 'lora', uiScale: 100, editorFontSize: 17, areaFocus: 'frame' },
+      appearance: { editorFont: 'lora', editorFontSize: 17, areaFocus: 'frame' },
       trash: { retentionDays: 30 },
       leftList: { limit: null },
       emojis: { defaults: null },
@@ -93,8 +102,9 @@ describe('vault settings from the catalog', () => {
   });
 
   it('types each field as its description', () => {
-    expectTypeOf<VaultSettings['appearance']['uiFont']>().toEqualTypeOf<FontChoice>();
-    expectTypeOf<VaultSettings['appearance']['uiScale']>().toEqualTypeOf<90 | 100 | 110 | 120>();
+    expectTypeOf<VaultSettings['appearance']['editorFont']>().toEqualTypeOf<FontChoice>();
+    expectTypeOf<DeviceSettings['uiFont']>().toEqualTypeOf<FontChoice>();
+    expectTypeOf<DeviceSettings['uiScale']>().toEqualTypeOf<90 | 100 | 110 | 120>();
     expectTypeOf<VaultSettings['trash']['retentionDays']>().toEqualTypeOf<7 | 14 | 30 | 60 | 90 | null>();
     expectTypeOf<VaultSettings['tags']['createInline']>().toEqualTypeOf<boolean>();
     expectTypeOf<VaultSettings['emojis']['defaults']>().toEqualTypeOf<string[] | null>();
@@ -104,7 +114,7 @@ describe('vault settings from the catalog', () => {
 
   it('turns invalid values into the default and keeps valid ones', () => {
     const read = normalizeVaultSettings({
-      appearance: { uiFont: 42, uiScale: '110', editorFontSize: 19, areaFocus: 'glow' },
+      appearance: { editorFont: 42, editorFontSize: 19, areaFocus: 'glow' },
       trash: { retentionDays: null },
       leftList: { limit: 7 },
       emojis: { defaults: ['✨', '✨', '', 3, '🌙'] },
@@ -113,7 +123,7 @@ describe('vault settings from the catalog', () => {
       templates: { defaultTemplateId: '../evil' },
       tabs: { openInBackground: false },
     });
-    expect(read.appearance).toEqual({ uiFont: 'inter', editorFont: 'lora', uiScale: 110, editorFontSize: 17, areaFocus: 'frame' });
+    expect(read.appearance).toEqual({ editorFont: 'lora', editorFontSize: 17, areaFocus: 'frame' });
     expect(read.trash.retentionDays).toBeNull();
     expect(read.leftList.limit).toBeNull();
     expect(read.emojis.defaults).toEqual(['✨', '🌙']);
@@ -137,7 +147,7 @@ describe('vault settings from the catalog', () => {
 describe('settings through a backup', () => {
   const chosen: VaultSettings = {
     ...DEFAULT_VAULT_SETTINGS,
-    appearance: { uiFont: 'system:Georgia', editorFont: 'merriweather', uiScale: 120, editorFontSize: 20, areaFocus: 'recede' },
+    appearance: { editorFont: 'merriweather', editorFontSize: 20, areaFocus: 'recede' },
     trash: { retentionDays: null },
     leftList: { limit: 25 },
     emojis: { defaults: ['🌙', '✨'] },
@@ -183,11 +193,16 @@ describe('device settings from the catalog', () => {
   it('check the language and a theme against the custom themes beside it', () => {
     expect(normalizeDeviceSettings({})).toEqual({
       version: 1, language: 'en', theme: 'emerald-noctis', lightTheme: 'emerald-parchment', darkTheme: 'emerald-noctis',
-      customThemes: [], startup: 'lastVault', cockpitButton: 'overview', dateFormat: 'language', timeFormat: 'language', weekStart: 'language',
-      reduceMotion: false,
+      customThemes: [], startup: 'lastVault', dateFormat: 'language', timeFormat: 'language', weekStart: 'language',
+      reduceMotion: false, uiFont: 'inter', uiScale: 100,
     });
     expect(normalizeDeviceSettings({ language: 'de', theme: 'emerald-parchment' })).toMatchObject({ language: 'de', theme: 'emerald-parchment' });
     expect(normalizeDeviceSettings({ language: 'xx', theme: 'custom:gone' })).toMatchObject({ language: 'en', theme: 'emerald-noctis' });
+  });
+
+  it('take the interface font and size as device settings, as the boot mirror writes them', () => {
+    expect(normalizeDeviceSettings({ uiFont: 'system:Georgia', uiScale: '110' })).toMatchObject({ uiFont: 'system:Georgia', uiScale: 110 });
+    expect(normalizeDeviceSettings({ uiFont: 42, uiScale: 115 })).toMatchObject({ uiFont: 'inter', uiScale: 100 });
   });
 
   it('drop what is no device setting', () => {

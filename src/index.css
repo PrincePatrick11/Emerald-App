@@ -164,7 +164,7 @@
   }
 
   /* With more than one area the one worked in — where new tabs and links
-     go — stands out (Cockpit → Areas & Tabs, `html[data-area-focus]`).
+     go — stands out (Settings → Areas & Tabs, `html[data-area-focus]`).
      "Frame" (the default): a fine accent frame inside the sheet's edge,
      following its corners, drawn over the content so no head or list
      covers it. Alone, an area has neither `data-focused` nor `data-idle`. */
@@ -1109,12 +1109,12 @@
     border-color: var(--border-strong);
   }
 
-  /* ── Start page (the vault picker), the cockpit ───────────────────────
+  /* ── Start page (the vault picker), Settings ───────────────────────
      The whole window, as the shell is: the brand on the frame at the left,
      one sheet beside it. On the sheet the vaults as tiles across the width,
      below them the settings as a list beside the design and backup cards,
      each headed as a view heads its groups, and at its foot language and
-     updates. A page of the cockpit replaces vaults and columns. Tiles and panels take
+     updates. A page of Settings replaces vaults and columns. Tiles and panels take
      the tokens of `.panel-interactive` rather than the class: it carries
      per-theme overrides (html[data-theme=…] .panel-interactive, 0-2-1) that
      outrank an active tint on top (design.md, Specificity Traps). */
@@ -1155,148 +1155,102 @@
     min-height: 2.75rem;
   }
 
-  /* Only this scrolls, the foot stays. The width is held so the tiles and the
-     two columns do not drift apart on a wide window. */
+  /* The page below the way back: the navigation and the open page beside
+     it, each scrolling on its own, so the navigation's foot ("Vaults") stays put. */
   .start-content {
-    @apply flex flex-col flex-1 min-h-0 gap-10 overflow-y-auto px-10 pt-5 pb-8;
+    @apply flex flex-1 min-h-0 px-10 pt-3;
+    container-type: inline-size;
+    container-name: settings-page;
   }
 
-  .start-content > * {
-    max-width: 1080px;
-  }
-
-  /* The overview is tighter than a page: tiles, the whole settings list down
-     to Sync, design and backup fit a 1280×800 window without scrolling. */
-  .start-content-overview {
-    @apply gap-7 pt-2 pb-4;
-  }
-
-  .start-content-overview .start-section-head {
-    @apply mb-2.5;
-  }
-
-  /* The settings list on the left, design and backup on the right; one
-     above the other in a narrow window. */
-  .cockpit-columns {
-    @apply grid gap-x-6 gap-y-8;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    align-items: start;
-  }
-
-  @media (min-width: 1100px) {
-    .cockpit-columns {
-      grid-template-columns: 1.2fr 1fr;
-    }
-  }
-
-  /* A card of the overview: the list, the design, the backup. */
-  .cockpit-card,
-  .cockpit-list,
   .settings-card {
     @apply rounded-xl border;
     background-color: var(--bg-surface-1);
     border-color: var(--border-soft);
   }
 
-  .cockpit-card {
-    @apply p-3;
+  /* The settings page (Z10): the navigation on the left, the open page on the right. */
+  .settings-page {
+    @apply flex gap-7 flex-1 min-h-0 w-full;
+    max-width: 1080px;
   }
 
-  .cockpit-list {
-    @apply overflow-hidden;
+  .settings-page-nav {
+    @apply flex flex-col gap-0.5 w-[210px] shrink-0 min-h-0 overflow-y-auto pb-4;
   }
 
-  .cockpit-list > li + li {
-    border-top: 1px solid var(--border-soft);
+  .settings-page-search {
+    @apply mb-3 shrink-0;
   }
 
-  .cockpit-list-item {
-    /* 40px, under the usual 44px row: the list with every section fits the
-       overview of a 1280×800 window without scrolling. */
-    @apply flex items-center gap-3 w-full h-10 px-3.5 text-left text-[13px] transition-colors duration-150;
+  /* "APP", "VAULT": small and uppercase, as a card's title. */
+  .settings-page-nav-group {
+    @apply px-2.5 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider;
+    color: var(--text-subtle);
+  }
+
+  /* The open vault's sign and name over its sections. */
+  .settings-page-nav-vault {
+    @apply flex items-center gap-2.5 px-2.5 pt-1 pb-2 text-sm font-semibold min-w-0;
     color: var(--text-primary);
   }
 
-  .cockpit-list-item:hover:not(:disabled) {
-    background-color: var(--interactive-hover);
+  /* Small and muted after an entry's name: a later section's version, the number of vaults. */
+  .settings-page-nav-note {
+    @apply ml-auto text-[11px] shrink-0 tabular-nums;
+    color: var(--text-subtle);
   }
 
-  .cockpit-list-item:focus-visible {
+  /* "Vaults", an entry like the others, set apart at the navigation's foot. */
+  .settings-page-nav-foot {
+    @apply mt-auto pt-3;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .settings-page-hit:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
   }
 
-  .cockpit-list-item:disabled {
-    @apply cursor-default;
+  /* The search's hits in place of the sections. */
+  .settings-page-hits {
+    @apply flex flex-col gap-0.5;
   }
 
-  /* A section a later version brings. */
-  .cockpit-list-item:disabled .cockpit-list-icon,
-  .cockpit-list-item:disabled > span {
-    opacity: 0.5;
-  }
-
-  .cockpit-list-icon {
-    @apply shrink-0;
-    color: var(--accent-text);
-  }
-
-  .cockpit-list-value {
-    @apply text-xs truncate min-w-0 max-w-[55%];
+  .settings-page-hits-none {
+    @apply px-2.5 py-2 text-xs;
     color: var(--text-subtle);
   }
 
-  .cockpit-list-chevron {
-    @apply shrink-0;
-    color: var(--text-subtle);
-  }
-
-  /* "‹ Cockpit · Vault" above a page. */
-  .cockpit-crumb {
-    @apply flex items-center gap-2 min-w-0 text-xs;
-    color: var(--text-subtle);
-  }
-
-  /* The vault whose settings the page shows: a choice of the others. */
-  .cockpit-crumb-vault {
-    @apply flex items-center gap-1 min-w-0 -mx-1 px-1 py-0.5 rounded-md font-medium transition-colors duration-150;
+  .settings-page-hit {
+    @apply flex items-start gap-2.5 w-full px-2.5 py-1.5 rounded-md text-[13px] text-left transition-colors duration-150;
     color: var(--text-primary);
   }
 
-  .cockpit-crumb-vault:hover:not(:disabled) {
+  .settings-page-hit > svg {
+    @apply mt-0.5;
+    color: var(--accent-text);
+  }
+
+  .settings-page-hit:hover:not(:disabled) {
     background-color: var(--interactive-hover);
   }
 
-  .cockpit-crumb-vault:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 1px;
+  .settings-page-hit:disabled {
+    @apply cursor-default;
+    opacity: 0.5;
   }
 
-  .cockpit-crumb-vault:disabled {
-    @apply cursor-not-allowed;
+  .settings-page-hit-section {
+    @apply block text-[11px] truncate;
     color: var(--text-subtle);
   }
 
-  /* A vault's sign in the crumb's menu, in its colour. */
-  .cockpit-crumb-sign {
-    @apply flex shrink-0;
-    color: var(--vault-color);
+  .settings-page-nav-item {
+    @apply flex items-center gap-2.5 w-full px-2.5 py-[7px] rounded-md text-[13px] text-left transition-colors;
   }
 
-  /* A page: the pages on the left, the open one's cards on the right. */
-  .cockpit-page {
-    @apply flex gap-7 items-start;
-  }
-
-  .cockpit-nav {
-    @apply flex flex-col gap-0.5 w-[190px] shrink-0 sticky top-0;
-  }
-
-  .cockpit-nav-item {
-    @apply flex items-center gap-2.5 w-full px-2.5 py-2 rounded-md text-[13px] text-left transition-colors;
-  }
-
-  .cockpit-nav-item:disabled {
+  .settings-page-nav-item:disabled {
     @apply cursor-default;
     opacity: 0.5;
   }
@@ -1304,60 +1258,82 @@
   /* The danger zone in the theme's danger colour — on icon and label, since
      each theme colours the item itself (`.settings-nav-item-idle`). Once open
      it takes the selection's colours like every other page. */
-  .cockpit-nav-item-danger.settings-nav-item-idle > * {
+  .settings-page-nav-item-danger.settings-nav-item-idle > * {
     color: var(--danger-text);
   }
 
-  .cockpit-nav-rule {
+  .settings-page-nav-rule {
     @apply my-2 mx-1;
     border: none;
     border-top: 1px solid var(--border-soft);
   }
 
-  .cockpit-main {
-    @apply flex flex-col gap-4 flex-1 min-w-0;
+  .settings-page-main {
+    @apply flex flex-col gap-4 flex-1 min-w-0 min-h-0 overflow-y-auto pb-8 pr-1;
   }
 
-  .cockpit-head {
+  /* A narrow sheet (the window near its minimum, the brand column dragged
+     wide): the navigation keeps only its icons, their names in the tooltips,
+     so the open page keeps room. The search waits for a wider sheet. */
+  @container settings-page (max-width: 620px) {
+    .settings-page { @apply gap-3; }
+    .settings-page-nav { width: 44px; }
+    .settings-page-nav .settings-page-search,
+    .settings-page-nav-group,
+    .settings-page-nav-item > span,
+    .settings-page-nav-vault > span { display: none; }
+    .settings-page-nav-item,
+    .settings-page-nav-vault { @apply justify-center px-0; }
+    /* On the settings page only: tighter segments, so a long choice (the Trash's six) stays one line
+       under its name instead of leaving its last segment alone below. */
+    .settings-row-control .prop-segment--label { min-width: 0; padding: 0 0.45rem; }
+  }
+
+  /* The line under "Vaults"' heading. */
+  .settings-page-lead {
+    @apply -mt-2 text-xs;
+    color: var(--text-muted);
+  }
+
+  /* A search hit's row, marked for a moment once its section shows. */
+  .settings-setting-row.settings-row-found {
+    @apply rounded-lg;
+    background-color: rgba(0, 176, 118, 0.12);
+  }
+  @supports (color: color-mix(in srgb, red 50%, blue)) {
+    .settings-setting-row.settings-row-found {
+      background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+  }
+
+  .settings-page-head {
     @apply flex items-center gap-3 mt-0.5 mb-0.5;
   }
 
-  .cockpit-head-icon {
+  .settings-page-head-icon {
     @apply shrink-0;
     color: var(--accent-text);
   }
 
-  .cockpit-head-icon-danger {
+  .settings-page-head-icon-danger {
     color: var(--danger-text);
   }
 
-  .cockpit-head-title {
-    @apply text-xl font-semibold;
+  /* Focused when the settings page opens, for the screen reader; no ring for that. */
+  .settings-page-head-title {
+    @apply text-xl font-semibold outline-none;
     color: var(--text-primary);
   }
 
   /* What the page is set to — "encrypted" — at the right of the heading. */
-  .cockpit-head-value {
+  .settings-page-head-value {
     @apply ml-auto rounded-md border px-2 py-0.5 text-xs;
     border-color: var(--choice-active-border);
     color: var(--accent-text);
   }
 
-  .cockpit-head-value:empty {
+  .settings-page-head-value:empty {
     display: none;
-  }
-
-  .start-section {
-    @apply min-w-0;
-  }
-
-  .start-section-head {
-    @apply flex items-center justify-between gap-3 mb-3.5 min-h-7;
-  }
-
-  .start-section-label {
-    @apply flex items-center gap-2 text-xs font-semibold uppercase tracking-wider outline-none;
-    color: var(--text-subtle);
   }
 
   /* ── The vault tiles ── */
@@ -1533,8 +1509,7 @@
     background-color: currentColor;
   }
 
-  .picker-tile-new,
-  .start-theme-new {
+  .picker-tile-new {
     @apply flex flex-col items-center justify-center gap-2 w-full rounded-xl border border-dashed text-xs transition-colors duration-150;
     border-color: var(--border-soft);
     color: var(--text-muted);
@@ -1544,49 +1519,30 @@
     @apply h-28 text-[13px];
   }
 
-  .picker-tile-new:disabled {
-    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  .picker-tile-new-disabled {
+    @apply opacity-50 pointer-events-none;
   }
 
   .picker-tile-new:hover,
-  .start-theme-new:hover {
+  .picker-tile-new:focus-within {
     border-color: var(--border-strong);
-    color: var(--text-primary);
   }
 
-  .picker-tile-new:focus-visible,
-  .start-theme-new:focus-visible,
-  .start-theme:focus-visible,
-  .start-theme-remove:focus-visible {
+  .picker-tile-new-title {
+    @apply flex items-center gap-1.5;
+    color: var(--text-secondary);
+  }
+
+  .picker-tile-new-ways {
+    @apply flex items-center gap-1;
+  }
+
+  .start-theme-name-remove:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
   }
 
-  /* ── The theme cards ── */
-  .start-themes {
-    @apply grid gap-3;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  }
-
-  .start-theme {
-    @apply flex flex-col gap-2.5 w-full rounded-xl border p-2 pb-2.5 text-xs text-left transition-colors duration-150;
-    background-color: var(--bg-surface-1);
-    border-color: var(--border-soft);
-    color: var(--text-secondary);
-  }
-
-  .start-theme:hover {
-    background-color: var(--bg-surface-2);
-    border-color: var(--border-strong);
-    color: var(--text-primary);
-  }
-
-  .start-theme.start-theme-active {
-    background-color: color-mix(in srgb, var(--accent) 12%, transparent);
-    border-color: var(--choice-active-border);
-    color: var(--text-primary);
-  }
-
+  /* ── The design section's themes ── */
   .start-theme-preview {
     @apply flex h-16 rounded-lg p-1.5 pl-5;
   }
@@ -1595,24 +1551,11 @@
     @apply flex flex-col gap-1 flex-1 rounded p-1.5;
   }
 
-  /* "Like the system": the light and the dark theme it shows, side by side in one preview's room. */
-  .start-theme-system {
-    @apply grid grid-cols-2 gap-1;
-  }
-
-  .start-theme-system > .start-theme-preview {
-    @apply pl-2;
-  }
-
   .start-theme-sheet > span {
     @apply block rounded-full;
   }
 
-  .start-theme-new {
-    @apply h-full min-h-[104px];
-  }
-
-  /* The design card's preview: the theme large, a list on its frame. */
+  /* The design section's preview: the theme large, a list on its frame. */
   .start-theme-preview.start-theme-preview-large {
     @apply h-28 p-2.5 gap-2.5 pl-2.5;
     border: 1px solid var(--border-soft);
@@ -1662,18 +1605,11 @@
   }
 
   .start-theme-name {
-    @apply ml-auto flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] transition-colors;
+    @apply ml-auto flex items-center gap-1.5 px-1.5 py-1 text-[13px];
     color: var(--text-secondary);
   }
 
-  .start-theme-name:hover {
-    color: var(--text-primary);
-    background-color: var(--interactive-hover);
-  }
-
-  .start-theme-dot:focus-visible,
-  .start-theme-name:focus-visible,
-  .start-backup-foot:focus-visible {
+  .start-theme-dot:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
   }
@@ -1692,49 +1628,29 @@
     background-color: color-mix(in srgb, var(--accent) 60%, transparent);
   }
 
-  .start-backup-foot {
-    @apply flex items-center justify-between w-full mt-1.5 rounded text-[11px] transition-colors;
+  .start-backup-count {
+    @apply mt-1.5 text-[11px];
     color: var(--text-subtle);
   }
 
-  .start-backup-foot:hover {
-    color: var(--text-primary);
-  }
-
-  .start-theme-remove {
-    @apply absolute top-3 right-3 flex items-center justify-center w-5 h-5 rounded-md opacity-0 transition-opacity duration-150;
-    background-color: var(--bg-surface-2);
+  /* An imported theme's cross beside its name. */
+  .start-theme-name-remove {
+    @apply flex items-center justify-center w-5 h-5 rounded-md transition-colors duration-150;
     color: var(--text-subtle);
   }
 
-  .group:hover .start-theme-remove,
-  .start-theme-remove:focus-visible {
-    opacity: 1;
-  }
-
-  .start-theme-remove:hover {
+  .start-theme-name-remove:hover {
     color: var(--danger-text);
+    background-color: var(--interactive-hover);
   }
 
-  /* Language on the left, updates on the right. */
-  .start-foot {
-    @apply flex items-center justify-between gap-4 shrink-0 px-6 pb-3 pt-1 text-xs;
+  /* The update check's row: what it found, then the action. */
+  .start-foot-updates {
+    @apply flex items-center justify-end gap-2 min-w-0 text-xs;
     color: var(--text-subtle);
   }
 
-  .start-foot-updates {
-    @apply flex items-center justify-end gap-2 min-w-0;
-  }
-
-  /* "Update server": opens upwards from the foot, at its right edge. */
-  .start-popover {
-    @apply absolute bottom-full right-0 mb-2 z-50 w-[360px] rounded-lg border p-3;
-    background-color: var(--menu-bg);
-    border-color: var(--menu-border);
-    box-shadow: var(--menu-shadow);
-  }
-
-  /* A quiet text button: the foot's, and the sections' own actions. */
+  /* A quiet text button: the sections' and the vaults card's own actions. */
   .start-foot-action {
     @apply inline-flex items-center gap-1.5 h-7 px-2 rounded-md shrink-0 text-xs transition-colors duration-150;
     color: var(--text-muted);
@@ -1777,14 +1693,10 @@
     .picker-tile-new,
     .picker-tile-actions,
     .start-foot-action,
-    .start-theme,
-    .start-theme-new,
-    .start-theme-remove,
+    .start-theme-name-remove,
     .start-theme-dot,
-    .start-theme-name,
-    .start-backup-foot,
-    .cockpit-list-item,
-    .cockpit-nav-item {
+    .settings-page-nav-item,
+    .settings-page-hit {
       transition: none;
     }
   }
@@ -2030,7 +1942,7 @@
     box-shadow: inset 0 0 0 1px var(--choice-active-border);
   }
 
-  /* ── Settings in the cockpit ───────────────────────────────────────────
+  /* ── Settings cards and fields ───────────────────────────────────────────
      One language for all pages (Z9): cards (`SettingsSection`) with a small
      title and rows — icon, name, "?" on the left, the control on the right.
      The input fields compose `.input-field` (colours) with their sizes. */
@@ -2089,6 +2001,12 @@
 
   .settings-row-control {
     @apply flex justify-end min-w-0 ml-auto;
+  }
+
+  /* Too wide for a narrow row, a choice's track gives way and its segments wrap (the
+     control's own `flex-wrap`) instead of running out of it on the left. */
+  .settings-row-control > .prop-segments {
+    flex-shrink: 1;
   }
 
   /* What a choice looks like in use, grey before its control ("06.12.2026"). */
@@ -6530,7 +6448,7 @@ html[data-theme] .panel-interactive.row-selected:hover {
   opacity: 1;
 }
 
-/* "Reduce motion" chosen in the cockpit (`applyReduceMotion`): what the
+/* "Reduce motion" chosen on the settings page (`applyReduceMotion`): what the
    `prefers-reduced-motion` blocks above do for their parts, for every part
    at once — no animation, no transition, no smooth scrolling. Where those
    blocks put a still mark in place of a flash, it is repeated here. Kept, as

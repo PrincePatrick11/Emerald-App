@@ -1,6 +1,8 @@
 import { create } from 'zustand';
-import { applyAreaFocus, applyEditorFont, applyEditorFontSize, applyUIFont, applyUIScale } from '../themes/theme';
+import { applyAreaFocus, applyEditorFont, applyEditorFontSize } from '../themes/theme';
 import { serialized, settled } from '../lib/serialize';
+import { takeVaultAppearance } from '../lib/deviceSettings';
+import { useDeviceStore } from './deviceStore';
 import {
   APPEARANCE_MIRROR_KEYS, DEFAULT_VAULT_SETTINGS, normalizeVaultSettings,
   readVaultSettings, writeVaultSettings,
@@ -26,20 +28,17 @@ interface SettingsState {
 }
 
 /**
- * The vault's fonts and sizes apply immediately — and are additionally stored
- * under the old localStorage keys, which startup reads before a vault is open
- * (`main.tsx`). Language and theme belong to the device (`deviceStore`).
+ * The vault's editor font and size apply immediately — and are additionally
+ * stored under the old localStorage keys, which startup reads before a vault
+ * is open (`main.tsx`). The interface's font and size, language and theme
+ * belong to the device (`deviceStore`).
  */
 async function applyAppearance(appearance: AppearanceSettings): Promise<void> {
-  applyUIFont(appearance.uiFont);
   applyEditorFont(appearance.editorFont);
-  applyUIScale(appearance.uiScale);
   applyEditorFontSize(appearance.editorFontSize);
   applyAreaFocus(appearance.areaFocus);
   try {
-    localStorage.setItem(APPEARANCE_MIRROR_KEYS.uiFont, appearance.uiFont);
     localStorage.setItem(APPEARANCE_MIRROR_KEYS.editorFont, appearance.editorFont);
-    localStorage.setItem(APPEARANCE_MIRROR_KEYS.uiScale, String(appearance.uiScale));
     localStorage.setItem(APPEARANCE_MIRROR_KEYS.editorFontSize, String(appearance.editorFontSize));
   } catch {
     // Without the mirror, at worst the default fonts flash on the next start.
@@ -73,12 +72,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   settings: DEFAULT_VAULT_SETTINGS,
 
   loadForVault: async (vaultId) => {
-    // After every write still queued — the cockpit may just have changed this
-    // vault's settings while viewing it, and the file must say so first.
+    // After every write still queued — the settings page may just have changed this
+    // vault's settings, and the file must say so first.
     await settled('settings');
     const read = await readVaultSettings(vaultId);
     const settings = settingsAsRead(read);
     set({ vaultId, settings });
+    // After the update from 0.2.x: the interface font and size this vault kept.
+    const taken = takeVaultAppearance(read.settings?.appearance);
+    for (const [key, value] of Object.entries(taken)) {
+      useDeviceStore.getState().setValue(key as keyof typeof taken, value as never);
+    }
     await applyAppearance(settings.appearance);
     // A vault without a file gets the defaults written, so the file says what applies.
     if (!read.settings && !read.corrupt) await persistVaultSettings(vaultId, settings);

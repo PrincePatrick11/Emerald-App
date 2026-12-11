@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle, Check, FolderOpen, Loader2, Lock, Pencil, Plus, RotateCcw, X,
+  AlertTriangle, Check, FolderOpen, ListX, Loader2, Lock, Pencil, Plus, RotateCcw, X,
 } from 'lucide-react';
 import Button from '../ui/Button';
 import VaultLookField from '../ui/VaultLookField';
@@ -19,7 +19,7 @@ const INPUT_CLASS = 'input-field flex-1 min-w-0 rounded-md px-2.5 py-1.5 text-sm
 /**
  * Choose-folder button plus the folder the vault will actually land in.
  * Shared by the create row here, the add-vault backup import and the
- * cockpit's backup page — same choice, same display, same reset.
+ * Backup page in Settings — same choice, same display, same reset.
  */
 export function VaultLocationRow({
   target, customPath, onPickFolder, onResetFolder,
@@ -135,17 +135,19 @@ export function CreateRow({
 }
 
 /** A vault on this device, as a tile in its colour, its sign small in the
- *  badge and large as a faint banner behind. The open one is tinted and
- *  carries a check; choosing it goes back to it. In its corner, on hover or
- *  focus, two small buttons on a quiet plate of their own, so the banner does
- *  not run through them: lock (the open vault, when it has a password) and
- *  the pencil to its section in the cockpit — and, while its folder is
- *  missing, the way to find it again. */
+ *  badge and large as a faint banner behind. A click opens it; the open one
+ *  is tinted and carries a check. In its corner, on hover or focus, small
+ *  buttons on a quiet plate of their own, so the banner does not run through
+ *  them: lock (the open vault, when it has a password) and the pencil to its
+ *  name, sign and colour — and, while its folder is out of reach, the way to
+ *  find it again (when missing) and to take it off the list. */
 export function VaultRow({
-  vault, isActive, unreachable, isSwitching, busy, canLock, onSwitch, onEdit, onLock, onRelocate,
+  vault, isActive, canRetry = false, unreachable, isSwitching, busy, canLock, onSwitch, onEdit, onLock, onRelocate, onRemove,
 }: {
   vault: VaultRecord;
   isActive: boolean;
+  /** The vault to start with, which could not be opened: its card tries again. */
+  canRetry?: boolean;
   unreachable: 'missing' | 'denied' | null;
   isSwitching: boolean;
   busy: boolean;
@@ -154,6 +156,7 @@ export function VaultRow({
   onEdit: () => void;
   onLock: () => void;
   onRelocate: () => void;
+  onRemove: () => void;
 }) {
   const { t } = useTranslation();
   const isUnreachable = unreachable !== null;
@@ -163,9 +166,9 @@ export function VaultRow({
       <button
         type="button"
         className="picker-tile-main"
-        disabled={busy || (isUnreachable && !isActive)}
+        disabled={busy || (isUnreachable && !isActive && !canRetry)}
         onClick={onSwitch}
-        title={isUnreachable ? undefined : isActive ? t('vault.backTo', { name: vault.name }) : vault.path}
+        title={isUnreachable ? undefined : vault.path}
       >
         {/* Status beats identity: during a switch and with an unreachable
             folder, what is going on matters, not which vault it is. */}
@@ -200,6 +203,9 @@ export function VaultRow({
         {canLock && (
           <TileAction label={t('security.lockTooltip')} disabled={busy} onClick={onLock}><Lock size={12} /></TileAction>
         )}
+        {isUnreachable && (
+          <TileAction label={t('vault.removeFromList', { name: vault.name })} disabled={busy} onClick={onRemove}><ListX size={12} /></TileAction>
+        )}
         <TileAction label={t('vault.settingsOf', { name: vault.name })} onClick={onEdit}><Pencil size={12} /></TileAction>
       </span>
     </div>
@@ -221,24 +227,33 @@ function TileAction({ label, disabled, onClick, children }: {
   );
 }
 
-/** Dashed tile at the end of the row: create a new vault. */
-export function CreateTile({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+/**
+ * The dashed card at the end of the vaults: "＋ Open vault", and under it its
+ * two ways — create a new one, or add one that already exists on disk (picked
+ * by its emerald.db). Greyed out while a vault is being switched.
+ */
+export function OpenVaultTile({ onCreate, onOpenExisting, disabled }: {
+  onCreate: () => void;
+  onOpenExisting: () => void;
+  disabled?: boolean;
+}) {
   const { t } = useTranslation();
   return (
-    <button type="button" className="picker-tile-new" disabled={disabled} onClick={onClick}>
-      <Plus size={16} />
-      {t('vault.add')}
-    </button>
-  );
-}
-
-/** Dashed tile: add a vault that already exists on disk (picked by its emerald.db). */
-export function OpenTile({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <button type="button" className="picker-tile-new" disabled={disabled} onClick={onClick}>
-      <FolderOpen size={16} />
-      {t('vault.open')}
-    </button>
+    <div className={`picker-tile-new${disabled ? ' picker-tile-new-disabled' : ''}`}>
+      <span className="picker-tile-new-title">
+        <Plus size={16} />
+        {t('vault.open')}
+      </span>
+      <span className="picker-tile-new-ways">
+        <button type="button" className="start-foot-action" disabled={disabled} onClick={onCreate}>
+          <Plus size={12} />
+          {t('vault.createNew')}
+        </button>
+        <button type="button" className="start-foot-action" disabled={disabled} onClick={onOpenExisting}>
+          <FolderOpen size={12} />
+          {t('vault.chooseExisting')}
+        </button>
+      </span>
+    </div>
   );
 }

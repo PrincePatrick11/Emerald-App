@@ -34,7 +34,7 @@ A new themed component defines its own tokens (e.g. `--my-component-bg`) in both
 
 ### Normalization Flow
 
-Fonts, interface size and editor text size are the open vault's **appearance settings** (`AppearanceSettings` in `src/lib/vaultSettings.ts`, see [Vault Settings](storage.md#vault-settings)); the theme and the language belong to the installation (`DeviceSettings` in `src/lib/deviceSettings.ts`, see [Device Settings](storage.md#device-settings)). Each value is normalized before it is applied:
+The editor font and editor text size are the open vault's **appearance settings** (`AppearanceSettings` in `src/lib/vaultSettings.ts`, see [Vault Settings](storage.md#vault-settings)); the interface font, interface size, theme and language belong to the installation (`DeviceSettings` in `src/lib/deviceSettings.ts`, see [Device Settings](storage.md#device-settings)). Each value is normalized before it is applied:
 
 ```
 device.json ('theme', 'customThemes'), or the localStorage boot mirror before it is read
@@ -56,17 +56,15 @@ applyTheme(selection, customThemes)
 
 ### Theme and appearance application
 
-`applyAppearance(appearance)` in `store/settingsStore.ts` applies the vault's fonts and sizes the moment they change — called from `loadForVault`, `update`, `clear` and `replaceSettings`, not from a `useEffect` in `App.tsx`. Theme and language go the same way through `store/deviceStore.ts` (`applyTheme`, `changeAppLanguage`):
+`applyAppearance(appearance)` in `store/settingsStore.ts` applies the vault's editor font and size and its area focus the moment they change — called from `loadForVault`, `update`, `clear` and `replaceSettings`, not from a `useEffect` in `App.tsx`. Theme, language and the interface's font and size go the same way through `store/deviceStore.ts` (`applyTheme`, `changeAppLanguage`, `applyUIFont`, `applyUIScale`):
 
 ```ts
 // store/settingsStore.ts
 async function applyAppearance(appearance: AppearanceSettings) {
-  applyUIFont(appearance.uiFont);
   applyEditorFont(appearance.editorFont);
-  applyUIScale(appearance.uiScale);
   applyEditorFontSize(appearance.editorFontSize);
   applyAreaFocus(appearance.areaFocus);
-  // …then mirrors the fonts and sizes into localStorage
+  // …then mirrors the editor's font and size into localStorage
 }
 ```
 
@@ -77,7 +75,7 @@ async function applyAppearance(appearance: AppearanceSettings) {
 
 ### Theme, font and size options
 
-`ThemeId`, `FontId` (the shipped fonts; a setting is a `FontChoice`, see [Font System](#font-system)), `UIScale`, `EditorFontSize` and their option lists (`THEME_OPTIONS`, `FONT_OPTIONS`, `UI_SCALE_OPTIONS` — 90/100/110/120 — and `EDITOR_FONT_SIZE_OPTIONS` — 14/15/16/17/18/20/22) live in `src/themes/theme.ts`. The cockpit's Design card and page (`StartAppearance`) render the theme choice from them, the settings the fonts (through `FontPicker`) and sizes, from their descriptions in the settings catalog.
+`ThemeId`, `FontId` (the shipped fonts; a setting is a `FontChoice`, see [Font System](#font-system)), `UIScale`, `EditorFontSize` and their option lists (`THEME_OPTIONS`, `FONT_OPTIONS`, `UI_SCALE_OPTIONS` — 90/100/110/120 — and `EDITOR_FONT_SIZE_OPTIONS` — 14/15/16/17/18/20/22) live in `src/themes/theme.ts`. The settings page's Design section renders the theme choice from them (`DesignThemes`, on top of the section), the settings the fonts (through `FontPicker`) and sizes, from their descriptions in the settings catalog.
 
 ### Like the system, reduced motion
 
@@ -115,7 +113,7 @@ src/themes/theme.ts          # FONT_OPTIONS (with `serif`), FontChoice, fontStac
                              # normalize*/apply* for fonts and size
 src/index.css                # --font-ui, --font-editor, --editor-font-size defaults
 src/fonts.css                # @font-face rules (generated, see below)
-src/lib/vaultSettings.ts     # uiFont, editorFont, editorFontSize, areaFocus in AppearanceSettings
+src/lib/vaultSettings.ts     # editorFont, editorFontSize, areaFocus in AppearanceSettings (uiFont, uiScale: DeviceSettings)
 src/lib/systemFonts.ts       # the installed fonts' names, asked for once per start
 src/hooks/useSystemFonts.ts  # the hook the font choices read them through
 src-tauri/src/system_fonts.rs  # `system_font_families`: reads them, once per start

@@ -25,7 +25,7 @@ const loaded: Record<string, Locale> = { en: enUS };
 
 /**
  * How dates, times and weeks are written, each either the app language's
- * (`'language'`) or chosen on this device (Cockpit → General). The choices
+ * (`'language'`) or chosen on this device (Settings → General). The choices
  * are laid over the language's locale (`dateLocaleWith`), so the date-fns
  * helpers below and the start of the week follow them without knowing them.
  * The two built on `Intl` instead (`formatDateRange`, `formatIsoDateShort`)

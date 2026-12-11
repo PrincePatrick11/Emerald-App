@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { LayoutGrid, Plus, type LucideIcon } from 'lucide-react';
+import { Plus, Settings, type LucideIcon } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AUX_VIEWS, TASKS_VIEW, type ViewId } from '../../lib/modules';
 import { selectActiveView, setActiveView, useTabStore } from '../../store/tabStore';
@@ -9,8 +9,8 @@ import { useImportDrop } from '../../hooks/useImportDrop';
 import { useExportMenuStore } from '../../store/exportMenuStore';
 import { markAutoBackupErrorSeen } from '../../lib/autoBackup';
 import { asUpdateError, checkForUpdate, updateSettings } from '../../lib/updates';
-import { openVaultPicker, openVaultSettings } from '../../store/vaultPickerStore';
-import { useDeviceStore } from '../../store/deviceStore';
+import { openVaultPicker, openSettings } from '../../store/vaultPickerStore';
+import { useVaultStore } from '../../store/vaultStore';
 import CreateItemModal from './CreateItemModal';
 import { useRailViews } from './RailViews';
 import { RAIL_WIDTH } from '../../lib/areaLayout';
@@ -152,15 +152,19 @@ export default function LeftSidebarRail() {
           {viewButton('trash', AUX_VIEWS.trash)}
         </div>
         <div className={RAIL_GROUP}>
-          {/* Last, at the very bottom: the start page, the app's cockpit,
-              with every setting. A found update shows here, since installing
+          {/* Last, at the very bottom: Settings, the page with every
+              setting, opened on General. A found update shows here, since installing
               lives there — and a failed automatic backup, since it is set
               there. The dot is cleared once the page opens: then it has done its job. */}
           <RailButton
             onClick={() => {
               if (backupFailed) {
-                // Seen only once the page is open — "Keep editing" keeps the dot.
-                void openVaultPicker('backup').then((opened) => { if (opened) markAutoBackupErrorSeen(); });
+                // The open vault's own failure on its Backup page; another
+                // vault's on the backup plan's page. Seen only once the
+                // page is open — "Keep editing" keeps the dot.
+                const { statuses } = useAutoBackupStore.getState();
+                const ownFailed = Boolean(statuses[useVaultStore.getState().activeVaultId]?.error);
+                void openVaultPicker(ownFailed ? 'backup' : 'backupPlan').then((opened) => { if (opened) markAutoBackupErrorSeen(); });
                 return;
               }
               if (updateVersion) {
@@ -169,16 +173,14 @@ export default function LeftSidebarRail() {
                 void openVaultPicker('updates');
                 return;
               }
-              // Set in General: the overview, or this vault's settings.
-              if (useDeviceStore.getState().settings.cockpitButton === 'settings') void openVaultSettings();
-              else void openVaultPicker();
+              void openSettings();
             }}
             title={backupFailed
               ? t('autoBackup.failedDot')
-              : updateVersion ? t('settings.updateFound', { version: updateVersion }) : t('start.cockpit')}
+              : updateVersion ? t('settings.updateFound', { version: updateVersion }) : t('nav.settings')}
             className="relative"
           >
-            <LayoutGrid size={18} />
+            <Settings size={18} />
             {backupFailed ? <RailDot tone="danger" /> : updateVersion && <RailDot tone="accent" />}
           </RailButton>
         </div>

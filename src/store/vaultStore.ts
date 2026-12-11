@@ -61,8 +61,8 @@ interface VaultStore {
   openFailed: boolean;
   /**
    * The vault whose password was not given when it was to open — none open
-   * now. The cockpit sets its settings still (`settings.json` is not
-   * encrypted); a vault that failed for another reason is left alone. `''`: none.
+   * now. Its settings stay greyed out on the settings page until it opens;
+   * a vault that failed for another reason is not recorded. `''`: none.
    */
   lockedVaultId: string;
   /** Opens the active vault again, after `openFailed`. */
@@ -218,14 +218,14 @@ function neighbourOf(list: readonly Vault[], id: string): Vault | undefined {
 }
 
 /**
- * With no vault open: the cockpit shows `vault`'s settings without opening it,
- * as it shows a locked vault's; `removeVault` has made it `vaults.json`'s
- * active vault, so the next start begins with it. A vault whose folder is
- * missing or denied has no settings to show, nor has `undefined` (none left):
- * the cockpit then offers what needs no vault. (The locked vault's settings
- * are otherwise read by `VaultPicker`; here the store reads them itself.)
+ * With no vault open: loads `vault`'s settings without opening it;
+ * `removeVault` has made it `vaults.json`'s active vault, so the next start
+ * begins with it. The settings page does not show them — its vault sections
+ * stay greyed out until a vault opens. A vault whose folder is missing or
+ * denied has no settings to load, nor has `undefined` (none left): the
+ * defaults apply then.
  */
-async function showInCockpit(vault: Vault | undefined): Promise<void> {
+async function showInSettings(vault: Vault | undefined): Promise<void> {
   useVaultStore.setState({ lockedVaultId: '' });
   if (vault) {
     try {
@@ -338,7 +338,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     // Before removing: a deferred draft write would otherwise place a
     // `drafts.json` in the folder that is about to disappear.
     if (wasActive) await detachDrafts();
-    // None open, and this is the vault the cockpit shows or the next start
+    // None open, and this is the vault the settings page shows or the next start
     // would begin with (the locked one): its neighbour takes both roles.
     const remembered = !wasActive && !get().activeVaultId && (
       get().lockedVaultId === id
@@ -389,7 +389,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
     const remaining = list.filter((v) => v.id !== id);
     if (!wasActive) {
       set({ vaults: remaining });
-      if (remembered) await showInCockpit(shownNext && remaining.find((v) => v.id === shownNext?.id));
+      if (remembered) await showInSettings(shownNext && remaining.find((v) => v.id === shownNext?.id));
       return dirRemoved;
     }
 
@@ -432,7 +432,7 @@ export const useVaultStore = create<VaultStore>((set, get) => ({
 
   encryptActive: (password) => {
     const id = get().activeVaultId;
-    // Not remembered: the switch in Cockpit → Security offers it afterwards.
+    // Not remembered: the switch in Settings → Security offers it afterwards.
     return reencryptActive(id, () => encryptVault(id, password, undefined));
   },
 

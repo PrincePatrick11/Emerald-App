@@ -54,7 +54,7 @@ src/
 │   │   ├── PickerRows                          the start page's vault tiles and rows
 │   │   ├── export/                             the export menu (ExportMenuModal), its entry checklist and the database options
 │   │   ├── import/                             the import window (ImportModal) and its part for a database file (useVaultImport)
-│   │   ├── start/                              the start page (cockpit): brand, settings list, pages, design, automatic backup, language and updates
+│   │   ├── start/                              the start page (settings): brand, the one settings page with its navigation and search, design, automatic backup, language, updates
 │   │   ├── settings/                           the settings' rows and cards from the catalog, Security, cleaning up
 │   │   └── titlebar/                           custom title bar, menus, SearchModal
 │   ├── editors/
@@ -89,7 +89,6 @@ src/
 │   ├── sessionStore.ts          per-view search/filter state (session only)
 │   ├── vaultPrefs.ts            per-vault list and layout preferences
 │   ├── settingsStore.ts         the open vault's settings.json
-│   ├── viewedSettingsStore.ts   the settings of a vault the cockpit shows without opening it
 │   ├── vaultStore.ts, trashStore.ts, undoStore.ts, saveNoticeStore.ts
 │   ├── vaultKeyStore.ts         the unlock gate (`ensureVaultReady`)
 │   ├── backupSecretStore.ts     asks for a `.emerald` file's password, or its vault's password or recovery key
@@ -148,7 +147,7 @@ src/
 │   ├── importFile.ts, importPaths.ts   the import window's files: which it takes, opening one to see what it is, what it remembers
 │   ├── emerald/                 `manifest.ts` (the manifest, pure), `file.ts` (the `.emerald` commands, asking for a secret)
 │   ├── dbBackup.ts, importStaging.ts   a vault's content as `.vault.emerald`: export and restore, a raw backup's content read from its database
-│   ├── autoBackup.ts            automatic backup: the cockpit's setting and status (the schedule is Rust's)
+│   ├── autoBackup.ts            automatic backup: the setting and status the settings page shows (the schedule is Rust's)
 │   ├── vaultManager.ts, vaultSettings.ts
 │   ├── altarBackground.ts, altarIcon.ts   the app's own altar backgrounds; the Altar block's icon
 │   ├── menuActions.ts, platform.ts, updates.ts, splash.ts
@@ -293,7 +292,7 @@ Tauri menu events (not `invoke`) come from the native menu and are received in `
 | `toggle-left-list` | View > Entry List |
 | `toggle-properties` | View > Properties — the floating properties window of the focused area |
 | `toggle-tab-bar` | View > Tab Bar — show or hide the focused area's tab strip |
-| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and entry list back, the entry list on "All entries", the properties windows open (with the rail hidden, the cockpit with the settings would otherwise be reachable only through the menu) |
+| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and entry list back, the entry list on "All entries", the properties windows open (with the rail hidden, the settings page with the settings would otherwise be reachable only through the menu) |
 | `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on the entry list and the properties window no grab areas; hiding and showing them and Reset Layout still work |
 | `show-splash` | View > Show Loading Screen |
 | `navigate-back` | Mouse back, from Rust rather than a menu: macOS NSEvent monitor; on Windows mouse software's `WM_APPCOMMAND`, via `install_app_command_hook`. A raw button press on Windows and Linux never becomes this event — the page reads it directly, see [Navigation History](architecture/navigation.md#navigation-history) |

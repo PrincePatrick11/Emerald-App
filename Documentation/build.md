@@ -57,7 +57,7 @@ One rule is easy to break here: ***the production signing key signs releases, no
 
 What remains for testing an update before shipping one:
 
-- **A prerelease.** Tag a real version, mark the GitHub release as a prerelease so `releases/latest` keeps pointing at the previous one, then set the update source in the cockpit's foot (Update server) to that release's own `latest.json` URL. Same path, same key, nothing published to anyone who did not go looking.
+- **A prerelease.** Tag a real version, mark the GitHub release as a prerelease so `releases/latest` keeps pointing at the previous one, then set the update source in Settings → Updates (Update server) to that release's own `latest.json` URL. Same path, same key, nothing published to anyone who did not go looking.
 - **The negative test, which is the one worth doing.** Take a published `latest.json`, change the announced `version` while leaving `url` and `signature` alone, serve it over https, and point the update source at it. With `requireSignedVersion` on, the update must be refused. That proves the guard fires — flipping a character in the signature only proves minisign works.
 
 ## Release — what a tag sets off

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { changeAppLanguage, type AppLanguage } from '../i18n';
 import {
-  applyReduceMotion, applyTheme, customThemeSelection, watchSystemDark, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, SYSTEM_THEME, themeBase,
+  applyReduceMotion, applyTheme, applyUIFont, applyUIScale, customThemeSelection, watchSystemDark, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, SYSTEM_THEME, themeBase,
   type ThemeChoice,
 } from '../themes/theme';
 import { setDateOptions } from '../lib/formatDate';
@@ -14,7 +14,7 @@ import {
 
 /**
  * The settings of this installation (`lib/deviceSettings.ts`): language,
- * theme, start, dates, motion. Applied the moment they change, written to
+ * theme, the interface's font and size, start, dates, motion. Applied the moment they change, written to
  * `device.json` and its mirror.
  */
 interface DeviceStore {
@@ -39,6 +39,8 @@ interface DeviceStore {
 async function apply(settings: DeviceSettings): Promise<void> {
   applyTheme(shownTheme(settings), settings.customThemes);
   applyReduceMotion(settings.reduceMotion);
+  applyUIFont(settings.uiFont);
+  applyUIScale(settings.uiScale);
   setDateOptions(dateOptionsOf(settings));
   writeDeviceMirror(settings);
   await changeAppLanguage(settings.language).catch((err) => {

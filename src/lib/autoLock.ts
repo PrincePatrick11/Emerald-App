@@ -1,6 +1,6 @@
 /**
  * The vault that locks itself after a while without input ("Lock
- * automatically", Cockpit → Security, `security.autoLockMinutes`). What counts
+ * automatically", Settings → Security, `security.autoLockMinutes`). What counts
  * is input in this window: a key, the mouse moved or pressed, the wheel, a
  * touch. Time keeps running while the window is in the background or the
  * computer sleeps; the first check after waking locks if the time is up.

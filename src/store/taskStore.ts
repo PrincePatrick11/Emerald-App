@@ -177,7 +177,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
         title: fields.title ?? '',
         category_id: fields.category_id ?? null,
         parent_task_id: fields.parent_task_id ?? null,
-        // The vault's "Default priority" (Cockpit → Entries).
+        // The vault's "Default priority" (Settings → Entries).
         priority: fields.priority ?? useSettingsStore.getState().settings.tasks.defaultPriority,
         completed: false,
         description: fields.description ?? '',

@@ -8,11 +8,10 @@ import { getDb } from '../../../lib/db';
 import { fileNamesHeldByDrafts } from '../../../store/draftStore';
 import { formatBytes } from '../../../lib/helpers';
 import SettingsSection, { SettingsCardBody, SettingsRow, SettingsStatus } from './SettingsSection';
-import type { SectionContentProps } from './settingViews';
 
-/** The storage section's own part: pictures and icons on the disk that nothing
- *  uses any more, and removing them — with the vault open, it reads the database. */
-export default function StorageCleanup({ vaultOpen }: SectionContentProps) {
+/** The Images section's own part: pictures and icons on the disk that nothing
+ *  uses any more, and removing them — it reads the open vault's database. */
+export default function StorageCleanup() {
   const { t } = useTranslation();
 
   // Cleaning up the image store and the icons beside it: count first, then
@@ -62,9 +61,7 @@ export default function StorageCleanup({ vaultOpen }: SectionContentProps) {
   return (
     <SettingsSection title={t('settings.cleanupTitle')} description={t('settings.storageHint')}>
       <SettingsRow icon={Image} label={t('settings.cleanupImages')}>
-        {!vaultOpen ? (
-          <span className="text-xs text-muted">{t('settings.needsOpenVault')}</span>
-        ) : unused === null ? (
+        {unused === null ? (
           <Button onClick={scanUnusedImages} disabled={scanning} tone="neutral">
             {scanning ? t('settings.cleanupScanning') : t('settings.cleanupScan')}
           </Button>

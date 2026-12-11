@@ -10,7 +10,7 @@ export function openExternalUrl(href: string): void {
 
 /**
  * "Open this link?" before a web address in a text goes to the browser — with
- * "Ask before opening web links" on (Cockpit → Editor). It shows the whole
+ * "Ask before opening web links" on (Settings → Editor). It shows the whole
  * address, so a link whose text says something else is seen for what it is.
  */
 export default function ExternalLinkQuestion({ url, onClose }: { url: string; onClose: () => void }) {

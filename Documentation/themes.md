@@ -1,6 +1,6 @@
 # Custom Themes
 
-A custom theme is a small JSON file. It sets colours and nothing else: spacing, layout, radius and fonts stay as they are, so any theme still works and still reads as Emerald. **Import theme** — the plus on the cockpit's Design card, or the last card of its Design page — adds it to this installation (`device.json`) and selects it.
+A custom theme is a small JSON file. It sets colours and nothing else: spacing, layout, radius and fonts stay as they are, so any theme still works and still reads as Emerald. **Import theme** — the import card of Settings → Design — adds it to this installation (`device.json`) and selects it.
 
 ## Format
 

@@ -2,7 +2,7 @@
 
 Emerald supports four languages: English (`en`), German (`de`), Spanish (`es`), and French (`fr`).
 
-The language belongs to the **installation**, not to a vault: the menu at the start page's bottom left sets it, `store/deviceStore.ts` applies it and writes `{appDataDir}/device.json` (see [Device Settings](architecture/storage.md#device-settings)). It does not sync.
+The language belongs to the **installation**, not to a vault: the language card at the top of Settings → General sets it, `store/deviceStore.ts` applies it and writes `{appDataDir}/device.json` (see [Device Settings](architecture/storage.md#device-settings)). It does not sync.
 
 On the very first start — no `device.json`, no mirror — the language is the system's: `detectSystemLanguage()` (`src/i18n/index.ts`) takes the first supported entry of `navigator.languages` by its language part (`de-AT` → `de`), English if none is supported. `main.tsx` applies it, which also writes the mirror, and `deviceStore` persists it to `device.json`; from then on it is a chosen language and a later change of the system language does not touch it (see [Device Settings](architecture/storage.md#device-settings)).
 
@@ -14,7 +14,7 @@ Translations are managed with `react-i18next`; the setup lives in `src/i18n/inde
 
 **Always switch languages through `changeAppLanguage(lang)`.** It loads the bundle (and the matching date-fns locale) before calling `i18n.changeLanguage`, then writes the `localStorage` mirror and `<html lang>`, and lets the last of two racing switches win. A direct `i18n.changeLanguage` would switch to a not-yet-registered locale and render the English fallback. The callers are `deviceStore`'s `apply` and the startup path in `main.tsx`.
 
-Weekday names (the automatic backup's weekday chips) come from `formatWeekday` and `weekdaysInLocaleOrder` in `lib/formatDate.ts`, i.e. from the date-fns locale, so they need no keys of their own. Date format, time format and the first day of the week follow the language unless chosen under Cockpit → General: `setDateOptions` lays the choices over the language's date-fns locale (`dateLocaleWith`).
+Weekday names (the automatic backup's weekday chips) come from `formatWeekday` and `weekdaysInLocaleOrder` in `lib/formatDate.ts`, i.e. from the date-fns locale, so they need no keys of their own. Date format, time format and the first day of the week follow the language unless chosen under Settings → General: `setDateOptions` lays the choices over the language's date-fns locale (`dateLocaleWith`).
 
 Code without hook access (stores, the schema seed in `db.ts`, importers — e.g. the duplicate actions' `common.copySuffix`) reads translations through the default `i18n` export.
 
@@ -97,12 +97,12 @@ Top-level keys of `en.json`, with the conventions worth knowing:
 | `tags` | Tags view (`new`, `name`, `nameTaken`, `color`, `unused`; the usage filter `usage`, `inEntries` and the `onlyIn*`, `*Filter` and `*Hint` keys, one set per state; `deleteWarning` before deleting a tag still on entries, `entrySort` for the sort of the entries under the tags) |
 | `properties` | The floating properties window and its Properties panel; `fromBlock`/`fromBlockUnnamed`/`fromBlockFixed` are the tooltips of the "from a block" mark |
 | `filters` | Filter panel; `all` is the "All" row every `FilterList` shows on top |
-| `vault` | `VaultPicker`: list/switch, create, open/relocate, the tile's buttons, the way back; the look from the cockpit's Vault section (`VaultSection`), and removing (`remove`, the list only) and deleting (`delete`, the files gone) from its Danger zone (`DangerSection`). Some keys (`chooseFolder`, `defaultFolder`, `alreadyOpen`, `accessDenied`, `folderHasVault`, `folderNotEmpty`) also serve the backup import's add-vault mode via `VaultLocationRow` and `NEW_VAULT_TARGET_ERROR_KEY`. `outdated` and `tooNew` are what a vault of an earlier or a newer version is refused with (`vaultOpenErrorKey`); `keyMissing`, `tampered` and `marksUnreadable` are what a vault without its key file is refused with (see [Encryption](architecture/encryption.md#the-sql-layer)) |
-| `settings` | The settings in the cockpit — the catalog's names and "?" texts, the editor sample, the images' chain, cleaning up — and the start page's language, theme, custom themes, updates, tagline, website |
-| `start` | The start page's own: section headings, links, version and author, the cockpit crumb, Design, Backup, "from" a version |
+| `vault` | `VaultPicker`: list/switch, create, open/relocate, the tile's buttons, the open tile, the pencil's dialog (`VaultEditModal`) and removing one out of reach; removing (`remove`, the list only) and deleting (`delete`, the files gone) from its Danger zone (`DangerSection`). Some keys (`chooseFolder`, `defaultFolder`, `alreadyOpen`, `accessDenied`, `folderHasVault`, `folderNotEmpty`) also serve the backup import's add-vault mode via `VaultLocationRow` and `NEW_VAULT_TARGET_ERROR_KEY`. `outdated` and `tooNew` are what a vault of an earlier or a newer version is refused with (`vaultOpenErrorKey`); `keyMissing`, `tampered` and `marksUnreadable` are what a vault without its key file is refused with (see [Encryption](architecture/encryption.md#the-sql-layer)) |
+| `settings` | The settings on the settings page — the catalog's names and "?" texts, the editor sample, the images' chain, cleaning up — and the start page's language, theme, custom themes, updates, tagline, website |
+| `start` | The start page's own: links, version and author, the way back, the navigation's groups, search and Vaults, Design, Backup |
 | `createItem` | The rail's plus: `CreateItemModal` |
 | `vaultKey` | `VaultKeyDialog` and its shared parts: unlock, create, recover, the recovery-key box, the "remember on this device" switch and the failure texts (`wrongPassword`, `empty`, …) |
-| `security` | Cockpit → Security: remember, lock, change password, each with a hint and a tooltip |
+| `security` | Settings → Security: remember, lock, change password, each with a hint and a tooltip |
 | `backupKey` | `BackupUnlockDialog`: opening a `.emerald` file protected with a vault key |
 | `emptyState` | Per-view and per-collection empty states (`title`, `description`, `action`), including `allEntries`, `view` (every view made by hand), `categories` and `symbols` |
 | `contextMenu` | Context menu actions, including `openInNewTab` |

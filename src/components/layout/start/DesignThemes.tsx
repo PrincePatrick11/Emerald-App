@@ -1,9 +1,8 @@
 import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, MonitorCog, Plus, X } from 'lucide-react';
+import { MonitorCog, Plus, X } from 'lucide-react';
 import { useDeviceStore } from '../../../store/deviceStore';
 import { shownTheme } from '../../../lib/deviceSettings';
-import { openCockpitPage } from '../../../store/vaultPickerStore';
 import noctisCss from '../../../themes/emerald-noctis.css?raw';
 import parchmentCss from '../../../themes/emerald-parchment.css?raw';
 import {
@@ -13,8 +12,6 @@ import {
   MAX_CUSTOM_THEMES, MAX_CUSTOM_THEME_FILE_BYTES, customThemeContrastProblems, parseCustomThemeFile,
 } from '../../../themes/customTheme';
 import SettingsSection, { SettingsCardBody, SettingsStatus } from '../settings/SettingsSection';
-import StartSection from './StartSection';
-import { DESIGN_PAGE } from './cockpitPages';
 
 /** What a theme's preview draws: its frame, its sheet, a line of its accent and
  *  two of its edge colour. Custom themes give theirs in their file. */
@@ -33,7 +30,7 @@ const BUILT_IN_PREVIEWS: Record<ThemeId, Preview> = {
 };
 
 /** A theme in small: the frame with the sheet on it, a heading in the accent
- *  and two lines of text. `large`: the design card's, with a list on the frame. */
+ *  and lines of text, a list on the frame. `large`: the size the design section shows. */
 function ThemePreview({ frame, sheet, accent, line, large = false }: Preview & { large?: boolean }) {
   return (
     <span className={`start-theme-preview${large ? ' start-theme-preview-large' : ''}`} style={{ background: frame }} aria-hidden>
@@ -142,32 +139,35 @@ function ImportStatus({ status }: { status: Status }) {
 }
 
 /**
- * The cockpit's design card: the theme of this installation (`deviceStore`)
- * large, a dot per theme to switch, the plus to import one; its name opens
- * the design page, where imported themes can be removed.
+ * The design section's themes (APP → Design), above its rows: the theme of
+ * this installation (`deviceStore`) large, a dot per theme to switch —
+ * "like the system" first —, the plus to import one, and its name at the
+ * right, with a cross to remove it for an imported one.
  */
-export function StartDesignCard() {
+export default function DesignThemes() {
   const { t } = useTranslation();
   const theme = useDeviceStore((s) => s.settings.theme);
   const setTheme = useDeviceStore((s) => s.setTheme);
+  const removeCustomTheme = useDeviceStore((s) => s.removeCustomTheme);
   const themes = useThemes();
   const shown = useShownTheme();
   const system = useSystemPreview();
-  const { pick, input, status } = useThemeImport();
+  const { pick, input, status, setStatus } = useThemeImport();
   const current = themes.find((th) => th.selection === shown) ?? themes[0];
   const followsSystem = theme === SYSTEM_THEME;
-  const page = DESIGN_PAGE;
+  // Only a theme chosen as itself can be removed here — not one "like the system" shows.
+  const removable = !followsSystem ? current.customId : undefined;
 
   return (
-    <StartSection id="start-design-heading" icon={<page.icon size={12} />} label={t(page.labelKey)}>
-      <div className="cockpit-card">
+    <SettingsSection title={t('start.themes')}>
+      <SettingsCardBody>
         <ThemePreview {...current.preview} large />
-        <div className="start-theme-dots" role="group" aria-label={t(page.labelKey)}>
+        <div className="start-theme-dots" role="group" aria-label={t('start.themes')}>
           <button
             type="button"
             className={`start-theme-dot${followsSystem ? ' start-theme-dot-active' : ''}`}
             aria-pressed={followsSystem}
-            title={t('start.themeSystem')}
+            title={t('start.themeSystemHint')}
             aria-label={t('start.themeSystem')}
             onClick={() => setTheme(SYSTEM_THEME)}
           >
@@ -195,88 +195,25 @@ export function StartDesignCard() {
           >
             <Plus size={14} />
           </button>
-          <button type="button" className="start-theme-name" onClick={() => openCockpitPage(page.id)}>
+          <span className="start-theme-name">
+            {followsSystem && <MonitorCog size={12} className="shrink-0" />}
             {followsSystem ? t('start.themeSystemShowing', { name: current.label }) : current.label}
-            <ChevronRight size={14} />
-          </button>
-        </div>
-        {input}
-        <ImportStatus status={status} />
-      </div>
-    </StartSection>
-  );
-}
-
-/**
- * The design page: every theme as a card that shows it in small, imported
- * ones with a cross to remove them, and the last card to import one.
- */
-export default function StartAppearance() {
-  const { t } = useTranslation();
-  const theme = useDeviceStore((s) => s.settings.theme);
-  const setTheme = useDeviceStore((s) => s.setTheme);
-  const removeCustomTheme = useDeviceStore((s) => s.removeCustomTheme);
-  const themes = useThemes();
-  const system = useSystemPreview();
-  const { pick, input, status, setStatus } = useThemeImport();
-  const followsSystem = theme === SYSTEM_THEME;
-
-  return (
-    <SettingsSection title={t('start.themes')}>
-      <SettingsCardBody>
-        <ul className="start-themes">
-          <li className="relative group">
-            <button
-              type="button"
-              className={`start-theme${followsSystem ? ' start-theme-active' : ''}`}
-              aria-pressed={followsSystem}
-              title={t('start.themeSystemHint')}
-              onClick={() => setTheme(SYSTEM_THEME)}
-            >
-              <span className="start-theme-system" aria-hidden>
-                <ThemePreview {...system.light} />
-                <ThemePreview {...system.dark} />
-              </span>
-              <span className="flex items-center gap-1.5 truncate px-0.5">
-                <MonitorCog size={12} className="shrink-0" />
-                {t('start.themeSystem')}
-              </span>
-            </button>
-          </li>
-          {themes.map(({ selection, label, preview, customId }) => (
-            <li key={selection} className="relative group">
+            {removable && (
               <button
                 type="button"
-                className={`start-theme${theme === selection ? ' start-theme-active' : ''}`}
-                aria-pressed={theme === selection}
-                onClick={() => setTheme(selection)}
+                className="start-theme-name-remove"
+                title={t('settings.customThemeRemove', { name: current.label })}
+                aria-label={t('settings.customThemeRemove', { name: current.label })}
+                onClick={() => {
+                  removeCustomTheme(removable);
+                  setStatus(null);
+                }}
               >
-                <ThemePreview {...preview} />
-                <span className="block truncate px-0.5">{label}</span>
+                <X size={12} />
               </button>
-              {customId && (
-                <button
-                  type="button"
-                  className="start-theme-remove"
-                  title={t('settings.customThemeRemove', { name: label })}
-                  aria-label={t('settings.customThemeRemove', { name: label })}
-                  onClick={() => {
-                    removeCustomTheme(customId);
-                    setStatus(null);
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </li>
-          ))}
-          <li>
-            <button type="button" className="start-theme-new" onClick={pick}>
-              <Plus size={14} />
-              {t('settings.customThemeImport')}
-            </button>
-          </li>
-        </ul>
+            )}
+          </span>
+        </div>
         {input}
         <ImportStatus status={status} />
       </SettingsCardBody>

@@ -10,7 +10,7 @@ export type { AreaFocus, SettingsGroup } from './settings/catalog';
  * descriptions in `settings/catalog.ts`, which is where a setting is added.
  * Each group is a unit that a backup import can adopt on its own when merging.
  *
- * Language and theme are not here: they belong to the installation
+ * Language, theme, interface font and interface size are not here: they belong to the installation
  * (`deviceSettings.ts`). Neither is the automatic backup, which belongs to the
  * installation too (`lib/autoBackup.ts`).
  */
@@ -142,14 +142,13 @@ export function writeVaultSettings(vaultId: string, settings: VaultSettings): Pr
 // ── Boot mirror ──────────────────────────────────────────────────────────────
 
 /**
- * The most recently opened vault's fonts and sizes in localStorage: `main.tsx`
- * starts with them before a vault is loaded. Language and theme have a mirror
- * of their own (`DEVICE_MIRROR_KEYS` in `deviceSettings.ts`).
+ * The most recently opened vault's editor font and size in localStorage:
+ * `main.tsx` starts with them before a vault is loaded. The interface's font
+ * and size, language and theme belong to the device and have a mirror of
+ * their own (`DEVICE_MIRROR_KEYS` in `deviceSettings.ts`).
  */
 export const APPEARANCE_MIRROR_KEYS = {
-  uiFont: 'ui-font-id',
   editorFont: 'editor-font-id',
-  uiScale: 'ui-scale',
   editorFontSize: 'editor-font-size',
 } as const;
 

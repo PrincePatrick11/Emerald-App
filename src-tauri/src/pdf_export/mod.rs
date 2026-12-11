@@ -26,7 +26,7 @@ pub use linux::export_pdf;
 use std::path::{Path, PathBuf};
 
 /// The paper of every export page, whatever the system's paper setting — the
-/// vault's choice (Cockpit → Entries → PDF paper, `export.pdfPaper`), A4
+/// vault's choice (Settings → Entries → PDF paper, `export.pdfPaper`), A4
 /// unless the frontend says otherwise.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]

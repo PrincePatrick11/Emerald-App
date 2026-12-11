@@ -320,7 +320,7 @@ html[data-theme='custom'] {
   }
 }
 
-/* The same for "Reduce motion" chosen in the cockpit, which `index.html`
+/* The same for "Reduce motion" chosen on the settings page, which `index.html`
    sets as `data-reduce-motion` before the first frame. */
 html[data-reduce-motion] .splash-gem,
 html[data-reduce-motion] .splash-word {
