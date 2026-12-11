@@ -187,9 +187,13 @@ export default function CategoriesView() {
           onOpen: () => setEditing({ category: cat }),
         })}
         renderList={(shown, openMenu, sort) => (
-          <div ref={listRef} className="space-y-1.5">
-            {shown.map((cat) => renderRow(cat, openMenu, sort === 'manual'))}
-          </div>
+          <>
+            {/* The handles and the sort menu exclude each other: say why they are not there. */}
+            {!(sort === 'manual' && unnarrowed) && <p className="text-xs text-subtle mb-2">{t('categories.dragOnlyManual')}</p>}
+            <div ref={listRef} className="space-y-1.5">
+              {shown.map((cat) => renderRow(cat, openMenu, sort === 'manual'))}
+            </div>
+          </>
         )}
         // Cards too: the search's deep link finds and marks the category.
         itemAttribute="data-category-id"

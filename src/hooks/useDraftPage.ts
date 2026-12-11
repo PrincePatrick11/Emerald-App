@@ -17,8 +17,8 @@ interface Options<T extends { name: string }> {
   /** Where "Done" and "Cancel" lead: back to the list, or the language page's read view. */
   onClose: () => void;
   /**
-   * Only for a page that was just created with "New": what "Cancel" does — put
-   * it in the trash, like a new entry (`useEntryEditor`).
+   * Only for a page that was just created with "New": what "Cancel" does — throw
+   * it away, like a new entry (`useEntryEditor`).
    */
   onCancelNew?: () => void;
   logTag: string;
@@ -107,7 +107,7 @@ export function useDraftPage<T extends { name: string }>({ store, viewType, id, 
         // `finish` stays on the page on an error — then stay here too.
         if (hasDraft()) throw new Error('draft could not be saved');
       },
-      // Like "Cancel": a new, never confirmed page goes to the trash.
+      // Like "Cancel": a new, never confirmed page is thrown away.
       discard: () => latest.current.cancel(),
     });
     return () => useLeaveGuardStore.getState().clearGuard(areaId, key);

@@ -31,6 +31,7 @@
     "uncategorized": "Sin categoría",
     "nameTaken": "Esta categoría ya existe",
     "dragHint": "Arrastra para reordenar.",
+    "dragOnlyManual": "Para reordenar arrastrando, elige «Orden propio», sin búsqueda ni filtro.",
     "builtinHint": "Integrada — no se puede renombrar ni eliminar. Su plantilla inicial sí se puede cambiar.",
     "builtin": {
       "sigils": "Sigilos",
@@ -52,7 +53,7 @@
     "startTemplateDefaultNone": "Plantilla predeterminada (ninguna)",
     "startTemplateMeta": "Plantilla inicial: {{name}}",
     "shownIn": "Aparece en",
-    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia en los ajustes de la vista.",
+    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia con clic derecho en la vista.",
     "shownInNone": "Ninguna vista filtra por esta categoría.",
     "shownEverywhere": "También en todas las vistas sin filtro de categorías:"
   },
@@ -104,7 +105,8 @@
       "template": "Plantilla",
       "block": "Bloque",
       "language": "Idioma",
-      "image": "Imagen"
+      "image": "Imagen",
+      "symbol": "Símbolo"
     }
   },
   "nav": {
@@ -560,12 +562,15 @@
   "symbols": {
     "remove": "Quitar de mis símbolos",
     "removed": "Símbolo eliminado",
-    "ownEmpty": "Aún vacío. Selecciona un dibujo en el lienzo y guárdalo como símbolo desde la barra.",
+    "ownEmpty": "Aún no hay nada. Dibuja un símbolo nuevo o selecciona un dibujo en un lienzo y guárdalo como símbolo desde la barra.",
     "saveAs": "Guardar como símbolo",
     "namePlaceholder": "Nombre",
     "saveHint": "Un solo color; los trazos de borrador y las imágenes se omiten.",
     "save": "Guardar",
     "emptyDrawing": "El dibujo está vacío.",
+    "new": "Nuevo símbolo",
+    "newTitle": "Nuevo símbolo",
+    "drawHint": "Dibuja el símbolo en un solo color; la vista previa muestra cómo quedará.",
     "ownDefault": "Mi símbolo",
     "title": "Símbolo",
     "search": "Buscar símbolos…",
@@ -1745,7 +1750,7 @@
     },
     "symbols": {
       "title": "Aún no hay símbolos",
-      "description": "Dibuja en un lienzo, selecciona el dibujo y guárdalo como símbolo en la barra lateral."
+      "description": "Dibuja un símbolo con «Nuevo símbolo» o guarda un dibujo de un lienzo como símbolo."
     }
   },
   "start": {

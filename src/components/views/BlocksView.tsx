@@ -29,6 +29,7 @@ import CollectionList, { useCollectionState } from './CollectionList';
 export default function BlocksView() {
   const definitions = useBlockDefinitionStore((s) => s.definitions);
   const deleteDefinition = useBlockDefinitionStore((s) => s.deleteDefinition);
+  const permanentlyDeleteDefinition = useBlockDefinitionStore((s) => s.permanentlyDeleteDefinition);
   const restoreDefinition = useBlockDefinitionStore((s) => s.restoreDefinition);
   const activeView = useOwnView();
   const setActiveView = useShowHere();
@@ -42,7 +43,7 @@ export default function BlocksView() {
 
   // Inserted copies stay.
   const remove = useLibraryItemRemove({
-    viewType: 'blocks', remove: deleteDefinition, restore: restoreDefinition, clearDraft, undoKey: 'undo.blockDefinitionDeleted', logTag: 'BlocksView',
+    viewType: 'blocks', remove: deleteDefinition, discard: permanentlyDeleteDefinition, restore: restoreDefinition, clearDraft, undoKey: 'undo.blockDefinitionDeleted', logTag: 'BlocksView',
   });
 
   return selected ? (
@@ -51,6 +52,7 @@ export default function BlocksView() {
       definition={selected}
       onClose={backToList}
       onDelete={() => void remove(selected.id)}
+      onDiscard={() => void remove(selected.id, true)}
       isNew={activeView.isNew}
     />
   ) : (
@@ -142,10 +144,8 @@ function BlockList({ onCreate, onDelete }: {
         icon: AUX_VIEWS.blocks.icon,
         title: t('emptyState.blocks.title'),
         description: t('emptyState.blocks.description'),
-        actionLabel: t('blocks.library.newBlock'),
-        onAction: onCreate,
       }}
-      // Collapsed means an empty list instead of a special branch, as in templates and the lexicon.
+      // Collapsed means an empty list instead of a special branch, as in the lexicon.
       collapsed={customCollapsed}
       contentHeader={
         <CollapsibleGroupHeader

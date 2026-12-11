@@ -28,7 +28,8 @@ interface Props {
   /** Back to the list. The back link above the title leaves the draft behind; "Done" and "Cancel" settle it first. */
   onClose: () => void;
   onDelete: () => void;
-  /** Just created with "New": "Cancel" moves it to the trash (`onDelete`). */
+  /** Just created with "New": "Cancel" deletes it for good, quietly (`onDiscard`). */
+  onDiscard: () => void;
   isNew?: boolean;
 }
 
@@ -42,7 +43,7 @@ interface Props {
  * A draft is edited (`useDraftPage`); only "Done" saves the
  * changed fields. Entries never change: they carry copies.
  */
-export default function TemplateEditor({ template, onClose, onDelete, isNew }: Props) {
+export default function TemplateEditor({ template, onClose, onDelete, onDiscard, isNew }: Props) {
   const { t } = useTranslation();
   const updateTemplate = useTemplateStore((s) => s.updateTemplate);
   const setTemplateCategories = useCategoryStore((s) => s.setTemplateCategories);
@@ -61,7 +62,7 @@ export default function TemplateEditor({ template, onClose, onDelete, isNew }: P
     saved: draftOf(template),
     save,
     onClose,
-    onCancelNew: isNew ? onDelete : undefined,
+    onCancelNew: isNew ? onDiscard : undefined,
     logTag: 'TemplateEditor',
   });
   // Only the initial value: the stack is uncontrolled afterwards (see BlockStack).

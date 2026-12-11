@@ -35,7 +35,8 @@ interface Props {
    *  shows it as unsaved); "Done" and "Cancel" settle it first. */
   onClose: () => void;
   onDelete: () => void;
-  /** Just created with "New": "Cancel" moves it to the trash (`onDelete`). */
+  /** Just created with "New": "Cancel" deletes it for good, quietly (`onDiscard`). */
+  onDiscard: () => void;
   isNew?: boolean;
 }
 
@@ -47,7 +48,7 @@ interface Props {
  * A draft is edited (`useDraftPage`); only "Done" writes it. Nothing here
  * reaches an entry: what is already inserted is a copy of its own.
  */
-export default function BlockDefinitionEditor({ definition, onClose, onDelete, isNew }: Props) {
+export default function BlockDefinitionEditor({ definition, onClose, onDelete, onDiscard, isNew }: Props) {
   const { t } = useTranslation();
   const updateDefinition = useBlockDefinitionStore((s) => s.updateDefinition);
   const { draft, setDraft, patch, dirty, busy, finish, cancel } = useDraftPage({
@@ -58,7 +59,7 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, i
     saved: draftOf(definition),
     save: updateDefinition,
     onClose,
-    onCancelNew: isNew ? onDelete : undefined,
+    onCancelNew: isNew ? onDiscard : undefined,
     logTag: 'BlockDefinitionEditor',
   });
   const [menu, setMenu] = useState<{ x: number; y: number; actions: ContextMenuAction[] } | null>(null);

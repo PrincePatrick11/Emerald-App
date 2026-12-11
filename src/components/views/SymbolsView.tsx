@@ -8,20 +8,26 @@ import { formatEntryDate } from '../../lib/formatDate';
 import type { UserSymbol } from '../../lib/userSymbols';
 import { SymbolGlyph } from '../editors/canvas/symbols/SymbolPicker';
 import SymbolEditModal from '../symbols/SymbolEditModal';
+import SymbolDrawModal from '../symbols/SymbolDrawModal';
+import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import CollectionList, { useCollectionState } from './CollectionList';
 
 /**
  * "Symbols", the collection of the vault's own symbols for the canvas editor:
  * each drawn as it looks, with its name. A click opens it large to rename
  * (`SymbolEditModal`); deleting takes it out at once, with undo — symbols
- * have no trash. New ones are made from a drawing on a canvas ("Save as
- * symbol"), so this view has no "New".
+ * have no trash. "New symbol" (also the rail's plus) opens a small drawing
+ * window (`SymbolDrawModal`); a drawing on a canvas can still be saved as
+ * one ("Save as symbol").
  */
 export default function SymbolsView() {
   const { t } = useTranslation();
   const symbols = useSymbolStore((s) => s.symbols);
   const state = useCollectionState('symbols');
   const [editing, setEditing] = useState<UserSymbol | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  // The rail's plus: "Symbol" opens this view with the drawing window.
+  useNewFormRequest(() => setDrawing(true));
 
   const nameOf = (symbol: UserSymbol) => symbol.name || t('symbols.ownDefault');
 
@@ -32,6 +38,7 @@ export default function SymbolsView() {
       <CollectionList<UserSymbol>
         state={state}
         title={t('nav.symbols')}
+        primaryAction={{ label: t('symbols.new'), onClick: () => setDrawing(true) }}
         items={symbols}
         itemKey={(symbol) => symbol.id}
         itemTitle={nameOf}
@@ -56,6 +63,7 @@ export default function SymbolsView() {
           description: t('emptyState.symbols.description'),
         }}
       />
+      {drawing && <SymbolDrawModal onClose={() => setDrawing(false)} />}
       {editing && (
         <SymbolEditModal key={editing.id} symbol={editing} onClose={() => setEditing(null)} onDelete={remove} />
       )}

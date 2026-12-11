@@ -17,7 +17,7 @@ import { useTagStore } from '../store/tagStore';
 
 /**
  * The collection view that should open its own "New" — the category dialog,
- * the tag row, the picture dialog, the new-task dialog — because the plus asked for it. Those views
+ * the tag row, the picture dialog, the symbol drawing window, the new-task dialog — because the plus asked for it. Those views
  * create in their own form, so the plus only opens the view and the form; the
  * view takes this once, by the very `ActiveView` the plus navigated to —
  * compared by identity, since `setActiveView` stores the object it is given
@@ -32,7 +32,7 @@ export function takeNewForm(view: ActiveView): boolean {
   return true;
 }
 
-function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images'): () => Promise<ActiveView> {
+function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images' | 'symbols'): () => Promise<ActiveView> {
   return async () => {
     newFormFor = { type };
     return newFormFor;
@@ -112,12 +112,13 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
   categories: requestNewForm('categories'),
   tags: requestNewForm('tags'),
   images: requestNewForm('images'),
+  symbols: requestNewForm('symbols'),
 };
 
 /**
  * "New …": creates an item of this view and opens it, for the rail's plus and the
- * views' own buttons. Tasks, categories, tags and images only open their view
- * with its own form (`takeNewForm`): the task dialog, the category dialog, …
+ * views' own buttons. Tasks, categories, tags, images and symbols only open their
+ * view with its own form (`takeNewForm`): the task dialog, the category dialog, …
  *
  * The question about an open edit comes first. `setActiveView` would ask too, but
  * only after the creating: "Keep editing" would leave an unasked-for item behind.

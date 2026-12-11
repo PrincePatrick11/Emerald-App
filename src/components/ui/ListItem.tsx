@@ -93,15 +93,16 @@ function RowSymbol({ children }: { children: ReactNode }) {
 /**
  * Inside a row: symbol and name on the left, metadata on the right. `info`
  * follows the metadata, each part after a "·" and never cut: when room runs
- * out, the metadata is shortened first.
+ * out, the metadata is shortened first — the name keeps at least a minimum width.
  */
 export function RowContent({ icon, title, meta, info = [] }: { icon?: ReactNode; title: ReactNode; meta?: ReactNode; info?: readonly ReactNode[] }) {
   return (
     <>
       {icon != null && <RowSymbol>{icon}</RowSymbol>}
-      <span className="flex-1 min-w-0 truncate text-sm text-soft">{title}</span>
+      {/* The name keeps a minimum of its own: in a narrow row the metadata gives way, not the name. */}
+      <span className="flex-1 min-w-[6rem] truncate text-sm text-soft">{title}</span>
       {(meta != null || info.length > 0) && (
-        <span className="text-xs text-muted max-w-[60%] min-w-0 flex-shrink-0 flex items-center gap-1 overflow-hidden">
+        <span className="text-xs text-muted max-w-[60%] min-w-0 flex items-center gap-1 overflow-hidden">
           {meta != null && <span className="min-w-0 truncate">{meta}</span>}
           {info.map((part, i) => <Fragment key={i}>{(meta != null || i > 0) && <span aria-hidden>·</span>}{part}</Fragment>)}
         </span>

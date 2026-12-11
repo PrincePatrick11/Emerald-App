@@ -71,14 +71,15 @@ export function LanguagePage({ language, onClose, onEdit }: {
  * title "Editing…", on the tab the dot, as with an entry; leaving with
  * changes any other way asks.
  */
-export function LanguageEditor({ language, onClose, onDone, onDelete, isNew }: {
+export function LanguageEditor({ language, onClose, onDone, onDelete, onDiscard, isNew }: {
   language: Language;
   /** Back to the list (the link above the title); asks if something changed. */
   onClose: () => void;
   /** Back to the read view, after "Done" or "Cancel". */
   onDone: () => void;
   onDelete: () => void;
-  /** Just created with "New": "Cancel" moves it to the trash (`onDelete`). */
+  /** Just created with "New": "Cancel" deletes it for good, quietly (`onDiscard`). */
+  onDiscard: () => void;
   isNew?: boolean;
 }) {
   const { t } = useTranslation();
@@ -94,7 +95,7 @@ export function LanguageEditor({ language, onClose, onDone, onDelete, isNew }: {
     saved: languageDraftOf(language, entries),
     save: (id, changes) => saveLanguage(id, changes, openedWith.current),
     onClose: onDone,
-    onCancelNew: isNew ? onDelete : undefined,
+    onCancelNew: isNew ? onDiscard : undefined,
     logTag: 'LanguageEditor',
   });
   openedWith.current = base.words.map((word) => word.id);

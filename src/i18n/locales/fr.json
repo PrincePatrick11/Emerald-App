@@ -31,6 +31,7 @@
     "uncategorized": "Sans catégorie",
     "nameTaken": "Cette catégorie existe déjà",
     "dragHint": "Glissez pour réordonner.",
+    "dragOnlyManual": "Pour réordonner par glisser-déposer, choisissez « Ordre personnalisé », sans recherche ni filtre.",
     "builtinHint": "Intégrée — ne peut être ni renommée ni supprimée. Son modèle de départ peut être changé.",
     "builtin": {
       "sigils": "Sigils",
@@ -52,7 +53,7 @@
     "startTemplateDefaultNone": "Modèle par défaut (aucun)",
     "startTemplateMeta": "Modèle de départ : {{name}}",
     "shownIn": "Apparaît dans",
-    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie dans les réglages de la vue.",
+    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie par un clic droit sur la vue.",
     "shownInNone": "Aucune vue ne filtre sur cette catégorie.",
     "shownEverywhere": "Aussi dans toutes les vues sans filtre de catégories :"
   },
@@ -104,7 +105,8 @@
       "template": "Modèle",
       "block": "Bloc",
       "language": "Langue",
-      "image": "Image"
+      "image": "Image",
+      "symbol": "Symbole"
     }
   },
   "nav": {
@@ -560,12 +562,15 @@
   "symbols": {
     "remove": "Retirer de mes symboles",
     "removed": "Symbole retiré",
-    "ownEmpty": "Encore vide. Sélectionnez un dessin sur la toile et enregistrez-le comme symbole depuis la barre.",
+    "ownEmpty": "Rien pour l’instant. Dessinez un nouveau symbole, ou sélectionnez un dessin sur une toile et enregistrez-le comme symbole depuis la barre.",
     "saveAs": "Enregistrer comme symbole",
     "namePlaceholder": "Nom",
     "saveHint": "Une seule couleur ; les traits de gomme et les images sont omis.",
     "save": "Enregistrer",
     "emptyDrawing": "Le dessin est vide.",
+    "new": "Nouveau symbole",
+    "newTitle": "Nouveau symbole",
+    "drawHint": "Dessinez le symbole d’une seule couleur ; l’aperçu montre son rendu.",
     "ownDefault": "Mon symbole",
     "title": "Symbole",
     "search": "Rechercher des symboles…",
@@ -1745,7 +1750,7 @@
     },
     "symbols": {
       "title": "Pas encore de symboles",
-      "description": "Dessinez sur une toile, sélectionnez le dessin et enregistrez-le comme symbole dans la barre latérale."
+      "description": "Dessinez un symbole avec « Nouveau symbole » ou enregistrez un dessin d’une toile comme symbole."
     }
   },
   "start": {

@@ -31,6 +31,7 @@
     "uncategorized": "Uncategorized",
     "nameTaken": "This category already exists",
     "dragHint": "Drag to reorder.",
+    "dragOnlyManual": "To reorder by dragging, pick “Custom order” — without search or filter.",
     "builtinHint": "Built-in — cannot be renamed or deleted. Its start template can be changed.",
     "builtin": {
       "sigils": "Sigils",
@@ -52,7 +53,7 @@
     "startTemplateDefaultNone": "Default template (none set)",
     "startTemplateMeta": "Start template: {{name}}",
     "shownIn": "Shown in",
-    "shownInHint": "Views whose filter includes this category. Change that in a view's settings.",
+    "shownInHint": "Views whose filter includes this category. Change that by right-clicking the view.",
     "shownInNone": "No view filters by this category.",
     "shownEverywhere": "Also in every view without a category filter:"
   },
@@ -104,7 +105,8 @@
       "template": "Template",
       "block": "Block",
       "language": "Language",
-      "image": "Image"
+      "image": "Image",
+      "symbol": "Symbol"
     }
   },
   "nav": {
@@ -560,12 +562,15 @@
   "symbols": {
     "remove": "Remove from my symbols",
     "removed": "Symbol removed",
-    "ownEmpty": "Nothing here yet. Select a drawing on the canvas and save it as a symbol from the bar.",
+    "ownEmpty": "Nothing here yet. Draw a new symbol, or select a drawing on a canvas and save it as a symbol from the bar.",
     "saveAs": "Save as symbol",
     "namePlaceholder": "Name",
     "saveHint": "One colour; eraser strokes and pictures are left out.",
     "save": "Save",
     "emptyDrawing": "The drawing is empty.",
+    "new": "New symbol",
+    "newTitle": "New symbol",
+    "drawHint": "Draw the symbol in one colour; the preview shows how it will look.",
     "ownDefault": "My symbol",
     "title": "Symbol",
     "search": "Search symbols…",
@@ -1745,7 +1750,7 @@
     },
     "symbols": {
       "title": "No symbols yet",
-      "description": "Draw on a canvas, select the drawing and save it as a symbol in the sidebar."
+      "description": "Draw a symbol with “New symbol”, or save a drawing from a canvas as a symbol."
     }
   },
   "start": {

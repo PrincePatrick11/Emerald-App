@@ -4,10 +4,8 @@ import { useTemplateStore } from '../../store/templateStore';
 import { useTemplateDraftStore } from '../../store/draftStore';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { AUX_VIEWS } from '../../lib/modules';
-import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import type { Template } from '../../lib/blocks/templates';
-import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import CollectionList, { useCollectionState } from './CollectionList';
 import { useTagStore } from '../../store/tagStore';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
@@ -29,6 +27,7 @@ import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
 export default function TemplatesView() {
   const templates = useTemplateStore((s) => s.templates);
   const deleteTemplate = useTemplateStore((s) => s.deleteTemplate);
+  const permanentlyDeleteTemplate = useTemplateStore((s) => s.permanentlyDeleteTemplate);
   const restoreTemplate = useTemplateStore((s) => s.restoreTemplate);
   const activeView = useOwnView();
   const setActiveView = useShowHere();
@@ -42,7 +41,7 @@ export default function TemplatesView() {
   const create = () => createItem('templates');
 
   const remove = useLibraryItemRemove({
-    viewType: 'templates', remove: deleteTemplate, restore: restoreTemplate, clearDraft, undoKey: 'undo.templateDeleted', logTag: 'TemplatesView',
+    viewType: 'templates', remove: deleteTemplate, discard: permanentlyDeleteTemplate, restore: restoreTemplate, clearDraft, undoKey: 'undo.templateDeleted', logTag: 'TemplatesView',
   });
 
   return selected ? (
@@ -51,6 +50,7 @@ export default function TemplatesView() {
       template={selected}
       onClose={backToList}
       onDelete={() => void remove(selected.id)}
+      onDiscard={() => void remove(selected.id, true)}
       isNew={activeView.isNew}
     />
   ) : (
@@ -71,7 +71,7 @@ async function exportTemplate(id: string): Promise<void> {
 
 /**
  * The list of templates as a collection — view, sorting and a tag filter like
- * every collection, under a collapsible heading like the default template below.
+ * every collection; its title is the heading, the default template and the start templates follow below.
  */
 function TemplateList({ onCreate, onDelete }: {
   onCreate: () => void;
@@ -85,7 +85,6 @@ function TemplateList({ onCreate, onDelete }: {
   const drafts = useTemplateDraftStore((s) => s.drafts);
   const openInNewTabAction = useOpenInNewTabAction();
   const state = useCollectionState('templates');
-  const [collapsed, toggleCollapsed] = usePersistedFlag('templates-list-collapsed');
 
   const usedTags = tags.filter((tag) => templates.some((tpl) => tpl.tags.includes(tag.id)));
 
@@ -119,18 +118,7 @@ function TemplateList({ onCreate, onDelete }: {
         icon: AUX_VIEWS.templates.icon,
         title: t('emptyState.templates.title'),
         description: t('emptyState.templates.description'),
-        actionLabel: t('templates.newTemplate'),
-        onAction: onCreate,
       }}
-      // Collapsed means an empty list instead of a special branch — like blocks and the lexicon.
-      collapsed={collapsed}
-      contentHeader={
-        <CollapsibleGroupHeader
-          label={t('nav.templates')}
-          collapsed={collapsed}
-          onToggleCollapse={toggleCollapsed}
-        />
-      }
       contentFooter={<><DefaultTemplateSection /><CategoryStartTemplatesSection /></>}
     />
   );

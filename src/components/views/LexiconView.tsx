@@ -30,6 +30,7 @@ import CollectionList, { useCollectionState } from './CollectionList';
 export default function LexiconView() {
   const languages = useLexiconStore((s) => s.languages);
   const deleteLanguage = useLexiconStore((s) => s.deleteLanguage);
+  const permanentlyDeleteLanguage = useLexiconStore((s) => s.permanentlyDeleteLanguage);
   const restoreLanguage = useLexiconStore((s) => s.restoreLanguage);
   const areaId = useAreaId();
   const activeView = useOwnView();
@@ -44,7 +45,7 @@ export default function LexiconView() {
   const create = () => createItem('lexicon');
 
   const remove = useLibraryItemRemove({
-    viewType: 'lexicon', remove: deleteLanguage, restore: restoreLanguage, clearDraft, undoKey: 'undo.languageDeleted', logTag: 'LexiconView',
+    viewType: 'lexicon', remove: deleteLanguage, discard: permanentlyDeleteLanguage, restore: restoreLanguage, clearDraft, undoKey: 'undo.languageDeleted', logTag: 'LexiconView',
   });
 
   if (selected && activeView.mode === 'edit') {
@@ -55,6 +56,7 @@ export default function LexiconView() {
         onClose={backToList}
         onDone={() => setActiveView({ type: 'lexicon', id: selected.id })}
         onDelete={() => void remove(selected.id)}
+        onDiscard={() => void remove(selected.id, true)}
         isNew={activeView.isNew}
       />
     );
@@ -135,7 +137,7 @@ function LanguageList({ onCreate, onDelete }: {
         actionLabel: t('lexicon.newLanguage'),
         onAction: onCreate,
       }}
-      // Collapsed means an empty list instead of a special branch — like blocks and templates.
+      // Collapsed means an empty list instead of a special branch — like blocks.
       collapsed={collapsed}
       contentHeader={
         <CollapsibleGroupHeader
