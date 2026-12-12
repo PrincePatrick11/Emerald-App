@@ -23,7 +23,8 @@
     "percentValue": "{{value}} %",
     "pixelValue": "{{value}} px",
     "unsupportedImageFormatTitle": "Format nicht unterstützt",
-    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG"
+    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG",
+    "discardChanges": "Änderungen verwerfen?"
   },
   "categories": {
     "add": "Neue Kategorie",
@@ -956,7 +957,9 @@
     "pickEmpty": "Noch keine Bilder – nimm welche von der Festplatte oder zieh sie hierher.",
     "stripEmpty": "Noch keine Bilder – zieh Dateien auf die Leinwand, um welche hinzuzufügen.",
     "allTags": "Alle Tags",
-    "clearTag": "Alle Tags zeigen"
+    "clearTag": "Alle Tags zeigen",
+    "window": "Bild",
+    "added": "Hinzugefügt"
   },
   "tags": {
     "new": "Neuer Tag",
@@ -1565,7 +1568,7 @@
       "removeParent": "Nicht mehr unterordnen",
       "fromDescription": "Steht in der Beschreibung – verschwindet mit dem Text",
       "created": "Erstellt am {{date}}",
-      "autosave": "Änderungen werden sofort gespeichert"
+      "inDescription": "In der Beschreibung"
     }
   },
   "tabBar": {
@@ -2144,10 +2147,14 @@
   },
   "preview": {
     "tagTitle": "Tag",
-    "tagUsage_one": "Einmal verwendet",
-    "tagUsage_other": "{{count}}-mal verwendet",
+    "tagUsage_one": "Einmal",
+    "tagUsage_other": "{{count}}-mal",
     "tagEmpty": "Kein Eintrag, keine Aufgabe und kein Bild trägt diesen Tag.",
-    "openTag": "{{name}} ansehen"
+    "openTag": "{{name}} ansehen",
+    "tagColor": "Farbe",
+    "tagUsed": "Verwendet",
+    "tagUsedBy": "Getragen von",
+    "tagUnused": "Nicht verwendet"
   },
   "areas": {
     "menu": "Bereich",
@@ -2169,5 +2176,15 @@
   "viewHeader": {
     "filter": "Filter",
     "switchView": "Ansicht wechseln"
+  },
+  "dateField": {
+    "choose": "Datum wählen",
+    "date": "Datum",
+    "none": "Kein Datum",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "today": "Heute",
+    "clear": "Leeren",
+    "time": "Uhrzeit"
   }
 }

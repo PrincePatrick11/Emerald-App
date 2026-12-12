@@ -4,6 +4,7 @@ import type { BlockInstance } from '../../lib/blocks/types';
 import { formatDateTime } from '../../lib/formatDate';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import BlockFieldRow from './BlockFieldRow';
+import { DateTimeField } from '../ui/DateField';
 
 /**
  * The row of a block's own moment (`lib/blocks/moment.ts`): a date-and-time
@@ -23,12 +24,11 @@ export default function BlockMomentRow({ block, isEditing, onBlockChange }: {
   if (isEditing) {
     return (
       <BlockFieldRow label={label}>
-        <input
-          type="datetime-local"
-          aria-label={label}
+        <DateTimeField
+          ariaLabel={label}
           className={OP_PROP_SELECT_CLASSES}
-          value={stored ?? ''}
-          onChange={(e) => onBlockChange(withStoredMoment(block, e.target.value || null))}
+          value={stored}
+          onChange={(moment) => onBlockChange(withStoredMoment(block, moment || null))}
         />
       </BlockFieldRow>
     );

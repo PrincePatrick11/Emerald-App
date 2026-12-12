@@ -27,6 +27,10 @@ interface TagInputProps {
    *  with an ID of its own in `tags`; the caller creates it on saving (`commitDraftTags`). */
   drafts?: DraftTag[];
   onDraftsChange?: (drafts: DraftTag[]) => void;
+  /** Dialogs that save later: the text typed into the field, held by the caller, so that
+   *  it counts as an unsaved change and Save takes it as a tag (`commitDraftTags`). */
+  pending?: string;
+  onPendingChange?: (text: string) => void;
   /** A filter rather than a field to tag with (the export menu): only existing tags,
    *  a new name neither becomes one nor points at the Tags view. */
   existingOnly?: boolean;
@@ -37,9 +41,6 @@ interface TagInputProps {
    *  nor does a dialog that saves later (`onDraftsChange`): whatever the window opens
    *  could leave its view and take the unsaved dialog with it. */
   openable?: boolean;
-  /** Runs after a click opened the tag window — the dialog around the field closes
-   *  (an existing task's: the window may show the same task in a dialog of its own). */
-  onTagOpened?: () => void;
 }
 
 /** A tag a block gives, with the name of the block (or blocks) giving it. */
@@ -50,9 +51,14 @@ export interface BlockTagChip {
 
 export type DraftTag = Pick<TagRow, 'id' | 'name' | 'color'>;
 
-/** Creates the drafts still in `tags` and returns the list with their real IDs. */
-export async function commitDraftTags(tags: string[], drafts: DraftTag[]): Promise<string[]> {
-  const { ensureTag } = useTagStore.getState();
+/**
+ * Creates the drafts still in `tags` and returns the list with their real IDs.
+ * `pending`, a name typed but not yet confirmed with Enter, is added as Enter
+ * would add it: an existing tag of that name, else a new one where the
+ * settings allow creating tags here.
+ */
+export async function commitDraftTags(tags: string[], drafts: DraftTag[], pending = ''): Promise<string[]> {
+  const { ensureTag, getByName } = useTagStore.getState();
   const result: string[] = [];
   for (const id of tags) {
     const draft = drafts.find((d) => d.id === id);
@@ -62,10 +68,16 @@ export async function commitDraftTags(tags: string[], drafts: DraftTag[]): Promi
     const tag = await ensureTag(draft.name, undefined, draft.color);
     result.push(tag.id);
   }
+  const name = pending.trim();
+  if (name) {
+    const existing = getByName(name);
+    if (existing) result.push(existing.id);
+    else if (useSettingsStore.getState().settings.tags.createInline) result.push((await ensureTag(name)).id);
+  }
   return [...new Set(result)];
 }
 
-export default function TagInput({ tags, onChange, readOnly = false, chipSize = 'default', flush = false, drafts, onDraftsChange, existingOnly = false, blockTags = [], openable = true, onTagOpened }: TagInputProps) {
+export default function TagInput({ tags, onChange, readOnly = false, chipSize = 'default', flush = false, drafts, onDraftsChange, pending, onPendingChange, existingOnly = false, blockTags = [], openable = true }: TagInputProps) {
   const { t } = useTranslation();
   const { tags: allTags, ensureTag, getByName } = useTagStore(
     useShallow((s) => ({ tags: s.tags, ensureTag: s.ensureTag, getByName: s.getByName }))
@@ -88,13 +100,16 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
         className="h-6 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-medium max-w-full border"
         style={chipStyle(tag.color, true)}
       >
-        {canOpen(tag.id) ? <ChipName tag={tag} onOpened={onTagOpened} /> : <span className="min-w-0 truncate">{tag.name}</span>}
+        {canOpen(tag.id) ? <ChipName tag={tag} /> : <span className="min-w-0 truncate">{tag.name}</span>}
         <FromBlockMark name={blockName} className="text-current opacity-70" />
       </span>
     )];
   });
   const createInline = useSettingsStore((s) => s.settings.tags.createInline);
-  const [input, setInput] = useState('');
+  const [ownInput, setOwnInput] = useState('');
+  // Controlled by the caller exactly when it listens to the typing.
+  const input = onPendingChange ? (pending ?? '') : ownInput;
+  const setInput = onPendingChange ?? setOwnInput;
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -167,7 +182,7 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
         {shown.map((tag) => {
           const className = `px-2 rounded-full text-xs font-medium border ${chipSize === 'row' ? 'h-6 inline-flex items-center' : 'py-0.5'}`;
           return canOpen(tag.id)
-            ? <ChipName key={tag.id} tag={tag} className={className} style={chipStyle(tag.color)} onOpened={onTagOpened} />
+            ? <ChipName key={tag.id} tag={tag} className={className} style={chipStyle(tag.color)} />
             : <span key={tag.id} className={className} style={chipStyle(tag.color)}>{tag.name}</span>;
         })}
         {blockChips}
@@ -197,6 +212,9 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
         >
           {t('tags.createNamed', { name: trimmedInput })}
         </button>
+      ) : onDraftsChange ? (
+        // A dialog that saves later: the hint only — going to the Tags view would leave the unsaved dialog behind.
+        <p className="px-3 py-1.5 text-xs text-muted">{t('tags.unknownOpenView', { name: trimmedInput })}</p>
       ) : (
         <button
           onMouseDown={(e) => { e.preventDefault(); setOpen(false); setActiveView({ type: 'tags' }); }}
@@ -220,7 +238,7 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
               className="h-6 inline-flex items-center gap-0.5 pl-2.5 pr-1 rounded-full text-xs font-medium max-w-full border"
               style={chipStyle(tag.color)}
             >
-              {canOpen(tag.id) ? <ChipName tag={tag} onOpened={onTagOpened} /> : <span className="min-w-0 truncate">{tag.name}</span>}
+              {canOpen(tag.id) ? <ChipName tag={tag} /> : <span className="min-w-0 truncate">{tag.name}</span>}
               <button
                 type="button"
                 onClick={() => removeTag(tag.id)}
@@ -260,16 +278,15 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
  * the whole chip when reading (`className` and `style` make it one), else
  * the name inside a chip that keeps its "×" or its block mark beside it.
  */
-function ChipName({ tag, className = 'min-w-0 truncate', style, onOpened }: {
+function ChipName({ tag, className = 'min-w-0 truncate', style }: {
   tag: DraftTag;
   className?: string;
   style?: React.CSSProperties;
-  onOpened?: () => void;
 }) {
   const { t } = useTranslation();
   const handlers = tagChipHandlers(tag.id);
   return (
-    <button type="button" {...handlers} onClick={() => { handlers.onClick(); onOpened?.(); }} className={`tag-chip-open ${className}`} style={style} title={t('preview.openTag', { name: tag.name })}>
+    <button type="button" {...handlers} className={`tag-chip-open ${className}`} style={style} title={t('preview.openTag', { name: tag.name })}>
       {tag.name}
     </button>
   );

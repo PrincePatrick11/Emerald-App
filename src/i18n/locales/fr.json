@@ -23,7 +23,8 @@
     "percentValue": "{{value}} %",
     "pixelValue": "{{value}} px",
     "unsupportedImageFormatTitle": "Format non supporté",
-    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG"
+    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG",
+    "discardChanges": "Abandonner les modifications ?"
   },
   "categories": {
     "add": "Nouvelle catégorie",
@@ -956,7 +957,9 @@
     "pickEmpty": "Pas encore d’images – prenez-en sur le disque ou déposez-les ici.",
     "stripEmpty": "Pas encore d’images – déposez des fichiers sur la toile pour en ajouter.",
     "allTags": "Toutes les étiquettes",
-    "clearTag": "Afficher toutes les étiquettes"
+    "clearTag": "Afficher toutes les étiquettes",
+    "window": "Image",
+    "added": "Ajoutée"
   },
   "tags": {
     "new": "Nouvelle étiquette",
@@ -1565,7 +1568,7 @@
       "removeParent": "Ne plus subordonner",
       "fromDescription": "Dans la description – disparaît avec le texte",
       "created": "Créée le {{date}}",
-      "autosave": "Les modifications sont enregistrées aussitôt"
+      "inDescription": "Dans la description"
     }
   },
   "tabBar": {
@@ -2144,10 +2147,14 @@
   },
   "preview": {
     "tagTitle": "Étiquette",
-    "tagUsage_one": "Utilisée une fois",
-    "tagUsage_other": "Utilisée {{count}} fois",
+    "tagUsage_one": "Une fois",
+    "tagUsage_other": "{{count}} fois",
     "tagEmpty": "Aucune entrée, tâche ou image ne porte cette étiquette.",
-    "openTag": "Voir {{name}}"
+    "openTag": "Voir {{name}}",
+    "tagColor": "Couleur",
+    "tagUsed": "Utilisée",
+    "tagUsedBy": "Portée par",
+    "tagUnused": "Non utilisée"
   },
   "areas": {
     "menu": "Zone",
@@ -2169,5 +2176,15 @@
   "viewHeader": {
     "filter": "Filtre",
     "switchView": "Changer de vue"
+  },
+  "dateField": {
+    "choose": "Choisir une date",
+    "date": "Date",
+    "none": "Aucune date",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "today": "Aujourd’hui",
+    "clear": "Effacer",
+    "time": "Heure"
   }
 }

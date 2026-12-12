@@ -18,6 +18,7 @@ import { closeViewSettings, useViewSettingsStore } from '../../store/viewSetting
 import { deleteViewWithUndo } from '../../store/viewActions';
 import { CATEGORY_NAME_TAKEN, useCategoryStore } from '../../store/categoryStore';
 import type { View } from '../../types';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 
 /** The one settings dialog of the app's views — mounted once, by `AppShell`. */
 export function ViewSettingsHost() {
@@ -34,7 +35,8 @@ export function ViewSettingsHost() {
  * short or the long form (the left list always shows the short one).
  * Everything deselected shows every entry. Saved on "Save"; a category
  * created here exists at once and is ticked in the filter, so it shows up in
- * this view. "All entries" has no filter and cannot be deleted.
+ * this view. "All entries" has no filter and cannot be deleted. Cancel, the
+ * X and Escape ask before unsaved changes are let go of (`useDiscardGuard`).
  */
 function ViewSettingsModal({ savedView, onClose }: { savedView: View; onClose: () => void }) {
   const { t } = useTranslation();
@@ -61,23 +63,33 @@ function ViewSettingsModal({ savedView, onClose }: { savedView: View; onClose: (
   const tagsGone = !tagsTouched && !ruleAlive(savedView.filter.tags, new Set(liveTags.map((tag) => tag.id)));
   // Tags typed here are created on saving, not before.
   const [draftTags, setDraftTags] = useState<DraftTag[]>([]);
+  // A tag name typed but not confirmed: it touches the tag rule; Save takes it where Enter would.
+  const [pendingTag, setPendingTag] = useState('');
+  const hasPendingTag = !!pendingTag.trim();
+  const tagRuleTouched = tagsTouched || hasPendingTag;
   const [newCategory, setNewCategory] = useState('');
   const [categoryError, setCategoryError] = useState<string | null>(null);
+  const sameIds = (a: string[], b: string[] | undefined) => a.length === (b ?? []).length && a.every((id, i) => id === (b ?? [])[i]);
+  const dirty = name !== savedView.name || icon !== savedView.icon || info !== savedView.display.info
+    || (categoriesTouched && !sameIds(categoryIds, savedView.filter.categories))
+    || hasPendingTag
+    || (tagsTouched && !sameIds(tags, savedView.filter.tags));
+  const { close, question } = useDiscardGuard(dirty, onClose);
 
   const save = async () => {
     await pendingIcon.current;
     // A view of the user's own needs a name; a built-in falls back to its translated one.
     const nextName = name.trim() || (savedView.builtin ? '' : viewLabel(t, savedView));
-    const finalTags = await commitDraftTags(tags, draftTags);
+    const finalTags = await commitDraftTags(tags, draftTags, pendingTag);
     // A rule the user did not touch stays as it is — even an emptied one, which shows nothing: saving a new name must not turn it into "all". A touched, empty rule is no rule.
     const kept = (touched: boolean, ids: string[], stored: string[] | undefined) => (touched ? (ids.length ? ids : undefined) : stored);
     const categoriesRule = kept(categoriesTouched, categoryIds, savedView.filter.categories);
-    const tagsRule = kept(tagsTouched, finalTags, savedView.filter.tags);
+    const tagsRule = kept(tagRuleTouched, finalTags, savedView.filter.tags);
     await updateView(savedView.id, {
       name: nextName,
       icon,
       ...(info !== savedView.display.info ? { display: { ...savedView.display, info } } : {}),
-      ...(categoriesTouched || tagsTouched
+      ...(categoriesTouched || tagRuleTouched
         ? { filter: { ...(categoriesRule && { categories: categoriesRule }), ...(tagsRule && { tags: tagsRule }) } }
         : {}),
     });
@@ -114,11 +126,11 @@ function ViewSettingsModal({ savedView, onClose }: { savedView: View; onClose: (
   return (
     <Modal
       title={t('views.settings')}
-      onClose={onClose}
+      onClose={close}
       widthClassName="w-full max-w-md"
       bodyClassName="modal-body space-y-3"
       footer={(
-        <EditDialogFooter onDelete={isAll ? undefined : () => void remove()} onCancel={onClose} onSave={() => void save()} />
+        <EditDialogFooter onDelete={isAll ? undefined : () => void remove()} onCancel={close} onSave={() => void save()} discard={question} />
       )}
     >
       <p className="label-xs -mb-2">{t('views.name')}</p>
@@ -194,6 +206,8 @@ function ViewSettingsModal({ savedView, onClose }: { savedView: View; onClose: (
               onChange={(next) => { setTags(next); setTagsTouched(true); }}
               drafts={draftTags}
               onDraftsChange={(next) => { setDraftTags(next); setTagsTouched(true); }}
+              pending={pendingTag}
+              onPendingChange={setPendingTag}
               flush
             />
           </div>

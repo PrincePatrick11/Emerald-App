@@ -15,6 +15,7 @@ import { localIsoDay } from '../../lib/helpers';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { LinkEditor, LinkTarget } from './BlockLink';
 import BlockFieldRow from './BlockFieldRow';
+import DateField from '../ui/DateField';
 
 /**
  * The sigil's charge: target date, charging technique (a link chip) and what
@@ -171,12 +172,12 @@ function ChargeEditor({ charge, onChange }: {
   return (
     <div className="block-fields block-fields--edit">
       <BlockFieldRow label={t('creation.targetDate')}>
-        <input
-          type="date"
+        <DateField
           className={OP_PROP_SELECT_CLASSES}
-          value={charge.revealDate ?? ''}
+          value={charge.revealDate}
           disabled={fixed}
-          onChange={(e) => onChange({ ...charge, revealDate: e.target.value || null })}
+          onChange={(iso) => onChange({ ...charge, revealDate: iso || null })}
+          ariaLabel={t('creation.targetDate')}
         />
       </BlockFieldRow>
       <Technique html={charge.technique} onChange={(technique) => onChange({ ...charge, technique })} />

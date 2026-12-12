@@ -23,7 +23,8 @@
     "percentValue": "{{value}} %",
     "pixelValue": "{{value}} px",
     "unsupportedImageFormatTitle": "Formato no compatible",
-    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG"
+    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG",
+    "discardChanges": "¿Descartar los cambios?"
   },
   "categories": {
     "add": "Nueva categoría",
@@ -956,7 +957,9 @@
     "pickEmpty": "Aún no hay imágenes: toma algunas del disco o suéltalas aquí.",
     "stripEmpty": "Aún no hay imágenes: suelta archivos en el lienzo para añadirlas.",
     "allTags": "Todas las etiquetas",
-    "clearTag": "Mostrar todas las etiquetas"
+    "clearTag": "Mostrar todas las etiquetas",
+    "window": "Imagen",
+    "added": "Añadida"
   },
   "tags": {
     "new": "Nueva etiqueta",
@@ -1565,7 +1568,7 @@
       "removeParent": "Dejar de subordinar",
       "fromDescription": "Está en la descripción – se va con el texto",
       "created": "Creada el {{date}}",
-      "autosave": "Los cambios se guardan al instante"
+      "inDescription": "En la descripción"
     }
   },
   "tabBar": {
@@ -2144,10 +2147,14 @@
   },
   "preview": {
     "tagTitle": "Etiqueta",
-    "tagUsage_one": "Usada una vez",
-    "tagUsage_other": "Usada {{count}} veces",
+    "tagUsage_one": "Una vez",
+    "tagUsage_other": "{{count}} veces",
     "tagEmpty": "Ninguna entrada, tarea ni imagen lleva esta etiqueta.",
-    "openTag": "Ver {{name}}"
+    "openTag": "Ver {{name}}",
+    "tagColor": "Color",
+    "tagUsed": "Usada",
+    "tagUsedBy": "La llevan",
+    "tagUnused": "Sin usar"
   },
   "areas": {
     "menu": "Área",
@@ -2169,5 +2176,15 @@
   "viewHeader": {
     "filter": "Filtro",
     "switchView": "Cambiar de vista"
+  },
+  "dateField": {
+    "choose": "Elegir fecha",
+    "date": "Fecha",
+    "none": "Sin fecha",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "today": "Hoy",
+    "clear": "Borrar",
+    "time": "Hora"
   }
 }

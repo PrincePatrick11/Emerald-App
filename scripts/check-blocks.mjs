@@ -1810,8 +1810,10 @@ console.log('\n9. Moon phase block (lib/blocks/moon.ts, kinds/moon.ts)\n');
   check('one row for the panel, worded as symbol and name',
     summary.properties.rows.length === 1 && summary.properties.rows[0].value.key === 'moonPhase.full'
       && summary.properties.rows[0].value.symbol === '🌕', summary.properties.rows);
-  check('the long info line carries it, the short one not (the icon shows it)',
-    summary.info.long.length === 1 && summary.info.short.length === 0, summary.info);
+  check('both info lines carry it: short as symbol and name without the block icon, long with its label',
+    summary.info.long.length === 1 && summary.info.long[0].icon !== undefined
+      && summary.info.short.length === 1 && summary.info.short[0].icon === undefined
+      && summary.info.short[0].value.symbol === '🌕', summary.info);
   check('a value to filter by', entryBlockValue(entry, 'moon.phase')?.key === 'moonPhase.full');
   const later = entryBlockSummary({ ...entry, created_at: new Date(2025, 0, 29, 9).toISOString() }, '2026-11-25');
   check('another creation day, another phase — the summary follows the date', later.properties.icon?.value === '🌑', later.properties.icon);

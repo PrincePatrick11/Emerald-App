@@ -106,8 +106,9 @@ export function useEntryRows({ viewId, dateField }: EntryRowOptions): EntryRows 
     // #173: while the blocks add something, the date alone — so both dates fit.
     narrowMeta: (e) => (parts(e, 'short').length ? formatEntryDate(date(e)) : meta(e)),
     info: (e, form) => parts(e, form).map((part) => {
-      // A typed text or a link's name may be cut; values of a known width (dates, numbers) never are.
-      const className = `entry-list-info${part.value.kind === 'text' || part.value.kind === 'link' ? ' entry-list-info--free' : ''}`;
+      // Words may be cut — a typed text, a link's name, a phrase ("🌖 Waning crescent"); values of a known width (dates, numbers) never are.
+      const free = part.value.kind === 'text' || part.value.kind === 'link' || part.value.kind === 'phrase';
+      const className = `entry-list-info${free ? ' entry-list-info--free' : ''}`;
       return form === 'short'
         ? (
           <span key={part.key} className={className} title={longInfo(part)}>

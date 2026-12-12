@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CalendarDays } from 'lucide-react';
 import { useImageStore } from '../../store/imageStore';
 import { deletePicture, placesShowing } from '../../store/imageActions';
 import { useUndoStore } from '../../store/undoStore';
@@ -10,11 +11,24 @@ import { displayTitle } from '../../lib/entryTitle';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../lib/modules';
 import { entryView } from '../../store/entryViews';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
+import { formatEntryDate } from '../../lib/formatDate';
+import { isImeComposing } from '../../lib/helpers';
+import { reportSaveError } from '../../store/saveNoticeStore';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import type { ActiveView, VaultImage } from '../../types';
-import Modal from '../ui/Modal';
+import ItemWindow from '../ui/ItemWindow';
 import Button from '../ui/Button';
 import EditDialogFooter from '../ui/EditDialogFooter';
-import TagInput, { commitDraftTags, type DraftTag } from '../ui/TagInput';
+import { commitDraftTags, type DraftTag } from '../ui/TagInput';
+import { SidebarGroup } from '../ui/SidebarColumn';
+import { ENTRY_TITLE_INPUT_CLASSES } from '../ui/EntryDetailFrame';
+import { EditSidebarBody } from '../sidebar/fields/EditProperties';
+import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
+import { DraftTagsField } from '../sidebar/fields/TagsField';
+import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
+
+/** Open/closed state of a picture's "Used in". */
+const USES_OPEN_KEY = 'image-window-uses-open';
 
 /** The icon of a place of use: an entry, the templates, the custom blocks, the tasks. */
 function iconOf(use: ImageUse) {
@@ -35,13 +49,16 @@ function viewOf(use: ImageUse): ActiveView {
 }
 
 /**
- * Name, tags and note of a picture in "Images", and where it is used, each
- * place a click away. Deleting puts the picture in the trash with Undo; where
- * it is still shown in texts, image fields or task descriptions, or is an
- * entry's cover, it asks first, naming how many places keep it and show
- * "Image no longer available" and how many covers it is taken off (`deletePicture`).
- * Opened with `confirmDelete`, it starts at that question (the right-click
- * menu).
+ * A picture of "Images" in the collections' window (`ItemWindow`): its name
+ * as the heading, the picture and its note on the left; when it was added,
+ * its tags and where it is used on the right, each place a click away.
+ * Changes wait for "Save"; Cancel, the X and Escape ask before they let go of
+ * unsaved ones (`useDiscardGuard`), and so does following a place of use.
+ * Deleting puts the picture in the trash with Undo; where it is still shown
+ * in texts, image fields or task descriptions, or is an entry's cover, it
+ * asks first, naming how many places keep it and show "Image no longer
+ * available" and how many covers it is taken off (`deletePicture`). Opened
+ * with `confirmDelete`, it starts at that question (the right-click menu).
  */
 export default function ImageEditModal({ file, image, confirmDelete = false, onClose }: {
   file: string;
@@ -52,13 +69,20 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   const { t } = useTranslation();
   const pushUndo = useUndoStore((s) => s.push);
   const uses = useImageStore((s) => s.uses.get(file)) ?? [];
-  const [name, setName] = useState(image?.name ?? '');
-  const [tags, setTags] = useState<string[]>(image?.tags ?? []);
+  const [start] = useState(() => ({ name: image?.name ?? '', tags: image?.tags ?? [], note: image?.note ?? '' }));
+  const [name, setName] = useState(start.name);
+  const [tags, setTags] = useState<string[]>(start.tags);
   // Tags typed here are created on saving, not before.
   const [draftTags, setDraftTags] = useState<DraftTag[]>([]);
-  const [note, setNote] = useState(image?.note ?? '');
-  const [asking, setAsking] = useState(confirmDelete);
+  // A tag name typed but not confirmed: an unsaved change; Save takes it where Enter would.
+  const [pendingTag, setPendingTag] = useState('');
+  const [note, setNote] = useState(start.note);
+  const [confirmingDelete, setConfirmingDelete] = useState(confirmDelete);
   const [touched, setTouched] = useState({ hints: 0, covers: 0 });
+
+  const dirty = name !== start.name || note !== start.note || !!pendingTag.trim()
+    || tags.length !== start.tags.length || tags.some((id, i) => id !== start.tags[i]);
+  const { guard, close, question } = useDiscardGuard(dirty, onClose);
 
   // Where it is used now, not as of the view's last scan; asked straight away, what deleting does there.
   useEffect(() => {
@@ -67,8 +91,13 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   }, [confirmDelete, file]);
 
   const save = async () => {
-    const finalTags = await commitDraftTags(tags, draftTags);
-    await useImageStore.getState().saveDetails(file, { name: name.trim(), tags: finalTags, note });
+    try {
+      const finalTags = await commitDraftTags(tags, draftTags, pendingTag);
+      await useImageStore.getState().saveDetails(file, { name: name.trim(), tags: finalTags, note });
+    } catch (e) {
+      reportSaveError(e, '[ImageEditModal] saving the picture');
+      return;
+    }
     onClose();
   };
 
@@ -77,7 +106,7 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
     const { hints, covers } = await placesShowing(file);
     if (!hints.length && !covers.length) { await deleteNow(); return; }
     setTouched({ hints: hints.length, covers: covers.length });
-    setAsking(true);
+    setConfirmingDelete(true);
   };
 
   const deleteNow = async () => {
@@ -86,12 +115,11 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   };
 
   return (
-    <Modal
-      title={t('images.edit')}
-      onClose={onClose}
-      widthClassName="w-full max-w-md"
-      bodyClassName="modal-body space-y-3"
-      footer={asking ? (
+    <ItemWindow
+      title={t('images.window')}
+      // While the delete question stands, Escape and the X step back from it.
+      onClose={confirmingDelete ? () => setConfirmingDelete(false) : close}
+      footer={confirmingDelete ? (
         <>
           <p className="mr-auto text-xs text-soft">
             {[
@@ -99,60 +127,66 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
               touched.covers > 0 ? t('images.coversTaken', { count: touched.covers }) : '',
             ].filter(Boolean).join(' ')}
           </p>
-          <Button tone="neutral" onClick={() => setAsking(false)}>{t('common.cancel')}</Button>
+          <Button tone="neutral" onClick={() => setConfirmingDelete(false)}>{t('common.cancel')}</Button>
           <Button tone="danger" onClick={deleteNow}>{t('common.delete')}</Button>
         </>
       ) : (
-        <EditDialogFooter onDelete={() => void askOrDelete()} onCancel={onClose} onSave={() => void save()} />
+        <EditDialogFooter onDelete={() => void askOrDelete()} onCancel={close} onSave={() => void save()} discard={question} />
       )}
-    >
-      <div className="image-edit-preview">
-        <img src={imageSrc(file)} alt="" draggable={false} />
-      </div>
-      <p className="label-xs -mb-2">{t('images.name')}</p>
-      <input
-        autoFocus
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }}
-        placeholder={t('images.name')}
-        className={`${OP_PROP_SELECT_CLASSES} selectable w-full`}
-      />
-      <div>
-        <p className="label-xs mb-1">{t('nav.tags')}</p>
-        <TagInput tags={tags} onChange={setTags} drafts={draftTags} onDraftsChange={setDraftTags} flush />
-      </div>
-      <div>
-        <p className="label-xs mb-1">{t('images.note')}</p>
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={3}
-          className={`${OP_PROP_SELECT_CLASSES} selectable w-full resize-y`}
+      heading={(
+        <input
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !isImeComposing(e)) { e.preventDefault(); void save(); } }}
+          placeholder={t('images.unnamed')}
+          aria-label={t('images.name')}
+          className={ENTRY_TITLE_INPUT_CLASSES}
         />
-      </div>
-      <div>
-        <p className="label-xs mb-1">{t('images.usedIn')}</p>
-        {uses.length === 0 ? (
-          <p className="text-xs text-subtle">{t('images.unused')}</p>
-        ) : (
-          <ul className="image-uses">
+      )}
+      main={(
+        <>
+          <div className="image-window-picture">
+            <img src={imageSrc(file)} alt="" draggable={false} />
+          </div>
+          <SidebarGroup label={t('images.note')}>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={3}
+              aria-label={t('images.note')}
+              className={`${OP_PROP_SELECT_CLASSES} selectable w-full resize-y`}
+            />
+          </SidebarGroup>
+        </>
+      )}
+      side={(
+        <EditSidebarBody>
+          {image && (
+            <PropertiesSection>
+              <SidebarPropertyRow icon={<CalendarDays size={14} />} label={t('images.added')} value={formatEntryDate(image.created_at)} />
+            </PropertiesSection>
+          )}
+          <DraftTagsField tags={tags} onChange={setTags} drafts={draftTags} onDraftsChange={setDraftTags} pending={pendingTag} onPendingChange={setPendingTag} />
+          <SidebarSection storageKey={USES_OPEN_KEY} label={t('images.usedIn')} count={uses.length}>
+            {uses.length === 0 && <SidebarEmpty>{t('images.unused')}</SidebarEmpty>}
             {uses.map((use) => {
               const Icon = iconOf(use);
               const title = use.kind === 'entry' || use.kind === 'task' ? displayTitle(t, use.kind, use.title) : use.title;
               return (
-                <li key={`${use.kind}:${use.id}:${use.role}`}>
-                  <button type="button" className="image-use-row" onClick={() => { setActiveView(viewOf(use)); onClose(); }}>
-                    <Icon size={14} className="text-subtle flex-shrink-0" />
-                    <span className="flex-1 truncate">{title}</span>
-                    {use.role !== 'content' && <span className="text-[11px] text-subtle">{t(imageRoleLabelKey(use.role))}</span>}
-                  </button>
-                </li>
+                <SidebarItemRow
+                  key={`${use.kind}:${use.id}:${use.role}`}
+                  icon={<Icon size={14} />}
+                  label={title}
+                  title={title}
+                  meta={use.role !== 'content' ? t(imageRoleLabelKey(use.role)) : undefined}
+                  onClick={() => guard(() => { setActiveView(viewOf(use)); onClose(); })}
+                />
               );
             })}
-          </ul>
-        )}
-      </div>
-    </Modal>
+          </SidebarSection>
+        </EditSidebarBody>
+      )}
+    />
   );
 }

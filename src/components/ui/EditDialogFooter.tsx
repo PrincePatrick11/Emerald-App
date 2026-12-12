@@ -2,28 +2,42 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import Button from './Button';
+import InlineConfirm from './InlineConfirm';
 
 /**
  * The action row of a dialog that edits one thing (a category, a symbol, a
  * picture, a view's settings, a task): Delete on the far left — only with
- * `onDelete` —, then Cancel and Save. A dialog that saves as it changes (a
- * task's) has neither: it passes a `note` instead, on the right. A `Modal`'s `footer`.
+ * `onDelete` —, an optional quiet `note`, then Cancel and Save. Every such
+ * dialog saves only on Save. With `discard` (`useDiscardGuard`'s `question`)
+ * the row is the question before unsaved changes are let go of instead:
+ * "Discard changes?", Keep editing, Discard. A `Modal`'s `footer`.
  */
-export default function EditDialogFooter({ onDelete, onCancel, onSave, saveDisabled, saveLabel, note }: {
+export default function EditDialogFooter({ onDelete, onCancel, onSave, saveDisabled, saveLabel, note, discard }: {
   onDelete?: () => void;
-  /** A quiet line on the right, for a dialog without Save (when it was created, that it saves at once). */
+  onCancel: () => void;
+  onSave: () => void;
+  saveDisabled?: boolean;
+  /** The confirming button's label, "Save" by default ("Create" for a new task). */
+  saveLabel?: string;
+  /** A quiet line before the buttons (when a task was created). */
   note?: ReactNode;
-} & (
-  | {
-      onCancel: () => void;
-      onSave: () => void;
-      saveDisabled?: boolean;
-      /** The confirming button's label, "Save" by default ("Create" for a new task). */
-      saveLabel?: string;
-    }
-  | { onCancel?: undefined; onSave?: undefined; saveDisabled?: undefined; saveLabel?: undefined }
-)) {
+  /** Shown, the row asks whether to discard the unsaved changes. */
+  discard?: { onKeep: () => void; onDiscard: () => void };
+}) {
   const { t } = useTranslation();
+  if (discard) {
+    return (
+      <span className="ml-auto">
+        <InlineConfirm
+          message={t('common.discardChanges')}
+          confirmLabel={t('leaveGuard.discard')}
+          cancelLabel={t('leaveGuard.stay')}
+          onConfirm={discard.onDiscard}
+          onCancel={discard.onKeep}
+        />
+      </span>
+    );
+  }
   return (
     <>
       {onDelete && (
@@ -31,9 +45,9 @@ export default function EditDialogFooter({ onDelete, onCancel, onSave, saveDisab
           <Trash2 size={14} /> {t('common.delete')}
         </Button>
       )}
-      {note && <span className="text-xs text-subtle">{note}</span>}
-      {onCancel && <Button tone="neutral" onClick={onCancel}>{t('common.cancel')}</Button>}
-      {onSave && <Button tone="jade" onClick={onSave} disabled={saveDisabled}>{saveLabel ?? t('common.save')}</Button>}
+      {note && <span className={`text-xs text-subtle${onDelete ? '' : ' mr-auto'}`}>{note}</span>}
+      <Button tone="neutral" onClick={onCancel}>{t('common.cancel')}</Button>
+      <Button tone="jade" onClick={onSave} disabled={saveDisabled}>{saveLabel ?? t('common.save')}</Button>
     </>
   );
 }

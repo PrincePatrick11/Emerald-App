@@ -5,6 +5,7 @@ import { type BackupOptions, CONTENT_TYPES } from '../../../lib/dbBackup';
 import { SettingsCheckboxGrid } from '../settings/SettingsSection';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
+import DateField from '../../ui/DateField';
 import EntryCategoryChecks, { type CategoryChoice } from '../settings/EntryCategoryChecks';
 
 /**
@@ -82,13 +83,12 @@ function VaultPeriod({ options, onChange }: {
         {(['dateFrom', 'dateTo'] as const).map((key) => (
           <div key={key} className="flex-1">
             <label className="label-xs block mb-2">{t(key === 'dateFrom' ? 'settings.dateFrom' : 'settings.dateTo')}</label>
-            <input
-              type="date"
+            <DateField
               value={options[key]}
               disabled={allTime}
-              data-empty={options[key] === '' || undefined}
-              onChange={(e) => onChange({ ...options, [key]: e.target.value })}
-              className="input-field settings-field"
+              onChange={(iso) => onChange({ ...options, [key]: iso })}
+              ariaLabel={t(key === 'dateFrom' ? 'settings.dateFrom' : 'settings.dateTo')}
+              className="input-field settings-field w-full"
             />
           </div>
         ))}

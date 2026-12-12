@@ -11,6 +11,7 @@ import {
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { useSymbolStore } from '../../store/symbolStore';
 import { SYMBOL_NAME_MAX } from '../../lib/userSymbols';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 
 const DRAWING_ID = 'symbol-drawing';
 const START_SIZE = 8;
@@ -24,7 +25,8 @@ const PROFILE = paintOnlyProfile({}, { layers: false, picker: false, customColor
  * A new symbol, drawn right here: the paint editor of the canvas on one
  * sheet, a live preview of what the symbol will look like (`symbolFromDrawing`,
  * the same conversion as "Save as symbol" on a canvas), and a name. Saving
- * puts it into the vault's symbols; "Cancel" changes nothing.
+ * puts it into the vault's symbols; "Cancel" changes nothing, and asks first
+ * once something is drawn or named (`useDiscardGuard`).
  */
 export default function SymbolDrawModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -33,6 +35,9 @@ export default function SymbolDrawModal({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const symbol = useMemo(() => symbolFromDrawing(doc), [doc]);
+  const { close: askClose, question } = useDiscardGuard(!!symbol || !!name.trim(), onClose);
+  // While saving nothing closes — Cancel included, as the X and Escape (`dismissible`).
+  const close = () => { if (!busy) askClose(); };
 
   const elements = useMemo<CanvasElement[]>(() => [{
     id: DRAWING_ID, type: 'drawing', x: PAINT_WIDTH / 2, y: PAINT_HEIGHT / 2, width: PAINT_WIDTH, height: PAINT_HEIGHT,
@@ -59,12 +64,12 @@ export default function SymbolDrawModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title={t('symbols.newTitle')}
-      onClose={onClose}
+      onClose={close}
       // While saving, a close would look like a cancel although the symbol is written anyway.
       dismissible={!busy}
       widthClassName="w-full max-w-3xl"
       bodyClassName="modal-body space-y-3"
-      footer={<EditDialogFooter onCancel={onClose} onSave={() => void save()} saveDisabled={!symbol || busy} />}
+      footer={<EditDialogFooter onCancel={close} onSave={() => void save()} saveDisabled={!symbol || busy} discard={question} />}
     >
       <p className="label-xs -mb-1">{t('symbols.namePlaceholder')}</p>
       <div className="flex items-center gap-3">
