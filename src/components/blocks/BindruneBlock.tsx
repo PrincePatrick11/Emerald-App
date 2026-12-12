@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff } from 'lucide-react';
 import {
-  BackgroundFields, EMPTY_BACKGROUND, hasBackground, layerImageRefs, loadLayerImages, parseCanvasBackground, renderPaintPng,
-  sigilDrawingProfile, type CanvasBackground,
+  hasBackground, layerImageRefs, loadLayerImages, renderPaintPng, sigilDrawingProfile,
 } from '../editors/canvas';
 import { canvasImageSrc, imageSrc } from '../../lib/images';
 import { parseDrawing } from '../../lib/blocks/paint';
@@ -11,17 +10,17 @@ import { isPaintDocEmpty } from '../../lib/paint/document';
 import { RangeField } from '../editors/canvas/elements/controlParts';
 import { PAINT_HEIGHT, PAINT_WIDTH } from '../../lib/paint/document';
 import {
-  BINDRUNE_BACKGROUND_ACTION, BINDRUNE_MAX_OPACITY, BINDRUNE_MAX_WEIGHT, BINDRUNE_MIN_OPACITY, BINDRUNE_MIN_WEIGHT,
-  bindruneBackground, bindruneDrawing, bindruneNamesLine, ELDER_FUTHARK, parseBindrune, runeNameKey, shownRunes,
-  withBindrune, withBindruneBackground, withBindruneDrawing, type BindruneRunes, type Rune,
+  BINDRUNE_BLOCK_TYPE, BINDRUNE_MAX_OPACITY, BINDRUNE_MAX_WEIGHT, BINDRUNE_MIN_OPACITY, BINDRUNE_MIN_WEIGHT,
+  bindruneDrawing, bindruneNamesLine, ELDER_FUTHARK, parseBindrune, runeNameKey, shownRunes,
+  withBindrune, withBindruneDrawing, type BindruneRunes, type Rune,
 } from '../../lib/blocks/bindrune';
+import { blockTypeTextKey, withBlockBackground } from '../../lib/blocks/toolkit';
 import type { BlockInstance } from '../../lib/blocks/types';
 import Button from '../ui/Button';
-import Modal from '../ui/Modal';
 import DrawingBlock, { type DrawingUnderlay } from './DrawingBlock';
 import { drawBindrune, runeBox, runePath, runeShift } from './bindruneLayer';
 import { DARK_INK, inkFor, INK_PALETTE } from './drawingInk';
-import { BLOCK_BACKGROUND_IMAGES, useBlockAction } from './toolkit';
+import { useBlockBackground } from './useBlockBackground';
 import type { BlockViewProps } from './blockViews';
 
 /** The brush's size to start with. */
@@ -57,16 +56,15 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
   const { t } = useTranslation();
   const latest = useRef(block);
   latest.current = block;
-  const [choosingBackground, setChoosingBackground] = useState(false);
   const [drawingReady, setDrawingReady] = useState(false);
-  // Like the bank, the background waits for the drawing: changed before it can store a picture, the picture would not show it.
-  useBlockAction(block.id, BINDRUNE_BACKGROUND_ACTION, () => { if (drawingReady) setChoosingBackground(true); });
-  // Editing ended (Done, Cancel) with the dialog open: it does not come back with the next edit.
-  useEffect(() => { if (!isEditing) setChoosingBackground(false); }, [isEditing]);
-  const rawBackground = bindruneBackground(block);
-  const backgroundKey = JSON.stringify(rawBackground);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the key stands for the stored value
-  const background = useMemo(() => parseCanvasBackground(rawBackground), [backgroundKey]);
+  const { background, dialog: backgroundDialog } = useBlockBackground({
+    block,
+    isEditing,
+    title: t(blockTypeTextKey(BINDRUNE_BLOCK_TYPE, 'backgroundTitle')),
+    // Like the bank, the background waits for the drawing: changed before it can store a picture, the picture would not show it.
+    ready: drawingReady,
+    onChange: (next) => write(withBlockBackground(latest.current, next)),
+  });
   const hasOwnBackground = hasBackground(background);
   /** On screen: the background's ink, or the design's text colour. In the stored picture: the background's ink, or dark. */
   const screenInk = hasOwnBackground ? inkFor(background) : 'currentColor';
@@ -89,7 +87,6 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
     const { runes } = parseBindrune(latest.current);
     update({ runes: runes.includes(rune) ? runes.filter((r) => r !== rune) : [...runes, rune] });
   };
-  const setBackground = (next: CanvasBackground) => write(withBindruneBackground(latest.current, hasBackground(next) ? next : null));
   const writeDrawing = (next: BlockInstance) => write(withBindruneDrawing(latest.current, next));
   const persistDrawing = onPersist
     ? (next: BlockInstance) => {
@@ -126,7 +123,7 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
                 aria-pressed={chosen.has(rune)}
                 title={t(runeNameKey(rune))}
                 aria-label={t(runeNameKey(rune))}
-                className={`block-sigil-letter block-bindrune-tile ${chosen.has(rune) ? 'block-sigil-letter--on' : ''}`}
+                className={`block-letter-tile block-bindrune-tile ${chosen.has(rune) ? 'block-letter-tile--on' : ''}`}
               >
                 <RuneShape rune={rune} />
               </button>
@@ -194,11 +191,7 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
         />
       </div>
       {!isEditing && names && <p className="block-bindrune-names">{names}</p>}
-      {isEditing && choosingBackground && (
-        <Modal title={t('blocks.types.bindrune.backgroundTitle')} onClose={() => setChoosingBackground(false)} widthClassName="w-auto max-w-full">
-          <BackgroundFields value={background ?? EMPTY_BACKGROUND} onChange={setBackground} images={BLOCK_BACKGROUND_IMAGES} />
-        </Modal>
-      )}
+      {backgroundDialog}
     </div>
   );
 }
@@ -252,7 +245,7 @@ function BindruneSheet({ drawing, runes, opacity, weight, empty }: {
   const strokes = useStrokesPicture(drawing);
   if (strokes.state === 'failed') {
     const stored = parseDrawing(drawing).render;
-    return stored ? <img src={imageSrc(stored)} alt="" className="block-sigil-image" /> : <p className="block-field-hint">{empty}</p>;
+    return stored ? <img src={imageSrc(stored)} alt="" className="block-drawing-image" /> : <p className="block-field-hint">{empty}</p>;
   }
   if (!runes.length && strokes.state === 'none') return <p className="block-field-hint">{empty}</p>;
   return (

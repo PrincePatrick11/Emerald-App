@@ -2,7 +2,7 @@ import { isImageIcon, isRecord, isTagId, localIsoDay } from '../helpers';
 import { decodeHtmlAttr, extractInternalLinks, linkTargetKindOf } from '../internalLinkHtml';
 import type { LinkTargetKind } from '../../types';
 import { storedImageName, storedImageNamesIn } from '../schema';
-import { readBlockJson } from './blockJson';
+import { readBlockData, readBlockJson, withBlockData } from './blockJson';
 import type { BlockContext, BlockSettingDef, BlockSettingValue } from './blockType';
 import { BLOCK_ATTR, type BlockInstance } from './types';
 
@@ -264,9 +264,32 @@ export function withDataVersion(block: BlockInstance, version: number): BlockIns
 /**
  * The stored file of a background's picture — the canvas editor's
  * `CanvasBackground` as a block keeps it (the canvas, the altar, the sigil's
- * drawing) — or `null` (none, or one of the app's own).
+ * drawing, the bindrune) — or `null` (none, or one of the app's own).
  */
 export function backgroundFile(background: unknown): string | null {
   if (!isRecord(background) || !isRecord(background.image)) return null;
   return storedImageName(typeof background.image.src === 'string' ? background.image.src : null);
 }
+
+/**
+ * The background a block keeps under its drawing — `background` in its data
+ * JSON (the sigil, the bindrune): the canvas editor's `CanvasBackground`,
+ * read by the view with `parseCanvasBackground`; `null` without one, the
+ * page shows through. The drawing's stored picture carries it, so read mode
+ * and the exports show it without knowing it.
+ */
+export function blockBackground(block: BlockInstance): unknown {
+  return readBlockData(block).data.background ?? null;
+}
+
+/** The block with a new background; `null` takes it away. */
+export function withBlockBackground(block: BlockInstance, background: unknown): BlockInstance {
+  const { data } = readBlockData(block);
+  const next = { ...data };
+  if (background) next.background = background;
+  else delete next.background;
+  return withBlockData(block, next, block.html);
+}
+
+/** The ID of a type's action "Background …" — the view carries it out (`useBlockBackground`). */
+export const BACKGROUND_ACTION = 'background';

@@ -29,7 +29,8 @@ writeFileSync(
    export { fieldKinds, fieldKindOf, registerFieldKind } from '${root}/src/lib/blocks/fieldKinds';
    export { instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, remapDefinitionDefaults, definitionImageRefs, definitionCategoryRefs, remapDefinitionCategories } from '${root}/src/lib/blocks/definitions';
    export { entryBlockSummary, entryBlockValue } from '${root}/src/lib/blocks/entrySummary';
-   export { createSigilBlock, parseSigilCharge, serializeSigilCharge, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS, sigilBackground, withSigilBackground } from '${root}/src/lib/blocks/sigil';
+   export { createSigilBlock, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS } from '${root}/src/lib/blocks/sigil';
+   export { parseSigilCharge, serializeSigilCharge } from '${root}/src/lib/blocks/sigilCharge';
    export { extractUniqueLetters, parseSigilCalc, serializeSigilCalc, letterList } from '${root}/src/lib/blocks/sigilCalc';
    export { contentSearchText } from '${root}/src/lib/searchText';
    export { paintDocFromJson, paintDocToJson, emptyPaintDoc, isPaintDocEmpty, thinPoints, transformStroke, mergeDown, canMergeDown, strokeSamples, inPolygon, symmetricCopies, mirrorStroke, splitStroke } from '${root}/src/lib/paint/document';
@@ -39,7 +40,7 @@ writeFileSync(
    export { renderBlocksForExport } from '${root}/src/lib/blocks/exportRender';
    export { createPaintBlock, PAINT_BLOCK_TYPE, parseDrawing, withDrawing, withDrawingImage, drawingImage } from '${root}/src/lib/blocks/paint';
    export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects } from '${root}/src/lib/blocks/blockTypes';
-   export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext } from '${root}/src/lib/blocks/toolkit';
+   export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext, blockBackground, withBlockBackground } from '${root}/src/lib/blocks/toolkit';
    export { linkValueTitle, compareBlockValues } from '${root}/src/lib/blocks/blockValue';
    export { blockSuggestions, resolveProperty } from '${root}/src/lib/blocks/entryProperties';
    export { createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE } from '${root}/src/lib/blocks/canvas';
@@ -56,7 +57,7 @@ writeFileSync(
    export { remapBlock, retagContent, remapContentRefs } from '${root}/src/lib/blocks/blockRemap';
    export { createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE } from '${root}/src/lib/blocks/moon';
    export { moonPhaseOfDay, moonPhaseAt } from '${root}/src/lib/moonPhase';
-   export { createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, bindruneBackground, withBindruneBackground, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT } from '${root}/src/lib/blocks/bindrune';
+   export { createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT } from '${root}/src/lib/blocks/bindrune';
    export { SYMBOLS_BY_ID } from '${root}/src/components/editors/canvas/symbols/packs';
    export { createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS } from '${root}/src/lib/blocks/astro';
    export { bodyPosition, weekdayPlanet, zodiacOf } from '${root}/src/lib/astro';
@@ -90,7 +91,7 @@ const {
   instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, entryBlockSummary, entryBlockValue,
   extractUniqueLetters, parseSigilCalc, serializeSigilCalc, letterList, contentSearchText,
   createSigilBlock, parseSigilCharge, serializeSigilCharge, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS,
-  sigilBackground, withSigilBackground,
+  blockBackground, withBlockBackground,
   drawingImage, withDrawingImage, renderBlocksForExport, parseDrawing, withDrawing,
   paintDocFromJson, paintDocToJson, emptyPaintDoc, isPaintDocEmpty, thinPoints, transformStroke, mergeDown, canMergeDown, strokeSamples, inPolygon, symmetricCopies, mirrorStroke, splitStroke,
   group, ungroup, withGroups, moveInStack, copiesOf, align,
@@ -103,7 +104,7 @@ const {
   createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE, moonPhaseOfDay, moonPhaseAt,
   createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS, bodyPosition, weekdayPlanet, zodiacOf,
   MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment, blockContext, blockTypePresets,
-  createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, bindruneBackground, withBindruneBackground, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT, SYMBOLS_BY_ID,
+  createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT, SYMBOLS_BY_ID,
   createPaintBlock, PAINT_BLOCK_TYPE, resolveBlockType,
   registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects,
   readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf, blockLinksOf,
@@ -636,16 +637,16 @@ console.log('\n4f. Sigils\n');
   // The drawing's background: in the data JSON beside the parts, its picture a reference of its own.
   const backgroundPicture = `${'b7'.repeat(32)}.png`;
   const background = { fill: { kind: 'color', color: '#112233' }, image: { src: backgroundPicture, fit: 'cover' }, tint: null };
-  const withBg = parseBlocks(serializeBlocks([withSigilBackground(sigil, background)]))[0];
+  const withBg = parseBlocks(serializeBlocks([withBlockBackground(sigil, background)]))[0];
   const bgRefs = blockRefs(withBg).filter((r) => r.role === 'background').map((r) => r.target);
   check('background: kept beside the parts, which stay as they were',
-    JSON.stringify(sigilBackground(withBg)) === JSON.stringify(background)
+    JSON.stringify(blockBackground(withBg)) === JSON.stringify(background)
       && parseSigilCharge(sigilPartBlock(withBg, 'charge')).revealDate === '2030-01-01' && drawingImage(sigilPartBlock(withBg, 'drawing')) === drawnFile);
   check('background: its picture is a reference, an app picture is none',
     bgRefs.join() === backgroundPicture
-      && !blockRefs(withSigilBackground(sigil, { ...background, image: { src: '/backgrounds/night.webp', fit: 'cover' } })).some((r) => r.role === 'background'), bgRefs);
+      && !blockRefs(withBlockBackground(sigil, { ...background, image: { src: '/backgrounds/night.webp', fit: 'cover' } })).some((r) => r.role === 'background'), bgRefs);
   check('background: a part written afterwards keeps it, null takes it away',
-    sigilBackground(withPart(withBg, 'calc', (b) => b)) !== null && sigilBackground(withSigilBackground(withBg, null)) === null);
+    blockBackground(withPart(withBg, 'calc', (b) => b)) !== null && blockBackground(withBlockBackground(withBg, null)) === null);
 
   // The paint document: vector strokes as data JSON, the rendered image and layer images as src.
   {
@@ -837,25 +838,29 @@ console.log('\n4f. Sigils\n');
   const exported = await renderBlocksForExport(exportedContent, 'pdf', exportText, { today: '2029-12-31' });
   check('export: hidden blocks and the concealed parts are missing, the charge stays',
     exported.includes('sichtbar') && !exported.includes('geheim') && !exported.includes('Ich') && !exported.includes('<img')
-      && exported.includes('<dt>K:creation.targetDate</dt><dd>D:2030-01-01</dd>') && exported.includes('<p class="export-note">K:blocks.sigil.loaded</p>'), exported);
-  check('export: no sections, the parts under their headings, no title of its own',
-    !exported.includes('<section') && exported.includes('<h4 class="export-part">K:blocks.types.sigil.parts.charge</h4><dl>')
-      && !exported.includes('<h4 class="export-part">K:blocks.types.sigil.parts.calc</h4>') && !exported.includes('T:core.sigil') && !exported.includes('T:core.text'), exported);
+      && exported.includes('<dt>K:blocks.types.sigil.targetDate</dt><dd>D:2030-01-01</dd>') && exported.includes('<p class="export-note">K:blocks.types.sigil.loaded</p>'), exported);
+  check('export: no sections, no part headings, no title of its own',
+    !exported.includes('<section') && !exported.includes('K:blocks.types.sigil.parts.') && exported.includes('<dl>')
+      && !exported.includes('T:core.sigil') && !exported.includes('T:core.text'), exported);
   const revealed = await renderBlocksForExport(exportedContent, 'pdf', exportText, { today: '2030-02-01' });
-  check('export after the target date: calculator and drawing (with alt text) are included',
-    revealed.includes('<h4 class="export-part">K:blocks.types.sigil.parts.calc</h4><p>Ich &lt;b&gt;bin')
-      && revealed.includes(`<img src="${drawnFile}" alt="K:blocks.types.sigil.parts.drawing" data-export-placeholder="1">`), revealed);
+  check('export after the target date: drawing (with alt text) first, then the calculator, as read mode shows them',
+    revealed.includes(`<img src="${drawnFile}" alt="K:blocks.types.sigil.parts.drawing" data-export-placeholder="1"><p>Ich &lt;b&gt;bin`)
+      && !revealed.includes('<h4 class="export-part">'), revealed);
   for (const format of ['pdf', 'markdown']) {
     const out = await renderBlocksForExport(exportedContent, format, exportText, { today: '2029-12-31' });
     check(`export (${format}): a concealed part is missing, with no cover`, out === exported && !out.includes('export-concealed'), out);
   }
   const html = await renderBlocksForExport(exportedContent, 'html', exportText, { today: '2029-12-31' });
-  check('export (HTML): the concealed parts are there, covered under their headings, with a switch',
-    html.includes('<h4 class="export-part">K:blocks.types.sigil.parts.calc</h4><div class="export-concealed"><p class="export-concealed-cover"><span>C:2030-01-01</span><button type="button" class="export-concealed-toggle" data-reveal="R" data-conceal="Z">R</button></p><div class="export-concealed-body"><p>Ich &lt;b&gt;bin')
-      && html.includes(`<div class="export-concealed-body"><img src="${drawnFile}"`)
-      && (html.match(/class="export-concealed"/g) ?? []).length === 2, html);
-  check('export (HTML): hidden blocks stay missing, the charge stays open',
-    !html.includes('geheim') && html.includes('<p class="export-note">K:blocks.sigil.loaded</p>') && !/export-concealed-body"><h4 class="export-part">K:blocks\.types\.sigil\.parts\.charge/.test(html), html);
+  check('export (HTML): the concealed parts are there under one cover without headings, worded as read mode\'s cover, with a switch',
+    html.includes(`<div class="export-concealed"><p class="export-concealed-cover"><span class="export-concealed-text"><span class="export-concealed-title">K:blocks.types.sigil.concealedTitle</span><span class="export-concealed-detail">K:blocks.types.sigil.targetDate D:2030-01-01 · K:blocks.types.sigil.daysLeft{&quot;count&quot;:1}</span></span><button type="button" class="export-concealed-toggle" data-reveal="R" data-conceal="Z">R</button></p><div class="export-concealed-body"><img src="${drawnFile}"`)
+      && html.includes('<p>Ich &lt;b&gt;bin') && !html.includes('<h4 class="export-part">')
+      && (html.match(/class="export-concealed"/g) ?? []).length === 1, html);
+  check('export (HTML): hidden blocks stay missing, the charge stays open after the cover',
+    !html.includes('geheim') && html.includes('<p class="export-note">K:blocks.types.sigil.loaded</p>')
+      && html.indexOf('<dt>K:blocks.types.sigil.targetDate</dt>') > html.lastIndexOf('</div></div>'), html);
+  const noDateHtml = await renderBlocksForExport(serializeBlocks([noDate]), 'html', exportText, { today: '2099-01-01' });
+  check('export (HTML): without a target date the cover says only "Loaded and hidden"',
+    noDateHtml.includes('<span class="export-concealed-title">K:blocks.types.sigil.concealedTitle</span></span><button') && !noDateHtml.includes('export-concealed-detail'), noDateHtml);
   check('export (HTML): after the target date nothing is covered',
     await renderBlocksForExport(exportedContent, 'html', exportText, { today: '2030-02-01' }) === revealed, await renderBlocksForExport(exportedContent, 'html', exportText, { today: '2030-02-01' }));
   check('export (HTML): a part switched off stays missing even concealed',
@@ -877,7 +882,7 @@ console.log('\n4f. Sigils\n');
     ['short', 'long'].every((form) => summary.info[form].length === 1 && summary.info[form][0].key === 'sigil.targetDate'
       && summary.info[form][0].value.iso === '2030-01-01'), summary.info);
   check('one sigil adds one target date row to the properties panel (#188)',
-    summary.properties.rows.length === 1 && summary.properties.rows[0].labelKey === 'creation.targetDate'
+    summary.properties.rows.length === 1 && summary.properties.rows[0].labelKey === 'blocks.types.sigil.targetDate'
       && summary.properties.rows[0].value.iso === '2030-01-01' && summary.properties.icon === null, summary.properties);
   check('the sigil offers its target date to filter and sort by',
     entryBlockValue(sigilEntry('sigil-one', content), 'sigil.targetDate')?.iso === '2030-01-01'
@@ -2024,11 +2029,11 @@ console.log('\n11. Bindrune block (lib/blocks/bindrune.ts, kinds/bindrune.ts)\n'
   const emptied = withBindruneDrawing(painted, withDrawing(bindruneDrawing(painted), null, null));
   check('an emptied drawing leaves the names alone', !emptied.html.includes('<img') && emptied.html.includes('data-bindrune="names"')
     && JSON.parse(emptied.attrs['data-block-data']).drawing === undefined);
-  const withBg = withBindruneBackground(painted, { fill: { kind: 'none' }, image: { src: bgPicture, fit: 'cover' } });
+  const withBg = withBlockBackground(painted, { fill: { kind: 'none' }, image: { src: bgPicture, fit: 'cover' } });
   const refs = blockRefs(withBg);
   check('a background is kept and reported, as are the drawing\'s pictures',
-    bindruneBackground(withBg)?.image?.src === bgPicture && [render, bgPicture].every((f) => JSON.stringify(refs).includes(f)), refs);
-  check('without a background none is stored', bindruneBackground(withBindruneBackground(withBg, null)) === null);
+    blockBackground(withBg)?.image?.src === bgPicture && [render, bgPicture].every((f) => JSON.stringify(refs).includes(f)), refs);
+  check('without a background none is stored', blockBackground(withBlockBackground(withBg, null)) === null);
   check('the search finds the chosen runes\' names, hidden ones too',
     ['Ansuz', 'Tiwaz'].every((name) => blockSearchText(hiddenAll).includes(name)) && blockSearchText(chosen).split('Ansuz').length === 2, blockSearchText(chosen));
   const entry = { id: 'bindrune-e', content: serializeBlocks([chosen]), created_at: new Date(2026, 10, 29).toISOString() };

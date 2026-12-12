@@ -1,13 +1,13 @@
 import { Wallpaper } from 'lucide-react';
 import type { BlockActionDef, BlockExportPart, BlockTypeDef } from '../blockType';
 import {
-  BINDRUNE_BACKGROUND_ACTION, BINDRUNE_BLOCK_TYPE, bindruneBackground, bindruneDrawing, bindruneSigns, createBindruneBlock,
+  BINDRUNE_BLOCK_TYPE, bindruneDrawing, bindruneSigns, createBindruneBlock,
   isBindruneBroken, parseBindrune, runeNameKey, shownRunes,
 } from '../bindrune';
 import { drawingImage } from '../paint';
 import { htmlPlainText } from '../plainText';
 import { RuneIcon } from '../../runeIcon';
-import { backgroundFile, blockTypeTextKey, type RefReporter } from '../toolkit';
+import { BACKGROUND_ACTION, backgroundFile, blockBackground, blockTypeTextKey, type RefReporter } from '../toolkit';
 import type { BlockInstance } from '../types';
 import { reportDrawing } from './paint';
 
@@ -38,7 +38,7 @@ function bindruneSearchText(block: BlockInstance): string {
 
 function bindruneRefs(block: BlockInstance, report: RefReporter): void {
   reportDrawing(bindruneDrawing(block), report);
-  report.image(backgroundFile(bindruneBackground(block)), 'background');
+  report.image(backgroundFile(blockBackground(block)), 'background');
 }
 
 /** The picture, then the shown runes as a list — sign and name. */
@@ -46,7 +46,7 @@ function bindruneExport(block: BlockInstance): BlockExportPart[] {
   const parts: BlockExportPart[] = [];
   const picture = drawingImage(bindruneDrawing(block));
   // Without a background the runes are dark on transparent: the HTML file gives them a light ground to be seen on its dark view.
-  if (picture) parts.push({ kind: 'image', file: picture, altKey: LABEL_KEY, paper: !bindruneBackground(block) });
+  if (picture) parts.push({ kind: 'image', file: picture, altKey: LABEL_KEY, paper: !blockBackground(block) });
   const runes = shownRunes(block);
   if (runes.length) parts.push({ kind: 'list', items: runes.map((r) => ({ kind: 'phrase', symbol: r.sign, key: runeNameKey(r) })) });
   return parts;
@@ -54,7 +54,7 @@ function bindruneExport(block: BlockInstance): BlockExportPart[] {
 
 /** "Background …" while editing. */
 const BINDRUNE_ACTIONS: readonly BlockActionDef[] = [{
-  id: BINDRUNE_BACKGROUND_ACTION,
+  id: BACKGROUND_ACTION,
   labelKey: blockTypeTextKey(BINDRUNE_BLOCK_TYPE, 'background'),
   icon: Wallpaper,
   inRead: false,

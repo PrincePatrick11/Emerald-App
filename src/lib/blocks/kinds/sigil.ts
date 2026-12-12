@@ -1,14 +1,15 @@
 import { CalendarClock, Sparkles, Wallpaper } from 'lucide-react';
-import type { BlockActionDef, BlockExportPart, BlockTypeDef, ExportContext, ReadContext } from '../blockType';
+import type { BlockActionDef, BlockExportCover, BlockExportPart, BlockTypeDef, ExportContext, ReadContext } from '../blockType';
 import type { ListInfoPart } from '../listInfo';
 import { drawingImage } from '../paint';
 import { htmlPlainText } from '../plainText';
 import {
-  createSigilBlock, isSigilBroken, parseSigilCharge, serializeSigilCharge, shownSigilParts, sigilBackground, sigilEffect, sigilPartBlock, sigilPartId,
-  sigilTargetDate, SIGIL_BACKGROUND_ACTION, SIGIL_BLOCK_TYPE, SIGIL_SETTINGS, withSigilPart, type SigilPartName,
+  createSigilBlock, isSigilBroken, sigilDaysLeft, shownSigilPartList, shownSigilParts, sigilCharge, sigilEffect, sigilPartBlock, sigilPartId, sigilPartLabelKey,
+  sigilTargetDate, sigilTextKey, withSigilPart, SIGIL_BLOCK_TYPE, SIGIL_READ_ORDER, SIGIL_SETTINGS, type SigilPartName,
 } from '../sigil';
+import { serializeSigilCharge } from '../sigilCharge';
 import { extractInternalLinks } from '../../internalLinkHtml';
-import { backgroundFile, blockTypeTextKey, type RefReporter } from '../toolkit';
+import { BACKGROUND_ACTION, backgroundFile, blockBackground, type RefReporter } from '../toolkit';
 import type { BlockInstance } from '../types';
 import { reportDrawing } from './paint';
 
@@ -16,13 +17,13 @@ import { reportDrawing } from './paint';
  * The sigil block (`lib/blocks/sigil.ts`) through its interfaces: the
  * target date in the info line (also while hidden), as a panel row and as a
  * value to sort and filter by; the charge's effect on the entry; search
- * without what the charge conceals, export with it covered in HTML and
- * left out elsewhere; its references. A copy needs
- * nothing of its own: what the charge locks and conceals is named by the
- * block's own ID, so a copy's charge acts on the copy's parts.
+ * without what the charge conceals, export with it covered in HTML and left
+ * out elsewhere; its references. A copy needs nothing of its own: what the
+ * charge locks and conceals is named by the block's own ID, so a copy's
+ * charge acts on the copy's parts.
  */
 
-const TARGET_DATE = { key: 'sigil.targetDate', labelKey: 'creation.targetDate', icon: CalendarClock } as const;
+const TARGET_DATE = { key: 'sigil.targetDate', labelKey: sigilTextKey('targetDate'), icon: CalendarClock } as const;
 
 /** The type's marker in the raw content — the cheap pre-check of lists. */
 const mayHold = (content: string) => content.includes(SIGIL_BLOCK_TYPE);
@@ -35,22 +36,18 @@ function rankedTargetDate(block: BlockInstance) {
 }
 
 /**
- * The parts the block shows and does not conceal today, for the search. Only
- * its own charge conceals a sigil's parts, so its own effect is enough here —
- * the view and the export read the same answer from the entry's folded
- * effects (`ExportContext.concealed`).
+ * What the search finds: the calculator's and the charge's readable text, of
+ * the parts shown and not concealed today. Only its own charge conceals a
+ * sigil's parts, so its own effect is enough here — view and export read the
+ * same answer from the entry's folded effects.
  */
-function visibleParts(block: BlockInstance, ctx: ReadContext): Record<SigilPartName, boolean> {
-  const shown = shownSigilParts(block);
-  const concealed = ctx.revealAll ? undefined : sigilEffect(block, ctx.today).concealed;
-  const visible = (part: SigilPartName) => shown[part] && !concealed?.has(sigilPartId(block.id, part));
-  return { calc: visible('calc'), drawing: visible('drawing'), charge: visible('charge') };
-}
+/** The parts whose markup is readable text; the drawing's is its pictures. */
+const TEXT_PARTS: readonly SigilPartName[] = ['calc', 'charge'];
 
 function sigilSearchText(block: BlockInstance, ctx: ReadContext): string {
-  const visible = visibleParts(block, ctx);
-  return (['calc', 'charge'] as const)
-    .filter((part) => visible[part])
+  const concealed = ctx.revealAll ? undefined : sigilEffect(block, ctx.today).concealed;
+  return shownSigilPartList(block)
+    .filter((part) => TEXT_PARTS.includes(part) && !concealed?.has(sigilPartId(block.id, part)))
     .map((part) => htmlPlainText(sigilPartBlock(block, part).html))
     .filter(Boolean)
     .join(' ');
@@ -59,65 +56,84 @@ function sigilSearchText(block: BlockInstance, ctx: ReadContext): string {
 function sigilRefs(block: BlockInstance, report: RefReporter): void {
   // Switched off or concealed, a part still holds what it points at.
   reportDrawing(sigilPartBlock(block, 'drawing'), report);
-  report.image(backgroundFile(sigilBackground(block)), 'background');
+  report.image(backgroundFile(blockBackground(block)), 'background');
   report.markup(sigilPartBlock(block, 'charge').html);
 }
 
 /** The sigil without its charging technique if that links to `target`; charged state, date and lock stay as they are. */
 function sigilWithoutLink(block: BlockInstance, target: string): BlockInstance {
   const part = sigilPartBlock(block, 'charge');
-  const charge = parseSigilCharge(part);
   if (!extractInternalLinks(part.html).some((link) => link.id === target)) return block;
-  const { broken: _broken, ...data } = charge;
-  return withSigilPart(block, 'charge', serializeSigilCharge(part, { ...data, technique: null }));
+  const { broken: _broken, ...charge } = sigilCharge(block);
+  return withSigilPart(block, 'charge', serializeSigilCharge(part, { ...charge, technique: null }));
 }
 
-const partLabelKey = (part: SigilPartName) => `blocks.types.sigil.parts.${part}`;
-const partHeading = (part: SigilPartName): BlockExportPart => ({ kind: 'heading', labelKey: partLabelKey(part) });
-
-/** Calculator or drawing as the export shows it, before concealing; empty if it holds nothing. */
-function toolExport(block: BlockInstance, part: 'calc' | 'drawing'): BlockExportPart[] {
-  const value = sigilPartBlock(block, part);
-  if (part === 'calc') {
-    // The calculator's stored markup is already its read version (intention, letters).
-    return value.html ? [{ kind: 'html', html: value.html }] : [];
+/** A part's content as the export shows it, before concealing; empty if it holds nothing. */
+function partExport(block: BlockInstance, part: SigilPartName): BlockExportPart[] {
+  switch (part) {
+    case 'calc': {
+      // The calculator's stored markup is already its read version (intention, letters).
+      const { html } = sigilPartBlock(block, part);
+      return html ? [{ kind: 'html', html }] : [];
+    }
+    case 'drawing': {
+      const drawing = drawingImage(sigilPartBlock(block, part));
+      return drawing ? [{ kind: 'image', file: drawing, altKey: sigilPartLabelKey(part) }] : [];
+    }
+    case 'charge': {
+      const charge = sigilCharge(block);
+      return [
+        { kind: 'row', labelKey: sigilTextKey('targetDate'), value: charge.revealDate ? { kind: 'date', iso: charge.revealDate } : null },
+        { kind: 'row', labelKey: sigilTextKey('technique'), value: charge.technique ? { kind: 'html', html: charge.technique } : null },
+        { kind: 'note', textKey: sigilTextKey(charge.loaded ? 'loaded' : 'notLoaded') },
+      ];
+    }
   }
-  const drawing = drawingImage(value);
-  return drawing ? [{ kind: 'image', file: drawing, altKey: partLabelKey('drawing') }] : [];
 }
 
 /**
- * The parts the block shows, as read mode shows them. What the charge
- * conceals today goes out as a `concealed` part: missing in PDF and
- * Markdown; in HTML there, covered under its heading as read mode covers it,
- * and the reader may uncover it — concealing a sigil is the user's own
- * discipline, not a lock.
+ * The HTML cover's words, as read mode's cover (`SigilConcealed`): "Loaded and
+ * hidden", then the target date and the days left. The date line is the label
+ * and the date — read mode's `targetDateValue` in all four languages, since a
+ * phrase cannot format a date.
+ */
+function sigilCover(until: string | null, today: string): BlockExportCover {
+  const days = until ? sigilDaysLeft(until, today) : 0;
+  const details: BlockExportCover['details'] = until
+    ? [
+      { labelKey: sigilTextKey('targetDate'), value: { kind: 'date', iso: until } },
+      ...(days > 0 ? [{ value: { kind: 'phrase' as const, key: sigilTextKey('daysLeft'), params: { count: days } } }] : []),
+    ]
+    : [];
+  return { titleKey: sigilTextKey('concealedTitle'), details };
+}
+
+/**
+ * The parts the block shows, as read mode shows them: in its order and
+ * without part headings. What the entry's effects conceal today goes out as
+ * one `concealed` part, as read mode lays one cover over the block, worded as
+ * read mode's cover (`sigilCover`): missing in
+ * PDF and Markdown; in HTML covered, and the reader may uncover it —
+ * concealing a sigil is the user's own discipline, not a lock. A loaded charge
+ * itself is never concealed (it must stay reachable to unload).
  */
 function sigilExport(block: BlockInstance, ctx: ExportContext): BlockExportPart[] {
   const shown = shownSigilParts(block);
-  const parts: BlockExportPart[] = [];
-  for (const part of ['calc', 'drawing'] as const) {
+  const open: BlockExportPart[] = [];
+  const covered: BlockExportPart[] = [];
+  let until: string | null = null;
+  for (const part of SIGIL_READ_ORDER) {
     if (!shown[part]) continue;
+    const body = partExport(block, part);
     const id = sigilPartId(block.id, part);
-    const body = toolExport(block, part);
-    if (!body.length) continue;
-    if (ctx.concealed.has(id)) {
-      parts.push({ kind: 'concealed', labelKey: partLabelKey(part), until: ctx.concealed.get(id) ?? null, parts: body });
-    } else {
-      parts.push(partHeading(part), ...body);
+    if (!ctx.concealed.has(id)) open.push(...body);
+    else if (body.length) {
+      covered.push(...body);
+      // One charge, one date for all the parts it conceals.
+      until = ctx.concealed.get(id) ?? null;
     }
   }
-  // A loaded charge is never concealed (it must stay reachable to unload); the check is only a guard.
-  if (shown.charge && !ctx.concealed.has(sigilPartId(block.id, 'charge'))) {
-    const charge = parseSigilCharge(sigilPartBlock(block, 'charge'));
-    parts.push(
-      partHeading('charge'),
-      { kind: 'row', labelKey: 'creation.targetDate', value: charge.revealDate ? { kind: 'date', iso: charge.revealDate } : null },
-      { kind: 'row', labelKey: 'creation.chargingTechnique', value: charge.technique ? { kind: 'html', html: charge.technique } : null },
-      { kind: 'note', textKey: charge.loaded ? 'blocks.sigil.loaded' : 'blocks.sigil.notLoaded' },
-    );
-  }
-  return parts;
+  return covered.length ? [{ kind: 'concealed', until, cover: sigilCover(until, ctx.today), parts: covered }, ...open] : open;
 }
 
 /**
@@ -125,25 +141,25 @@ function sigilExport(block: BlockInstance, ctx: ExportContext): BlockExportPart[
  * painted on: a loaded sigil keeps its picture as it was charged.
  */
 const SIGIL_ACTIONS: readonly BlockActionDef[] = [{
-  id: SIGIL_BACKGROUND_ACTION,
-  labelKey: 'blocks.sigil.background',
+  id: BACKGROUND_ACTION,
+  labelKey: sigilTextKey('background'),
   icon: Wallpaper,
   inRead: false,
-  available: (block) => shownSigilParts(block).drawing && !parseSigilCharge(sigilPartBlock(block, 'charge')).loaded,
+  available: (block) => shownSigilParts(block).drawing && !sigilCharge(block).loaded,
 }];
 
 export const sigilBlockType: BlockTypeDef = {
   id: SIGIL_BLOCK_TYPE,
   origin: 'core',
   icon: Sparkles,
-  labelKey: blockTypeTextKey(SIGIL_BLOCK_TYPE, 'label'),
-  descriptionKey: blockTypeTextKey(SIGIL_BLOCK_TYPE, 'description'),
+  labelKey: sigilTextKey('label'),
+  descriptionKey: sigilTextKey('description'),
   group: 'sigil',
   dataVersion: 1,
-  // Its parts carry their own headings.
+  // One piece without headings, in the app and the export alike.
   defaultShowTitle: false,
   presets: [{
-    id: 'sigil', labelKey: blockTypeTextKey(SIGIL_BLOCK_TYPE, 'label'), descriptionKey: blockTypeTextKey(SIGIL_BLOCK_TYPE, 'description'),
+    id: 'sigil', labelKey: sigilTextKey('label'), descriptionKey: sigilTextKey('description'),
     icon: Sparkles, group: 'sigil', create: createSigilBlock,
   }],
   isBroken: isSigilBroken,

@@ -202,23 +202,6 @@ export function withBindruneDrawing(block: BlockInstance, drawing: BlockInstance
   return withBlockData(block, nextData, drawingMarkup(drawing.html) + names);
 }
 
-/** The background the drawing lies on, as stored (the canvas editor's `CanvasBackground`), or `null`. */
-export function bindruneBackground(block: BlockInstance): unknown {
-  return readBlockData(block).data.background ?? null;
-}
-
-/** The block with a new background; `null` takes it away. */
-export function withBindruneBackground(block: BlockInstance, background: unknown): BlockInstance {
-  const { data } = readBlockData(block);
-  const next = { ...data };
-  if (background) next.background = background;
-  else delete next.background;
-  return withBlockData(block, next, block.html);
-}
-
-/** The ID of "Background …" in the block's menu — the view carries it out (`BindruneBlock`). */
-export const BINDRUNE_BACKGROUND_ACTION = 'background';
-
 export function createBindruneBlock(): BlockInstance {
   return { id: generateId(), type: BINDRUNE_BLOCK_TYPE, html: '', attrs: {} };
 }

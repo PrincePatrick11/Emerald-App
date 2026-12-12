@@ -1,7 +1,9 @@
 import { escapeHtml } from '../internalLinkHtml';
 import { isBlockHidden, showsTitleInRead } from './blockAttrs';
 import { parseBlocks } from './blockHtml';
-import { phraseText, valueLabel, type PhraseT, type BlockExportFormat, type BlockExportPart, type BlockExportValue, type ExportContext } from './blockType';
+import {
+  phraseText, valueLabel, type PhraseT, type BlockExportCover, type BlockExportFormat, type BlockExportPart, type BlockExportValue, type ExportContext,
+} from './blockType';
 import { blockReadState, entryEffects, resolveBlockType, UNREADABLE_NOTICE } from './blockTypes';
 import type { BlockInstance } from './types';
 import { linkValueTitle, type LinkTitleOf } from './blockValue';
@@ -32,9 +34,8 @@ import { entryDate } from './toolkit';
  *
  * The layout is pure and DOM-free; a block's own export may be async and
  * may need the page (the altar draws a picture it has not kept); the caller passes in the texts
- * (language, formats). Part headings and notes carry a class
- * (`export-part`, `export-note`), so the stylesheet (`exportStyle.ts`) sets
- * them apart from the headings and paragraphs of a text.
+ * (language, formats). Notes carry a class (`export-note`), so the
+ * stylesheet (`exportStyle.ts`) sets them apart from the paragraphs of a text.
  */
 
 export interface ExportText {
@@ -82,24 +83,31 @@ function valueHtml(value: BlockExportValue | null, label: string, text: ExportTe
   }
 }
 
-/** A part's heading (a sigil's "Charge"): styled apart from the headings of a text (`export-part`, `exportStyle.ts`). */
-function partHeading(label: string): string {
-  return `<h4 class="export-part">${escapeHtml(label)}</h4>`;
+/** What a cover says: the block's own title and quiet line, or "until …". */
+function coverTextHtml(until: string | null, text: ExportText, cover?: BlockExportCover): string {
+  if (!cover) return `<span>${escapeHtml(text.concealed(until))}</span>`;
+  const details = cover.details
+    .map((detail) => {
+      const label = detail.labelKey ? `${escapeHtml(text.t(detail.labelKey))} ` : '';
+      return label + valueHtml(detail.value, /* no alt: inline values only */ '', text);
+    })
+    .join(' · ');
+  return `<span class="export-concealed-text"><span class="export-concealed-title">${escapeHtml(text.t(cover.titleKey))}</span>`
+    + `${details ? `<span class="export-concealed-detail">${details}</span>` : ''}</span>`;
 }
 
 /** Content the reader uncovers: the cover with its switch, the content behind it (shown by the file's script). */
-function coveredHtml(until: string | null, inner: string, text: ExportText): string {
+function coveredHtml(until: string | null, inner: string, text: ExportText, cover?: BlockExportCover): string {
   return '<div class="export-concealed">'
-    + `<p class="export-concealed-cover"><span>${escapeHtml(text.concealed(until))}</span>`
+    + `<p class="export-concealed-cover">${coverTextHtml(until, text, cover)}`
     + `<button type="button" class="export-concealed-toggle" data-reveal="${escapeHtml(text.reveal)}" data-conceal="${escapeHtml(text.conceal)}">${escapeHtml(text.reveal)}</button></p>`
     + `<div class="export-concealed-body">${inner}</div></div>`;
 }
 
 /**
- * A block's export parts as HTML: consecutive rows in one `<dl>`, a part's
- * heading one level below the block's title, a picture without alt key named
- * `title`. A concealed part is covered in HTML, under its heading, and left
- * out in the others with its heading.
+ * A block's export parts as HTML: consecutive rows in one `<dl>`, a picture
+ * without alt key named `title`. A concealed part is covered in HTML and left
+ * out in the others.
  */
 function partsHtml(parts: readonly BlockExportPart[], format: BlockExportFormat, title: string, text: ExportText): string {
   let html = '';
@@ -116,7 +124,6 @@ function partsHtml(parts: readonly BlockExportPart[], format: BlockExportFormat,
     }
     flush();
     switch (part.kind) {
-      case 'heading': html += partHeading(text.t(part.labelKey)); break;
       case 'note': html += `<p class="export-note">${escapeHtml(text.t(part.textKey))}</p>`; break;
       case 'text': html += `<p>${escapeHtml(part.text)}</p>`; break;
       case 'html': html += part.html; break;
@@ -128,8 +135,7 @@ function partsHtml(parts: readonly BlockExportPart[], format: BlockExportFormat,
         if (format !== 'html') break;
         const inner = partsHtml(part.parts, format, title, text);
         if (!inner.trim()) break;
-        if (part.labelKey) html += partHeading(text.t(part.labelKey));
-        html += coveredHtml(part.until, inner, text);
+        html += coveredHtml(part.until, inner, text, part.cover);
         break;
       }
     }

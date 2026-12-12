@@ -69,6 +69,27 @@ export function neutralizeSectionTags(html: string): string {
   return html.replace(/<(\/?section)\b/gi, '&lt;$1');
 }
 
+/**
+ * The slots of a block's markup: for each opening tag `open` matches, its
+ * first capture group and the inner markup up to the next `close` — in
+ * linear time. Only the opening tag is a pattern (give it bounded attribute
+ * sections); its end is found with one `indexOf`. Matching up to the closing
+ * tag inside the pattern would take quadratic time on foreign markup with
+ * opening tags and no closing one; without a closing tag after one slot there
+ * is none after a later one either, so the scan stops there. A slot must not
+ * hold its own closing tag.
+ */
+export function* taggedSlots(html: string, open: RegExp, close: string): Generator<[string, string]> {
+  const lower = html.toLowerCase();
+  const re = new RegExp(open.source, 'gi');
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    const end = lower.indexOf(close, re.lastIndex);
+    if (end < 0) return;
+    yield [m[1] ?? '', html.slice(re.lastIndex, end)];
+    re.lastIndex = end + close.length;
+  }
+}
+
 export function createTextBlock(html = ''): BlockInstance {
   return { id: generateId(), type: TEXT_BLOCK_TYPE, html, attrs: {} };
 }

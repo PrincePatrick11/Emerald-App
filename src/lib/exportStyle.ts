@@ -153,8 +153,6 @@ const SPACE = {
   block: '0.8em',
   /** Above a heading in a text. */
   heading: '1.2em',
-  /** Above a part's heading (a sigil's "Charge"). */
-  part: '1.5em',
   /** Between the label column and the value column of field rows. */
   rowGap: '20px',
   /** Width of the label column of field rows. */
@@ -251,11 +249,6 @@ h1.entry-title {
 .entry-content h2 { font-size: ${TYPE.h2}; }
 .entry-content h3 { font-size: ${TYPE.h3}; }
 .entry-content h4 { font-size: 1em; }
-/* A block's part (a sigil's "Charge"): a label with a line, not a heading of the text. */
-.entry-content h4.export-part {
-  ${LABEL} line-height: 1.4; margin: ${SPACE.part} 0 0.6em; display: flex; align-items: center; gap: 10px;
-}
-.entry-content h4.export-part::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 /* A block's note (a sigil's "Loaded"): a small accent chip. */
 .entry-content p.export-note {
   display: inline-flex; align-items: center; gap: 6px; font-family: var(--ui-font); font-size: ${TYPE.meta}; font-weight: 500;
@@ -335,7 +328,7 @@ ${TEXT_COLORS.map((c) => `.entry-content span[data-color="${c}"] { color: var(--
 .entry-content [data-type="internalLink"].il-external { background: var(--panel); border: 1px dashed var(--border); color: var(--muted); }
 .entry-content [data-type="internalLink"].il-gone { background: transparent; border: 1px solid var(--border); color: var(--subtle); text-decoration: line-through; }
 .entry-content a { color: var(--accent-text); }
-/* Covered content (a concealed sigil part): the cover with a lock and, in HTML, its switch. */
+/* Covered content (a concealed sigil's calculator and drawing, under one cover): the cover with a lock and, in HTML, its switch. */
 .export-concealed { margin: 0 0 ${SPACE.block}; }
 /* A picture deleted from "Images" where the text kept it (\`markGonePictures\`): as the app shows it. */
 .entry-content .picture-gone {
@@ -352,6 +345,10 @@ ${TEXT_COLORS.map((c) => `.entry-content span[data-color="${c}"] { color: var(--
   padding: 10px 14px; border: 1px dashed var(--border); border-radius: ${RADIUS.large};
   font-family: var(--ui-font); font-size: ${TYPE.small}; line-height: 1.4; color: var(--muted);
 }
+/* A block's own cover words (a sigil's "Loaded and hidden"): the title in the text's font, the quiet line under it. */
+.export-concealed-text { display: flex; flex-direction: column; gap: 2px; }
+.export-concealed-title { font-family: var(--doc-font, ${TEXT_FALLBACK}); font-size: 1.2em; color: var(--text); }
+.export-concealed-detail { font-size: ${TYPE.meta}; color: var(--subtle); }
 .export-concealed-cover::before {
   content: ""; width: 14px; height: 14px; flex-shrink: 0; background-color: var(--subtle);
   -webkit-mask: ${LOCK_ICON} center / contain no-repeat; mask: ${LOCK_ICON} center / contain no-repeat;
@@ -398,8 +395,6 @@ ${ENTRY_CSS}
     page-break-before: auto !important; break-before: auto !important;
     page-break-after: auto !important; break-after: auto !important;
   }
-  /* A part's heading stays with its first row. */
-  .entry-content h4.export-part { page-break-after: avoid !important; break-after: avoid !important; }
   /* Several entries: each starts on a page of its own. */
   .entry-article + .entry-article { page-break-before: always !important; break-before: page !important; }
 }
