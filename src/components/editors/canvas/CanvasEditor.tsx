@@ -145,11 +145,6 @@ export interface CanvasEditorProps {
    * flow, as wide as its parent, the stage as high as the artboard's shape asks.
    */
   layout?: 'fill' | 'inline';
-  /**
-   * Where the editor's bar sits: `strip` above the stage, `floating` as a
-   * pill over the stage's top edge (an inline drawing kept quiet).
-   */
-  toolbar?: 'strip' | 'floating';
 }
 
 export interface CanvasPaintOptions {
@@ -192,7 +187,7 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
   types = BUILTIN_CANVAS_TYPES, features = FULL_CANVAS_FEATURES, background, canvasBackground = null, onCanvasBackgroundChange,
   backgroundImages, symbolLibrary, grid = null, rotationSnap = null,
   historyKey = '', readAlign = 'center', createId = () => crypto.randomUUID(), onEditElement, onExport, onInsertImage, overlay, toolbarEnd,
-  elementLabel, guides: placeGuides, onGuidesChange, guidesLocked: placeLocked, onGuidesLockedChange, paint = DEFAULT_PAINT, paintElementId, layout = 'fill', toolbar = 'strip',
+  elementLabel, guides: placeGuides, onGuidesChange, guidesLocked: placeLocked, onGuidesLockedChange, paint = DEFAULT_PAINT, paintElementId, layout = 'fill',
 }, ref) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1110,7 +1105,7 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
     <SymbolLibraryContext.Provider value={symbolLibrary ?? null}>
       <div
         ref={rootRef}
-        className={`canvas-editor canvas-editor-${layout} canvas-editor-bar-${toolbar} ${editable ? 'canvas-editor-editing' : ''} ${paintingId ? 'canvas-editor-painting' : ''} ${addTool && !paintingId ? 'canvas-editor-adding' : ''}`}
+        className={`canvas-editor canvas-editor-${layout} ${editable ? 'canvas-editor-editing' : ''} ${paintingId ? 'canvas-editor-painting' : ''} ${addTool && !paintingId ? 'canvas-editor-adding' : ''}`}
         tabIndex={editable ? -1 : undefined}
         onKeyDown={onKeyDown}
       >

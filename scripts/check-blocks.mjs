@@ -839,28 +839,29 @@ console.log('\n4f. Sigils\n');
   check('export: hidden blocks and the concealed parts are missing, the charge stays',
     exported.includes('sichtbar') && !exported.includes('geheim') && !exported.includes('Ich') && !exported.includes('<img')
       && exported.includes('<dt>K:blocks.types.sigil.targetDate</dt><dd>D:2030-01-01</dd>') && exported.includes('<p class="export-note">K:blocks.types.sigil.loaded</p>'), exported);
-  check('export: no sections, no part headings, no title of its own',
-    !exported.includes('<section') && !exported.includes('K:blocks.types.sigil.parts.') && exported.includes('<dl>')
-      && !exported.includes('T:core.sigil') && !exported.includes('T:core.text'), exported);
+  check('export: no sections, the parts under their headings, no title of its own',
+    !exported.includes('<section') && exported.includes('<h4 class="export-part">K:blocks.types.sigil.parts.charge</h4><dl>')
+      && !exported.includes('<h4 class="export-part">K:blocks.types.sigil.parts.calc</h4>') && !exported.includes('T:core.sigil') && !exported.includes('T:core.text'), exported);
   const revealed = await renderBlocksForExport(exportedContent, 'pdf', exportText, { today: '2030-02-01' });
-  check('export after the target date: drawing (with alt text) first, then the calculator, as read mode shows them',
-    revealed.includes(`<img src="${drawnFile}" alt="K:blocks.types.sigil.parts.drawing" data-export-placeholder="1"><p>Ich &lt;b&gt;bin`)
-      && !revealed.includes('<h4 class="export-part">'), revealed);
+  check('export after the target date: calculator and drawing (with alt text) are included, in stored order',
+    revealed.includes('<h4 class="export-part">K:blocks.types.sigil.parts.calc</h4><p>Ich &lt;b&gt;bin')
+      && revealed.includes(`<h4 class="export-part">K:blocks.types.sigil.parts.drawing</h4><img src="${drawnFile}" alt="K:blocks.types.sigil.parts.drawing" data-export-placeholder="1">`)
+      && revealed.indexOf('parts.calc') < revealed.indexOf('parts.drawing</h4>') && revealed.indexOf('parts.drawing</h4>') < revealed.indexOf('parts.charge'), revealed);
   for (const format of ['pdf', 'markdown']) {
     const out = await renderBlocksForExport(exportedContent, format, exportText, { today: '2029-12-31' });
     check(`export (${format}): a concealed part is missing, with no cover`, out === exported && !out.includes('export-concealed'), out);
   }
   const html = await renderBlocksForExport(exportedContent, 'html', exportText, { today: '2029-12-31' });
-  check('export (HTML): the concealed parts are there under one cover without headings, worded as read mode\'s cover, with a switch',
-    html.includes(`<div class="export-concealed"><p class="export-concealed-cover"><span class="export-concealed-text"><span class="export-concealed-title">K:blocks.types.sigil.concealedTitle</span><span class="export-concealed-detail">K:blocks.types.sigil.targetDate D:2030-01-01 · K:blocks.types.sigil.daysLeft{&quot;count&quot;:1}</span></span><button type="button" class="export-concealed-toggle" data-reveal="R" data-conceal="Z">R</button></p><div class="export-concealed-body"><img src="${drawnFile}"`)
-      && html.includes('<p>Ich &lt;b&gt;bin') && !html.includes('<h4 class="export-part">')
-      && (html.match(/class="export-concealed"/g) ?? []).length === 1, html);
-  check('export (HTML): hidden blocks stay missing, the charge stays open after the cover',
+  check('export (HTML): the concealed parts are there, covered under their headings, with a switch',
+    html.includes('<h4 class="export-part">K:blocks.types.sigil.parts.calc</h4><div class="export-concealed"><p class="export-concealed-cover"><span>C:2030-01-01</span><button type="button" class="export-concealed-toggle" data-reveal="R" data-conceal="Z">R</button></p><div class="export-concealed-body"><p>Ich &lt;b&gt;bin')
+      && html.includes(`<div class="export-concealed-body"><img src="${drawnFile}"`)
+      && (html.match(/class="export-concealed"/g) ?? []).length === 2, html);
+  check('export (HTML): hidden blocks stay missing, the charge stays open',
     !html.includes('geheim') && html.includes('<p class="export-note">K:blocks.types.sigil.loaded</p>')
-      && html.indexOf('<dt>K:blocks.types.sigil.targetDate</dt>') > html.lastIndexOf('</div></div>'), html);
+      && !/export-concealed-body"><h4 class="export-part">K:blocks\.types\.sigil\.parts\.charge/.test(html), html);
   const noDateHtml = await renderBlocksForExport(serializeBlocks([noDate]), 'html', exportText, { today: '2099-01-01' });
-  check('export (HTML): without a target date the cover says only "Loaded and hidden"',
-    noDateHtml.includes('<span class="export-concealed-title">K:blocks.types.sigil.concealedTitle</span></span><button') && !noDateHtml.includes('export-concealed-detail'), noDateHtml);
+  check('export (HTML): without a target date the cover has no date',
+    noDateHtml.includes('<p class="export-concealed-cover"><span>C:null</span>'), noDateHtml);
   check('export (HTML): after the target date nothing is covered',
     await renderBlocksForExport(exportedContent, 'html', exportText, { today: '2030-02-01' }) === revealed, await renderBlocksForExport(exportedContent, 'html', exportText, { today: '2030-02-01' }));
   check('export (HTML): a part switched off stays missing even concealed',

@@ -1,31 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Flame, Link2 } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import Button from '../ui/Button';
+import Dropdown from '../ui/Dropdown';
 import InlineConfirm from '../ui/InlineConfirm';
-import SegmentedControl from '../ui/SegmentedControl';
 import { linkFromSlot } from '../../lib/blocks/toolkit';
 import { sigilTextKey } from '../../lib/blocks/sigil';
 import {
-  parseSigilCharge, serializeSigilCharge, type SigilChargeData, type SigilLockScope,
+  chargeConceals, parseSigilCharge, serializeSigilCharge, type SigilChargeData, type SigilLockScope,
 } from '../../lib/blocks/sigilCharge';
 import type { BlockInstance } from '../../lib/blocks/types';
 import { formatIsoDateLong } from '../../lib/formatDate';
+import { localIsoDay } from '../../lib/helpers';
+import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { LinkEditor, LinkTarget } from './BlockLink';
+import BlockFieldRow from './BlockFieldRow';
 
 /** Which of the parts loading hides the block shows — the load confirmation names only those. */
 export interface SigilChargeHides { calc: boolean; drawing: boolean }
 
 /**
  * The sigil's charge: target date, charging technique (a link chip) and what
- * "loaded" locks. Editing an unloaded charge sets them in two quiet rows.
- * Otherwise it shows "Load" — only in read mode, with a short confirmation and
- * an optional delay — or, loaded, "Unload", and a quiet line with the date and
- * the lock. Loaded, the sigil's calculator and drawing are locked and
+ * "loaded" locks. Charging and discharging work in read mode, with
+ * confirmation; loaded, the sigil's calculator and drawing are locked and
  * concealed until the date (without a date until unloaded), and with the lock
- * "whole entry" the entry too (`sigilEffect`); the cover itself is
- * `SigilConcealed`.
+ * "whole entry" the entry too (`sigilEffect`). While editing, a loaded charge
+ * keeps date and lock fixed and can be unloaded.
  */
 export default function SigilCharge({ value, isEditing, onChange, onPersist, hides }: {
   /** The charge's block-shaped value (`sigilPartBlock(block, 'charge')`). */
@@ -38,66 +39,54 @@ export default function SigilCharge({ value, isEditing, onChange, onPersist, hid
 }) {
   const { broken: _broken, ...charge } = parseSigilCharge(value);
   const write = (next: SigilChargeData) => serializeSigilCharge(value, next);
-  if (isEditing && !charge.loaded) return <ChargeEditor charge={charge} onChange={(next) => onChange(write(next))} />;
-  // Loaded while editing (lock "only this sigil", or its date reached): unloading is an edit like any other.
-  const commit = isEditing ? onChange : onPersist;
-  return <ChargeReader charge={charge} hides={hides} onCommit={commit && ((next) => commit(write(next)))} />;
+  if (isEditing) return <ChargeEditor charge={charge} onChange={(next) => onChange(write(next))} />;
+  return <ChargeReader charge={charge} hides={hides} onPersist={onPersist && ((next) => onPersist(write(next)))} />;
 }
 
-/** "Target date 5 Dec 2026 · Sigil locked" — or without a date. */
-function chargeLine(t: TFunction, charge: Pick<SigilChargeData, 'revealDate' | 'lock'>): string {
-  const date = charge.revealDate
-    ? t(sigilTextKey('targetDateValue'), { date: formatIsoDateLong(charge.revealDate) })
-    : t(sigilTextKey('noTargetDate'));
-  return `${date} · ${t(sigilTextKey(charge.lock === 'sigil' ? 'lockedSigil' : 'lockedEntry'))}`;
-}
-
-function ChargeReader({ charge, hides, onCommit }: {
-  charge: SigilChargeData;
-  hides: SigilChargeHides;
-  /** Absent if the entry allows no change. */
-  onCommit?: (next: SigilChargeData) => void;
-}) {
+function Technique({ html, onChange }: { html: string | null; onChange?: (html: string | null) => void }) {
   const { t } = useTranslation();
-  const technique = linkFromSlot(charge.technique ?? undefined);
+  const target = linkFromSlot(html ?? undefined);
   return (
-    <div className="block-sigil-charge-read">
-      {onCommit && (charge.loaded
-        ? <UnloadAction onUnload={() => onCommit({ ...charge, loaded: false })} />
-        : <LoadAction revealDate={charge.revealDate} hides={hides} onLoad={() => onCommit({ ...charge, loaded: true })} />)}
-      <p className="block-sigil-quiet">
-        {charge.loaded && `${t(sigilTextKey('loaded'))} · `}
-        {chargeLine(t, charge)}
-      </p>
-      {technique && (
-        <p className="block-sigil-quiet block-sigil-technique">
-          <span>{t(sigilTextKey('technique'))}</span>
-          <LinkTarget target={technique} />
-        </p>
-      )}
-    </div>
+    <BlockFieldRow label={t(sigilTextKey('technique'))}>
+      {onChange
+        ? <LinkEditor slot={html ?? undefined} onChange={onChange} />
+        : target ? <LinkTarget target={target} /> : <span className="block-field-hint">—</span>}
+    </BlockFieldRow>
   );
 }
 
-/** "Unload" with a short confirmation — also the cover's (`SigilConcealed`). */
-export function UnloadAction({ onUnload }: { onUnload: () => void }) {
+/** The status line: charged or not, and how long the sigil stays concealed. */
+function chargeStatus(t: TFunction, charge: SigilChargeData, dateText: string | null): string {
+  if (!charge.loaded) return t(sigilTextKey('notLoaded'));
+  const detail = !dateText
+    ? t(sigilTextKey('hiddenUntilUnloaded'))
+    : chargeConceals(charge, localIsoDay())
+      ? t(sigilTextKey('targetDateValue'), { date: dateText })
+      : t(sigilTextKey('revealedSince'), { date: dateText });
+  return `${t(sigilTextKey('loaded'))} · ${detail}`;
+}
+
+function ChargeReader({ charge, hides, onPersist }: {
+  charge: SigilChargeData;
+  hides: SigilChargeHides;
+  onPersist?: (next: SigilChargeData) => void;
+}) {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
-  if (confirming) {
-    // Unloading changes the sigil, it deletes nothing: the jade confirmation.
-    return (
-      <InlineConfirm
-        tone="jade"
-        small
-        wrap
-        message={t(sigilTextKey('unloadConfirm'))}
-        confirmLabel={t(sigilTextKey('unload'))}
-        onConfirm={() => { setConfirming(false); onUnload(); }}
-        onCancel={() => setConfirming(false)}
-      />
-    );
-  }
-  return <Button variant="secondary" onClick={() => setConfirming(true)}>{t(sigilTextKey('unload'))}</Button>;
+  const dateText = charge.revealDate ? formatIsoDateLong(charge.revealDate) : null;
+
+  return (
+    <div className="block-fields">
+      <BlockFieldRow label={t(sigilTextKey('targetDate'))}>
+        {dateText ?? <span className="block-field-hint">{t(sigilTextKey('noTargetDate'))}</span>}
+      </BlockFieldRow>
+      <Technique html={charge.technique} />
+      <p className={`block-sigil-status ${charge.loaded ? 'block-sigil-status--loaded' : ''}`}>
+        <Zap size={12} className="flex-shrink-0" />
+        <span>{chargeStatus(t, charge, dateText)}</span>
+      </p>
+      {onPersist && <ChargeActions charge={charge} dateText={dateText} hides={hides} onPersist={onPersist} />}
+    </div>
+  );
 }
 
 /** The load confirmation's texts by what it hides, with and without the target date. */
@@ -108,27 +97,35 @@ const LOAD_CONFIRM = {
 } as const;
 
 /** The confirmation's question: it names only the shown parts loading hides, with or without the date. */
-function loadConfirmText(t: TFunction, hides: SigilChargeHides, date: string | null): string {
+function loadConfirmText(t: TFunction, hides: SigilChargeHides, dateText: string | null): string {
   if (!hides.calc && !hides.drawing) return t(sigilTextKey('loadConfirmPlain'));
   const keys = LOAD_CONFIRM[hides.calc && hides.drawing ? 'both' : hides.calc ? 'calc' : 'drawing'];
-  return date ? t(sigilTextKey(keys.date), { date }) : t(sigilTextKey(keys.noDate));
+  return dateText ? t(sigilTextKey(keys.date), { date: dateText }) : t(sigilTextKey(keys.noDate));
 }
 
-/** "Load", confirmed in place, where an optional delay in seconds can be set first. */
-function LoadAction({ revealDate, hides, onLoad }: { revealDate: string | null; hides: SigilChargeHides; onLoad: () => void }) {
+/** Charging (optionally after a timer) and discharging, each with confirmation. */
+function ChargeActions({ charge, dateText, hides, onPersist }: {
+  charge: SigilChargeData;
+  /** The target date as shown, or `null`. */
+  dateText: string | null;
+  hides: SigilChargeHides;
+  onPersist: (next: SigilChargeData) => void;
+}) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const [delayInput, setDelayInput] = useState('0');
   const [countdown, setCountdown] = useState<number | null>(null);
 
-  // Through a ref: the handler is new on every render, and the timer should not restart because of that.
-  const latest = useRef(onLoad);
-  latest.current = onLoad;
+  // Via refs: block and handler are new on every render, and the timer should not restart because of that.
+  const latest = useRef({ charge, onPersist });
+  latest.current = { charge, onPersist };
+  const setLoaded = (loaded: boolean) => latest.current.onPersist({ ...latest.current.charge, loaded });
+
   useEffect(() => {
     if (countdown == null) return;
     if (countdown <= 0) {
       setCountdown(null);
-      latest.current();
+      setLoaded(true);
       return;
     }
     const timer = window.setTimeout(() => setCountdown((n) => (n == null ? null : n - 1)), 1000);
@@ -137,82 +134,101 @@ function LoadAction({ revealDate, hides, onLoad }: { revealDate: string | null; 
 
   const confirm = () => {
     setConfirming(false);
+    if (charge.loaded) {
+      setLoaded(false);
+      return;
+    }
     const seconds = Math.max(0, Number.parseInt(delayInput || '0', 10) || 0);
     if (seconds > 0) setCountdown(seconds);
-    else onLoad();
+    else setLoaded(true);
   };
 
   if (confirming) {
-    const date = revealDate ? formatIsoDateLong(revealDate) : null;
+    // Loading and unloading change the sigil, they delete nothing: the jade confirmation.
     return (
       <InlineConfirm
         tone="jade"
         small
         wrap
-        message={(
-          <span className="block-sigil-confirm">
-            <span>{loadConfirmText(t, hides, date)}</span>
-            <label className="block-sigil-delay">
-              <span>{t(sigilTextKey('delay'))}</span>
-              <input type="number" min="0" className="op-prop-select block-sigil-delay-input" value={delayInput} onChange={(e) => setDelayInput(e.target.value)} />
-              <span>{t(sigilTextKey('timerSeconds'))}</span>
-            </label>
-          </span>
-        )}
-        confirmLabel={t(sigilTextKey('load'))}
+        message={charge.loaded ? t(sigilTextKey('unloadConfirm')) : loadConfirmText(t, hides, dateText)}
+        confirmLabel={t(sigilTextKey(charge.loaded ? 'unload' : 'load'))}
         onConfirm={confirm}
         onCancel={() => setConfirming(false)}
       />
     );
   }
+  if (charge.loaded) {
+    // In a row of its own: alone in the column of `.block-fields` the button would stretch across the full width.
+    return (
+      <div className="flex items-center gap-2">
+        <Button tone="neutral" small onClick={() => setConfirming(true)}>{t(sigilTextKey('unload'))}</Button>
+      </div>
+    );
+  }
   return (
-    <Button variant="primary" className="block-sigil-load" disabled={countdown != null} onClick={() => setConfirming(true)}>
-      <Flame size={14} />
-      {countdown != null ? `${countdown} s` : t(sigilTextKey('load'))}
-    </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="block-sigil-timer">
+        <span>{t(sigilTextKey('timerLabel'))}</span>
+        <input
+          type="number"
+          min="0"
+          value={delayInput}
+          onChange={(e) => setDelayInput(e.target.value)}
+          placeholder={t(sigilTextKey('timerSeconds'))}
+          aria-label={t(sigilTextKey('timerSeconds'))}
+        />
+      </label>
+      <Button tone="jade" small disabled={countdown != null} onClick={() => setConfirming(true)}>
+        {countdown != null ? `${countdown}s` : t(sigilTextKey('load'))}
+      </Button>
+    </div>
   );
 }
 
-/** Target date and lock in one quiet row, the charging technique below. */
+/**
+ * Date, technique and lock while editing. Unloading here needs no
+ * confirmation: it is an ordinary edit, undone by Cancel.
+ */
 function ChargeEditor({ charge, onChange }: {
   charge: SigilChargeData;
   onChange: (next: SigilChargeData) => void;
 }) {
   const { t } = useTranslation();
+  // Charged: date and lock are fixed; a date in the past would end the concealing.
+  const fixed = charge.loaded;
   return (
-    <div className="block-sigil-charge">
-      <div className="block-sigil-row">
-        <Flame size={12} className="block-sigil-row-icon" aria-hidden="true" />
-        <label className="block-sigil-row-field">
-          <span>{t(sigilTextKey('targetDate'))}</span>
-          <input
-            type="date"
-            className="op-prop-select block-sigil-date"
-            value={charge.revealDate ?? ''}
-            onChange={(e) => onChange({ ...charge, revealDate: e.target.value || null })}
-          />
-        </label>
-        <span className="block-sigil-row-end">
-          <span>{t(sigilTextKey('lockScope'))}</span>
-          <SegmentedControl<SigilLockScope>
-            options={[
-              { value: 'sigil', label: t(sigilTextKey('lockSigil')) },
-              { value: 'entry', label: t(sigilTextKey('lockEntry')) },
-            ]}
+    <div className="block-fields block-fields--edit">
+      <BlockFieldRow label={t(sigilTextKey('targetDate'))}>
+        <input
+          type="date"
+          className={OP_PROP_SELECT_CLASSES}
+          value={charge.revealDate ?? ''}
+          disabled={fixed}
+          onChange={(e) => onChange({ ...charge, revealDate: e.target.value || null })}
+        />
+      </BlockFieldRow>
+      <Technique html={charge.technique} onChange={(technique) => onChange({ ...charge, technique })} />
+      <BlockFieldRow label={t(sigilTextKey('lockScope'))}>
+        {fixed ? (
+          <span>{t(sigilTextKey(charge.lock === 'sigil' ? 'lockSigil' : 'lockEntry'))}</span>
+        ) : (
+          <Dropdown<SigilLockScope>
+            portal
             value={charge.lock}
             onChange={(lock) => onChange({ ...charge, lock })}
-            ariaLabel={t(sigilTextKey('lockScope'))}
-            className="block-sigil-segments"
+            options={[
+              { value: 'entry', label: t(sigilTextKey('lockEntry')) },
+              { value: 'sigil', label: t(sigilTextKey('lockSigil')) },
+            ]}
           />
-        </span>
-      </div>
-      <div className="block-sigil-row">
-        <Link2 size={12} className="block-sigil-row-icon" aria-hidden="true" />
-        <span className="block-sigil-row-field block-sigil-row-field--grow">
-          <span>{t(sigilTextKey('technique'))}</span>
-          <LinkEditor slot={charge.technique ?? undefined} onChange={(technique) => onChange({ ...charge, technique })} />
-        </span>
-      </div>
+        )}
+      </BlockFieldRow>
+      {fixed && (
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted">{t(sigilTextKey('loaded'))}</span>
+          <Button tone="neutral" small onClick={() => onChange({ ...charge, loaded: false })}>{t(sigilTextKey('unload'))}</Button>
+        </div>
+      )}
     </div>
   );
 }

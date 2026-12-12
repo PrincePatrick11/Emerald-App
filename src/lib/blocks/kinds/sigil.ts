@@ -1,11 +1,11 @@
 import { CalendarClock, Sparkles, Wallpaper } from 'lucide-react';
-import type { BlockActionDef, BlockExportCover, BlockExportPart, BlockTypeDef, ExportContext, ReadContext } from '../blockType';
+import type { BlockActionDef, BlockExportPart, BlockTypeDef, ExportContext, ReadContext } from '../blockType';
 import type { ListInfoPart } from '../listInfo';
 import { drawingImage } from '../paint';
 import { htmlPlainText } from '../plainText';
 import {
-  createSigilBlock, isSigilBroken, sigilDaysLeft, shownSigilPartList, shownSigilParts, sigilCharge, sigilEffect, sigilPartBlock, sigilPartId, sigilPartLabelKey,
-  sigilTargetDate, sigilTextKey, withSigilPart, SIGIL_BLOCK_TYPE, SIGIL_READ_ORDER, SIGIL_SETTINGS, type SigilPartName,
+  createSigilBlock, isSigilBroken, shownSigilPartList, shownSigilParts, sigilCharge, sigilEffect, sigilPartBlock, sigilPartId, sigilPartLabelKey,
+  sigilTargetDate, sigilTextKey, withSigilPart, SIGIL_BLOCK_TYPE, SIGIL_SETTINGS, type SigilPartName,
 } from '../sigil';
 import { serializeSigilCharge } from '../sigilCharge';
 import { extractInternalLinks } from '../../internalLinkHtml';
@@ -91,49 +91,29 @@ function partExport(block: BlockInstance, part: SigilPartName): BlockExportPart[
   }
 }
 
-/**
- * The HTML cover's words, as read mode's cover (`SigilConcealed`): "Loaded and
- * hidden", then the target date and the days left. The date line is the label
- * and the date — read mode's `targetDateValue` in all four languages, since a
- * phrase cannot format a date.
- */
-function sigilCover(until: string | null, today: string): BlockExportCover {
-  const days = until ? sigilDaysLeft(until, today) : 0;
-  const details: BlockExportCover['details'] = until
-    ? [
-      { labelKey: sigilTextKey('targetDate'), value: { kind: 'date', iso: until } },
-      ...(days > 0 ? [{ value: { kind: 'phrase' as const, key: sigilTextKey('daysLeft'), params: { count: days } } }] : []),
-    ]
-    : [];
-  return { titleKey: sigilTextKey('concealedTitle'), details };
-}
+const headingPart = (part: SigilPartName): BlockExportPart => ({ kind: 'heading', labelKey: sigilPartLabelKey(part) });
 
 /**
- * The parts the block shows, as read mode shows them: in its order and
- * without part headings. What the entry's effects conceal today goes out as
- * one `concealed` part, as read mode lays one cover over the block, worded as
- * read mode's cover (`sigilCover`): missing in
- * PDF and Markdown; in HTML covered, and the reader may uncover it —
- * concealing a sigil is the user's own discipline, not a lock. A loaded charge
- * itself is never concealed (it must stay reachable to unload).
+ * The parts the block shows, as read mode shows them: each under its
+ * heading, in the stored order. What the charge conceals today goes out as a
+ * `concealed` part: missing in PDF and Markdown; in HTML there, covered under
+ * its heading as read mode covers it, and the reader may uncover it —
+ * concealing a sigil is the user's own discipline, not a lock. A loaded
+ * charge itself is never concealed (it must stay reachable to unload).
  */
 function sigilExport(block: BlockInstance, ctx: ExportContext): BlockExportPart[] {
-  const shown = shownSigilParts(block);
-  const open: BlockExportPart[] = [];
-  const covered: BlockExportPart[] = [];
-  let until: string | null = null;
-  for (const part of SIGIL_READ_ORDER) {
-    if (!shown[part]) continue;
+  const parts: BlockExportPart[] = [];
+  for (const part of shownSigilPartList(block)) {
     const body = partExport(block, part);
+    if (!body.length) continue;
     const id = sigilPartId(block.id, part);
-    if (!ctx.concealed.has(id)) open.push(...body);
-    else if (body.length) {
-      covered.push(...body);
-      // One charge, one date for all the parts it conceals.
-      until = ctx.concealed.get(id) ?? null;
+    if (ctx.concealed.has(id)) {
+      parts.push({ kind: 'concealed', labelKey: sigilPartLabelKey(part), until: ctx.concealed.get(id) ?? null, parts: body });
+    } else {
+      parts.push(headingPart(part), ...body);
     }
   }
-  return covered.length ? [{ kind: 'concealed', until, cover: sigilCover(until, ctx.today), parts: covered }, ...open] : open;
+  return parts;
 }
 
 /**
@@ -156,7 +136,7 @@ export const sigilBlockType: BlockTypeDef = {
   descriptionKey: sigilTextKey('description'),
   group: 'sigil',
   dataVersion: 1,
-  // One piece without headings, in the app and the export alike.
+  // Its parts carry their own headings.
   defaultShowTitle: false,
   presets: [{
     id: 'sigil', labelKey: sigilTextKey('label'), descriptionKey: sigilTextKey('description'),

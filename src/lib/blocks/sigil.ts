@@ -1,4 +1,3 @@
-import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { decodeHtmlAttr } from '../internalLinkHtml';
 import { generateId } from '../helpers';
 import { neutralizeSectionTags, taggedSlots } from './blockHtml';
@@ -41,21 +40,13 @@ export const SIGIL_BLOCK_TYPE = 'core.sigil' satisfies BlockTypeId;
 export const SIGIL_PARTS = ['calc', 'drawing', 'charge'] as const;
 export type SigilPartName = (typeof SIGIL_PARTS)[number];
 
-/** Whole days from `today` to the target date `until` (both `yyyy-MM-dd`) — the cover's "N days left", in the app and the export. */
-export function sigilDaysLeft(until: string, today: string): number {
-  return differenceInCalendarDays(parseISO(until), parseISO(today));
-}
-
-/** The order read mode shows the parts in — the picture first — and the export follows (`SigilBlock`, `sigilExport`). */
-export const SIGIL_READ_ORDER: readonly SigilPartName[] = ['drawing', 'calc', 'charge'];
-
 /** The parts a loaded charge locks and conceals. */
 const TOOL_PARTS = ['calc', 'drawing'] as const satisfies readonly SigilPartName[];
 
 /** The type's own texts (`blocks.types.sigil.*`). */
 export const sigilTextKey = (key: string) => blockTypeTextKey(SIGIL_BLOCK_TYPE, key);
 
-/** A part's name — its switch in the settings, the drawing's alt text in the export. */
+/** A part's name: its switch in the settings, its heading in the app and the export, and, in the export, the drawing's alt text. */
 export const sigilPartLabelKey = (part: SigilPartName) => sigilTextKey(`parts.${part}`);
 
 /** The parts as the block's settings: one switch each, all on to start with. */
@@ -179,7 +170,7 @@ export function shownSigilParts(block: BlockInstance): Record<SigilPartName, boo
   };
 }
 
-/** The shown parts, in stored order (`SIGIL_PARTS`). */
+/** The shown parts, in stored order (`SIGIL_PARTS`) — the order the view and the export show them in. */
 export function shownSigilPartList(block: BlockInstance): SigilPartName[] {
   const shown = shownSigilParts(block);
   return SIGIL_PARTS.filter((part) => shown[part]);

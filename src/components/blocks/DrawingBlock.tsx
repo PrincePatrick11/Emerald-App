@@ -59,7 +59,6 @@ export interface DrawingUnderlay {
  */
 export default function DrawingBlock({
   block, isEditing, onBlockChange, onPersist, locked = false, profile = paintOnlyProfile, background = null, underlay, readView, onReadyChange, palette, startColor, startSize, texts,
-  toolbar = 'strip',
 }: Pick<BlockViewProps, 'block' | 'isEditing' | 'onBlockChange' | 'onPersist'> & {
   /** Editing not allowed: the picture, with `texts.locked` above it while editing. */
   locked?: boolean;
@@ -81,8 +80,6 @@ export default function DrawingBlock({
   startColor: string;
   startSize: number;
   texts: DrawingTexts;
-  /** Where the paint bar sits: above the sheet, or floating over its top edge. */
-  toolbar?: 'strip' | 'floating';
 }) {
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -171,7 +168,6 @@ export default function DrawingBlock({
         palette={palette}
         startColor={startColor}
         startSize={startSize}
-        toolbar={toolbar}
         loadFailed={texts.loadFailed}
         onChange={handleChange}
         onClose={flush}
@@ -198,7 +194,7 @@ const DRAWING_ID = 'sigil-drawing';
  * source could not be read back. If one cannot be loaded the editor is not
  * shown, since its next save would lose that image.
  */
-function DrawingEditor({ block, profile: makeProfile, background, underlay, onReadyChange, palette, startColor, startSize, toolbar, loadFailed, onChange, onClose }: {
+function DrawingEditor({ block, profile: makeProfile, background, underlay, onReadyChange, palette, startColor, startSize, loadFailed, onChange, onClose }: {
   block: BlockViewProps['block'];
   profile: (drawing: DrawingTypeOptions) => CanvasProfile;
   background: CanvasBackground | null;
@@ -208,7 +204,6 @@ function DrawingEditor({ block, profile: makeProfile, background, underlay, onRe
   startColor: string;
   loadFailed: string;
   startSize: number;
-  toolbar: 'strip' | 'floating';
   onChange: (doc: PaintDoc, toPng: () => string, underlayEmpty: boolean) => void;
   onClose: () => void;
 }) {
@@ -332,7 +327,6 @@ function DrawingEditor({ block, profile: makeProfile, background, underlay, onRe
     <CanvasEditor
       {...profile}
       layout="inline"
-      toolbar={toolbar}
       width={PAINT_WIDTH}
       height={PAINT_HEIGHT}
       elements={elements}

@@ -1,26 +1,20 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import SegmentedControl from '../ui/SegmentedControl';
+import Button from '../ui/Button';
 import {
   extractUniqueLetters, implementedIn, parseSigilCalc, serializeSigilCalc, type SigilCalcData,
 } from '../../lib/blocks/sigilCalc';
 import { sigilTextKey } from '../../lib/blocks/sigil';
 import type { BlockInstance } from '../../lib/blocks/types';
-
-type LetterMode = 'auto' | 'manual';
+import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 
 /**
- * The sigil calculator as a building block: the statement of intent and the
- * letter bank reduced from it — automatically (each letter of the statement
- * once, as it is typed) or by hand — and which letters the drawing already
- * holds. It reads and writes a block-shaped value (`lib/blocks/sigilCalc.ts`)
- * whose logic knows nothing of the block that carries it; its texts are the
- * sigil type's. Whoever carries it decides whether it is locked or concealed.
- *
- * While editing: the statement as a line in the editor's font, under it the
- * letters as small chips (a click marks a letter as drawn) with the switch
- * Auto/Manual at the row's end. While reading (and locked): the statement in
- * quotation marks and the letters spaced out, centred by the carrier.
+ * The sigil calculator as a building block: from the intention the letter
+ * bank (each letter once), and which of them are already in the drawing.
+ * It reads and writes a block-shaped value (`lib/blocks/sigilCalc.ts`) whose
+ * logic knows nothing of the block that carries it — the sigil block today, a
+ * calculator of its own later; its texts are the sigil type's. Whoever
+ * carries it decides whether it is locked or concealed.
  */
 export default function SigilCalc({ value, isEditing, locked, onChange }: {
   value: BlockInstance;
@@ -31,139 +25,96 @@ export default function SigilCalc({ value, isEditing, locked, onChange }: {
 }) {
   const calc = parseSigilCalc(value);
   if (isEditing && !locked) return <CalcEditor calc={calc} onChange={(next) => onChange(serializeSigilCalc(value, next))} />;
-  return <CalcReader calc={calc} />;
+  return <CalcReader calc={calc} locked={isEditing && locked} />;
 }
 
-function CalcReader({ calc }: { calc: SigilCalcData }) {
+/**
+ * The letter bank. The tiles are deliberately not a `Button`: a letter that
+ * switches between "open" and "applied" is a toggle in the content, not an
+ * action; colours via `.block-letter-tile`.
+ */
+function LetterBank({ calc, onToggle }: { calc: SigilCalcData; onToggle?: (letter: string) => void }) {
   const { t } = useTranslation();
+  if (calc.letters.length === 0) return <p className="block-field-hint">{t(sigilTextKey('noLetters'))}</p>;
   const done = new Set(calc.implemented);
-  const statement = calc.intention.trim();
-  if (!statement && !calc.letters.length) return null;
   return (
-    <div className="block-sigil-calc-read">
-      {statement && <p className="block-sigil-statement">{t(sigilTextKey('quoted'), { text: statement })}</p>}
-      {calc.letters.length > 0 && (
-        <p className="block-sigil-spaced" aria-label={t(sigilTextKey('letterBank'))}>
-          {calc.letters.map((l) => (
-            <span key={l} className={done.has(l) ? 'block-sigil-spaced--done' : undefined}>{l}</span>
-          ))}
-        </p>
-      )}
+    <div className="flex flex-wrap gap-2">
+      {calc.letters.map((letter) => (
+        <button
+          key={letter}
+          type="button"
+          disabled={!onToggle}
+          onClick={() => onToggle?.(letter)}
+          aria-pressed={done.has(letter)}
+          className={`block-letter-tile ${done.has(letter) ? 'block-letter-tile--on' : ''}`}
+        >
+          {letter}
+        </button>
+      ))}
     </div>
   );
 }
 
-/** A textarea that grows with its text, one line to start with. */
-function useAutoHeight(text: string) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [text]);
-  return ref;
+function CalcReader({ calc, locked }: { calc: SigilCalcData; locked: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-3">
+      {locked && <p className="block-field-hint">{t(sigilTextKey('locked'))}</p>}
+      {calc.intention.trim() && <p className="block-sigil-intention whitespace-pre-wrap">{calc.intention}</p>}
+      <LetterBank calc={calc} />
+    </div>
+  );
 }
 
+/** Both ways to the letter bank: from the intention, or letters by hand. */
 function CalcEditor({ calc, onChange }: { calc: SigilCalcData; onChange: (next: SigilCalcData) => void }) {
   const { t } = useTranslation();
-  // Not stored: a bank that is what the statement reduces to was made automatically.
-  const [mode, setMode] = useState<LetterMode>(() => (
-    calc.letters.join('') === extractUniqueLetters(calc.intention).join('') ? 'auto' : 'manual'
-  ));
-  const [manual, setManual] = useState(() => calc.letters.join(''));
-  const intentionRef = useAutoHeight(calc.intention);
-  // Every letter ticked during this edit, so one that drops out of the bank
-  // while typing (a typo deleted and retyped) comes back ticked.
-  const tickedThisEdit = useRef(new Set(calc.implemented));
-  // The hand-made bank as it was when Auto took over, for a way back to Manual.
-  const handMade = useRef<string | null>(null);
+  const [manual, setManual] = useState('');
 
-  // A new bank: whatever was drawn during this edit and is in it again stays drawn.
-  const withLetters = (next: SigilCalcData, letters: string[]): SigilCalcData => (
-    { ...next, letters, implemented: implementedIn(letters, [...tickedThisEdit.current]) }
-  );
-  const setIntention = (intention: string) => {
-    const next = { ...calc, intention };
-    onChange(mode === 'auto' ? withLetters(next, extractUniqueLetters(intention)) : next);
+  // New bank: whatever was already applied and stays in remains applied.
+  const setLetters = (letters: string[]) => onChange({ ...calc, letters, implemented: implementedIn(letters, calc.implemented) });
+  const toggle = (letter: string) => onChange({
+    ...calc,
+    implemented: calc.implemented.includes(letter)
+      ? calc.implemented.filter((l) => l !== letter)
+      : [...calc.implemented, letter],
+  });
+  const reduceManual = () => {
+    const letters = extractUniqueLetters(manual);
+    setManual('');
+    if (letters.length) setLetters(letters);
   };
-  const switchMode = (next: LetterMode) => {
-    if (next === mode) return;
-    setMode(next);
-    if (next === 'auto') {
-      handMade.current = calc.letters.join('');
-      onChange(withLetters(calc, extractUniqueLetters(calc.intention)));
-    } else if (handMade.current !== null) {
-      setManual(handMade.current);
-      onChange(withLetters(calc, extractUniqueLetters(handMade.current)));
-    } else {
-      setManual(calc.letters.join(''));
-    }
-  };
-  const setManualLetters = (text: string) => {
-    setManual(text.toUpperCase());
-    onChange(withLetters(calc, extractUniqueLetters(text)));
-  };
-  const toggle = (letter: string) => {
-    const on = !calc.implemented.includes(letter);
-    if (on) tickedThisEdit.current.add(letter);
-    else tickedThisEdit.current.delete(letter);
-    onChange({
-      ...calc,
-      implemented: on ? [...calc.implemented, letter] : calc.implemented.filter((l) => l !== letter),
-    });
-  };
-  const done = new Set(calc.implemented);
 
+  const areaCls = `${OP_PROP_SELECT_CLASSES} min-h-24 resize-y selectable`;
   return (
-    <div className="block-sigil-calc">
-      <label className="block-sigil-field">
-        <span className="block-field-label">{t(sigilTextKey('intention'))}</span>
-        <textarea
-          ref={intentionRef}
-          rows={1}
-          value={calc.intention}
-          onChange={(e) => setIntention(e.target.value)}
-          placeholder={t(sigilTextKey('intentionPlaceholder'))}
-          className="block-sigil-intention-input selectable"
-        />
-      </label>
-      <div className="block-sigil-letters">
-        <div className="block-sigil-chips" role="group" aria-label={t(sigilTextKey('letterBank'))}>
-          {/* Toggles in the content, not actions: a letter is open or drawn. */}
-          {calc.letters.map((letter) => (
-            <button
-              key={letter}
-              type="button"
-              onClick={() => toggle(letter)}
-              aria-pressed={done.has(letter)}
-              className={`block-sigil-chip${done.has(letter) ? ' block-sigil-chip--on' : ''}`}
-            >
-              {letter}
-            </button>
-          ))}
-          {mode === 'manual' ? (
-            <input
-              value={manual}
-              onChange={(e) => setManualLetters(e.target.value)}
-              placeholder={t(sigilTextKey('manualLettersPlaceholder'))}
-              aria-label={t(sigilTextKey('letterBank'))}
-              className="block-sigil-manual selectable"
-            />
-          ) : calc.letters.length === 0 && (
-            <span className="block-field-hint">{t(sigilTextKey('noLetters'))}</span>
-          )}
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-2">
+          <p className="label-xs">{t(sigilTextKey('intention'))}</p>
+          <textarea
+            value={calc.intention}
+            onChange={(e) => onChange({ ...calc, intention: e.target.value })}
+            placeholder={t(sigilTextKey('intentionPlaceholder'))}
+            className={areaCls}
+          />
         </div>
-        <SegmentedControl<LetterMode>
-          options={[
-            { value: 'auto', label: t(sigilTextKey('reduceAuto')) },
-            { value: 'manual', label: t(sigilTextKey('reduceManual')) },
-          ]}
-          value={mode}
-          onChange={switchMode}
-          ariaLabel={t(sigilTextKey('letterBank'))}
-          className="block-sigil-segments"
-        />
+        <div className="space-y-2">
+          <p className="label-xs">{t(sigilTextKey('reduce'))}</p>
+          <textarea
+            value={manual}
+            onChange={(e) => setManual(e.target.value.toUpperCase())}
+            placeholder={t(sigilTextKey('manualLettersPlaceholder'))}
+            className={areaCls}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button tone="neutral" small onClick={reduceManual}>{t(sigilTextKey('reduceManual'))}</Button>
+        <Button tone="jade" small onClick={() => setLetters(extractUniqueLetters(calc.intention))}>{t(sigilTextKey('reduceAuto'))}</Button>
+      </div>
+      <div className="space-y-2">
+        <p className="label-xs">{t(sigilTextKey('letterBank'))}</p>
+        <LetterBank calc={calc} onToggle={toggle} />
       </div>
     </div>
   );

@@ -56,11 +56,11 @@ export type BlockValue =
   | { kind: 'link'; id: string; targetKind: string; label: string }
   | { kind: 'phrase'; key: string; symbol?: string; params?: Readonly<Record<string, PhraseParam>> };
 
-/** A value put into a phrase's text (`{{name}}`): as it is (a number also picks the plural, as `count`), or (`key`) itself a text to translate. */
-export type PhraseParam = string | number | { key: string };
+/** A value put into a phrase's text (`{{name}}`): as it is, or (`key`) itself a text to translate. */
+export type PhraseParam = string | { key: string };
 
 /** Translates a key, with values to put into its text. */
-export type PhraseT = (key: string, params?: Record<string, string | number>) => string;
+export type PhraseT = (key: string, params?: Record<string, string>) => string;
 
 /**
  * What a value is called: a text key for a type's own names, or — for what
@@ -77,8 +77,8 @@ export function valueLabel(named: BlockValueLabel, t: (key: string) => string): 
 export function phraseText(value: Extract<BlockValue, { kind: 'phrase' }>, t: PhraseT): string {
   let text: string;
   if (value.params) {
-    const params: Record<string, string | number> = {};
-    for (const [name, param] of Object.entries(value.params)) params[name] = typeof param === 'object' ? t(param.key) : param;
+    const params: Record<string, string> = {};
+    for (const [name, param] of Object.entries(value.params)) params[name] = typeof param === 'string' ? param : t(param.key);
     text = t(value.key, params);
   } else {
     text = t(value.key);
@@ -103,31 +103,22 @@ export type BlockExportFormat = 'pdf' | 'html' | 'markdown';
  *   HTML file (the only format with a dark view) lays a light ground behind,
  * - `list` is values one after another in an order that counts (the runes
  *   of a bindrune), each worded like a row's value,
- * - `concealed` is content the reader uncovers: in HTML covered, with a
- *   switch to uncover it — the cover says what the block's own cover in read
- *   mode says (`cover`: a title, then a quiet line of values), or without one
- *   "until …"; in the formats without one (PDF, Markdown) it is left out. A
- *   block that wants it missing even in HTML leaves it out itself.
+ * - `heading` is a part's label (a sigil's "Charge"), one level below the
+ *   block's title (`export-part`),
+ * - `concealed` is content the reader uncovers: in HTML covered under its
+ *   heading (`labelKey`, if any), with a switch to uncover it; in the formats
+ *   without one (PDF, Markdown) it is left out, heading and all. A block that
+ *   wants it missing even in HTML leaves it out itself.
  */
 export type BlockExportPart =
   | { kind: 'text'; text: string }
   | { kind: 'html'; html: string }
   | { kind: 'image'; file: string; altKey?: string; paper?: boolean }
   | { kind: 'list'; items: BlockExportValue[] }
+  | { kind: 'heading'; labelKey: string }
   | ({ kind: 'row'; value: BlockExportValue | null } & BlockValueLabel)
   | { kind: 'note'; textKey: string }
-  | { kind: 'concealed'; until: string | null; cover?: BlockExportCover; parts: BlockExportPart[] };
-
-/**
- * What a concealed part's cover says in HTML, as the block's cover in read
- * mode does: a title (a text key), then a quiet line of values, each after an
- * optional label, joined by " · ".
- */
-export interface BlockExportCover {
-  titleKey: string;
-  /** Inline values only — no markup or picture inside the cover's line. */
-  details: readonly ({ labelKey?: string; value: BlockValue })[];
-}
+  | { kind: 'concealed'; labelKey?: string; until: string | null; parts: BlockExportPart[] };
 
 /**
  * The value of an export row: a value the app formats, markup the block holds
