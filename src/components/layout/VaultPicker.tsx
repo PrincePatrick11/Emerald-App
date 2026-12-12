@@ -47,9 +47,9 @@ type Editor =
  *  (`AppShell`): in `localStorage`, for this installation. */
 const BRAND_WIDTH_KEY = 'start-brand-width';
 /** Room for the mark beside the name. */
-const BRAND_MIN = 300;
+const BRAND_MIN = 250;
 const BRAND_MAX = 560;
-const BRAND_DEFAULT = 340;
+const BRAND_DEFAULT = 272;
 /** What the sheet keeps however far the handle goes. */
 const SHEET_MIN = 480;
 
