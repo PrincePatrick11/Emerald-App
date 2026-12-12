@@ -8,6 +8,7 @@ import {
 import { normalizeDeviceSettings, type DeviceSettings } from '../deviceSettings';
 import type { FontChoice } from '../../themes/theme';
 import type { CustomTheme } from '../../themes/customTheme';
+import { DEFAULT_TAB_COLORS } from '../tabColors';
 
 const t = (key: string, options?: Record<string, unknown>) => (options ? `${key}:${JSON.stringify(options)}` : key);
 
@@ -194,7 +195,7 @@ describe('device settings from the catalog', () => {
     expect(normalizeDeviceSettings({})).toEqual({
       version: 1, language: 'en', theme: 'emerald-noctis', lightTheme: 'emerald-parchment', darkTheme: 'emerald-noctis',
       customThemes: [], startup: 'lastVault', dateFormat: 'language', timeFormat: 'language', weekStart: 'language',
-      reduceMotion: false, uiFont: 'inter', uiScale: 100,
+      reduceMotion: false, uiFont: 'inter', uiScale: 100, tabColors: DEFAULT_TAB_COLORS,
     });
     expect(normalizeDeviceSettings({ language: 'de', theme: 'emerald-parchment' })).toMatchObject({ language: 'de', theme: 'emerald-parchment' });
     expect(normalizeDeviceSettings({ language: 'xx', theme: 'custom:gone' })).toMatchObject({ language: 'en', theme: 'emerald-noctis' });

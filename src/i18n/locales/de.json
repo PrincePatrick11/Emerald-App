@@ -1387,7 +1387,14 @@
     "updateCheckHint": "Fragt bei der Update-Quelle nach einer neueren Version. Gefunden wird nur angezeigt – installiert wird erst auf deinen Klick, mit Neustart.",
     "updateAutoCheckHint": "Sucht einmal bei jedem Start. Ein Fund zeigt nur einen Punkt am Knopf „Einstellungen“; nichts wird von selbst installiert.",
     "updateSourceHint": "Leer lassen für die eingebaute Quelle. Eine eigene Adresse muss vollständig mit https beginnen; jedes Update wird weiterhin gegen den eingebauten Schlüssel geprüft.",
-    "languageHint": "Die Sprache dieser Installation – jeder Vault öffnet in ihr. Datum und Uhrzeit richten sich nach ihr, wenn unten nichts anderes gewählt ist."
+    "languageHint": "Die Sprache dieser Installation – jeder Vault öffnet in ihr. Datum und Uhrzeit richten sich nach ihr, wenn unten nichts anderes gewählt ist.",
+    "tabColors": "Tab-Farben",
+    "tabColorsHint": "Die Farben, die das Menü eines Tabs anbietet – für alle Vaults. Im hellen Design wird jede Farbe etwas dunkler gezeichnet, damit der Strich auf dem Papier sichtbar bleibt. Die Farben der Vaults ändern sich nicht mit.",
+    "tabColorsBuiltIn": "Vorgabe",
+    "tabColorChange": "{{name}} ändern",
+    "tabColorRemove": "{{name}} entfernen",
+    "tabColorAdd": "Farbe hinzufügen",
+    "tabColorsReset": "Zurücksetzen"
   },
   "autoBackup": {
     "hint": "Sichert diesen Vault nach dem Sicherungsplan, solange Emerald läuft – auch gesperrt. Jede Sicherung ist eine Rohkopie und behält den Schutz des Vaults: Die Sicherung eines verschlüsselten Vaults öffnet sich nur mit dessen Passwort oder Wiederherstellungsschlüssel, die eines unverschlüsselten kann jeder lesen.",
@@ -1586,6 +1593,7 @@
       "teal": "Türkis",
       "lime": "Limette"
     },
+    "customColor": "Farbe {{number}}",
     "close": "Schließen",
     "closeOthers": "Andere schließen",
     "closeRight": "Rechts schließen",

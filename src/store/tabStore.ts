@@ -3,7 +3,6 @@ import {
   ALL_ENTRIES_VIEW, createTabId, freshHistory, freshPage, moveInOrder, pinnedCount, pinnedFirst, pushHistory,
   stepPage, stripSessionFlags, successorOf, tabsToClose, type NavHistory, type Page, type SavedTabs, type Tab,
 } from '../lib/tabs';
-import type { TabColor } from '../lib/tabColors';
 import { isAreaLocked, isTabArea, MAIN_AREA, newTabAreaOf, tabAreaIds, type Layout } from '../lib/areaLayout';
 import type { SplitSide } from '../lib/areaTree';
 import { isContentView } from '../lib/modules';
@@ -507,7 +506,7 @@ export interface OpenTabOptions {
   /** Open it pinned, among the pinned tabs. */
   pinned?: boolean;
   /** Mark it with this colour. */
-  color?: TabColor;
+  color?: string;
 }
 
 /**
@@ -529,7 +528,7 @@ function withPinned(tab: Tab, pinned: boolean): Tab {
 }
 
 /** `tab` with `color`, or without the field for none — as it is saved. */
-function withColor(tab: Tab, color: TabColor | null | undefined): Tab {
+function withColor(tab: Tab, color: string | null | undefined): Tab {
   const { color: _color, ...rest } = tab;
   return color ? { ...rest, color } : rest;
 }
@@ -675,7 +674,7 @@ export function setTabPinned(id: string, pinned: boolean): void {
  * Marks tab `id` with `color`, or takes the mark off (`null`). Only that tab
  * changes: the order and every other tab object stay as they are.
  */
-export function setTabColor(id: string, color: TabColor | null): void {
+export function setTabColor(id: string, color: string | null): void {
   set((s) => {
     const tab = s.byId[id];
     if (!tab || (tab.color ?? null) === color) return {};

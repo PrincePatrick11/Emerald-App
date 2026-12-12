@@ -7,7 +7,7 @@ import { FALLBACK_TAB_LABEL, TAB_LABELS } from '../moduleTabLabels';
 import type { ActiveView } from '../../../types';
 import { opensMenu, pillClickAction } from './tabPointer';
 import TabMenu from './TabMenu';
-import { tabColorValue } from '../../../lib/tabColors';
+import { useTabColorFill } from './useTabColorFill';
 
 /**
  * Title, icon and edit dot of one tab. Mounted keyed by the view's type, so
@@ -63,7 +63,8 @@ const TabItem = memo(function TabItem({ id, areaId, onPointerDown }: Props) {
   const { t } = useTranslation();
   const view = useTabStore((s) => s.byId[id]?.view);
   const pinned = useTabStore((s) => !!s.byId[id]?.pinned);
-  const color = useTabStore((s) => s.byId[id]?.color);
+  // `null` as well for a colour no longer in the settings' list: the tab shows none.
+  const stripe = useTabColorFill(useTabStore((s) => s.byId[id]?.color));
   const isActive = useTabStore((s) => selectArea(s, areaId).activeTabId === id);
   // Lit for a moment after it opened in the background.
   const hasAttention = useTabStore((s) => s.attention === id);
@@ -127,10 +128,10 @@ const TabItem = memo(function TabItem({ id, areaId, onPointerDown }: Props) {
         data-pinned={pinned || undefined}
         data-attention={hasAttention || undefined}
         // The colour mark: a stripe drawn by the stylesheet.
-        data-color={color}
+        data-color={stripe ? true : undefined}
         // Lit like a hovered pill while its menu is open, so the menu's tab stays marked.
         data-menu-open={menu ? true : undefined}
-        style={color ? { '--tab-stripe': tabColorValue(color) } as CSSProperties : undefined}
+        style={stripe ? { '--tab-stripe': stripe } as CSSProperties : undefined}
         onPointerDown={(event) => onPointerDown(id, event)}
         onMouseDown={(event) => { if (event.button === 1) event.preventDefault(); }}
         onClick={onClick}

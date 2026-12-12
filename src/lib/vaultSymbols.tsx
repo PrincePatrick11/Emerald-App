@@ -13,7 +13,6 @@
  * reads as the default, pentagram in the accent colour (`vaultLook`).
  */
 import type { ReactNode } from 'react';
-import { tabColorValue } from './tabColors';
 
 export const VAULT_SYMBOLS = {
   pentagram: (
@@ -65,10 +64,11 @@ export type VaultSymbolName = keyof typeof VAULT_SYMBOLS;
 export const VAULT_SYMBOL_NAMES = Object.keys(VAULT_SYMBOLS) as VaultSymbolName[];
 
 /**
- * The palette: the theme's accent first, then tab colours by name and a grey
- * of the vaults' own. Saved by name, never as a value — each theme sets the
- * shade (`--tab-color-*`, `--vault-color-grey`), so a vault's colour stays
- * readable on a dark and on a light frame alike.
+ * The palette: the theme's accent first, then colours of the vaults' own.
+ * Saved by name, never as a value — each theme sets the shade
+ * (`--vault-color-<name>`), so a vault's colour stays readable on a dark and
+ * on a light frame alike. Fixed: the tab colours, which the settings let one
+ * change, are not these.
  */
 export const VAULT_COLORS = ['accent', 'violet', 'amber', 'rose', 'blue', 'grey'] as const;
 export type VaultColor = (typeof VAULT_COLORS)[number];
@@ -100,8 +100,17 @@ export function vaultLook(symbol: unknown, color: unknown): VaultLook {
 
 /** The CSS colour a vault colour stands for in the current theme. */
 export function vaultColorValue(color: VaultColor): string {
-  if (color === 'accent') return 'var(--accent)';
-  if (color === 'grey') return 'var(--vault-color-grey)';
-  // Every other vault colour is a tab colour, shaded per theme.
-  return tabColorValue(color);
+  return color === 'accent' ? 'var(--accent)' : `var(--vault-color-${color})`;
 }
+
+/**
+ * The shades of the vault colours other than the accent and the grey, per
+ * kind of frame — the same values as in `emerald-noctis.css` (dark) and
+ * `emerald-parchment.css` (light), which a custom theme of that base takes
+ * (`customThemeTokens`). CSS cannot import them: `npm run check:colors`
+ * compares both.
+ */
+export const VAULT_COLOR_SHADES: Record<'dark' | 'light', Record<Exclude<VaultColor, 'accent' | 'grey'>, string>> = {
+  dark: { violet: '#8347ff', rose: '#f43f5e', amber: '#f59e0b', blue: '#3b82f6' },
+  light: { violet: '#6a2ff0', rose: '#e11d48', amber: '#d97706', blue: '#2563eb' },
+};

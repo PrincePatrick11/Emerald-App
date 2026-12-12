@@ -1387,7 +1387,14 @@
     "updateCheckHint": "Asks the update source for a newer version. A find is only shown – it is installed when you click, with a restart.",
     "updateAutoCheckHint": "Looks once at every start. A find only shows a dot on the Settings button; nothing installs by itself.",
     "updateSourceHint": "Leave empty for the built-in source. An address of your own must be complete and start with https; every update is still checked against the built-in key.",
-    "languageHint": "The language of this installation – every vault opens in it. Date and time follow it unless something else is chosen below."
+    "languageHint": "The language of this installation – every vault opens in it. Date and time follow it unless something else is chosen below.",
+    "tabColors": "Tab colours",
+    "tabColorsHint": "The colours a tab's menu offers – for every vault. In a light design each colour is drawn a little darker, so the stripe stays visible on the paper. The vaults' colours stay as they are.",
+    "tabColorsBuiltIn": "Default",
+    "tabColorChange": "Change {{name}}",
+    "tabColorRemove": "Remove {{name}}",
+    "tabColorAdd": "Add colour",
+    "tabColorsReset": "Reset"
   },
   "autoBackup": {
     "hint": "Backs up this vault on the backup plan while Emerald is running — locked too. Each backup is a raw copy and keeps the vault’s protection: a backup of an encrypted vault opens only with its password or recovery key, one of an unencrypted vault can be read by anyone.",
@@ -1586,6 +1593,7 @@
       "teal": "Teal",
       "lime": "Lime"
     },
+    "customColor": "Colour {{number}}",
     "close": "Close",
     "closeOthers": "Close others",
     "closeRight": "Close to the right",

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import ContextMenu, { type ContextMenuEntry } from '../../ui/ContextMenu';
 import ColorSwatches from '../../ui/ColorSwatches';
 import { tabsToClose } from '../../../lib/tabs';
-import { TAB_COLORS, tabColorValue } from '../../../lib/tabColors';
+import { tabColorLabel, tabColorShade } from '../../../lib/tabColors';
+import { useDeviceStore, useThemeBase } from '../../../store/deviceStore';
 import {
   areaOfTab, canSplitWithTab, closeTab, closeTabsBeside, duplicateTab, selectArea, setTabColor, setTabPinned, splitWithTab,
   useTabStore, type TabsState,
@@ -18,6 +19,12 @@ interface Props {
   onClose: () => void;
 }
 
+/**
+ * Swatches per row at most. Up to that, the colours ("no colour" counts) split
+ * into two rows, so the menu stays as wide as the app's other menus; more add rows.
+ */
+const MAX_SWATCH_COLUMNS = 8;
+
 /** The order of the area tab `id` is in. */
 const areaOrder = (s: TabsState, id: string) => {
   const area = areaOfTab(s, id);
@@ -27,7 +34,8 @@ const areaOrder = (s: TabsState, id: string) => {
 /**
  * The menu of one tab. Mounted only while open, so the counts it subscribes
  * to cost nothing otherwise. Sections: the tab itself (pin, duplicate), its
- * colour (two rows of swatches, "no colour" in front), splitting its area with
+ * colour (the settings' tab colours in two rows of swatches, more rows once
+ * there are many, "no colour" in front), splitting its area with
  * it (dimmed for the only tab of an area other than the main one, which would
  * only land beside where it is), then closing.
  */
@@ -39,7 +47,11 @@ export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
   const color = useTabStore((s) => s.byId[id]?.color ?? null);
   const area = useTabStore((s) => areaOfTab(s, id));
   const canSplit = useTabStore((s) => !!area && canSplitWithTab(s, id, area));
-  const swatches = TAB_COLORS.map((value) => ({ value, fill: tabColorValue(value), label: t(`tabBar.colors.${value}`) }));
+  const colors = useDeviceStore((s) => s.settings.tabColors);
+  const base = useThemeBase();
+  const swatches = colors.map((def, index) => ({ value: def.id, fill: tabColorShade(def.color, base), label: tabColorLabel(def, index, t) }));
+  // A colour removed from the list since: none of the swatches is the current one.
+  const current = color !== null && colors.some((def) => def.id === color) ? color : null;
 
   const actions: ContextMenuEntry[] = [
     pinned
@@ -52,10 +64,9 @@ export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
       row: (close) => (
         <ColorSwatches
           roving
-          // Two rows ("no colour" counts): the menu keeps the width of the app's other menus.
-          columns={Math.ceil((TAB_COLORS.length + 1) / 2)}
+          columns={Math.min(MAX_SWATCH_COLUMNS, Math.ceil((swatches.length + 1) / 2))}
           options={swatches}
-          current={color}
+          current={current}
           noneLabel={t('tabBar.noColor')}
           onPick={(value) => { setTabColor(id, value); close(); }}
         />

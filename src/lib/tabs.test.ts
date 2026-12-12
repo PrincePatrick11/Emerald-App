@@ -142,9 +142,9 @@ describe('saving', () => {
     expect(read(main([{ ...tab('a', entry('1')), pinned: 'yes' }])).tabs[0]).not.toHaveProperty('pinned');
   });
 
-  it('keeps only a colour it knows by name', () => {
+  it('keeps a colour id, whether or not the list still has it, and drops anything else', () => {
     const [a, b, c] = read(main([
-      { ...tab('a', entry('1')), color: '#f59e0b' }, { ...tab('b', entry('2')), color: 'grey' }, { ...tab('c', entry('3')), color: 'teal' },
+      { ...tab('a', entry('1')), color: 42 }, { ...tab('b', entry('2')), color: '' }, { ...tab('c', entry('3')), color: 'teal' },
     ])).tabs;
     expect(a).not.toHaveProperty('color');
     expect(b).not.toHaveProperty('color');

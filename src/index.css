@@ -3173,6 +3173,88 @@ html[data-theme] .color-swatch.color-swatch--active {
   box-shadow: 0 0 0 2px var(--swatch-gap, var(--well-solid)), 0 0 0 var(--swatch-ring-outer, 3px) var(--swatch-ring, var(--accent));
 }
 
+/* The tab colours' editor in the settings (`TabColorsList`): a swatch per
+   colour with the system's picker behind it, a × at its corner on hover or
+   focus, and a dashed ＋ at the end. */
+.tab-color-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  /* Room for the × that stands out of a swatch's corner. */
+  padding: 6px 6px 0 0;
+}
+.tab-color-field {
+  position: relative;
+  display: inline-flex;
+}
+.tab-color-swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid var(--edge-strong);
+  overflow: hidden;
+  cursor: pointer;
+}
+.tab-color-swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tab-color-swatch:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.tab-color-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--edge-strong);
+  background: var(--well-solid);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.tab-color-field:hover .tab-color-remove:not(:disabled),
+.tab-color-remove:focus-visible {
+  opacity: 1;
+}
+.tab-color-remove:hover {
+  color: var(--text-primary);
+}
+.tab-color-add {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px dashed var(--edge-strong);
+  color: var(--text-muted);
+}
+.tab-color-add:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+html[data-theme] .tab-color-remove:focus-visible,
+html[data-theme] .tab-color-add:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.tab-color-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* "Images" (ImagesView, ImageTile): a grid of square pictures with their
    name below; the compact tile is for a strip beside a canvas. */
 .images-grid {

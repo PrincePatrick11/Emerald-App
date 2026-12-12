@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { ListViewId } from '../../../lib/settings/define';
 import type { OwnSectionId, SectionId } from '../../../lib/settings/catalog';
 import EmojiDefaultsList from './EmojiDefaultsList';
+import TabColorsList from './TabColorsList';
 import SecurityPage, { SecurityValue } from './SecurityPage';
 import StorageCleanup from './StorageCleanup';
 import DangerSection from './DangerSection';
@@ -25,6 +26,7 @@ export interface ListViewProps {
 
 export const LIST_VIEWS: Record<ListViewId, ComponentType<ListViewProps>> = {
   emojiDefaults: EmojiDefaultsList as ComponentType<ListViewProps>,
+  tabColors: TabColorsList as ComponentType<ListViewProps>,
 };
 
 /** The vault the settings page shows the settings of: the open one. */

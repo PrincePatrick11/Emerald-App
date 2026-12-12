@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VAULT_COLORS, VAULT_SYMBOL_NAMES, isVaultColor, vaultColorValue, vaultLook } from './vaultSymbols';
-import { TAB_COLORS } from './tabColors';
+import { VAULT_COLORS, VAULT_COLOR_SHADES, VAULT_SYMBOL_NAMES, isVaultColor, vaultColorValue, vaultLook } from './vaultSymbols';
 
 describe('vaultLook', () => {
   it('keeps a known sign and colour', () => {
@@ -15,11 +14,12 @@ describe('vaultLook', () => {
 });
 
 describe('the palette', () => {
-  it('is the accent, a grey of its own and otherwise tab colours', () => {
+  it('is the accent and fixed colours of its own, not the tab colours', () => {
+    expect(vaultColorValue('accent')).toBe('var(--accent)');
     for (const color of VAULT_COLORS) {
-      if (color === 'accent' || color === 'grey') continue;
-      expect(TAB_COLORS).toContain(color);
-      expect(vaultColorValue(color)).toBe(`var(--tab-color-${color})`);
+      if (color === 'accent') continue;
+      expect(vaultColorValue(color)).toBe(`var(--vault-color-${color})`);
+      if (color !== 'grey') expect(VAULT_COLOR_SHADES.dark[color]).toMatch(/^#[0-9a-f]{6}$/);
     }
     expect(isVaultColor('grey')).toBe(true);
   });

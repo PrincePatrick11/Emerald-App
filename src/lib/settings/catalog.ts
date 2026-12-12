@@ -2,7 +2,7 @@ import {
   ALargeSmall, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
   Image, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
   Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
-  Weight, WholeWord, Wind,
+  Weight, WholeWord, Wind, Paintbrush,
 } from 'lucide-react';
 import { LANGUAGE_OPTIONS, type AppLanguage } from '../../i18n';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../themes/theme';
 import { normalizeCustomThemes, type CustomTheme } from '../../themes/customTheme';
 import { asString } from '../helpers';
+import { defaultTabColors, isDefaultTabColors, normalizeTabColors, type TabColorDef } from '../tabColors';
 import { TASK_PRIORITIES, type TaskPriority } from '../../types';
 import {
   DATE_FORMATS, TIME_FORMATS, WEEK_STARTS, formatTodayAs, formatWeekday,
@@ -387,6 +388,13 @@ export const DEVICE_SETTINGS = [
   switchSetting({
     key: 'reduceMotion', section: 'design', scope: 'device', icon: Wind,
     labelKey: 'settings.reduceMotion', helpKey: 'settings.reduceMotionHint', default: false,
+  }),
+  // The colours a tab's menu offers (`lib/tabColors.ts`) — for every vault; the vaults' own colours stay fixed.
+  listSetting<'tabColors', TabColorDef[]>({
+    key: 'tabColors', section: 'design', scope: 'device', icon: Paintbrush,
+    labelKey: 'settings.tabColors', helpKey: 'settings.tabColorsHint',
+    default: defaultTabColors(), normalize: normalizeTabColors, view: 'tabColors',
+    summary: (value, t) => (isDefaultTabColors(value) ? t('settings.tabColorsBuiltIn') : String(value.length)),
   }),
 
   ownSetting<'language', AppLanguage>({

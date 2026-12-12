@@ -20,7 +20,7 @@ export type SettingScope = 'vault' | 'device' | 'vaultLocal';
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** The list views that a `list` setting brings along (`components/layout/settings/settingViews.tsx`). */
-export type ListViewId = 'emojiDefaults';
+export type ListViewId = 'emojiDefaults' | 'tabColors';
 
 interface SettingBase<K extends string, T> {
   /** `group.field` for a vault setting — the place in `settings.json`; the field name for the others. */

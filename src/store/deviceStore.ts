@@ -1,8 +1,9 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { changeAppLanguage, type AppLanguage } from '../i18n';
 import {
-  applyReduceMotion, applyTheme, applyUIFont, applyUIScale, customThemeSelection, watchSystemDark, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, SYSTEM_THEME, themeBase,
-  type ThemeChoice,
+  applyReduceMotion, applyTheme, applyUIFont, applyUIScale, customThemeSelection, systemPrefersDark, watchSystemDark, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, SYSTEM_THEME, themeBase,
+  type ThemeChoice, type ThemeSelection,
 } from '../themes/theme';
 import { setDateOptions } from '../lib/formatDate';
 import { MAX_CUSTOM_THEMES, type CustomTheme } from '../themes/customTheme';
@@ -14,7 +15,7 @@ import {
 
 /**
  * The settings of this installation (`lib/deviceSettings.ts`): language,
- * theme, the interface's font and size, start, dates, motion. Applied the moment they change, written to
+ * theme, the interface's font and size, start, dates, motion, tab colours. Applied the moment they change, written to
  * `device.json` and its mirror.
  */
 interface DeviceStore {
@@ -141,3 +142,18 @@ watchSystemDark(() => {
   const { settings } = useDeviceStore.getState();
   if (settings.theme === SYSTEM_THEME) applyTheme(shownTheme(settings), settings.customThemes);
 });
+
+/**
+ * The theme shown now — for "like the system" the light or dark one
+ * remembered, kept current while the operating system switches.
+ */
+export function useShownTheme(): ThemeSelection {
+  const prefersDark = useSyncExternalStore(watchSystemDark, systemPrefersDark);
+  return shownTheme(useDeviceStore((s) => s.settings), prefersDark);
+}
+
+/** Whether the theme shown now is a light or a dark one. */
+export function useThemeBase(): 'dark' | 'light' {
+  const shown = useShownTheme();
+  return themeBase(shown, useDeviceStore((s) => s.settings.customThemes));
+}

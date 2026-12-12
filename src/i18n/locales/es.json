@@ -1387,7 +1387,14 @@
     "updateCheckHint": "Pregunta a la fuente de actualizaciones si hay una versión más nueva. Lo encontrado solo se muestra: se instala cuando haces clic, con un reinicio.",
     "updateAutoCheckHint": "Busca una vez en cada inicio. Un hallazgo solo muestra un punto en el botón Ajustes; nada se instala solo.",
     "updateSourceHint": "Déjalo vacío para usar la fuente integrada. Una dirección propia debe estar completa y empezar por https; cada actualización se sigue comprobando con la clave integrada.",
-    "languageHint": "El idioma de esta instalación: todos los vaults se abren en él. La fecha y la hora lo siguen, salvo que elijas otra cosa abajo."
+    "languageHint": "El idioma de esta instalación: todos los vaults se abren en él. La fecha y la hora lo siguen, salvo que elijas otra cosa abajo.",
+    "tabColors": "Colores de pestañas",
+    "tabColorsHint": "Los colores que ofrece el menú de una pestaña, para todos los vaults. En un diseño claro cada color se dibuja algo más oscuro para que la línea siga viéndose sobre el papel. Los colores de los vaults no cambian.",
+    "tabColorsBuiltIn": "Predeterminados",
+    "tabColorChange": "Cambiar {{name}}",
+    "tabColorRemove": "Quitar {{name}}",
+    "tabColorAdd": "Añadir color",
+    "tabColorsReset": "Restablecer"
   },
   "autoBackup": {
     "hint": "Hace copia de este vault según el plan de copias mientras Emerald está en marcha, también bloqueado. Cada copia es una copia en bruto y conserva la protección del vault: la de un vault cifrado solo se abre con su contraseña o su clave de recuperación; la de uno sin cifrar la puede leer cualquiera.",
@@ -1586,6 +1593,7 @@
       "teal": "Turquesa",
       "lime": "Lima"
     },
+    "customColor": "Color {{number}}",
     "close": "Cerrar",
     "closeOthers": "Cerrar otras pestañas",
     "closeRight": "Cerrar pestañas a la derecha",

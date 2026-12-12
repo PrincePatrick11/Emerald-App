@@ -1387,7 +1387,14 @@
     "updateCheckHint": "Demande à la source de mises à jour s’il existe une version plus récente. Ce qui est trouvé est seulement affiché : l’installation se fait sur ton clic, avec un redémarrage.",
     "updateAutoCheckHint": "Vérifie une fois à chaque démarrage. Une trouvaille affiche seulement un point sur le bouton Paramètres ; rien ne s’installe tout seul.",
     "updateSourceHint": "Laisse vide pour la source intégrée. Une adresse personnelle doit être complète et commencer par https ; chaque mise à jour reste vérifiée avec la clé intégrée.",
-    "languageHint": "La langue de cette installation : chaque vault s’ouvre dans celle-ci. La date et l’heure la suivent, sauf si tu choisis autre chose plus bas."
+    "languageHint": "La langue de cette installation : chaque vault s’ouvre dans celle-ci. La date et l’heure la suivent, sauf si tu choisis autre chose plus bas.",
+    "tabColors": "Couleurs des onglets",
+    "tabColorsHint": "Les couleurs que propose le menu d’un onglet, pour tous les vaults. Dans un design clair, chaque couleur est dessinée un peu plus foncée pour que le trait reste visible sur le papier. Les couleurs des vaults ne changent pas.",
+    "tabColorsBuiltIn": "Par défaut",
+    "tabColorChange": "Modifier {{name}}",
+    "tabColorRemove": "Retirer {{name}}",
+    "tabColorAdd": "Ajouter une couleur",
+    "tabColorsReset": "Réinitialiser"
   },
   "autoBackup": {
     "hint": "Sauvegarde ce vault selon le plan de sauvegarde tant qu’Emerald est ouvert, même verrouillé. Chaque sauvegarde est une copie brute qui garde la protection du vault : celle d’un vault chiffré ne s’ouvre qu’avec son mot de passe ou sa clé de récupération, celle d’un vault non chiffré peut être lue par n’importe qui.",
@@ -1586,6 +1593,7 @@
       "teal": "Sarcelle",
       "lime": "Citron vert"
     },
+    "customColor": "Couleur {{number}}",
     "close": "Fermer",
     "closeOthers": "Fermer les autres onglets",
     "closeRight": "Fermer les onglets à droite",

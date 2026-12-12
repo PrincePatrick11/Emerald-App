@@ -3,7 +3,7 @@ import { gridStep } from '../../lib/menuKeys';
 
 export interface SwatchOption<T extends string> {
   value: T;
-  /** What the swatch is filled with — a theme token such as `var(--tab-color-rose)`. */
+  /** What the swatch is filled with — a theme token such as `var(--vault-color-rose)`, or a colour value. */
   fill: string;
   label: string;
 }

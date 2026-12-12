@@ -1,12 +1,11 @@
-import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorCog, Plus, X } from 'lucide-react';
-import { useDeviceStore } from '../../../store/deviceStore';
-import { shownTheme } from '../../../lib/deviceSettings';
+import { useDeviceStore, useShownTheme } from '../../../store/deviceStore';
 import noctisCss from '../../../themes/emerald-noctis.css?raw';
 import parchmentCss from '../../../themes/emerald-parchment.css?raw';
 import {
-  SYSTEM_THEME, THEME_OPTIONS, customThemeSelection, systemPrefersDark, watchSystemDark, type ThemeId, type ThemeSelection,
+  SYSTEM_THEME, THEME_OPTIONS, customThemeSelection, type ThemeId, type ThemeSelection,
 } from '../../../themes/theme';
 import {
   MAX_CUSTOM_THEMES, MAX_CUSTOM_THEME_FILE_BYTES, customThemeContrastProblems, parseCustomThemeFile,
@@ -63,16 +62,6 @@ function useThemes(): { selection: ThemeSelection; label: string; preview: Previ
       customId: theme.id,
     })),
   ];
-}
-
-/** Whether the system is set to dark, kept current while it changes. */
-function useSystemDark(): boolean {
-  return useSyncExternalStore(watchSystemDark, systemPrefersDark);
-}
-
-/** The theme shown now — for "like the system" the light or dark one remembered. */
-function useShownTheme(): ThemeSelection {
-  return shownTheme(useDeviceStore((s) => s.settings), useSystemDark());
 }
 
 /** "Like the system" in small: the light theme remembered, the dark one across it. */

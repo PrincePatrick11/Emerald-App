@@ -10,7 +10,7 @@ import { resolveThemeChoice, systemPrefersDark, type ThemeSelection } from '../t
 /**
  * What belongs to this installation rather than to a vault: the language, the
  * theme with the custom themes, the interface's font and size, how the app
- * starts, how dates are written, reduced motion — described in `settings/catalog.ts` with the scope `device`.
+ * starts, how dates are written, reduced motion, the tab colours — described in `settings/catalog.ts` with the scope `device`.
  *
  * `{appDataDir}/device.json`, next to `vaults.json` and `update.json`, so it
  * is there before any vault is unlocked — the start page and the loading
