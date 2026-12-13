@@ -14,7 +14,7 @@ import type { BlockViewProps } from './blockViews';
  * moment (`BlockMomentRow`). Two read views (`ASTRO_VIEWS`), shown while
  * editing too, since there is nothing to edit but the moment: a list of
  * labelled rows like fields, or a band — the bodies side by side between two
- * hairlines, each its symbol over its position, in two rows where the block
+ * hairlines, each its symbol over its position, in several rows where the block
  * is narrow (index.css). Without a moment it says what it will show.
  */
 export default function AstroBlock({ block, isEditing, onBlockChange, context }: BlockViewProps) {
@@ -55,13 +55,14 @@ function bandText(row: AstroRow, t: (key: string, params?: Record<string, string
  * The band: per line its symbol, then its position without the symbol
  * ("15° Virgo") — for the weekday's planet the weekday alone, its symbol
  * names the planet —, the line's name as its tooltip and for screen readers.
- * As many columns as lines; narrow, half as many (`--band-cols-narrow`).
+ * As many columns as lines; narrow, half as many from five lines on (`--band-cols-narrow`); very narrow, a third (rounded up) from four lines on (`--band-cols-tiny`).
  */
 function AstroBand({ rows }: { rows: AstroRow[] }) {
   const { t } = useTranslation();
   const style = {
     '--band-cols': rows.length,
     '--band-cols-narrow': rows.length > 4 ? Math.ceil(rows.length / 2) : rows.length,
+    '--band-cols-tiny': rows.length > 3 ? Math.ceil(rows.length / 3) : rows.length,
   } as CSSProperties;
   // The wrapper is the size container the band breaks by (index.css).
   return (

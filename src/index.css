@@ -5324,9 +5324,11 @@ html[data-theme] .block-manager-row--idle,
 /* Astrology as a band (AstroBlock): the bodies side by side between two
    hairlines, each its symbol over its position, centred in equal columns.
    The band measures itself: narrow, it breaks into two rows as even as possible
-   (`--band-cols-narrow`, set by the view). */
+   (`--band-cols-narrow`, set by the view), narrower still into a third (`--band-cols-tiny`); the breakpoints are in em of the caption size. */
 .block-astro-band-wrap {
   container-type: inline-size;
+  /* The caption size, so the breakpoints below (in em) follow the text size: a column needs about 9.5em for the longest value ("29° Wassermann ℞"). 80em and 40em are sized for the default eight lines (8 × 9.5em, 4 × 9.5em); with more lines the ellipsis below takes over. */
+  font-size: calc(var(--editor-font-size) * var(--type-caption-scale));
 }
 .block-astro-band {
   display: grid;
@@ -5338,9 +5340,14 @@ html[data-theme] .block-manager-row--idle,
   list-style: none;
   border-block: 1px solid var(--border-soft);
 }
-@container (max-width: 32rem) {
+@container (max-width: 80em) {
   .block-astro-band {
     grid-template-columns: repeat(var(--band-cols-narrow, 4), minmax(0, 1fr));
+  }
+}
+@container (max-width: 40em) {
+  .block-astro-band {
+    grid-template-columns: repeat(var(--band-cols-tiny, 3), minmax(0, 1fr));
   }
 }
 .block-astro-band-item {
@@ -5356,8 +5363,12 @@ html[data-theme] .block-manager-row--idle,
   line-height: 1.2;
 }
 .block-astro-band-value {
-  /* A long sign breaks at its space, a word only where it does not fit at all. */
-  overflow-wrap: break-word;
+  /* Degree, sign and ℞ stay on one line; the band gets fewer columns instead (breakpoints above). */
+  white-space: nowrap;
+  /* A backstop where even the fewer columns are too narrow (many lines): cut, never run over the neighbour; the full value stays in the list view and for screen readers. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 /* A read view without rows with the block's own moment around it
    (BlockMomentAround): input row above while editing, caption below while reading. */
