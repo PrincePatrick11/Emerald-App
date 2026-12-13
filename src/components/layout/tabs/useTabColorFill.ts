@@ -1,5 +1,5 @@
 import { useDeviceStore, useThemeBase } from '../../../store/deviceStore';
-import { tabColorShade } from '../../../lib/tabColors';
+import { tabColorById, tabColorShade } from '../../../lib/tabColors';
 
 /**
  * What tab colour `id` is drawn in now — its value from the settings' list,
@@ -8,6 +8,6 @@ import { tabColorShade } from '../../../lib/tabColors';
  */
 export function useTabColorFill(id: string | undefined): string | null {
   const base = useThemeBase();
-  const color = useDeviceStore((s) => (id ? s.settings.tabColors.find((def) => def.id === id)?.color ?? null : null));
+  const color = useDeviceStore((s) => tabColorById(id, s.settings.tabColors)?.color ?? null);
   return color ? tabColorShade(color, base) : null;
 }

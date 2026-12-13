@@ -25,6 +25,7 @@ describe('tab colours', () => {
       { id: 'a', color: '#000000' },
       { id: '', color: '#000000' },
       { id: 'b', color: 'red' },
+      { id: 'accent', color: '#00ff00' },
       'c',
     ])).toEqual([{ id: 'a', color: '#aabbcc' }]);
     const many = Array.from({ length: MAX_TAB_COLORS + 5 }, (_, i) => ({ id: `c${i}`, color: '#123456' }));

@@ -38,7 +38,7 @@ A custom theme is a small JSON file. It sets colours and nothing else: spacing, 
 | `warning` | warnings and the edit action | no |
 | `success` | low task priority | no |
 
-Colours are `#rgb` or `#rrggbb`. Anything else makes the file invalid, as does an unknown version. Every other token is derived from these in [`src/themes/customTheme.ts`](../src/themes/customTheme.ts), and `npm run check:colors` fails if a token of the theme files is missing there. The editor's six text colours (`--editor-color-*`) and the vaults' four colours (`--vault-color-violet`, `-rose`, `-amber`, `-blue`) are not derived but taken from the built-in theme of the same base, so coloured text and vault signs keep their shade and stay readable. The vaults' grey (`--vault-color-grey`) is the theme's secondary text colour. Tab colours are not theme tokens: they come from the settings, drawn a step darker on a light base.
+Colours are `#rgb` or `#rrggbb`. Anything else makes the file invalid, as does an unknown version. Every other token is derived from these in [`src/themes/customTheme.ts`](../src/themes/customTheme.ts), and `npm run check:colors` fails if a token of the theme files is missing there. The editor's six text colours (`--editor-color-*`) are not derived but taken from the built-in theme of the same base, so coloured text keeps its shade and stays readable. Tab and vault colours are not theme tokens: they come from the settings, drawn a step darker on a light base; a vault on the default colour takes the theme's accent.
 
 ## What the App Checks
 

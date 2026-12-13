@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import VaultSymbolPicker from './VaultSymbolPicker';
-import { BADGE_SIGN_SIZE, VaultSign, vaultColorStyle } from './VaultSign';
+import { BADGE_SIGN_SIZE, VaultSign, useVaultColorStyle } from './VaultSign';
 import type { VaultLook } from '../../lib/vaultSymbols';
 
 /** The badge doubles as the trigger of the sign-and-colour picker — in the
@@ -14,6 +14,7 @@ export default function VaultLookField({ look, name, onChange, anchorRef }: {
   anchorRef?: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation();
+  const colorStyle = useVaultColorStyle(look.color);
   return (
     <VaultSymbolPicker
       symbol={look.symbol}
@@ -25,7 +26,7 @@ export default function VaultLookField({ look, name, onChange, anchorRef }: {
         <button
           type="button"
           className="vault-badge vault-badge-interactive"
-          style={vaultColorStyle(look.color)}
+          style={colorStyle}
           title={t('vault.chooseSymbol')}
           aria-label={t('vault.chooseSymbol')}
           onClick={toggle}

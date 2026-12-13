@@ -4,7 +4,8 @@ import { ArrowLeftRight, type LucideIcon } from 'lucide-react';
 import HelpTip from '../settings/HelpTip';
 import SearchField from '../../ui/SearchField';
 import SettingsSectionView from '../settings/SettingsSectionView';
-import { VaultSign, vaultColorStyle } from '../../ui/VaultSign';
+import { VaultSign, useVaultColorStyle } from '../../ui/VaultSign';
+import { DEFAULT_VAULT_LOOK } from '../../../lib/vaultSymbols';
 import { SECTION_SOON, SECTION_VALUE, type SectionContentProps } from '../settings/settingViews';
 import { APP_SECTIONS, SETTINGS_SECTIONS, VAULT_SECTIONS } from '../../../lib/settings/catalog';
 import { searchSettings, type SettingsHit } from '../../../lib/settings/search';
@@ -37,6 +38,7 @@ export default function SettingsPage({ page, blocked, vault, vaultCount, vaultsP
 } & SectionContentProps) {
   const { t } = useTranslation();
   const vaultOpen = vault !== null;
+  const vaultStyle = useVaultColorStyle(vault?.color ?? DEFAULT_VAULT_LOOK.color);
   const section = page === VAULTS_PAGE ? undefined : SETTINGS_SECTIONS.find((s) => s.id === page);
   const label = section ? t(section.labelKey) : t('start.vaults');
   const help = section && 'helpKey' in section ? t(section.helpKey) : undefined;
@@ -135,7 +137,7 @@ export default function SettingsPage({ page, blocked, vault, vaultCount, vaultsP
             <hr className="settings-page-nav-rule" />
             <p className="settings-page-nav-group">{t('start.groupVault')}</p>
             {vault && (
-              <p className="settings-page-nav-vault" style={vaultColorStyle(vault.color)} title={vault.name}>
+              <p className="settings-page-nav-vault" style={vaultStyle} title={vault.name}>
                 <VaultSign symbol={vault.symbol} size={16} className="shrink-0 text-[color:var(--vault-color)]" />
                 <span className="truncate">{vault.name}</span>
               </p>

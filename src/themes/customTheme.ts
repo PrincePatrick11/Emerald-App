@@ -5,7 +5,6 @@
  * Format: Documentation/themes.md.
  */
 import { TEXT_COLOR_SHADES } from '../lib/textColors';
-import { VAULT_COLOR_SHADES } from '../lib/vaultSymbols';
 import { isRecord } from '../lib/helpers';
 
 export interface CustomThemeColors {
@@ -121,9 +120,8 @@ export function customThemeTokens({ base, colors: c }: CustomTheme): Record<stri
   const mix = (a: string, percent: number, b: string) => `color-mix(in srgb, ${a} ${percent}%, ${b})`;
   const fade = (a: string, percent: number) => mix(a, percent, 'transparent');
   const shadow = base === 'dark' ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.18)';
-  // The editor's text colours and the vault colours, the same as in the built-in theme of the same base.
+  // The editor's text colours, the same as in the built-in theme of the same base.
   const textColors = TEXT_COLOR_SHADES[base];
-  const vaultColors = VAULT_COLOR_SHADES[base];
 
   const subtle = mix(c.textMuted, 80, c.sheet);
   const secondary = mix(c.text, 85, c.textMuted);
@@ -251,11 +249,6 @@ export function customThemeTokens({ base, colors: c }: CustomTheme): Record<stri
     'tab-pill-active': active,
     'tab-pill-hover': hover,
     'tab-close-hover-bg': active,
-    'vault-color-violet': vaultColors.violet,
-    'vault-color-rose': vaultColors.rose,
-    'vault-color-amber': vaultColors.amber,
-    'vault-color-blue': vaultColors.blue,
-    'vault-color-grey': secondary,
     'search-bg': fade(c.panel, 80),
     'search-border': c.border,
     'search-inset': 'inset 0 0 0 transparent',

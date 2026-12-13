@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import Button from '../ui/Button';
 import VaultLookField from '../ui/VaultLookField';
-import { VaultBadge, VaultBanner, vaultColorStyle } from '../ui/VaultSign';
+import { VaultBadge, VaultBanner, useVaultColorStyle } from '../ui/VaultSign';
 import { newVaultTarget, splitPath, type Vault as VaultRecord } from '../../lib/vaultManager';
 import type { VaultLook } from '../../lib/vaultSymbols';
 
@@ -180,8 +180,9 @@ export function VaultRow({
 }) {
   const { t } = useTranslation();
   const isUnreachable = unreachable !== null;
+  const colorStyle = useVaultColorStyle(vault.color);
   return (
-    <div className={`picker-tile group${isActive ? ' picker-tile-active' : ''}`} style={vaultColorStyle(vault.color)}>
+    <div className={`picker-tile group${isActive ? ' picker-tile-active' : ''}`} style={colorStyle}>
       <VaultBanner symbol={vault.symbol} />
       <button
         type="button"

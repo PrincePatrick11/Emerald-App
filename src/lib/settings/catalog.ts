@@ -389,7 +389,7 @@ export const DEVICE_SETTINGS = [
     key: 'reduceMotion', section: 'design', scope: 'device', icon: Wind,
     labelKey: 'settings.reduceMotion', helpKey: 'settings.reduceMotionHint', default: false,
   }),
-  // The colours a tab's menu offers (`lib/tabColors.ts`) — for every vault; the vaults' own colours stay fixed.
+  // The colours a tab's menu and a vault's sign offer (`lib/tabColors.ts`) — for every vault.
   listSetting<'tabColors', TabColorDef[]>({
     key: 'tabColors', section: 'design', scope: 'device', icon: Paintbrush,
     labelKey: 'settings.tabColors', helpKey: 'settings.tabColorsHint',

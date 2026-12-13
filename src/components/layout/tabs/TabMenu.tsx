@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import ContextMenu, { type ContextMenuEntry } from '../../ui/ContextMenu';
 import ColorSwatches from '../../ui/ColorSwatches';
 import { tabsToClose } from '../../../lib/tabs';
-import { tabColorLabel, tabColorShade } from '../../../lib/tabColors';
+import { tabColorById, tabColorSwatches } from '../../../lib/tabColors';
 import { useDeviceStore, useThemeBase } from '../../../store/deviceStore';
 import {
   areaOfTab, canSplitWithTab, closeTab, closeTabsBeside, duplicateTab, selectArea, setTabColor, setTabPinned, splitWithTab,
@@ -49,9 +49,9 @@ export default function TabMenu({ id, x, y, keyboard, onClose }: Props) {
   const canSplit = useTabStore((s) => !!area && canSplitWithTab(s, id, area));
   const colors = useDeviceStore((s) => s.settings.tabColors);
   const base = useThemeBase();
-  const swatches = colors.map((def, index) => ({ value: def.id, fill: tabColorShade(def.color, base), label: tabColorLabel(def, index, t) }));
+  const swatches = tabColorSwatches(colors, base, t);
   // A colour removed from the list since: none of the swatches is the current one.
-  const current = color !== null && colors.some((def) => def.id === color) ? color : null;
+  const current = tabColorById(color, colors) ? color : null;
 
   const actions: ContextMenuEntry[] = [
     pinned

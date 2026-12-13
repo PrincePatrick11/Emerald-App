@@ -1405,7 +1405,7 @@
 
   /* ── A vault's sign and colour (`VaultSign`, `VaultSymbolPicker`) ──
      Everything here takes the vault's colour from `--vault-color`, set on
-     the tile, the preview or the badge itself (`vaultColorStyle`). */
+     the tile, the preview or the badge itself (`useVaultColorStyle`). */
   .vault-badge {
     @apply relative flex items-center justify-center w-8 h-8 rounded-lg border shrink-0 transition-colors duration-150;
     color: var(--vault-color);

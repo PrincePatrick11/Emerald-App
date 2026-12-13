@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { VAULT_SYMBOLS, vaultColorValue, type VaultColor, type VaultSymbolName } from '../../lib/vaultSymbols';
+import { VAULT_SYMBOLS, vaultColorFill, type VaultColor, type VaultSymbolName } from '../../lib/vaultSymbols';
+import { useDeviceStore, useThemeBase } from '../../store/deviceStore';
 
 /** The sign's size in a tile's badge — in `VaultBadge` and in `VaultLookField`'s button alike. */
 export const BADGE_SIGN_SIZE = 19;
@@ -29,9 +30,14 @@ export function VaultSign({ symbol, size, strokeWidth = 1.6, className }: {
   );
 }
 
-/** Sets `--vault-color` for everything inside — badge, banner, preview. */
-export function vaultColorStyle(color: VaultColor): CSSProperties {
-  return { '--vault-color': vaultColorValue(color) } as CSSProperties;
+/**
+ * Sets `--vault-color` for everything inside — badge, banner, preview — from
+ * the settings' colours and the theme shown, so a change to either redraws it.
+ */
+export function useVaultColorStyle(color: VaultColor): CSSProperties {
+  const base = useThemeBase();
+  const palette = useDeviceStore((s) => s.settings.tabColors);
+  return { '--vault-color': vaultColorFill(color, palette, base) } as CSSProperties;
 }
 
 /**

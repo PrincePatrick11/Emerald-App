@@ -1,6 +1,7 @@
 /**
  * What a vault looks like on its card: one of a fixed set of magical signs,
- * drawn in one of a few colours.
+ * drawn in the theme's accent or one of the colours the settings keep for
+ * tabs and vaults alike (`lib/tabColors.ts`).
  *
  * The signs are placeholders until an official symbol pack replaces them. All
  * of them live here and nowhere else: swapping the pack means changing
@@ -8,11 +9,12 @@
  * line art on a 24×24 grid, stroked in `currentColor` with no fill, so the
  * same drawing serves the small badge and the faint banner behind the card.
  *
- * `vaults.json` stores only the names (`symbol`, `color`). A name this list
- * does not know — an older build's emoji `icon`, a sign a later pack dropped —
- * reads as the default, pentagram in the accent colour (`vaultLook`).
+ * `vaults.json` stores only names (`symbol`, `color`). A sign this list does
+ * not know — an older build's emoji `icon`, a sign a later pack dropped —
+ * reads as the default, pentagram (`vaultLook`).
  */
 import type { ReactNode } from 'react';
+import { ACCENT_COLOR_ID, tabColorById, tabColorFill, type TabColorDef } from './tabColors';
 
 export const VAULT_SYMBOLS = {
   pentagram: (
@@ -64,14 +66,19 @@ export type VaultSymbolName = keyof typeof VAULT_SYMBOLS;
 export const VAULT_SYMBOL_NAMES = Object.keys(VAULT_SYMBOLS) as VaultSymbolName[];
 
 /**
- * The palette: the theme's accent first, then colours of the vaults' own.
- * Saved by name, never as a value — each theme sets the shade
- * (`--vault-color-<name>`), so a vault's colour stays readable on a dark and
- * on a light frame alike. Fixed: the tab colours, which the settings let one
- * change, are not these.
+ * A vault's colour: `'accent'` — the theme's accent, the default — or the id
+ * of one of the colours in the settings (`tabColors`, shared with the tabs).
+ * Saved as that id, never as a value; an id the list no longer has is drawn
+ * in the accent (`vaultColorFill`), and kept, so the colour comes back if an
+ * entry of that id does.
  */
-export const VAULT_COLORS = ['accent', 'violet', 'amber', 'rose', 'blue', 'grey'] as const;
-export type VaultColor = (typeof VAULT_COLORS)[number];
+export type VaultColor = string;
+
+/** The theme's accent: the default colour, and what an unknown id falls back to. */
+export const ACCENT_VAULT_COLOR = ACCENT_COLOR_ID;
+
+/** How the accent is drawn: the theme's own, never shaded. */
+export const ACCENT_FILL = 'var(--accent)';
 
 /** A vault's sign and colour together — what its tile shows. */
 export interface VaultLook {
@@ -79,38 +86,35 @@ export interface VaultLook {
   color: VaultColor;
 }
 
-/** What a vault looks like until one is chosen, and what an unknown name reads as. */
-export const DEFAULT_VAULT_LOOK: VaultLook = { symbol: 'pentagram', color: 'accent' };
+/** What a vault looks like until one is chosen; an unknown sign reads as pentagram. */
+export const DEFAULT_VAULT_LOOK: VaultLook = { symbol: 'pentagram', color: ACCENT_VAULT_COLOR };
 
 export function isVaultSymbol(value: unknown): value is VaultSymbolName {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(VAULT_SYMBOLS, value);
 }
 
-export function isVaultColor(value: unknown): value is VaultColor {
-  return (VAULT_COLORS as readonly unknown[]).includes(value);
-}
-
-/** A stored sign and colour, each replaced by the default where it is not one of ours. */
+/**
+ * A stored sign and colour: a sign we do not know, and a colour that is not a
+ * non-empty text, replaced by the default. Whether the palette still has the
+ * colour is asked when it is drawn.
+ */
 export function vaultLook(symbol: unknown, color: unknown): VaultLook {
   return {
     symbol: isVaultSymbol(symbol) ? symbol : DEFAULT_VAULT_LOOK.symbol,
-    color: isVaultColor(color) ? color : DEFAULT_VAULT_LOOK.color,
+    color: typeof color === 'string' && color ? color : DEFAULT_VAULT_LOOK.color,
   };
 }
 
-/** The CSS colour a vault colour stands for in the current theme. */
-export function vaultColorValue(color: VaultColor): string {
-  return color === 'accent' ? 'var(--accent)' : `var(--vault-color-${color})`;
+/** The palette entry a vault colour names — `undefined` for the accent and for an id the list no longer has. */
+export function vaultPaletteColor(color: VaultColor, palette: readonly TabColorDef[]): TabColorDef | undefined {
+  return color === ACCENT_VAULT_COLOR ? undefined : tabColorById(color, palette);
 }
 
 /**
- * The shades of the vault colours other than the accent and the grey, per
- * kind of frame — the same values as in `emerald-noctis.css` (dark) and
- * `emerald-parchment.css` (light), which a custom theme of that base takes
- * (`customThemeTokens`). CSS cannot import them: `npm run check:colors`
- * compares both.
+ * The CSS colour a vault is drawn in on a frame of `base`: its palette entry,
+ * a step darker on a light frame as with the tabs (`tabColorShade`), or the
+ * theme's accent.
  */
-export const VAULT_COLOR_SHADES: Record<'dark' | 'light', Record<Exclude<VaultColor, 'accent' | 'grey'>, string>> = {
-  dark: { violet: '#8347ff', rose: '#f43f5e', amber: '#f59e0b', blue: '#3b82f6' },
-  light: { violet: '#6a2ff0', rose: '#e11d48', amber: '#d97706', blue: '#2563eb' },
-};
+export function vaultColorFill(color: VaultColor, palette: readonly TabColorDef[], base: 'dark' | 'light'): string {
+  return (color === ACCENT_VAULT_COLOR ? null : tabColorFill(color, palette, base)) ?? ACCENT_FILL;
+}
