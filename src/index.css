@@ -2205,9 +2205,9 @@
   font-family: var(--font-editor);
 }
 
-/* The column of an entry's page (`EntryDetailFrame`): cover, title, tags and
-   blocks. Its padding lies outside the text measure; the blocks' edge handles
-   stand in it. With the readable line length on (`editor.readableLineLength`)
+/* The column of an entry's page (`EntryDetailFrame`: cover, title, tags,
+   blocks) and of a library page (`LibraryPageFrame`: title, body). Its
+   padding lies outside the text measure; the blocks' edge handles stand in it. With the readable line length on (`editor.readableLineLength`)
    it is centred at 38 × the editor text size plus that padding, so a line
    holds about 80 characters at every text size (see design.md, Typography);
    a narrower area, or the setting off, gives it the area's width. "Wide" of a

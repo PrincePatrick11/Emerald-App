@@ -1357,7 +1357,7 @@
     "openEntriesInView": "Para leer",
     "openEntriesInEdit": "Para editar",
     "readableLineLength": "Longitud de línea legible",
-    "readableLineLengthHint": "Una entrada queda centrada en una columna cómoda de leer: imagen de portada, título, etiquetas y piezas. Desactivado: todo el ancho.",
+    "readableLineLengthHint": "Una entrada queda centrada en una columna cómoda de leer: imagen de portada, título, etiquetas y piezas; igual las plantillas, las piezas propias y los idiomas. Desactivado: todo el ancho.",
     "wordCount": "Mostrar contador de palabras",
     "wordCountHint": "Palabras y caracteres bajo el texto mientras escribes.",
     "confirmExternalLinks": "Preguntar antes de abrir enlaces web",

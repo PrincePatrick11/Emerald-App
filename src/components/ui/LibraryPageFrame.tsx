@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSettingsStore } from '../../store/settingsStore';
 import { EditActionButtons, EditButton } from './EditActions';
 import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
 import { ENTRY_TITLE_HEADING_CLASSES, ENTRY_TITLE_INPUT_CLASSES, EntryHeaderRow, EntryStatus } from './EntryDetailFrame';
@@ -62,7 +63,8 @@ interface Props {
  * `draft` and get Done/Delete/Cancel along with their status; a page with
  * a read view (a language) passes `read` there and gets "Edit", like an
  * entry. The frame itself (back link, title, scrolling, the window) is
- * the same for both.
+ * the same for both. Title and body stand in the entry page's column
+ * (`.entry-column`), so the setting "Readable line length" applies here too.
  */
 export default function LibraryPageFrame({
   backLabel, onBack, name, nameLabel, namePlaceholder, onNameChange,
@@ -70,11 +72,13 @@ export default function LibraryPageFrame({
 }: Props) {
   const { t } = useTranslation();
 
+  const readable = useSettingsStore((s) => s.settings.editor.readableLineLength);
+
   const showUnsaved = !!draft && draft.markUnsaved !== false && draft.dirty;
 
   return (
     <PropertiesFrame panel={sidebar}>
-      <div className="h-full flex flex-col">
+      <div className="entry-page h-full flex flex-col" data-readable={readable || undefined}>
         <EntryHeaderRow
           back={{ label: backLabel, onClick: onBack }}
           meta={!draft
@@ -92,7 +96,7 @@ export default function LibraryPageFrame({
           )}
         />
 
-        <div className="px-8 pt-4 pb-4 flex-shrink-0">
+        <div className="entry-column pt-4 pb-4 flex-shrink-0">
           {read ? (
             <h1 className={ENTRY_TITLE_HEADING_CLASSES}>{name.trim() || namePlaceholder}</h1>
           ) : (
@@ -106,7 +110,9 @@ export default function LibraryPageFrame({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-8 pb-8">{children}</div>
+        <div className="entry-page-scroll flex-1 overflow-y-auto">
+          <div className="entry-column pb-8">{children}</div>
+        </div>
       </div>
     </PropertiesFrame>
   );

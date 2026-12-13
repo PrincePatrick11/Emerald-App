@@ -217,7 +217,7 @@ export const VAULT_SETTINGS = [
     labelKey: 'settings.openEntriesIn', helpKey: 'settings.openEntriesInHint', default: 'view' as EntryOpenMode,
     options: labelledOptions(ENTRY_OPEN_MODES, (v) => `settings.openEntriesIn${keyPart(v)}`),
   }),
-  // An entry's page — cover, title, tags, blocks — as a centred column of a readable
+  // An entry's page (cover, title, tags, blocks) and a library page (title, body) as a centred column of a readable
   // width (`.entry-column`); off: the area's full width.
   switchSetting({
     key: 'editor.readableLineLength', section: 'editor', scope: 'vault', icon: AlignHorizontalJustifyCenter, card: 'settings.cardOpening',

@@ -1357,7 +1357,7 @@
     "openEntriesInView": "For reading",
     "openEntriesInEdit": "For editing",
     "readableLineLength": "Readable line length",
-    "readableLineLengthHint": "An entry stands centred in a column of comfortable reading width — cover image, title, tags and building blocks. Off: full width.",
+    "readableLineLengthHint": "An entry stands centred in a column of comfortable reading width — cover image, title, tags and building blocks; likewise templates, custom building blocks and languages. Off: full width.",
     "wordCount": "Show word count",
     "wordCountHint": "Words and characters under the text while you write.",
     "confirmExternalLinks": "Ask before web links",
