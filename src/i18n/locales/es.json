@@ -85,7 +85,7 @@
     "taskDeleted": "Tarea eliminada",
     "categoryDeleted": "Categoría eliminada",
     "tagDeleted": "Etiqueta eliminada",
-    "blockDefinitionDeleted": "Bloque eliminado",
+    "blockDefinitionDeleted": "Pieza eliminada",
     "templateDeleted": "Plantilla eliminada",
     "languageDeleted": "Idioma eliminado",
     "imageDeleted": "Imagen eliminada",
@@ -102,7 +102,7 @@
       "category": "Categoría",
       "tag": "Etiqueta",
       "template": "Plantilla",
-      "block": "Bloque",
+      "block": "Pieza",
       "language": "Idioma",
       "image": "Imagen"
     }
@@ -114,7 +114,7 @@
     "categories": "Categorías",
     "images": "Imágenes",
     "trash": "Papelera",
-    "blocks": "Bloques",
+    "blocks": "Piezas",
     "templates": "Plantillas",
     "lexicon": "Léxico",
     "practice": "Práctica",
@@ -139,23 +139,38 @@
     "placeholder": "Comienza tu registro..."
   },
   "blocks": {
-    "add": "Añadir bloque",
-    "actions": "Acciones del bloque",
-    "settings": "Ajustes del bloque",
+    "add": "Añadir pieza",
+    "actions": "Acciones de la pieza",
+    "settings": "Ajustes de la pieza",
+    "moreSettings": "Más ajustes",
     "dragToMove": "Arrastra para mover",
-    "sidebarTitle": "Bloques",
+    "sidebarTitle": "Piezas",
     "actionsTitle": "Acciones",
     "hide": "Ocultar",
     "show": "Mostrar",
     "hiddenHint": "Oculto — no se muestra en modo lectura",
-    "rename": "Renombrar",
-    "showTitle": "Mostrar título en modo lectura",
-    "jumpTo": "Ir al bloque",
-    "remove": "Eliminar bloque",
-    "unknown": "Bloque desconocido ({{type}})",
+    "editTitle": "Título …",
+    "titlePlaceholder": "Título",
+    "display": {
+      "align": "Alineación",
+      "alignLeft": "Izquierda",
+      "alignCenter": "Centro",
+      "alignRight": "Derecha",
+      "size": "Tamaño",
+      "sizeSmall": "Pequeño",
+      "sizeMedium": "Mediano",
+      "sizeLarge": "Grande",
+      "sizeWide": "Ancho",
+      "view": "Vista de lectura",
+      "viewFull": "Completo",
+      "viewPicture": "Solo la imagen"
+    },
+    "jumpTo": "Ir a la pieza",
+    "remove": "Eliminar pieza",
+    "unknown": "Pieza desconocida ({{type}})",
     "unreadable": {
-      "newer": "Este bloque proviene de una versión más reciente de Emerald. Actualiza la aplicación para verlo.",
-      "broken": "Este bloque no se puede leer: sus datos están dañados. Se queda como está."
+      "newer": "Esta pieza proviene de una versión más reciente de Emerald. Actualiza la aplicación para verla.",
+      "broken": "Esta pieza no se puede leer: sus datos están dañados. Se queda como está."
     },
     "types": {
       "text": {
@@ -169,8 +184,8 @@
       },
       "sigil": {
         "label": "Sigilo",
-        "description": "Calculadora, dibujo y carga de un sigilo — activa o desactiva cada parte en la barra superior del bloque. Cargado oculta la calculadora y el dibujo y bloquea la entrada o solo este sigilo.",
-        "noParts": "Todas las partes están desactivadas — actívalas en la barra superior del bloque.",
+        "description": "Calculadora, dibujo y carga de un sigilo — activa o desactiva cada parte en la barra de la pieza. Cargado oculta la calculadora y el dibujo y bloquea la entrada o solo este sigilo.",
+        "noParts": "Todas las partes están desactivadas — actívalas en la barra de la pieza.",
         "locksEntry": "Un sigilo cargado bloquea esta entrada: descárgalo primero",
         "parts": {
           "calc": "Calculadora",
@@ -230,18 +245,22 @@
       },
       "moon": {
         "label": "Fase lunar",
-        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio, a elegir en la barra superior del bloque.",
-        "outsideEntry": "En la entrada muestra la fase lunar del día de su creación."
+        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio, a elegir en la barra de la pieza.",
+        "outsideEntry": "En la entrada muestra la fase lunar del día de su creación.",
+        "viewShort": "Breve",
+        "viewLarge": "Grande"
       },
       "astro": {
         "label": "Astrología",
-        "description": "Dónde están el Sol, la Luna y los planetas en un momento —signo y grado, ℞ si está retrógrado— y el planeta del día de la semana. Elige cada línea y el momento en la barra superior del bloque.",
+        "description": "Dónde están el Sol, la Luna y los planetas en un momento —signo y grado, ℞ si está retrógrado— y el planeta del día de la semana. Elige cada línea y el momento en la barra de la pieza.",
         "outsideEntry": "En la entrada muestra dónde están los astros en el momento de su creación.",
-        "nothingOn": "Todos los valores están desactivados: actívalos en la barra superior del bloque.",
+        "nothingOn": "Todos los valores están desactivados: actívalos en la barra de la pieza.",
         "weekday": "Planeta del día",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
-        "weekdayValue": "{{weekday}} · {{planet}}"
+        "weekdayValue": "{{weekday}} · {{planet}}",
+        "viewList": "Lista",
+        "viewBand": "Banda"
       },
       "bindrune": {
         "label": "Runa ligada",
@@ -288,7 +307,7 @@
       "readOnly": "Totalmente de solo lectura",
       "readOnlyHint": "Tampoco marcar ni alternar en modo lectura",
       "uses": {
-        "label": "Mostrar fuera del bloque",
+        "label": "Mostrar fuera de la pieza",
         "info": "Línea de información",
         "infoHint": "Mostrar el valor en listas y vistas junto a la fecha",
         "panel": "Barra lateral",
@@ -299,13 +318,13 @@
       }
     },
     "library": {
-      "defaultName": "Nuevo bloque",
-      "untitled": "Bloque sin nombre",
-      "newBlock": "Nuevo bloque",
-      "builtIn": "Bloques integrados",
-      "custom": "Tus bloques",
+      "defaultName": "Nueva pieza",
+      "untitled": "Pieza sin nombre",
+      "newBlock": "Nueva pieza",
+      "builtIn": "Piezas integradas",
+      "custom": "Tus piezas",
       "name": "Nombre",
-      "namePlaceholder": "Nombre del bloque",
+      "namePlaceholder": "Nombre de la pieza",
       "fields": "Campos",
       "addField": "Añadir campo",
       "removeField": "Quitar campo",
@@ -422,7 +441,7 @@
     "cancel": "Cancelar",
     "delete": "Eliminar",
     "edit": "Editar",
-    "lockedByBlock": "Un bloque bloquea esta entrada",
+    "lockedByBlock": "Una pieza bloquea esta entrada",
     "editing": "editando…",
     "confirm": "Confirmar",
     "editLink": "Editar enlace",
@@ -938,7 +957,7 @@
     "goneHint": "La imagen se eliminó o falta",
     "roles": {
       "cover": "Imagen de portada",
-      "default": "Valor por defecto del bloque",
+      "default": "Valor por defecto de la pieza",
       "drawing": "Dibujo",
       "background": "Fondo"
     },
@@ -1020,9 +1039,9 @@
     "cropZoom": "Zoom",
     "cropHint": "Arrastra para mover la imagen; usa la rueda del ratón o el control para hacer zoom.",
     "cropApply": "Aplicar",
-    "fromBlock": "Del bloque «{{name}}»",
-    "fromBlockUnnamed": "De un bloque",
-    "fromBlockFixed": "Fijado por el bloque «{{name}}»: no se puede cambiar aquí"
+    "fromBlock": "De la pieza «{{name}}»",
+    "fromBlockUnnamed": "De una pieza",
+    "fromBlockFixed": "Fijado por la pieza «{{name}}»: no se puede cambiar aquí"
   },
   "filters": {
     "all": "Todas",
@@ -1337,6 +1356,8 @@
     "openEntriesInHint": "Si una entrada existente se abre para leer o directamente para editar.",
     "openEntriesInView": "Para leer",
     "openEntriesInEdit": "Para editar",
+    "readableLineLength": "Longitud de línea legible",
+    "readableLineLengthHint": "Una entrada queda centrada en una columna cómoda de leer: imagen de portada, título, etiquetas y piezas. Desactivado: todo el ancho.",
     "wordCount": "Mostrar contador de palabras",
     "wordCountHint": "Palabras y caracteres bajo el texto mientras escribes.",
     "confirmExternalLinks": "Preguntar antes de abrir enlaces web",
@@ -1462,7 +1483,7 @@
     "selectAll": "Seleccionar todo",
     "deselectAll": "Deseleccionar todo",
     "categories": "Categorías",
-    "blockDefinitions": "Bloques",
+    "blockDefinitions": "Piezas",
     "templates": "Plantillas",
     "languages": "Idiomas",
     "deleteSelected": "Eliminar seleccionados ({{count}})",
@@ -1723,8 +1744,8 @@
       "description": "Guarda procesos recurrentes como plantilla."
     },
     "blocks": {
-      "title": "Aún no hay bloques",
-      "description": "Piezas que reutilizas en tus entradas."
+      "title": "Aún no hay piezas propias",
+      "description": "Piezas hechas por ti que reutilizas en tus entradas."
     },
     "tags": {
       "title": "Aún no hay etiquetas",
@@ -1885,12 +1906,12 @@
       "pdf": "Para leer e imprimir; varias entradas en un archivo, cada una en una página nueva.",
       "html": "Un archivo para cualquier navegador: con búsqueda, esquema y enlaces entre las entradas; varias entradas con una barra lateral por categoría.",
       "markdown": "Texto plano para otros programas; sin imágenes.",
-      "emerald": "Para pasar a otro Emerald, con imágenes, categorías, etiquetas y bloques propios."
+      "emerald": "Para pasar a otro Emerald, con imágenes, categorías, etiquetas y piezas propias."
     },
     "vaultHint": "Guarda el vault con sus imágenes como archivo .vault.emerald; se restaura con Importar.",
     "templateOnlyEmerald": "Una plantilla solo se puede exportar como .emerald.",
-    "blockDefinitions": "Incluir bloques propios",
-    "blockDefinitionsHint": "Los bloques propios que usan las entradas; en el destino aparecen en «Bloques».",
+    "blockDefinitions": "Incluir piezas propias",
+    "blockDefinitionsHint": "Las piezas propias que usan las entradas; en el destino aparecen en «Piezas».",
     "typography": {
       "label": "Fuente",
       "hint": "Para el título y el texto de las entradas. Una fuente de la app se incrusta en el archivo.",
@@ -1902,7 +1923,7 @@
     "show": {
       "label": "En la cabecera de la entrada",
       "properties": "Propiedades",
-      "propertiesHint": "Categoría y etiquetas en la cabecera de la entrada. Los campos de los bloques se quedan.",
+      "propertiesHint": "Categoría y etiquetas en la cabecera de la entrada. Los campos de las piezas se quedan.",
       "date": "Fecha",
       "emoji": "Emoji de la entrada"
     },
@@ -1948,7 +1969,7 @@
     "settings": "Ajustes de la vista",
     "name": "Nombre",
     "infoLine": "Línea de información",
-    "infoLineHint": "Lo que los bloques añaden a filas y tarjetas, como la fecha objetivo de un sigilo. La lista de la izquierda siempre lo muestra breve.",
+    "infoLineHint": "Lo que las piezas añaden a filas y tarjetas, como la fecha objetivo de un sigilo. La lista de la izquierda siempre lo muestra breve.",
     "infoShort": "Breve",
     "infoLong": "Detallada",
     "allHasNoFilter": "«Todas las entradas» muestra cada entrada y no tiene filtro.",

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localMomentDate, momentSource, storedMoment, withStoredMoment } from '../../lib/blocks/moment';
 import type { BlockInstance } from '../../lib/blocks/types';
@@ -10,11 +11,14 @@ import BlockFieldRow from './BlockFieldRow';
  * field while editing, the moment worded while reading. Nothing while the
  * block follows its entry's creation — that moment is the entry's own — or,
  * reading, while no moment is filled in: the block's own row says so.
+ * With `caption`, reading shows it as a caption line instead of a row — under
+ * a read view that has no rows (`BlockMomentAround`).
  */
-export default function BlockMomentRow({ block, isEditing, onBlockChange }: {
+export default function BlockMomentRow({ block, isEditing, onBlockChange, caption = false }: {
   block: BlockInstance;
   isEditing: boolean;
   onBlockChange: (next: BlockInstance) => void;
+  caption?: boolean;
 }) {
   const { t } = useTranslation();
   if (momentSource(block) !== 'custom') return null;
@@ -35,5 +39,33 @@ export default function BlockMomentRow({ block, isEditing, onBlockChange }: {
   }
   // Without one, the block's own row says so.
   const date = stored ? localMomentDate(stored) : null;
-  return date ? <BlockFieldRow label={label}>{formatDateTime(date)}</BlockFieldRow> : null;
+  if (!date) return null;
+  if (caption) return <p className="block-moment-caption type-caption">{t('common.labelValue', { label, value: formatDateTime(date) })}</p>;
+  return <BlockFieldRow label={label}>{formatDateTime(date)}</BlockFieldRow>;
+}
+
+/**
+ * A read view without rows (an astrology band, a large moon) with the block's
+ * own moment around it: while editing its input row above the view, while
+ * reading a caption line below it; nothing while the block follows its
+ * entry's creation. One place for the rule, so every such view lays it out alike.
+ */
+export function BlockMomentAround({ block, isEditing, onBlockChange, children }: {
+  block: BlockInstance;
+  isEditing: boolean;
+  onBlockChange: (next: BlockInstance) => void;
+  children: ReactNode;
+}) {
+  const own = momentSource(block) === 'custom';
+  return (
+    <div className="block-moment-around">
+      {isEditing && own && (
+        <div className="block-fields block-fields--edit">
+          <BlockMomentRow block={block} isEditing onBlockChange={onBlockChange} />
+        </div>
+      )}
+      {children}
+      {!isEditing && <BlockMomentRow block={block} isEditing={false} onBlockChange={onBlockChange} caption />}
+    </div>
+  );
 }

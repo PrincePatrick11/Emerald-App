@@ -26,7 +26,7 @@ export const FRESH_START_VERSION = 105;
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 106;
+export const BASELINE_VERSION = 107;
 
 /**
  * Tables in dependency order: parents before children.
@@ -203,7 +203,6 @@ export const TABLE_DDL: Record<TableName, string> = {
       version INTEGER,
       hidden INTEGER NOT NULL DEFAULT 0,
       title TEXT,
-      show_title INTEGER,
       config TEXT,
       data TEXT,
       attrs TEXT NOT NULL DEFAULT '{}',

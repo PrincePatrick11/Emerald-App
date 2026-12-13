@@ -6,6 +6,7 @@ import {
   ALTAR_BLOCK_TYPE, CANVAS_BLOCK_TYPE, canvasElementFile, createCanvasBlock, parseCanvasBlock,
 } from '../canvas';
 import { backgroundFile, blockTypeTextKey, type RefReporter } from '../toolkit';
+import { figureDisplay } from '../figureDisplay';
 import type { BlockInstance } from '../types';
 
 /** A canvas's pictures: those on it (shown), its background, and its rendered picture (the thing itself). */
@@ -70,11 +71,12 @@ const canvasLike = {
   origin: 'core',
   group: 'media',
   dataVersion: 1,
-  defaultShowTitle: false,
   isBroken: (block: BlockInstance) => parseCanvasBlock(block).broken,
   export: canvasExport,
   refs: canvasRefs,
   actions: CANVAS_ACTIONS,
+  // Read mode shows nothing but the scene: no second view. As wide as the text to start with.
+  display: figureDisplay({ align: 'center', size: 'wide' }),
 } satisfies Partial<BlockTypeDef>;
 
 export const canvasBlockType: BlockTypeDef = {

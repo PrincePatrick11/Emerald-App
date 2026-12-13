@@ -47,7 +47,9 @@ Size is a fixed scale. 11px is the floor; weights are 400, 500 and 600, and bold
 | `.label-xs` | 12 / 16 | 600 | UI | uppercase section headings |
 | `text-[11px]` | 11 / 14 | 600 | UI | `tone` buttons, dense meta rows |
 
-Editor text is 17px by default (14–22 in settings) with `leading-relaxed`; its headings are `em`-sized so they grow with it.
+Editor text is 17px by default (14–22 in settings) with `leading-relaxed` (`--type-body-leading`); its headings are `em`-sized so they grow with it, by the steps `--type-h1-scale` (1.6), `--type-h2-scale` (1.3) and `--type-h3-scale` (1.1). Blocks take the editor's type rather than sizes of their own, through `.type-body`, `.type-h1`–`.type-h3`, `.type-strong`, `.type-mark` and `.type-caption` (`--type-caption-scale`, 0.82 — a caption, the one step the editor itself lacks); see [blocks.md → The shell](architecture/blocks.md#the-shell-and-the-floating-bar).
+
+**Readable line length.** An entry's page (cover, title, tags, blocks) stands in a centred column of `38 × --editor-font-size` (646px at 17px, about 80 characters of Lora; 710px with its 32px padding on each side), so a line holds the same number of characters at every text size; reading and editing share it, the blocks' edge handles stand in its padding, and the header row above keeps the full width. A narrower area uses its full width. The body's scroll area keeps the scrollbar's room at its right (`scrollbar-gutter: stable`) so the column does not shift when the body starts to scroll; the price is that in a wide window the body column stands a constant 3px left of title and tags, where room on both sides would indent a narrow area's text by 6px. Switchable in the settings (`editor.readableLineLength`, on by default); only the entry page uses it — library pages, views and lists do not.
 
 ### Border Radius
 

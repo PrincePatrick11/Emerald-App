@@ -1,21 +1,37 @@
 import { useTranslation } from 'react-i18next';
 import { phraseText } from '../../lib/blocks/blockType';
+import { blockDisplayOf } from '../../lib/blocks/display';
 import { momentSource } from '../../lib/blocks/moment';
-import { moonBlockLabelKey, moonPhaseIn, moonPhaseValue } from '../../lib/blocks/moon';
+import { moonBlockLabelKey, moonPhaseIn, moonPhaseValue, MOON_VIEWS } from '../../lib/blocks/moon';
+import { MOON_PHASE_SYMBOLS } from '../../lib/moonPhase';
 import BlockFieldRow from './BlockFieldRow';
-import BlockMomentRow from './BlockMomentRow';
+import BlockMomentRow, { BlockMomentAround } from './BlockMomentRow';
 import type { BlockViewProps } from './blockViews';
 
 /**
- * The moon phase block (`core.moon`): the phase as a labelled row, laid out
- * like a single field — of the entry's day, or of the block's own moment
- * (`BlockMomentRow` above it). Without a moment (a template following its
- * entry, an own moment not filled in) it says what it will show.
+ * The moon phase block (`core.moon`): the phase of the entry's day, or of the
+ * block's own moment (`BlockMomentRow`). Two read views (`MOON_VIEWS`), shown
+ * while editing too, since there is nothing to edit but the moment: short, a
+ * labelled row like a single field; large, the phase's symbol big with its
+ * name as a caption below. Without a moment (a template following its entry,
+ * an own moment not filled in) it says what it will show, as a row.
  */
 export default function MoonBlock({ block, isEditing, onBlockChange, context }: BlockViewProps) {
   const { t } = useTranslation();
   const phase = moonPhaseIn(block, context);
   const missing = momentSource(block) === 'custom' ? 'blocks.moment.missing' : 'blocks.types.moon.outsideEntry';
+
+  if (phase && blockDisplayOf(block).view === MOON_VIEWS.large) {
+    return (
+      <BlockMomentAround block={block} isEditing={isEditing} onBlockChange={onBlockChange}>
+        <figure className="block-moon-large">
+          <span className="block-moon-large-symbol" aria-hidden="true">{MOON_PHASE_SYMBOLS[phase]}</span>
+          <figcaption className="type-caption">{t(moonPhaseValue(phase).key)}</figcaption>
+        </figure>
+      </BlockMomentAround>
+    );
+  }
+
   return (
     <div className={isEditing ? 'block-fields block-fields--edit' : 'block-fields'}>
       <BlockMomentRow block={block} isEditing={isEditing} onBlockChange={onBlockChange} />

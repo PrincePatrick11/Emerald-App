@@ -61,7 +61,8 @@ writeFileSync(
    export { SYMBOLS_BY_ID } from '${root}/src/components/editors/canvas/symbols/packs';
    export { createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS } from '${root}/src/lib/blocks/astro';
    export { bodyPosition, weekdayPlanet, zodiacOf } from '${root}/src/lib/astro';
-   export { MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment } from '${root}/src/lib/blocks/moment';`
+   export { MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment } from '${root}/src/lib/blocks/moment';
+   export { blockDisplayOf, blockDisplaySettingsOf, displaySettingDefs, DISPLAY_KEY_PREFIX, DISPLAY_KEYS } from '${root}/src/lib/blocks/display';`
 );
 
 /** The texts a field kind writes into the readable fallback (`FallbackText.t`): yes and no. */
@@ -112,6 +113,7 @@ const {
   blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf,
   contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem,
   EMERALD_FORMAT_VERSION, manifestBlockTags, remapBlock, retagContent, remapContentRefs, blockCategoriesOf, categoryRowsOf,
+  blockDisplayOf, blockDisplaySettingsOf, displaySettingDefs, DISPLAY_KEY_PREFIX, DISPLAY_KEYS,
 } = bundle;
 
 const failures = [];
@@ -459,14 +461,14 @@ console.log('\n4d. Custom blocks: copies\n');
   const def = {
     id: 'def-1', name: 'Ritual', icon: '🕯️', sort_order: 0,
     created_at: '', updated_at: '', deleted_at: null,
-    display: { readHideEmpty: true, readOnly: false, showTitle: true },
+    display: { readHideEmpty: true, readOnly: false },
     elements: [{ id: 'e-date', kind: 'date', label: 'Datum' }, { id: 'e-result', kind: 'shorttext', label: 'Ergebnis' }],
   };
 
   const copy = instantiateDefinition(def, text);
   const copyModel = parseFields(copy);
-  check('a copy carries name and title rule and no link to its definition',
-    copyModel.name === 'Ritual' && copy.attrs['data-block-show-title'] === '1'
+  check('a copy carries its name, no title of its own and no link to its definition',
+    copyModel.name === 'Ritual' && copy.attrs['data-block-title'] === undefined
       && !copy.attrs['data-block-origin'] && !copy.attrs['data-block-rev'], copy);
   check('the element IDs of the copy are those of the definition',
     copyModel.elements.map((e) => e.id).join() === 'e-date,e-result');
@@ -555,7 +557,7 @@ console.log('\n4d. Custom blocks: copies\n');
     usesSummary.values.map((v) => v.key).join() === 'field:u-sel' && usesSummary.values[0].value.text === 'Eins', usesSummary.values);
 
   check('definition columns: broken JSON yields the defaults',
-    parseDefinitionElements('{kaputt').length === 0 && parseDefinitionDisplay('nope').showTitle === true &&
+    parseDefinitionElements('{kaputt').length === 0 && !('showTitle' in parseDefinitionDisplay('nope')) &&
       parseDefinitionDisplay('nope').readHideEmpty === true);
   check('definition columns: dangerous and duplicate IDs are dropped',
     parseDefinitionElements(JSON.stringify([
@@ -932,14 +934,17 @@ console.log('\n4f. Sigils\n');
     },
     html: `<dl><dt>Foto</dt><dd data-block-slot="el:e6"><img src="${'ef'.repeat(32)}.png"></dd></dl>`,
   };
-  const titled = { ...createTextBlock('<p>mit Titel</p>'), attrs: { 'data-block-show-title': '1' } };
-  const fieldsOut = await renderBlocksForExport(serializeBlocks([fieldsBlock, titled]), 'pdf', exportText, { today: '2030-01-01' });
+  const titled = { ...createTextBlock('<p>mit Titel</p>'), attrs: { 'data-block-title': 'Abend' } }; // lang-ok
+  const untitled = { ...createTextBlock('<p>ohne Titel</p>'), attrs: { 'data-block-show-title': '1' } }; // lang-ok
+  const fieldsOut = await renderBlocksForExport(serializeBlocks([fieldsBlock, titled, untitled]), 'pdf', exportText, { today: '2030-01-01' });
   check('export: fields as in read mode — formatted, without empty ones',
     fieldsOut.includes('<dt>Datum</dt><dd>D:2030-05-01</dd>') && fieldsOut.includes('<dt>Menge</dt><dd>N:3</dd>')
       && !fieldsOut.includes('Leer'), fieldsOut);
   check('export: a picture of an image field is named after its row',
     fieldsOut.includes(`<dt>Foto</dt><dd><img src="${'ef'.repeat(32)}.png" alt="Foto" data-export-placeholder="1"></dd>`), fieldsOut);
-  check('export: a text block with the title switched on carries it', fieldsOut.includes('<h3>T:core.text</h3><p>mit Titel</p>'), fieldsOut);
+  check('export: a block with a title of its own carries it as its heading', fieldsOut.includes('<h3>Abend</h3><p>mit Titel</p>'), fieldsOut); // lang-ok
+  check('export: a block without a title of its own has no heading, whatever an old switch says',
+    fieldsOut.includes('<p>ohne Titel</p>') && !fieldsOut.includes('T:core.text'), fieldsOut); // lang-ok
 
   check('letter list: at most 500, only short strings',
     letterList([...Array(2000).fill('A'), 'x'.repeat(9), 3]).length === 500 && letterList(['AB', 'x'.repeat(9), 3]).join() === 'AB');
@@ -982,7 +987,7 @@ console.log('\n4g. Link and image defaults with markup\n');
   const def = {
     id: 'def-slots', name: 'Ritualplatz', icon: '🕯️', sort_order: 0,
     created_at: '', updated_at: '', deleted_at: null,
-    display: { readHideEmpty: true, readOnly: false, showTitle: true }, elements,
+    display: { readHideEmpty: true, readOnly: false }, elements,
   };
   const copy = instantiateDefinition(def, fallbackText);
   const cm = parseFields(copy);
@@ -1194,7 +1199,7 @@ console.log('\n7. Blocks as rows (blocks, block_refs)\n');
   };
   const titled = {
     ...createTextBlock(`<h2>Kopf</h2><p>eins<strong>zwei</strong> &amp; ${chip}</p><img src="${pic}">`), // lang-ok
-    attrs: { [BLOCK_ATTR.showTitle]: '0', [BLOCK_ATTR.title]: 'Mein Text', [BLOCK_ATTR.hidden]: '1', [BLOCK_ATTR.version]: '3' }, // lang-ok
+    attrs: { [BLOCK_ATTR.title]: 'Mein Text', [BLOCK_ATTR.hidden]: '1', [BLOCK_ATTR.version]: '3' }, // lang-ok
   };
   const samples = [titled, withLink, withImage, paint, canvas, withDefault, sigilPart, oddAttrs, createTextBlock('<p>x</p>'),
     createSigilBlock()];
@@ -1212,8 +1217,8 @@ console.log('\n7. Blocks as rows (blocks, block_refs)\n');
     oddRow.hidden === 0 && oddRow.version === null && oddRow.title === '' && JSON.parse(oddRow.attrs)['data-block-hidden'] === '0'
       && JSON.parse(oddRow.attrs)['data-block-v'] === 'v2' && JSON.parse(oddRow.attrs)['data-block-origin'] === 'abc', oddRow);
   const titledRow = toBlockRow(titled);
-  check('hidden, title, show title and version have columns of their own',
-    titledRow.hidden === 1 && titledRow.title === 'Mein Text' && titledRow.show_title === 0 && titledRow.version === 3 && titledRow.attrs === '{}', titledRow); // lang-ok
+  check('hidden, title and version have columns of their own',
+    titledRow.hidden === 1 && titledRow.title === 'Mein Text' && !('show_title' in titledRow) && titledRow.version === 3 && titledRow.attrs === '{}', titledRow); // lang-ok
   const reordered = { ...titled, attrs: Object.fromEntries(Object.entries(titled.attrs).reverse()) };
   check('the instance attributes are written in one order, however the block holds them',
     serializeBlocks([reordered, oddAttrs]) === serializeBlocks([titled, oddAttrs]));
@@ -1341,7 +1346,7 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
   // A type of the test's own, as an extension would register one.
   registerBlockType({
     id: 'test.tagger', origin: 'plugin', icon: resolveBlockType(createTextBlock('')).icon, labelKey: 'x', descriptionKey: 'x',
-    group: 'text', dataVersion: 2, defaultShowTitle: false,
+    group: 'text', dataVersion: 2,
     upgrade: (b, from) => ({ ...b, attrs: { ...b.attrs, 'data-block-data': JSON.stringify({ from }) } }),
     properties: {
       mayContribute: (c) => c.includes('test.tagger'),
@@ -1368,17 +1373,17 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
   // A type that conceals another block as a whole, as an extension might: covered in HTML, missing elsewhere.
   registerBlockType({
     id: 'test.veil', origin: 'plugin', icon: resolveBlockType(createTextBlock('')).icon, labelKey: 'x', descriptionKey: 'x',
-    group: 'text', dataVersion: 1, defaultShowTitle: false,
+    group: 'text', dataVersion: 1,
     entryEffect: { mayContribute: (c) => c.includes('test.veil'), read: () => ({ concealed: new Map([['veiled', '2031-01-01']]) }) },
   });
-  const veiled = { ...createTextBlock('<p>darunter</p>'), id: 'veiled', attrs: { 'data-block-show-title': '1' } };
+  const veiled = { ...createTextBlock('<p>darunter</p>'), id: 'veiled', attrs: { 'data-block-title': 'Schleier' } }; // lang-ok
   const veilContent = serializeBlocks([{ id: 'vl', type: 'test.veil', html: '', attrs: {} }, veiled, createTextBlock('<p>offen</p>')]);
   const veilPdf = await renderBlocksForExport(veilContent, 'pdf', exportText, { today: '2030-01-01' });
   const veilHtml = await renderBlocksForExport(veilContent, 'html', exportText, { today: '2030-01-01' });
   check('export: a block concealed as a whole is missing in PDF, the rest stays',
-    !veilPdf.includes('darunter') && !veilPdf.includes('T:core.text') && veilPdf.includes('offen'), veilPdf);
+    !veilPdf.includes('darunter') && !veilPdf.includes('Schleier') && veilPdf.includes('offen'), veilPdf);
   check('export: a block concealed as a whole is covered in HTML, its title above the cover',
-    veilHtml.includes('<h3>T:core.text</h3><div class="export-concealed"><p class="export-concealed-cover"><span>C:2031-01-01</span>')
+    veilHtml.includes('<h3>Schleier</h3><div class="export-concealed"><p class="export-concealed-cover"><span>C:2031-01-01</span>')
       && veilHtml.includes('<div class="export-concealed-body"><p>darunter</p></div>') && veilHtml.includes('offen'), veilHtml);
   check('a block\'s tags are references of kind tag; a malformed ID is left out',
     JSON.stringify(blockRefs(tagger)) === JSON.stringify([{ kind: 'tag', target: 'moon-tag', role: 'tag' }]), blockRefs(tagger));
@@ -1455,7 +1460,7 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
   }
   registerBlockType({
     id: 'test.linker', origin: 'plugin', icon: resolveBlockType(createTextBlock('')).icon, labelKey: 'x', descriptionKey: 'x',
-    group: 'text', dataVersion: 1, defaultShowTitle: false, linksWhenHidden: true,
+    group: 'text', dataVersion: 1, linksWhenHidden: true,
     refs: (b, report) => report.links(b.html),
   });
   const hiddenLinker = { id: 'lk', type: 'test.linker', html: `<p>${chip}</p>`, attrs: { [BLOCK_ATTR.hidden]: '1' } };
@@ -1561,6 +1566,99 @@ console.log('\n7c. Interfaces that keep the app free of any one type\n');
       && blockTextEditors(filled).join() === 't1' && blockTextEditors(createCanvasBlock()).length === 0);
 }
 
+console.log('\n7c2. Display: alignment, size, read views (interface 16)\n');
+{
+  const Icon = resolveBlockType(createTextBlock('')).icon;
+  registerBlockType({
+    id: 'test.figure', origin: 'plugin', icon: Icon, labelKey: 'x', descriptionKey: 'x', group: 'media', dataVersion: 1,
+    settings: [{ key: 'frame', labelKey: 'x', kind: 'toggle', initial: true }],
+    display: {
+      align: { initial: 'center' },
+      size: { initial: 'medium', options: ['small', 'medium', 'large'] },
+      views: { options: [{ id: 'full', labelKey: 'v.full' }, { id: 'image', labelKey: 'v.image', icon: Icon }], initial: 'full' },
+    },
+  });
+  const figure = { id: 'fg', type: 'test.figure', html: '', attrs: {} };
+  const defs = blockDisplaySettingsOf(figure);
+  const [alignDef, sizeDef, viewDef] = defs;
+  const frameDef = resolveBlockType(figure).settings[0];
+  const start = { align: 'center', size: 'medium', view: 'full' };
+  check('a type offering all three gets alignment, size and read view, in that order, as choices under display.* keys',
+    defs.map((d) => d.key).join() === [DISPLAY_KEYS.align, DISPLAY_KEYS.size, DISPLAY_KEYS.view].join() && defs.every((d) => d.kind === 'select'),
+    defs.map((d) => d.key));
+  check('alignment offers left, centre and right as icons; size the sizes the type lists; the views come from the type',
+    alignDef.options.map((o) => o.value).join() === 'left,center,right' && alignDef.options.every((o) => o.icon)
+      && sizeDef.options.map((o) => o.value).join() === 'small,medium,large'
+      && viewDef.options.map((o) => `${o.value}:${o.labelKey}:${!!o.icon}`).join() === 'full:v.full:false,image:v.image:true');
+  check('nothing stored: every choice is the type\'s start value', isDeepStrictEqual({ ...blockDisplayOf(figure) }, start), blockDisplayOf(figure));
+  const set = withBlockSetting(withBlockSetting(withBlockSetting(figure, alignDef, 'left'), sizeDef, 'large'), viewDef, 'image');
+  check('a choice is stored with the block\'s settings and read back',
+    isDeepStrictEqual({ ...blockDisplayOf(set) }, { align: 'left', size: 'large', view: 'image' })
+      && JSON.parse(set.attrs['data-block-settings'])[DISPLAY_KEYS.align] === 'left', set.attrs);
+  const framed = withBlockSetting(set, frameDef, false);
+  check('display choices and the type\'s own settings live side by side',
+    readBlockSettings(framed, [frameDef]).frame === false && blockDisplayOf(framed).align === 'left');
+  check('back at the start values, nothing is stored',
+    withBlockSetting(withBlockSetting(withBlockSetting(set, alignDef, 'center'), sizeDef, 'medium'), viewDef, 'full').attrs['data-block-settings'] === undefined);
+  const odd = { ...figure, attrs: { 'data-block-settings': JSON.stringify({ [DISPLAY_KEYS.size]: 'wide', [DISPLAY_KEYS.align]: 'middle', [DISPLAY_KEYS.view]: 'gone' }) } };
+  check('a stored value the type does not offer is its start value', isDeepStrictEqual({ ...blockDisplayOf(odd) }, start), blockDisplayOf(odd));
+  const brokenJson = { ...figure, attrs: { 'data-block-settings': '{kaputt' } }; // lang-ok
+  check('unreadable settings: the start values', isDeepStrictEqual({ ...blockDisplayOf(brokenJson) }, start));
+  check('a type that offers nothing has no display choices and an empty display',
+    blockDisplaySettingsOf(createTextBlock('<p>x</p>')).length === 0 && Object.keys(blockDisplayOf(createTextBlock('<p>x</p>'))).length === 0);
+  check('a block this app cannot read offers none', blockDisplaySettingsOf({ ...figure, attrs: { 'data-block-v': '9' } }).length === 0);
+  check('one size or one view offers nothing to choose',
+    displaySettingDefs({ size: { initial: 'wide', options: ['wide'] }, views: { options: [{ id: 'a', labelKey: 'a' }], initial: 'a' } }).length === 0);
+  check('all four sizes where the type names none',
+    displaySettingDefs({ size: { initial: 'small' } })[0].options.map((o) => o.value).join() === 'small,medium,large,wide');
+
+  const builtIns = [...new Map(blockTypePresets().map((p) => resolveBlockType(p.create())).filter(Boolean).map((d) => [d.id, d])).values()];
+  check('no built-in type\'s own setting uses a display key',
+    builtIns.every((d) => (d.settings ?? []).every((s) => !s.key.startsWith(DISPLAY_KEY_PREFIX))), builtIns.map((d) => d.id));
+  const locales = ['de', 'en', 'es', 'fr'].map((lang) => JSON.parse(readFileSync(`${root}/src/i18n/locales/${lang}.json`, 'utf8')));
+  const textOf = (locale, key) => key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), locale);
+  const allDisplay = displaySettingDefs({ align: { initial: 'left' }, size: { initial: 'small' } });
+  const keys = [
+    ...allDisplay.flatMap((d) => [d.labelKey, ...d.options.map((o) => o.labelKey)]), 'blocks.display.view',
+    ...builtIns.flatMap((d) => (d.display?.views?.options ?? []).map((v) => v.labelKey)),
+  ];
+  const missing = keys.filter((key) => !locales.every((locale) => typeof textOf(locale, key) === 'string'));
+  check('the display texts and every built-in read view\'s name are in all four locales', missing.length === 0, missing);
+
+  // The figures share one display offer (`figureDisplay`).
+  const offer = (id) => builtIns.find((d) => d.id === id)?.display;
+  const figures = ['core.sigil', 'core.bindrune', 'core.canvas', 'core.altar', 'core.paint'];
+  check('every figure offers alignment and all four sizes',
+    figures.every((id) => offer(id)?.align && offer(id)?.size && !offer(id).size.options), figures.map((id) => [id, offer(id)]));
+  for (const id of ['core.sigil', 'core.bindrune']) {
+    check(`${id} offers "the picture alone" beside the whole block, the whole block to start with`,
+      offer(id)?.views?.options.map((v) => v.id).join() === 'full,picture' && offer(id).views.initial === 'full', offer(id)?.views);
+  }
+  check('canvas, altar and paint show only their picture anyway: no read views',
+    ['core.canvas', 'core.altar', 'core.paint'].every((id) => !offer(id)?.views));
+  const startOf = (id) => `${offer(id)?.align?.initial}/${offer(id)?.size?.initial}`;
+  for (const id of ['core.canvas', 'core.altar']) check(`${id} starts centred and as wide as the text`, startOf(id) === 'center/wide', startOf(id));
+  for (const id of ['core.sigil', 'core.bindrune', 'core.paint']) check(`${id} starts large at the left`, startOf(id) === 'left/large', startOf(id));
+  // Astrology and the moon phase offer read views only: they stand in the text like fields, neither aligned nor sized.
+  const viewsOnly = { 'core.astro': ['list,band', 'list'], 'core.moon': ['short,large', 'short'] };
+  for (const [id, [views, initial]] of Object.entries(viewsOnly)) {
+    const o = offer(id);
+    check(`${id} offers the read views ${views}, starting with ${initial}, and no alignment or size`,
+      o?.views?.options.map((v) => v.id).join() === views && o.views.initial === initial && !o.align && !o.size, o);
+  }
+  const astro = builtIns.find((d) => d.id === 'core.astro');
+  const plainAstro = { id: 'a1', type: 'core.astro', html: '', attrs: {} };
+  const banded = withBlockSetting(plainAstro, blockDisplaySettingsOf(plainAstro, astro)[0], 'band');
+  check('the astrology band is stored with the block\'s settings and read back; the list is not stored',
+    blockDisplayOf(banded, astro).view === 'band'
+      && JSON.parse(banded.attrs['data-block-settings'])[DISPLAY_KEYS.view] === 'band'
+      && withBlockSetting(banded, blockDisplaySettingsOf(banded, astro)[0], 'list').attrs['data-block-settings'] === undefined);
+  check('the text block and the fields block offer no display: they are text and rows already',
+    !offer('core.text') && !offer('core.fields'));
+  check('no other built-in type offers a display yet',
+    builtIns.filter((d) => d.display).map((d) => d.id).sort().join() === [...figures, ...Object.keys(viewsOnly)].sort().join(), builtIns.filter((d) => d.display).map((d) => d.id));
+}
+
 console.log('\n7d. A link field names its target by its current title (#192)\n');
 {
   const a = '77777777-7777-4777-8777-777777777777';
@@ -1594,7 +1692,7 @@ console.log('\n7e. Tags a block gives travel by name (#186)\n');
 {
   // A test type that gives the tags its data names — no built-in block gives any yet.
   registerBlockType({
-    id: 'test.datatags', origin: 'plugin', icon: () => null, labelKey: 'x', descriptionKey: 'x', group: 'fields', dataVersion: 1, defaultShowTitle: false,
+    id: 'test.datatags', origin: 'plugin', icon: () => null, labelKey: 'x', descriptionKey: 'x', group: 'fields', dataVersion: 1,
     properties: {
       mayContribute: (content) => content.includes('test.datatags'),
       tags: (block) => { try { return JSON.parse(block.attrs['data-block-data']).tags ?? []; } catch { return []; } },
@@ -1915,7 +2013,7 @@ console.log('\n10. Astrology block (lib/astro.ts, lib/blocks/astro.ts, kinds/ast
   const settingOf = (key) => ASTRO_SETTINGS.find((d) => d.key === key);
   check('Uranus, Neptune and Pluto start switched off',
     ['uranus', 'neptune', 'pluto'].every((k) => settingOf(k)?.initial === false) && settingOf('weekday')?.initial === true);
-  check('each body\'s switch shows the body\'s symbol in the settings bar, the weekday its label',
+  check('each body\'s switch shows the body\'s symbol in the floating bar, the weekday its label',
     ASTRO_SETTINGS.filter((d) => d.kind === 'toggle' && d.key !== 'weekday').every((d) => typeof d.symbol === 'string' && d.symbol.length > 0)
       && settingOf('weekday')?.symbol === undefined && settingOf('sun')?.symbol === '☉' && settingOf('pluto')?.symbol === '♇');
   const sunRow = rows?.find((r) => r.key === 'sun');

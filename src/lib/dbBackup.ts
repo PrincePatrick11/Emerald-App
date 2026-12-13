@@ -1145,7 +1145,6 @@ function fileBlockRow(row: Row): StoredBlockRow | null {
     version: Number.isInteger(row.version) && row.version > 0 ? row.version : null,
     hidden: row.hidden === 1 ? 1 : 0,
     title: asString(row.title),
-    show_title: row.show_title === 0 || row.show_title === 1 ? row.show_title : null,
     config: asString(row.config),
     data: asString(row.data),
     attrs: asString(row.attrs),

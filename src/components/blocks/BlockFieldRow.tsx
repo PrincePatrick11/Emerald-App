@@ -9,8 +9,8 @@ import type { ReactNode } from 'react';
 export default function BlockFieldRow({ label, wide = false, children }: { label: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
     <div className={wide ? 'block-field block-field--wide' : 'block-field'}>
-      <div className="block-field-label">{label}</div>
-      <div className="block-field-value">{children}</div>
+      <div className="block-field-label type-caption">{label}</div>
+      <div className="block-field-value type-body">{children}</div>
     </div>
   );
 }

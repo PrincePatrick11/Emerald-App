@@ -1,7 +1,8 @@
+import { Columns3, List } from 'lucide-react';
 import { generateId } from '../helpers';
 import { BODY_SYMBOLS, bodyPosition, CELESTIAL_BODIES, weekdayPlanet, type CelestialBody, type ZodiacSign } from '../astro';
 import { formatWeekday, type Weekday } from '../formatDate';
-import type { BlockContext, BlockSettingDef, BlockValue } from './blockType';
+import type { BlockContext, BlockDisplayCaps, BlockSettingDef, BlockValue } from './blockType';
 import { blockMoment, MOMENT_SETTING } from './moment';
 import { blockTypeTextKey, readBlockSettings } from './toolkit';
 import type { BlockInstance, BlockTypeId } from './types';
@@ -44,6 +45,19 @@ export const ASTRO_SETTINGS: readonly BlockSettingDef[] = [
   })),
   { key: ASTRO_WEEKDAY, labelKey: WEEKDAY_LABEL_KEY, kind: 'toggle', initial: true },
 ];
+
+/** The read views (interface 16): one line per body, or the bodies side by side in a band. */
+export const ASTRO_VIEWS = { list: 'list', band: 'band' } as const;
+
+export const ASTRO_DISPLAY: BlockDisplayCaps = {
+  views: {
+    options: [
+      { id: ASTRO_VIEWS.list, labelKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'viewList'), icon: List },
+      { id: ASTRO_VIEWS.band, labelKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'viewBand'), icon: Columns3 },
+    ],
+    initial: ASTRO_VIEWS.list,
+  },
+};
 
 export function createAstroBlock(): BlockInstance {
   return { id: generateId(), type: ASTRO_BLOCK_TYPE, html: '', attrs: {} };

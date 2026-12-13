@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { MouseEvent, ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Redo, Undo } from 'lucide-react';
 
@@ -23,7 +23,7 @@ export function ToolbarBtn({
   ariaLabel,
 }: {
   children: ReactNode;
-  onClick: () => void;
+  onClick: (e: MouseEvent) => void;
   active?: boolean;
   /** The tooltip — for an icon or a sign; a button showing its words needs none. */
   title?: string;

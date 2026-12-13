@@ -960,7 +960,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   };
   const ownColumn = { entry: 'entry_id', template: 'template_id' };
   const blockRows = async (db, kind, id) => (await db.select(
-    `SELECT id, position, type, version, hidden, title, show_title, config, data, attrs, html, updated_at FROM blocks WHERE ${ownColumn[kind]} = $1 ORDER BY position`, [id],
+    `SELECT id, position, type, version, hidden, title, config, data, attrs, html, updated_at FROM blocks WHERE ${ownColumn[kind]} = $1 ORDER BY position`, [id],
   )).map((r) => ({ ...r }));
   const refRows = async (db, kind, id) => (await db.select(
     `SELECT b.id AS block, r.target_kind, r.target, r.role FROM block_refs r JOIN blocks b ON b.row_id = r.block_row
@@ -1504,7 +1504,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   {
     // A test type that gives the tags its data names — no built-in block gives any yet.
     registerBlockType({
-      id: 'test.tagger', origin: 'plugin', icon: () => null, labelKey: 'x', descriptionKey: 'x', group: 'fields', dataVersion: 1, defaultShowTitle: false,
+      id: 'test.tagger', origin: 'plugin', icon: () => null, labelKey: 'x', descriptionKey: 'x', group: 'fields', dataVersion: 1,
       properties: {
         mayContribute: (content) => content.includes('test.tagger'),
         tags: (block) => { try { return JSON.parse(block.attrs['data-block-data']).tags ?? []; } catch { return []; } },
@@ -1823,6 +1823,7 @@ console.log('\n14. The link directory: every source, the kind of both ends, buil
     DROP TABLE block_refs;
     ALTER TABLE block_refs_old RENAME TO block_refs;
     CREATE INDEX idx_block_refs_target ON block_refs(target_kind, target);
+    ALTER TABLE blocks ADD COLUMN show_title INTEGER;
     DELETE FROM schema_version;
     INSERT INTO schema_version VALUES (105, 'baseline', '2026-12-01');`);
   await runMigrations(old);
@@ -1833,6 +1834,24 @@ console.log('\n14. The link directory: every source, the kind of both ends, buil
   check("… and block_refs keeps no links", (await old.select("SELECT COUNT(*) AS n FROM block_refs WHERE target_kind = 'entry'"))[0].n === 0);
   check('… foreign_key_check empty', (await old.select('PRAGMA foreign_key_check')).length === 0);
   old.close();
+
+  // A vault at v106, from before #315: its blocks still had `show_title`, the switch "show title in read mode".
+  const v106 = await freshVault('blocks-show-title-v106.db');
+  clearSavedBlocks();
+  await fill(v106);
+  v106.raw.exec(`
+    ALTER TABLE blocks ADD COLUMN show_title INTEGER;
+    UPDATE blocks SET show_title = 1;
+    INSERT INTO schema_version VALUES (106, 'link_directory', '2026-12-02');
+    DELETE FROM schema_version WHERE version > 106;`);
+  const blocksBefore = (await v106.select('SELECT COUNT(*) AS n FROM blocks'))[0].n;
+  await runMigrations(v106);
+  check('a v106 vault is brought up: its schema is the fresh one, without show_title',
+    JSON.stringify(await readSchema(v106)) === JSON.stringify(schemaA));
+  check('… stamped with the step', (await v106.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === BASELINE_VERSION);
+  check('… and keeps every block', (await v106.select('SELECT COUNT(*) AS n FROM blocks'))[0].n === blocksBefore && blocksBefore > 0);
+  check('… foreign_key_check empty', (await v106.select('PRAGMA foreign_key_check')).length === 0);
+  v106.close();
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,5 +1,5 @@
 import {
-  ALargeSmall, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
+  ALargeSmall, AlignHorizontalJustifyCenter, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
   Image, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
   Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
   Weight, WholeWord, Wind, Paintbrush,
@@ -216,6 +216,12 @@ export const VAULT_SETTINGS = [
     key: 'editor.openEntriesIn', section: 'editor', scope: 'vault', icon: BookOpen, card: 'settings.cardOpening',
     labelKey: 'settings.openEntriesIn', helpKey: 'settings.openEntriesInHint', default: 'view' as EntryOpenMode,
     options: labelledOptions(ENTRY_OPEN_MODES, (v) => `settings.openEntriesIn${keyPart(v)}`),
+  }),
+  // An entry's page — cover, title, tags, blocks — as a centred column of a readable
+  // width (`.entry-column`); off: the area's full width.
+  switchSetting({
+    key: 'editor.readableLineLength', section: 'editor', scope: 'vault', icon: AlignHorizontalJustifyCenter, card: 'settings.cardOpening',
+    labelKey: 'settings.readableLineLength', helpKey: 'settings.readableLineLengthHint', default: true,
   }),
   // The words and characters under the text while editing.
   switchSetting({

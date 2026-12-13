@@ -1,7 +1,7 @@
 import { Moon } from 'lucide-react';
 import { MOON_PHASE_SYMBOLS } from '../../moonPhase';
 import type { BlockTypeDef } from '../blockType';
-import { createMoonBlock, MOON_BLOCK_TYPE, MOON_SETTINGS, moonBlockLabelKey, moonPhaseIn, moonPhaseValue } from '../moon';
+import { createMoonBlock, MOON_BLOCK_TYPE, MOON_DISPLAY, MOON_SETTINGS, moonBlockLabelKey, moonPhaseIn, moonPhaseValue } from '../moon';
 import { isBlockDataBroken } from '../blockJson';
 import { blockTypeTextKey } from '../toolkit';
 
@@ -29,8 +29,8 @@ export const moonBlockType: BlockTypeDef = {
   dataVersion: 1,
   isBroken: isBlockDataBroken,
   settings: MOON_SETTINGS,
-  // Symbol and name say what it is.
-  defaultShowTitle: false,
+  // A short line, or the symbol large with the name below.
+  display: MOON_DISPLAY,
   presets: [{
     id: 'moon', labelKey: PHASE.labelKey, descriptionKey: blockTypeTextKey(MOON_BLOCK_TYPE, 'description'),
     icon: Moon, group: 'moon', create: createMoonBlock,

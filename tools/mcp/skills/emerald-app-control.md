@@ -210,7 +210,7 @@ Every view button also carries `data-view-id` — the only stable handle for a u
 
 **`.sidebar-item` is not navigation.** It denotes the rows of the *left* list (the view switched at its top — All entries by default, every entry and task of the vault). View and collection items in the main area are `.panel-interactive`.
 
-**Collections** (Templates, Blocks, Symbols, Images, Categories, Tags, Lexicon) share one layout: heading `h1.entry-view-title`, search `input.list-toolbar-input`, items as `.panel-interactive` (Images: `.image-tile`), and in the list's head (`.view-header`) the primary button (`button.view-header-primary`: "New template", "New block", "Add images", "New category", "New language") and the Display, Sort and Filter buttons (`button.view-header-button`, each opening a `.view-header-menu` portalled to the body: layout toggle List / Cards / Timeline, sort rows as `menuitemradio`, `.filter-row` chips for tags or categories). Find a head button by its lucide icon (`.lucide-panels-top-left`, `.lucide-arrow-up-down`, `.lucide-filter`) — its label is translated and hidden in narrow areas.
+**Collections** (Templates, Building blocks, Symbols, Images, Categories, Tags, Lexicon) share one layout: heading `h1.entry-view-title`, search `input.list-toolbar-input`, items as `.panel-interactive` (Images: `.image-tile`), and in the list's head (`.view-header`) the primary button (`button.view-header-primary`: "New template", "New building block", "Add images", "New category", "New language") and the Display, Sort and Filter buttons (`button.view-header-button`, each opening a `.view-header-menu` portalled to the body: layout toggle List / Cards / Timeline, sort rows as `menuitemradio`, `.filter-row` chips for tags or categories). Find a head button by its lucide icon (`.lucide-panels-top-left`, `.lucide-arrow-up-down`, `.lucide-filter`) — its label is translated and hidden in narrow areas.
 
 **Creating an entry:** `button.view-header-primary` ("New entry") in a view's head, the "+" in the left list's head (creates in the view it shows), or the rail's "Create new" plus.
 
@@ -222,7 +222,7 @@ Every view button also carries `data-view-id` — the only stable handle for a u
 await mcp.call_tool("click", { selector: '.left-sidebar-rail [data-view-id="journal"]' });
 await mcp.call_tool("click", { selector: "main .view-header-primary" });   // the view's "New entry"
 // The entry exists at once (it is already in the left list as "Untitled Entry") and is open in
-// edit mode: title input, editor toolbar, .ProseMirror, a "+ Add block" button.
+// edit mode: title input, editor toolbar, .ProseMirror, a "+ Add building block" button.
 // It starts in the first category of the view (the category's start template applies).
 
 // 2. Title and body
@@ -244,7 +244,7 @@ await mcp.call_tool("eval", { expression: "document.querySelector('.ProseMirror'
 ```
 
 ### Blocks of an entry
-The content is a stack of blocks (`.block-stack-item`, each a `.block-frame` with `.block-frame-header` — grip, label, "…" `.block-frame-menu` — and `.block-frame-body`). What a block can do comes from its type alone (see `Documentation/architecture/blocks.md`): "Add block" lists every type's offer; the "…" menu holds its actions while editing, a type's settings are a `.block-settings-bar` below `.block-frame-header` (toolbar buttons with `aria-pressed`; a symbol's name in its `aria-label`), the properties panel's "Actions" section the read-mode ones. Block-given values — info line in lists, rows in the properties panel marked with the small "Blocks" icon, block tags — appear only where a type delivers them.
+The content is a stack of blocks (`.block-stack-item`, each a `.block-frame`; while editing, pointing at it brings up `.block-gutter` — "+" and the drag grip — and the floating bar `.block-toolbar`, which holds the block's name, its settings and the "…" menu). What a block can do comes from its type alone (see `Documentation/architecture/blocks.md`): "Add building block" lists every type's offer; the "…" menu holds its actions while editing, a type's settings sit in the `.block-toolbar` — those that do not fit behind its "More settings" button (`icon=sliders-horizontal`) — (toolbar buttons with `aria-pressed`; a symbol's name in its `aria-label`), the properties panel's "Actions" section the read-mode ones. Block-given values — info line in lists, rows in the properties panel marked with the small "Building blocks" icon, block tags — appear only where a type delivers them.
 
 A block this version cannot read (`.block-unreadable`) shows only a notice instead of its content — a newer data version or unknown type ("from a newer version"), or damaged data ("cannot be read"). To see it, write a block with a data version above its type's into an entry's content through the store, e.g. `data-block-v="99"` on an existing section, and reopen the entry: the notice must show, nothing of the block's content, and the search must not find its words. Undo it by removing the attribute again. Report it as a fault if any content of such a block shows, in the app or in an export.
 

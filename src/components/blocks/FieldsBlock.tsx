@@ -43,7 +43,7 @@ export default function FieldsBlock({ block, isEditing, onBlockChange, onPersist
   if (elements.length === 0) return null;
 
   return (
-    <div className={isEditing ? 'block-fields block-fields--edit' : 'block-fields'}>
+    <div className={isEditing ? 'block-fields block-fields--edit' : 'block-fields block-fields--list'}>
       {elements.map((element) => {
         const kind = elementKind(element);
         const isText = kind.textEditor === true;

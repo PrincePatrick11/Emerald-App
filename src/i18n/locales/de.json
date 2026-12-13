@@ -85,7 +85,7 @@
     "taskDeleted": "Aufgabe gelöscht",
     "categoryDeleted": "Kategorie gelöscht",
     "tagDeleted": "Tag gelöscht",
-    "blockDefinitionDeleted": "Block gelöscht",
+    "blockDefinitionDeleted": "Baustein gelöscht",
     "templateDeleted": "Vorlage gelöscht",
     "languageDeleted": "Sprache gelöscht",
     "imageDeleted": "Bild gelöscht",
@@ -102,7 +102,7 @@
       "category": "Kategorie",
       "tag": "Tag",
       "template": "Vorlage",
-      "block": "Block",
+      "block": "Baustein",
       "language": "Sprache",
       "image": "Bild"
     }
@@ -114,7 +114,7 @@
     "categories": "Kategorien",
     "images": "Bilder",
     "trash": "Papierkorb",
-    "blocks": "Blöcke",
+    "blocks": "Bausteine",
     "templates": "Vorlagen",
     "lexicon": "Lexikon",
     "practice": "Praxis",
@@ -139,23 +139,38 @@
     "placeholder": "Beginne deine Aufzeichnung..."
   },
   "blocks": {
-    "add": "Block hinzufügen",
-    "actions": "Block-Aktionen",
-    "settings": "Block-Einstellungen",
+    "add": "Baustein hinzufügen",
+    "actions": "Baustein-Aktionen",
+    "settings": "Baustein-Einstellungen",
+    "moreSettings": "Weitere Einstellungen",
     "dragToMove": "Ziehen zum Verschieben",
-    "sidebarTitle": "Blöcke",
+    "sidebarTitle": "Bausteine",
     "actionsTitle": "Aktionen",
     "hide": "Ausblenden",
     "show": "Anzeigen",
     "hiddenHint": "Ausgeblendet — im Lesemodus nicht sichtbar",
-    "rename": "Umbenennen",
-    "showTitle": "Titel im Lesemodus zeigen",
-    "jumpTo": "Zum Block springen",
-    "remove": "Block entfernen",
-    "unknown": "Unbekannter Block ({{type}})",
+    "editTitle": "Titel …",
+    "titlePlaceholder": "Titel",
+    "display": {
+      "align": "Ausrichtung",
+      "alignLeft": "Links",
+      "alignCenter": "Mittig",
+      "alignRight": "Rechts",
+      "size": "Größe",
+      "sizeSmall": "Klein",
+      "sizeMedium": "Mittel",
+      "sizeLarge": "Groß",
+      "sizeWide": "Breit",
+      "view": "Darstellung im Lesen",
+      "viewFull": "Vollständig",
+      "viewPicture": "Nur das Bild"
+    },
+    "jumpTo": "Zum Baustein springen",
+    "remove": "Baustein entfernen",
+    "unknown": "Unbekannter Baustein ({{type}})",
     "unreadable": {
-      "newer": "Dieser Block stammt aus einer neueren Version von Emerald. Aktualisiere die App, um ihn zu sehen.",
-      "broken": "Dieser Block kann nicht gelesen werden: Seine Daten sind beschädigt. Er bleibt, wie er ist."
+      "newer": "Dieser Baustein stammt aus einer neueren Version von Emerald. Aktualisiere die App, um ihn zu sehen.",
+      "broken": "Dieser Baustein kann nicht gelesen werden: Seine Daten sind beschädigt. Er bleibt, wie er ist."
     },
     "types": {
       "text": {
@@ -169,8 +184,8 @@
       },
       "sigil": {
         "label": "Sigille",
-        "description": "Rechner, Zeichnung und Ladung einer Sigille — jeden Teil in der Leiste oben im Block ein- oder ausschalten. Geladen verbirgt sie Rechner und Zeichnung und sperrt den Eintrag oder nur diese Sigille.",
-        "noParts": "Alle Teile sind ausgeschaltet — schalte sie in der Leiste oben im Block ein.",
+        "description": "Rechner, Zeichnung und Ladung einer Sigille — jeden Teil in der Leiste des Bausteins ein- oder ausschalten. Geladen verbirgt sie Rechner und Zeichnung und sperrt den Eintrag oder nur diese Sigille.",
+        "noParts": "Alle Teile sind ausgeschaltet — schalte sie in der Leiste des Bausteins ein.",
         "locksEntry": "Eine geladene Sigille sperrt diesen Eintrag — erst entladen",
         "parts": {
           "calc": "Rechner",
@@ -230,18 +245,22 @@
       },
       "moon": {
         "label": "Mondphase",
-        "description": "Die Mondphase zu einem Zeitpunkt – dem Erstellungstag des Eintrags oder einem eigenen, in der Leiste oben im Block wählbar.",
-        "outsideEntry": "Zeigt im Eintrag die Mondphase seines Erstellungstags."
+        "description": "Die Mondphase zu einem Zeitpunkt – dem Erstellungstag des Eintrags oder einem eigenen, in der Leiste des Bausteins wählbar.",
+        "outsideEntry": "Zeigt im Eintrag die Mondphase seines Erstellungstags.",
+        "viewShort": "Kurz",
+        "viewLarge": "Groß"
       },
       "astro": {
         "label": "Astrologie",
-        "description": "Wo Sonne, Mond und Planeten zu einem Zeitpunkt stehen – Zeichen und Grad, ℞ für rückläufig – und der Planet des Wochentags. Jede Zeile und den Zeitpunkt in der Leiste oben im Block wählen.",
+        "description": "Wo Sonne, Mond und Planeten zu einem Zeitpunkt stehen – Zeichen und Grad, ℞ für rückläufig – und der Planet des Wochentags. Jede Zeile und den Zeitpunkt in der Leiste des Bausteins wählen.",
         "outsideEntry": "Zeigt im Eintrag, wo die Himmelskörper zu seinem Erstellungszeitpunkt stehen.",
-        "nothingOn": "Alle Werte sind ausgeschaltet – schalte sie in der Leiste oben im Block ein.",
+        "nothingOn": "Alle Werte sind ausgeschaltet – schalte sie in der Leiste des Bausteins ein.",
         "weekday": "Tagesplanet",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
-        "weekdayValue": "{{weekday}} · {{planet}}"
+        "weekdayValue": "{{weekday}} · {{planet}}",
+        "viewList": "Liste",
+        "viewBand": "Band"
       },
       "bindrune": {
         "label": "Binderune",
@@ -288,7 +307,7 @@
       "readOnly": "Komplett schreibgeschützt",
       "readOnlyHint": "Auch im Lesemodus nichts abhaken oder umschalten",
       "uses": {
-        "label": "Außerhalb des Blocks zeigen",
+        "label": "Außerhalb des Bausteins zeigen",
         "info": "Infozeile",
         "infoHint": "Wert in Listen und Ansichten neben dem Datum zeigen",
         "panel": "Seitenleiste",
@@ -299,13 +318,13 @@
       }
     },
     "library": {
-      "defaultName": "Neuer Block",
-      "untitled": "Unbenannter Block",
-      "newBlock": "Neuer Block",
-      "builtIn": "Standard-Blöcke",
-      "custom": "Eigene Blöcke",
+      "defaultName": "Neuer Baustein",
+      "untitled": "Unbenannter Baustein",
+      "newBlock": "Neuer Baustein",
+      "builtIn": "Standard-Bausteine",
+      "custom": "Eigene Bausteine",
       "name": "Name",
-      "namePlaceholder": "Name des Blocks",
+      "namePlaceholder": "Name des Bausteins",
       "fields": "Felder",
       "addField": "Feld hinzufügen",
       "removeField": "Feld entfernen",
@@ -422,7 +441,7 @@
     "cancel": "Abbrechen",
     "delete": "Löschen",
     "edit": "Bearbeiten",
-    "lockedByBlock": "Ein Block sperrt diesen Eintrag",
+    "lockedByBlock": "Ein Baustein sperrt diesen Eintrag",
     "editing": "wird bearbeitet…",
     "confirm": "Bestätigen",
     "editLink": "Link bearbeiten",
@@ -938,7 +957,7 @@
     "goneHint": "Das Bild wurde gelöscht oder fehlt",
     "roles": {
       "cover": "Titelbild",
-      "default": "Block-Vorgabe",
+      "default": "Baustein-Vorgabe",
       "drawing": "Zeichnung",
       "background": "Hintergrund"
     },
@@ -1020,9 +1039,9 @@
     "cropZoom": "Zoom",
     "cropHint": "Ziehen verschiebt das Bild, Mausrad oder Regler zoomen.",
     "cropApply": "Übernehmen",
-    "fromBlock": "Vom Block „{{name}}“",
-    "fromBlockUnnamed": "Von einem Block",
-    "fromBlockFixed": "Vom Block „{{name}}“ festgelegt – hier nicht änderbar"
+    "fromBlock": "Vom Baustein „{{name}}“",
+    "fromBlockUnnamed": "Von einem Baustein",
+    "fromBlockFixed": "Vom Baustein „{{name}}“ festgelegt – hier nicht änderbar"
   },
   "filters": {
     "all": "Alle",
@@ -1337,6 +1356,8 @@
     "openEntriesInHint": "Ob ein bestehender Eintrag beim Öffnen zum Lesen erscheint oder gleich zum Bearbeiten.",
     "openEntriesInView": "Zum Lesen",
     "openEntriesInEdit": "Zum Bearbeiten",
+    "readableLineLength": "Lesbare Zeilenlänge",
+    "readableLineLengthHint": "Ein Eintrag steht mittig in einer gut lesbaren Spalte – Titelbild, Titel, Tags und Bausteine. Aus: volle Breite.",
     "wordCount": "Wortzähler zeigen",
     "wordCountHint": "Wörter und Zeichen unter dem Text, während du schreibst.",
     "confirmExternalLinks": "Vor Weblinks nachfragen",
@@ -1462,7 +1483,7 @@
     "selectAll": "Alle auswählen",
     "deselectAll": "Auswahl aufheben",
     "categories": "Kategorien",
-    "blockDefinitions": "Blöcke",
+    "blockDefinitions": "Bausteine",
     "templates": "Vorlagen",
     "languages": "Sprachen",
     "deleteSelected": "Ausgewählte löschen ({{count}})",
@@ -1723,8 +1744,8 @@
       "description": "Speichere wiederkehrende Abläufe als Vorlage."
     },
     "blocks": {
-      "title": "Noch keine Blöcke",
-      "description": "Bausteine, die du in Einträgen wiederverwendest."
+      "title": "Noch keine eigenen Bausteine",
+      "description": "Selbst gebaute Bausteine, die du in Einträgen wiederverwendest."
     },
     "tags": {
       "title": "Noch keine Tags",
@@ -1885,12 +1906,12 @@
       "pdf": "Zum Lesen und Drucken; mehrere Einträge in einer Datei, jeder auf einer neuen Seite.",
       "html": "Eine Datei für jeden Browser – mit Suche, Gliederung und Verweisen zwischen den Einträgen; mehrere Einträge mit Seitenleiste nach Kategorien.",
       "markdown": "Reiner Text für andere Programme; ohne Bilder.",
-      "emerald": "Zum Weitergeben an ein anderes Emerald – mit Bildern, Kategorien, Tags und eigenen Blöcken."
+      "emerald": "Zum Weitergeben an ein anderes Emerald – mit Bildern, Kategorien, Tags und eigenen Bausteinen."
     },
     "vaultHint": "Speichert den Vault mit Bildern als .vault.emerald-Datei; einspielen geht über Importieren.",
     "templateOnlyEmerald": "Eine Vorlage lässt sich nur als .emerald exportieren.",
-    "blockDefinitions": "Eigene Blöcke mitnehmen",
-    "blockDefinitionsHint": "Die Vorlagen der eigenen Blöcke, die die Einträge benutzen – im Ziel landen sie unter „Blöcke“.",
+    "blockDefinitions": "Eigene Bausteine mitnehmen",
+    "blockDefinitionsHint": "Die eigenen Bausteine, die die Einträge benutzen – im Ziel landen sie unter „Bausteine“.",
     "typography": {
       "label": "Schrift",
       "hint": "Für Titel und Text der Einträge. Eine Schrift der App wird in die Datei eingebettet.",
@@ -1902,7 +1923,7 @@
     "show": {
       "label": "Im Kopf des Eintrags",
       "properties": "Eigenschaften",
-      "propertiesHint": "Kategorie und Tags im Kopf des Eintrags. Die Felder der Blöcke bleiben.",
+      "propertiesHint": "Kategorie und Tags im Kopf des Eintrags. Die Felder der Bausteine bleiben.",
       "date": "Datum",
       "emoji": "Emoji des Eintrags"
     },
@@ -1948,7 +1969,7 @@
     "settings": "Einstellungen der Ansicht",
     "name": "Name",
     "infoLine": "Infozeile",
-    "infoLineHint": "Was Blöcke zu Zeilen und Karten beitragen, etwa das Zieldatum einer Sigille. Die linke Liste zeigt es immer knapp.",
+    "infoLineHint": "Was Bausteine zu Zeilen und Karten beitragen, etwa das Zieldatum einer Sigille. Die linke Liste zeigt es immer knapp.",
     "infoShort": "Knapp",
     "infoLong": "Ausführlich",
     "allHasNoFilter": "„Alle Einträge“ zeigt jeden Eintrag und hat keinen Filter.",

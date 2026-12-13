@@ -39,7 +39,7 @@ export const OWNER: Record<BlockOwnerKind, { column: 'entry_id' | 'template_id';
 };
 
 /** The columns a block is read with. */
-const ROW_COLUMNS = 'id, position, type, version, hidden, title, show_title, config, data, attrs, html';
+const ROW_COLUMNS = 'id, position, type, version, hidden, title, config, data, attrs, html';
 
 /** Bound values per `IN (…)` list — far below SQLite's limit. */
 const ID_CHUNK = 500;
@@ -205,13 +205,13 @@ function blockStatements(owner: BlockOwner, block: BlockInstance, position: stri
   const { column } = OWNER[owner.kind];
   const row = toBlockRow(block);
   const statements: Statement[] = [[
-    `INSERT INTO blocks (id, ${column}, position, type, version, hidden, title, show_title, config, data, attrs, html, text, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+    `INSERT INTO blocks (id, ${column}, position, type, version, hidden, title, config, data, attrs, html, text, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
      ON CONFLICT (${column}, id) DO UPDATE SET
        position = excluded.position, type = excluded.type, version = excluded.version, hidden = excluded.hidden,
-       title = excluded.title, show_title = excluded.show_title, config = excluded.config, data = excluded.data,
+       title = excluded.title, config = excluded.config, data = excluded.data,
        attrs = excluded.attrs, html = excluded.html, text = excluded.text, updated_at = excluded.updated_at`,
-    [row.id, owner.id, position, row.type, row.version, row.hidden, row.title, row.show_title, row.config, row.data,
+    [row.id, owner.id, position, row.type, row.version, row.hidden, row.title, row.config, row.data,
       row.attrs, row.html, row.text, now],
   ], [
     `DELETE FROM block_refs WHERE block_row = (SELECT row_id FROM blocks WHERE ${column} = $1 AND id = $2)`,

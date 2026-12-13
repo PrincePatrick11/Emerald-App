@@ -106,8 +106,6 @@ export const fieldsBlockType: BlockTypeDef = {
   descriptionKey: blockTypeTextKey(FIELDS_BLOCK_TYPE, 'description'),
   group: 'fields',
   dataVersion: 1,
-  // A single field carries its label in the row anyway.
-  defaultShowTitle: false,
   presets: FIELD_PRESETS,
   isBroken: (block) => parseFields(block).broken,
   // Its fields whose kind is a text editor are editors of the stack's, under the element's ID.

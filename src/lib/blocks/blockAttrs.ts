@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { BLOCK_ATTR, type BlockAttrName, type BlockInstance } from './types';
-import { blockInstanceName, registeredBlockType, type BlockTypeDef } from './blockTypes';
+import { blockInstanceName, registeredBlockType } from './blockTypes';
 import { valueLabel, type BlockGlyph } from './blockType';
 
 /**
@@ -16,6 +16,11 @@ export function isBlockHidden(block: BlockInstance): boolean {
 /** The instance's own title, or `null` for "type name". */
 export function customBlockTitle(block: BlockInstance): string | null {
   return block.attrs[BLOCK_ATTR.title]?.trim() || null;
+}
+
+/** The attribute value for a title as typed: trimmed, `null` (no attribute) when empty. */
+export function blockTitleAttrValue(title: string): string | null {
+  return title.trim() || null;
 }
 
 /**
@@ -59,27 +64,10 @@ export function hiddenAttrValue(hidden: boolean): string | null {
   return hidden ? '1' : null;
 }
 
-/** Does the block show its title in read mode? The instance beats the type's default. */
-export function showsTitleInRead(block: BlockInstance, meta: BlockTypeDef | undefined = registeredBlockType(block)): boolean {
-  const value = block.attrs[BLOCK_ATTR.showTitle];
-  if (value === '1') return true;
-  if (value === '0') return false;
-  return meta?.defaultShowTitle ?? false;
-}
-
 /** Copy of the block with the attribute set; `null` removes it. */
 export function withBlockAttr(block: BlockInstance, name: BlockAttrName, value: string | null): BlockInstance {
   const attrs = { ...block.attrs };
   if (value === null) delete attrs[name];
   else attrs[name] = value;
   return { ...block, attrs };
-}
-
-/**
- * The attribute value for "title in read mode: `show`". If it equals the
- * type's default, the attribute is dropped — a text block whose switch is
- * back at the default is then saved without a wrapper again.
- */
-export function showTitleAttrValue(show: boolean, meta: BlockTypeDef | undefined): string | null {
-  return show === (meta?.defaultShowTitle ?? false) ? null : show ? '1' : '0';
 }

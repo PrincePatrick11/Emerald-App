@@ -4,6 +4,7 @@ import {
   BINDRUNE_BLOCK_TYPE, bindruneDrawing, bindruneSigns, createBindruneBlock,
   isBindruneBroken, parseBindrune, runeNameKey, shownRunes,
 } from '../bindrune';
+import { figureDisplay } from '../figureDisplay';
 import { drawingImage } from '../paint';
 import { htmlPlainText } from '../plainText';
 import { RuneIcon } from '../../runeIcon';
@@ -69,8 +70,6 @@ export const bindruneBlockType: BlockTypeDef = {
   descriptionKey: DESCRIPTION_KEY,
   group: 'runes',
   dataVersion: 1,
-  // Its parts carry their own headings.
-  defaultShowTitle: false,
   presets: [{
     id: 'bindrune', labelKey: LABEL_KEY, descriptionKey: DESCRIPTION_KEY,
     icon: RuneIcon, group: 'runes', create: createBindruneBlock,
@@ -88,4 +87,6 @@ export const bindruneBlockType: BlockTypeDef = {
   searchText: bindruneSearchText,
   refs: bindruneRefs,
   actions: BINDRUNE_ACTIONS,
+  // "The picture alone": the drawing without the runes' names.
+  display: figureDisplay({ align: 'left', size: 'large', pictureView: true }),
 };

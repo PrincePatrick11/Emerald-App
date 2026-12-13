@@ -140,7 +140,7 @@ export async function rebuildLinks(db: Database): Promise<void> {
   let after = 0;
   for (;;) {
     const page = await db.select<(StoredBlockRow & { row_id: number; entry_id: string })[]>(
-      `SELECT row_id, entry_id, id, type, version, hidden, title, show_title, config, data, attrs, html
+      `SELECT row_id, entry_id, id, type, version, hidden, title, config, data, attrs, html
          FROM blocks WHERE entry_id IS NOT NULL AND row_id > $1 ORDER BY row_id LIMIT ${REBUILD_PAGE}`,
       [after],
     );

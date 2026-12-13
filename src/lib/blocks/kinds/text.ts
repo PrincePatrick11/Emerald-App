@@ -14,7 +14,6 @@ export const textBlockType: BlockTypeDef = {
   descriptionKey: blockTypeTextKey(TEXT_BLOCK_TYPE, 'description'),
   group: 'text',
   dataVersion: 1,
-  defaultShowTitle: false,
   presets: [{ id: 'text', labelKey: blockTypeTextKey(TEXT_BLOCK_TYPE, 'label'), descriptionKey: blockTypeTextKey(TEXT_BLOCK_TYPE, 'description'), icon: Type, group: 'text', create: () => createTextBlock() }],
   searchText: (block) => htmlPlainText(block.html),
   refs: (block, report) => report.markup(block.html),

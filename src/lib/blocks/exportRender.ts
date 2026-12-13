@@ -1,5 +1,5 @@
 import { escapeHtml } from '../internalLinkHtml';
-import { isBlockHidden, showsTitleInRead } from './blockAttrs';
+import { customBlockTitle, isBlockHidden } from './blockAttrs';
 import { parseBlocks } from './blockHtml';
 import { phraseText, valueLabel, type PhraseT, type BlockExportFormat, type BlockExportPart, type BlockExportValue, type ExportContext } from './blockType';
 import { blockReadState, entryEffects, resolveBlockType, UNREADABLE_NOTICE } from './blockTypes';
@@ -20,7 +20,7 @@ import { entryDate } from './toolkit';
  * - a type without an export of its own shows its markup (the text block),
  * - a block this app cannot read (`blockReadState`) shows the notice read
  *   mode shows, never what it holds,
- * - the block title appears as a heading where read mode shows it,
+ * - a block's own title, where it has one, appears as a heading,
  * - a block that ends up empty in the process is missing entirely.
  *
  * What comes out is plain HTML without `<section>`: the usual export steps
@@ -172,7 +172,9 @@ export async function renderBlocksForExport(
     let body = await bodyHtml(block, ctx, text);
     if (!body.trim()) continue;
     if (covered) body = coveredHtml(concealed.get(block.id) ?? null, body, text);
-    const title = showsTitleInRead(block) ? `<h3>${escapeHtml(text.title(block))}</h3>` : '';
+    // A block's heading is its own title, where it has one — as on the page.
+    const own = customBlockTitle(block);
+    const title = own ? `<h3>${escapeHtml(own)}</h3>` : '';
     parts.push(title + body);
   }
   return parts.join('');

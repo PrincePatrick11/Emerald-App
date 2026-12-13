@@ -1,4 +1,4 @@
-import type { BlockActionDef, BlockCopyContext, BlockInstanceName, BlockPreset, BlockSettingDef, BlockTypeDef, ReadContext } from './blockType';
+import { DISPLAY_KEY_PREFIX, type BlockActionDef, type BlockCopyContext, type BlockInstanceName, type BlockPreset, type BlockSettingDef, type BlockTypeDef, type ReadContext } from './blockType';
 import { blockDataVersion, withDataVersion, type RefReporter } from './toolkit';
 import type { BlockInstance } from './types';
 import { localIsoDay } from '../helpers';
@@ -40,6 +40,8 @@ let effectChecks: ((content: string) => boolean)[] | null = null;
 /** Adds a type. Built-in ones register below; the ID must be new. */
 export function registerBlockType(def: BlockTypeDef): void {
   if (BLOCK_TYPES.has(def.id)) throw new Error(`block type ${def.id} is already registered`);
+  const reserved = def.settings?.find((setting) => setting.key.startsWith(DISPLAY_KEY_PREFIX));
+  if (reserved) throw new Error(`block type ${def.id}: setting key ${reserved.key} uses the reserved prefix ${DISPLAY_KEY_PREFIX}`);
   BLOCK_TYPES.set(def.id, def);
   preChecks = null;
   effectChecks = null;

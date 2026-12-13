@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff, CopyPlus, GripVertical, MoreHorizontal, Pencil, Plus, Puzzle } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
@@ -9,11 +9,12 @@ import { useAreaBlockSession, useBlockSessionStore, useSelectedBlockId, type Blo
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import BlockGlyph from './BlockGlyph';
+import BlockTitleField from './BlockTitleField';
 import { usePointerReorder } from '../../hooks/usePointerReorder';
 import { sidebarRowStateClasses } from '../../lib/styleClasses';
 import { blockActionsOf, resolveBlockType, type BlockTypeDef } from '../../lib/blocks/blockTypes';
 import {
-  blockIcon, blockLabel, blockTypeLabel, customBlockTitle, hiddenAttrValue, isBlockHidden, showsTitleInRead, showTitleAttrValue,
+  blockIcon, blockLabel, blockTitleAttrValue, blockTypeLabel, customBlockTitle, hiddenAttrValue, isBlockHidden,
 } from '../../lib/blocks/blockAttrs';
 import { BLOCK_ATTR, type BlockInstance } from '../../lib/blocks/types';
 import { BLOCK_SIDEBAR_VIEWS } from './blockSidebarViews';
@@ -36,8 +37,8 @@ function BlockSettingsBox({ children, className = '' }: { children: ReactNode; c
 
 /**
  * The block management of the opened entry in its properties window:
- * in edit mode a list with handle, eye and menu (rename, title in
- * read mode, duplicate, remove); in read mode
+ * in edit mode a list with handle, eye and menu (rename,
+ * duplicate, remove); in read mode
  * an outline of the visible blocks (`BlockOutline`), whose rows jump to the
  * block, and only if there is more than one. If a
  * block type brings settings (`blockSidebarViews.ts`), a click on
@@ -206,17 +207,11 @@ function BlockManager({ session }: { session: BlockSession }) {
   }, [selection, session.sessionId, setSectionOpen, listRef]);
 
   const openRowMenu = (e: MouseEvent, block: BlockInstance, meta: BlockTypeDef | undefined) => {
-    const showsTitle = showsTitleInRead(block, meta);
     setMenu({
       x: e.clientX,
       y: e.clientY,
       actions: [
-        { label: t('blocks.rename'), icon: <Pencil size={12} />, onClick: () => setRenamingId(block.id) },
-        {
-          label: t('blocks.showTitle'),
-          checked: showsTitle,
-          onClick: () => api.setAttr(block.id, BLOCK_ATTR.showTitle, showTitleAttrValue(!showsTitle, meta)),
-        },
+        { label: t('blocks.editTitle'), icon: <Pencil size={12} />, onClick: () => setRenamingId(block.id) },
         ...typeBlockActions(t, block, (actionId) => api.runAction(block.id, actionId)),
         ...commonBlockActions(t, meta, {
           duplicate: () => api.duplicate(block.id),
@@ -245,7 +240,7 @@ function BlockManager({ session }: { session: BlockSession }) {
                 renaming={renamingId === block.id}
                 onRenamed={(title) => {
                   setRenamingId(null);
-                  if (title !== undefined) api.setAttr(block.id, BLOCK_ATTR.title, title.trim() || null);
+                  if (title !== undefined) api.setAttr(block.id, BLOCK_ATTR.title, blockTitleAttrValue(title));
                 }}
                 selected={selected}
                 isDragging={draggingId === block.id}
@@ -295,7 +290,6 @@ function ManagerRow({
   block, label, typeLabel, renaming, onRenamed, selected, isDragging, onGripPointerDown, onActivate, onToggleHidden, onOpenMenu, settings,
 }: ManagerRowProps) {
   const { t } = useTranslation();
-  const cancelledRef = useRef(false);
   const hidden = isBlockHidden(block);
   const glyph = blockIcon(block) ?? Puzzle;
 
@@ -319,16 +313,10 @@ function ManagerRow({
         {renaming ? (
           <>
             <BlockGlyph icon={glyph} size={14} />
-            <input
-              autoFocus
-              defaultValue={customBlockTitle(block) ?? ''}
+            <BlockTitleField
+              title={customBlockTitle(block)}
               placeholder={typeLabel}
-              onFocus={() => { cancelledRef.current = false; }}
-              onBlur={(e) => onRenamed(cancelledRef.current ? undefined : e.currentTarget.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur();
-                if (e.key === 'Escape') { cancelledRef.current = true; e.currentTarget.blur(); }
-              }}
+              onDone={onRenamed}
               className="block-row-rename flex-1 min-w-0 bg-transparent text-[13px] text-secondary outline-none selectable"
             />
           </>

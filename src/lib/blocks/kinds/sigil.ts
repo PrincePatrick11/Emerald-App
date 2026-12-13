@@ -1,5 +1,6 @@
 import { CalendarClock, Sparkles, Wallpaper } from 'lucide-react';
 import type { BlockActionDef, BlockExportPart, BlockTypeDef, ExportContext, ReadContext } from '../blockType';
+import { figureDisplay } from '../figureDisplay';
 import type { ListInfoPart } from '../listInfo';
 import { drawingImage } from '../paint';
 import { htmlPlainText } from '../plainText';
@@ -136,8 +137,6 @@ export const sigilBlockType: BlockTypeDef = {
   descriptionKey: sigilTextKey('description'),
   group: 'sigil',
   dataVersion: 1,
-  // Its parts carry their own headings.
-  defaultShowTitle: false,
   presets: [{
     id: 'sigil', labelKey: sigilTextKey('label'), descriptionKey: sigilTextKey('description'),
     icon: Sparkles, group: 'sigil', create: createSigilBlock,
@@ -177,4 +176,6 @@ export const sigilBlockType: BlockTypeDef = {
   withoutLink: sigilWithoutLink,
   actions: SIGIL_ACTIONS,
   settings: SIGIL_SETTINGS,
+  // "The picture alone": the drawing without calculator and charge.
+  display: figureDisplay({ align: 'left', size: 'large', pictureView: true }),
 };

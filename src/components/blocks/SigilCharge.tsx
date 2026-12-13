@@ -80,7 +80,7 @@ function ChargeReader({ charge, hides, onPersist }: {
         {dateText ?? <span className="block-field-hint">{t(sigilTextKey('noTargetDate'))}</span>}
       </BlockFieldRow>
       <Technique html={charge.technique} />
-      <p className={`block-sigil-status ${charge.loaded ? 'block-sigil-status--loaded' : ''}`}>
+      <p className={`block-sigil-status type-caption ${charge.loaded ? 'block-sigil-status--loaded' : ''}`}>
         <Zap size={12} className="flex-shrink-0" />
         <span>{chargeStatus(t, charge, dateText)}</span>
       </p>

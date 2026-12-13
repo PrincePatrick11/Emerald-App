@@ -60,7 +60,7 @@ function CalcReader({ calc, locked }: { calc: SigilCalcData; locked: boolean }) 
   return (
     <div className="space-y-3">
       {locked && <p className="block-field-hint">{t(sigilTextKey('locked'))}</p>}
-      {calc.intention.trim() && <p className="block-sigil-intention whitespace-pre-wrap">{calc.intention}</p>}
+      {calc.intention.trim() && <p className="type-body whitespace-pre-wrap">{calc.intention}</p>}
       <LetterBank calc={calc} />
     </div>
   );

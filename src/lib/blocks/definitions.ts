@@ -20,13 +20,10 @@ import { BLOCK_ATTR, type BlockInstance } from './types';
  * and nothing in an entry or template ever changes because of a definition.
  */
 
-/** The display rules of a definition: those of the field block plus the title in read mode. */
-export interface DefinitionDisplay extends DisplayRules {
-  /** Becomes the instance attribute `data-block-show-title` on insertion — changeable per block. */
-  showTitle: boolean;
-}
+/** The display rules of a definition: those of the field block, copied into each block made from it. */
+export type DefinitionDisplay = DisplayRules;
 
-export const DEFAULT_DEFINITION_DISPLAY: DefinitionDisplay = { ...DEFAULT_DISPLAY, showTitle: true };
+export const DEFAULT_DEFINITION_DISPLAY: DefinitionDisplay = { ...DEFAULT_DISPLAY };
 
 /** The emoji of a new definition — also the column default in `schema.ts`. */
 export const DEFAULT_DEFINITION_ICON = '🧩';
@@ -81,14 +78,7 @@ export function parseDefinitionElements(raw: unknown): ElementDef[] {
 }
 
 export function parseDefinitionDisplay(raw: unknown): DefinitionDisplay {
-  const parsed = parseJsonText(raw);
-  const showTitle = typeof parsed === 'object' && parsed !== null && 'showTitle' in parsed
-    ? (parsed as { showTitle: unknown }).showTitle
-    : undefined;
-  return {
-    ...parseDisplay(parsed),
-    showTitle: typeof showTitle === 'boolean' ? showTitle : DEFAULT_DEFINITION_DISPLAY.showTitle,
-  };
+  return parseDisplay(parseJsonText(raw));
 }
 
 /**
@@ -177,10 +167,6 @@ export function remapDefinitionDefaults(
   return typeof rawElements === 'string' ? JSON.stringify(remapped) : remapped;
 }
 
-function blockDisplay(display: DefinitionDisplay): DisplayRules {
-  return { readHideEmpty: display.readHideEmpty, readOnly: display.readOnly };
-}
-
 /**
  * The elements' prefills — what a new copy receives, each as its kind makes
  * a value or a slot of it (a checklist's items with IDs of their own).
@@ -205,15 +191,13 @@ export function instantiateDefinition(def: BlockDefinition, text: FallbackText):
   const attrs: Record<string, string> = {
     [BLOCK_ATTR.config]: JSON.stringify({
       elements: elements.map(elementForCopy),
-      display: blockDisplay(def.display),
+      display: def.display,
       name: def.name,
       icon: def.icon,
       // Where the copy came from — a note for the `.emerald` export, not a link.
       definition: def.id,
     }),
   };
-  // The field block's default is "without title"; only the deviation becomes an attribute.
-  if (def.display.showTitle) attrs[BLOCK_ATTR.showTitle] = '1';
   const block: BlockInstance = { id: generateId(), type: FIELDS_BLOCK_TYPE, html: '', attrs };
   const prefilled = withPrefills(parseFields(block), elements);
   return prefilled.filled ? serializeFields(block, prefilled.model, text) : block;

@@ -38,7 +38,7 @@ export function addBlockActions(
 /**
  * What the block's type brings to its menu while editing: its actions
  * (`BlockTypeDef.actions`, carried out by the mounted view through `run`).
- * Its settings are not here but in the bar at the top of the block (`BlockSettingsBar`).
+ * Its settings are not here but in the block's floating bar (`BlockToolbar`).
  */
 export function typeBlockActions(t: TFunction, block: BlockInstance, run: (actionId: string) => void): ContextMenuAction[] {
   const actions: ContextMenuAction[] = blockActionsOf(block, { reading: false }).map((action) => {

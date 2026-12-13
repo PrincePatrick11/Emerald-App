@@ -237,6 +237,15 @@ const MIGRATIONS: Migration[] = [
       await rebuildLinks(db);
     },
   },
+  {
+    // A block's title shows whenever it has one (#315): the switch
+    // "show title in read mode" is gone, and its column with it.
+    version: 107,
+    name: 'blocks_drop_show_title',
+    up: async (db) => {
+      await db.execute('ALTER TABLE blocks DROP COLUMN show_title');
+    },
+  },
 ];
 
 /**

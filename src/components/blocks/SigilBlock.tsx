@@ -2,10 +2,12 @@ import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sigilDrawingProfile, type CanvasBackground } from '../editors/canvas';
 import {
-  shownSigilPartList, shownSigilParts, sigilPartBlock, sigilPartId, sigilPartLabelKey, sigilTextKey, withSigilPart,
+  shownSigilPartList, shownSigilParts, sigilCharge, sigilPartBlock, sigilPartId, sigilPartLabelKey, sigilTextKey, withSigilPart,
   type SigilPartName,
 } from '../../lib/blocks/sigil';
 import { withBlockBackground } from '../../lib/blocks/toolkit';
+import { blockDisplayOf } from '../../lib/blocks/display';
+import { FIGURE_VIEWS } from '../../lib/blocks/figureDisplay';
 import type { BlockInstance } from '../../lib/blocks/types';
 import DrawingBlock from './DrawingBlock';
 import { inkFor, INK_PALETTE } from './drawingInk';
@@ -57,6 +59,22 @@ function DrawingPart({ value, isEditing, locked, onChange, onPersist, background
   );
 }
 
+/**
+ * "The picture alone": the drawing — and a loaded charge with it, which must
+ * stay where it can be unloaded (`shownSigilParts`). A sigil without a
+ * drawing switched on reads in full.
+ */
+function pictureParts(parts: SigilPartName[], loaded: boolean): SigilPartName[] {
+  if (!parts.includes('drawing')) return parts;
+  return parts.filter((part) => part === 'drawing' || (part === 'charge' && loaded));
+}
+
+/** Reading: one concealment line stands for all concealed parts — the first one shows it, the others are left out. */
+function oneConcealmentLine(parts: SigilPartName[], concealed: (part: SigilPartName) => boolean): SigilPartName[] {
+  const first = parts.find(concealed);
+  return parts.filter((part) => part === first || !concealed(part));
+}
+
 /** Each part's view. */
 const PART_VIEWS: Record<SigilPartName, (props: PartProps) => ReactNode> = {
   calc: (p) => <SigilCalc value={p.value} isEditing={p.isEditing} locked={p.locked} onChange={p.onChange} />,
@@ -65,8 +83,12 @@ const PART_VIEWS: Record<SigilPartName, (props: PartProps) => ReactNode> = {
 };
 
 /**
- * The sigil block: calculator, drawing and charge, each under its own
- * heading, as the block's settings switch them on (`shownSigilParts`). Each
+ * The sigil block: calculator, drawing and charge, as the block's settings
+ * switch them on (`shownSigilParts`) — while editing each under its own
+ * heading, while reading without: the page reads as one text, and what the
+ * parts show says what they are. Read in the view "the picture alone"
+ * (`FIGURE_VIEWS`) it shows the drawing only, where it has one (and a loaded
+ * charge, to unload it). Each
  * part reads and writes its own block-shaped value; what it writes goes back
  * into the block (`withSigilPart`) — while editing through `onBlockChange`,
  * in read mode (charging, a drawing saved late) through `onPersist`.
@@ -77,8 +99,8 @@ const PART_VIEWS: Record<SigilPartName, (props: PartProps) => ReactNode> = {
  *
  * What the charge does — lock and conceal calculator and drawing — the view
  * reads from the entry's effects like every other view, by the part's ID: a
- * concealed part keeps its heading and shows `SigilConcealed` in its place,
- * in both modes.
+ * concealed part shows `SigilConcealed` in its place, in both modes — while
+ * reading once for all concealed parts, since no heading tells them apart.
  */
 export default function SigilBlock({ block, isEditing, onBlockChange, onPersist, effects }: BlockViewProps) {
   const { t } = useTranslation();
@@ -102,7 +124,9 @@ export default function SigilBlock({ block, isEditing, onBlockChange, onPersist,
     onChange: (next) => change(withBlockBackground(latest.current, next)),
   });
 
-  const parts = shownSigilPartList(block);
+  const shownParts = shownSigilPartList(block);
+  const pictureView = !isEditing && blockDisplayOf(block).view === FIGURE_VIEWS.picture;
+  const parts = pictureView ? pictureParts(shownParts, sigilCharge(block).loaded) : shownParts;
   if (parts.length === 0) {
     return isEditing ? <p className="block-field-hint">{t(sigilTextKey('noParts'))}</p> : null;
   }
@@ -124,11 +148,13 @@ export default function SigilBlock({ block, isEditing, onBlockChange, onPersist,
     });
   };
 
+  const rendered = isEditing ? parts : oneConcealmentLine(parts, (part) => effects.concealed.has(sigilPartId(block.id, part)));
   return (
     <div className="block-sigil">
-      {parts.map((part) => (
+      {rendered.map((part) => (
+        // Keyed by part: the drawing keeps its place across the modes and views, so a save on its way still lands.
         <div key={part} className="block-sigil-part">
-          <div className="label-xs">{t(sigilPartLabelKey(part))}</div>
+          {isEditing && <div className="label-xs">{t(sigilPartLabelKey(part))}</div>}
           {body(part)}
         </div>
       ))}

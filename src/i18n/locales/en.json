@@ -85,7 +85,7 @@
     "taskDeleted": "Task deleted",
     "categoryDeleted": "Category deleted",
     "tagDeleted": "Tag deleted",
-    "blockDefinitionDeleted": "Block deleted",
+    "blockDefinitionDeleted": "Building block deleted",
     "templateDeleted": "Template deleted",
     "languageDeleted": "Language deleted",
     "imageDeleted": "Image deleted",
@@ -102,7 +102,7 @@
       "category": "Category",
       "tag": "Tag",
       "template": "Template",
-      "block": "Block",
+      "block": "Building block",
       "language": "Language",
       "image": "Image"
     }
@@ -114,7 +114,7 @@
     "categories": "Categories",
     "images": "Images",
     "trash": "Trash",
-    "blocks": "Blocks",
+    "blocks": "Building blocks",
     "templates": "Templates",
     "lexicon": "Lexicon",
     "practice": "Practice",
@@ -139,23 +139,38 @@
     "placeholder": "Begin your record..."
   },
   "blocks": {
-    "add": "Add block",
-    "actions": "Block actions",
-    "settings": "Block settings",
+    "add": "Add building block",
+    "actions": "Building block actions",
+    "settings": "Building block settings",
+    "moreSettings": "More settings",
     "dragToMove": "Drag to move",
-    "sidebarTitle": "Blocks",
+    "sidebarTitle": "Building blocks",
     "actionsTitle": "Actions",
     "hide": "Hide",
     "show": "Show",
     "hiddenHint": "Hidden — not shown in read mode",
-    "rename": "Rename",
-    "showTitle": "Show title in read mode",
-    "jumpTo": "Jump to block",
-    "remove": "Remove block",
-    "unknown": "Unknown block ({{type}})",
+    "editTitle": "Title …",
+    "titlePlaceholder": "Title",
+    "display": {
+      "align": "Alignment",
+      "alignLeft": "Left",
+      "alignCenter": "Center",
+      "alignRight": "Right",
+      "size": "Size",
+      "sizeSmall": "Small",
+      "sizeMedium": "Medium",
+      "sizeLarge": "Large",
+      "sizeWide": "Wide",
+      "view": "Read view",
+      "viewFull": "Complete",
+      "viewPicture": "Picture only"
+    },
+    "jumpTo": "Jump to building block",
+    "remove": "Remove building block",
+    "unknown": "Unknown building block ({{type}})",
     "unreadable": {
-      "newer": "This block comes from a newer version of Emerald. Update the app to see it.",
-      "broken": "This block cannot be read: its data is damaged. It stays as it is."
+      "newer": "This building block comes from a newer version of Emerald. Update the app to see it.",
+      "broken": "This building block cannot be read: its data is damaged. It stays as it is."
     },
     "types": {
       "text": {
@@ -169,8 +184,8 @@
       },
       "sigil": {
         "label": "Sigil",
-        "description": "Calculator, drawing and charge of one sigil — switch each part on or off in the bar at the top of the block. Once loaded it hides calculator and drawing and locks the entry or only this sigil.",
-        "noParts": "All parts are switched off — switch them on in the bar at the top of the block.",
+        "description": "Calculator, drawing and charge of one sigil — switch each part on or off in the building block's bar. Once loaded it hides calculator and drawing and locks the entry or only this sigil.",
+        "noParts": "All parts are switched off — switch them on in the building block's bar.",
         "locksEntry": "A loaded sigil locks this entry — unload it first",
         "parts": {
           "calc": "Calculator",
@@ -230,18 +245,22 @@
       },
       "moon": {
         "label": "Moon phase",
-        "description": "The moon phase at a moment — the day the entry was created or one of your own, chosen in the bar at the top of the block.",
-        "outsideEntry": "Shows the moon phase of the entry's creation day."
+        "description": "The moon phase at a moment — the day the entry was created or one of your own, chosen in the building block's bar.",
+        "outsideEntry": "Shows the moon phase of the entry's creation day.",
+        "viewShort": "Short",
+        "viewLarge": "Large"
       },
       "astro": {
         "label": "Astrology",
-        "description": "Where the sun, the moon and the planets stand at a moment — sign and degree, ℞ for retrograde — and the planet of the weekday. Choose each line and the moment in the bar at the top of the block.",
+        "description": "Where the sun, the moon and the planets stand at a moment — sign and degree, ℞ for retrograde — and the planet of the weekday. Choose each line and the moment in the building block's bar.",
         "outsideEntry": "Shows where the celestial bodies stand at the moment the entry was created.",
-        "nothingOn": "All values are switched off — switch them on in the bar at the top of the block.",
+        "nothingOn": "All values are switched off — switch them on in the building block's bar.",
         "weekday": "Day planet",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
-        "weekdayValue": "{{weekday}} · {{planet}}"
+        "weekdayValue": "{{weekday}} · {{planet}}",
+        "viewList": "List",
+        "viewBand": "Band"
       },
       "bindrune": {
         "label": "Bindrune",
@@ -288,7 +307,7 @@
       "readOnly": "Fully read-only",
       "readOnlyHint": "No ticking or toggling in read mode either",
       "uses": {
-        "label": "Show outside the block",
+        "label": "Show outside the building block",
         "info": "Info line",
         "infoHint": "Show the value in lists and views next to the date",
         "panel": "Sidebar",
@@ -299,13 +318,13 @@
       }
     },
     "library": {
-      "defaultName": "New block",
-      "untitled": "Untitled block",
-      "newBlock": "New block",
-      "builtIn": "Built-in blocks",
-      "custom": "Your blocks",
+      "defaultName": "New building block",
+      "untitled": "Untitled building block",
+      "newBlock": "New building block",
+      "builtIn": "Built-in building blocks",
+      "custom": "Your building blocks",
       "name": "Name",
-      "namePlaceholder": "Name of the block",
+      "namePlaceholder": "Name of the building block",
       "fields": "Fields",
       "addField": "Add field",
       "removeField": "Remove field",
@@ -422,7 +441,7 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "edit": "Edit",
-    "lockedByBlock": "A block locks this entry",
+    "lockedByBlock": "A building block locks this entry",
     "editing": "editing…",
     "confirm": "Confirm",
     "editLink": "Edit link",
@@ -938,7 +957,7 @@
     "goneHint": "The image was deleted or is missing",
     "roles": {
       "cover": "Cover image",
-      "default": "Block default",
+      "default": "Building block default",
       "drawing": "Drawing",
       "background": "Background"
     },
@@ -1020,9 +1039,9 @@
     "cropZoom": "Zoom",
     "cropHint": "Drag to move the picture, use the scroll wheel or the slider to zoom.",
     "cropApply": "Apply",
-    "fromBlock": "From the block “{{name}}”",
-    "fromBlockUnnamed": "From a block",
-    "fromBlockFixed": "Set by the block “{{name}}” – cannot be changed here"
+    "fromBlock": "From the building block “{{name}}”",
+    "fromBlockUnnamed": "From a building block",
+    "fromBlockFixed": "Set by the building block “{{name}}” – cannot be changed here"
   },
   "filters": {
     "all": "All",
@@ -1337,6 +1356,8 @@
     "openEntriesInHint": "Whether an existing entry opens for reading or straight for editing.",
     "openEntriesInView": "For reading",
     "openEntriesInEdit": "For editing",
+    "readableLineLength": "Readable line length",
+    "readableLineLengthHint": "An entry stands centred in a column of comfortable reading width — cover image, title, tags and building blocks. Off: full width.",
     "wordCount": "Show word count",
     "wordCountHint": "Words and characters under the text while you write.",
     "confirmExternalLinks": "Ask before web links",
@@ -1462,7 +1483,7 @@
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "categories": "Categories",
-    "blockDefinitions": "Blocks",
+    "blockDefinitions": "Building blocks",
     "templates": "Templates",
     "languages": "Languages",
     "deleteSelected": "Delete selected ({{count}})",
@@ -1723,8 +1744,8 @@
       "description": "Save recurring routines as a template."
     },
     "blocks": {
-      "title": "No blocks yet",
-      "description": "Building blocks you reuse across entries."
+      "title": "No building blocks of your own yet",
+      "description": "Building blocks you make yourself and reuse across entries."
     },
     "tags": {
       "title": "No tags yet",
@@ -1885,12 +1906,12 @@
       "pdf": "For reading and printing; several entries in one file, each on a new page.",
       "html": "One file for any browser – with search, outline and links between the entries; several entries with a sidebar by category.",
       "markdown": "Plain text for other programs; without images.",
-      "emerald": "For passing on to another Emerald — with images, categories, tags and custom blocks."
+      "emerald": "For passing on to another Emerald — with images, categories, tags and your own building blocks."
     },
     "vaultHint": "Saves the vault with its images as a .vault.emerald file; restore it through Import.",
     "templateOnlyEmerald": "A template can only be exported as .emerald.",
-    "blockDefinitions": "Include custom blocks",
-    "blockDefinitionsHint": "The custom blocks the entries use — in the target they land under “Blocks”.",
+    "blockDefinitions": "Include your own building blocks",
+    "blockDefinitionsHint": "Your own building blocks the entries use — in the target they land under “Building blocks”.",
     "typography": {
       "label": "Font",
       "hint": "For the entries' title and text. A font of the app is embedded in the file.",
@@ -1902,7 +1923,7 @@
     "show": {
       "label": "In the entry's head",
       "properties": "Properties",
-      "propertiesHint": "Category and tags in the entry's head. The blocks' fields stay.",
+      "propertiesHint": "Category and tags in the entry's head. The building blocks' fields stay.",
       "date": "Date",
       "emoji": "Entry emoji"
     },
@@ -1948,7 +1969,7 @@
     "settings": "View settings",
     "name": "Name",
     "infoLine": "Info line",
-    "infoLineHint": "What blocks add to rows and cards, such as a sigil's target date. The list on the left always shows it short.",
+    "infoLineHint": "What building blocks add to rows and cards, such as a sigil's target date. The list on the left always shows it short.",
     "infoShort": "Short",
     "infoLong": "Detailed",
     "allHasNoFilter": "“All entries” shows every entry and has no filter.",

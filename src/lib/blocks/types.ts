@@ -27,10 +27,8 @@ export const BLOCK_ATTR = {
   version: 'data-block-v',
   /** `"1"`: hidden in read mode, greyed out in edit mode. */
   hidden: 'data-block-hidden',
-  /** Own title instead of the type name. */
+  /** Own title: shown as a small heading above the block, in both modes; missing = none. */
   title: 'data-block-title',
-  /** `"1"`/`"0"`: show the title in read mode — missing = the type's default. */
-  showTitle: 'data-block-show-title',
   /** JSON: how the block is built (field block: elements + display rules). */
   config: 'data-block-config',
   /** JSON: scalar values of the block. References and images are in the markup (slots). */

@@ -15,6 +15,8 @@ import {
   withBindrune, withBindruneDrawing, type BindruneRunes, type Rune,
 } from '../../lib/blocks/bindrune';
 import { blockTypeTextKey, withBlockBackground } from '../../lib/blocks/toolkit';
+import { blockDisplayOf } from '../../lib/blocks/display';
+import { FIGURE_VIEWS } from '../../lib/blocks/figureDisplay';
 import type { BlockInstance } from '../../lib/blocks/types';
 import Button from '../ui/Button';
 import DrawingBlock, { type DrawingUnderlay } from './DrawingBlock';
@@ -34,7 +36,7 @@ const START_SIZE = 8;
  * stave as a layer under the strokes, painted with the sigil's tools on the
  * block's background ("Background …" in the block's menu). Read mode shows
  * the drawing's stored picture, which carries the runes, and the shown runes'
- * names below it.
+ * names below it — in the view "the picture alone" the picture only.
  *
  * The runes' colour: on a background the ink that stands out on it. Without
  * one they follow the design's text colour on screen — while painting and in
@@ -104,6 +106,8 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key stands for runes, opacity, weight and inks
   }), [layerKey]);
 
+  // "The picture alone" (`FIGURE_VIEWS`): the drawing without the names below it.
+  const pictureView = !isEditing && blockDisplayOf(block).view === FIGURE_VIEWS.picture;
   const names = bindruneNamesLine(shown, t);
   const drawing = bindruneDrawing(block);
   const emptyText = t('blocks.types.bindrune.empty');
@@ -190,7 +194,7 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
           }}
         />
       </div>
-      {!isEditing && names && <p className="block-bindrune-names">{names}</p>}
+      {!isEditing && !pictureView && names && <p className="type-caption">{names}</p>}
       {backgroundDialog}
     </div>
   );

@@ -289,8 +289,8 @@ export interface BlockCopyContext {
 
 /**
  * A setting of a block, described by its type and shown alike for every
- * block (the settings bar at the top of the block while editing,
- * `BlockSettingsBar`). Stored per block (`data-block-settings`), read with
+ * block (the floating bar of the block while editing, `BlockToolbar`).
+ * Stored per block (`data-block-settings`), read with
  * its start value through `readBlockSettings`.
  *
  * A switch may carry a `symbol` (a character such as "☉"): the bar shows it
@@ -298,9 +298,49 @@ export interface BlockCopyContext {
  */
 export type BlockSettingDef =
   | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string }
-  | { key: string; labelKey: string; kind: 'select'; options: readonly { value: string; labelKey: string }[]; initial: string };
+  | { key: string; labelKey: string; kind: 'select'; options: readonly BlockSettingOption[]; initial: string };
+
+/** An option of a choice. With an `icon` the bar shows it instead of the label, which becomes its tooltip and accessible name. */
+export interface BlockSettingOption {
+  value: string;
+  labelKey: string;
+  icon?: LucideIcon;
+}
 
 export type BlockSettingValue = boolean | string;
+
+/* ---------------- 16 Display ---------------- */
+
+/** Where a block stands on the page. */
+export type BlockAlign = 'left' | 'center' | 'right';
+
+/** How large a block is drawn: three steps within the text column, `wide` its whole width. */
+export type BlockSize = 'small' | 'medium' | 'large' | 'wide';
+
+/** A way the block can show itself while reading (astrology as a list or a band, a figure as its picture alone). */
+export interface BlockReadView {
+  /** Stable: stored with the block. */
+  id: string;
+  labelKey: string;
+  icon?: LucideIcon;
+}
+
+/** The prefix of the keys the display choices are stored under; no type's own setting may start with it (`registerBlockType` refuses one). */
+export const DISPLAY_KEY_PREFIX = 'display.';
+
+/**
+ * What a type can do about how it is shown — the same offer for every type
+ * that has it: the shell and its floating bar show the choices alike, and
+ * store the choice with the block's settings (`blockDisplayOf` in `display.ts`).
+ * A part missing is not offered. A value not stored is the type's `initial`.
+ */
+export interface BlockDisplayCaps {
+  align?: { initial: BlockAlign };
+  /** `options`: the sizes offered, in this order; missing: all four. */
+  size?: { initial: BlockSize; options?: readonly BlockSize[] };
+  /** At least two views, else there is nothing to choose. */
+  views?: { options: readonly BlockReadView[]; initial: string };
+}
 
 /** An entry of "Add block" and of the built-in blocks in the Blocks view. A type may offer several (the fields block one per kind of field). */
 export interface BlockPreset {
@@ -323,8 +363,6 @@ export interface BlockTypeDef {
   labelKey: string;
   descriptionKey: string;
   group: BlockGroup;
-  /** Show the title in read mode unless the instance says otherwise. */
-  defaultShowTitle: boolean;
   /** What "Add block" offers of the type, in this order; none: it is not offered. */
   presets?: readonly BlockPreset[];
   /**
@@ -396,4 +434,6 @@ export interface BlockTypeDef {
   copy?: (block: BlockInstance, ctx: BlockCopyContext) => BlockInstance;
   /** 14 — the settings the block offers. */
   settings?: readonly BlockSettingDef[];
+  /** 16 — alignment, size and read views the block offers (`display.ts`); none: it offers none. */
+  display?: BlockDisplayCaps;
 }

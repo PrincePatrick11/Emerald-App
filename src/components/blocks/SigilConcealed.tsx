@@ -7,7 +7,7 @@ import { sigilTextKey } from '../../lib/blocks/sigil';
 export default function SigilConcealed({ revealDate }: { revealDate: string | null }) {
   const { t } = useTranslation();
   return (
-    <p className="block-sigil-concealed">
+    <p className="block-sigil-concealed type-caption">
       <EyeOff size={12} className="flex-shrink-0" />
       <span>
         {revealDate

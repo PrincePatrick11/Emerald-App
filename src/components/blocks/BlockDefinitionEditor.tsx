@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { EyeOff, GripVertical, Heading, Lock, Plus, Smile, Trash2 } from 'lucide-react';
+import { EyeOff, GripVertical, Lock, Plus, Smile, Trash2 } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
 import SidebarSection from '../sidebar/fields/SidebarSection';
@@ -109,13 +109,6 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, i
           label={t('blocks.fields.hideEmpty')}
           checked={draft.display.readHideEmpty}
           onChange={(v) => patchDisplay({ readHideEmpty: v })}
-        />
-        <SwitchRow
-          variant="sidebar"
-          icon={Heading}
-          label={t('blocks.showTitle')}
-          checked={draft.display.showTitle}
-          onChange={(v) => patchDisplay({ showTitle: v })}
         />
         <SwitchRow
           variant="sidebar"

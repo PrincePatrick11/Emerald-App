@@ -1,8 +1,9 @@
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { generateId } from '../helpers';
 import { createTextBlock } from './blockHtml';
 import { MOON_PHASE_SYMBOLS, moonPhaseAt, moonPhaseOfDay } from '../moonPhase';
 import type { MoonPhase } from '../../types';
-import type { BlockContext, BlockValue } from './blockType';
+import type { BlockContext, BlockDisplayCaps, BlockValue } from './blockType';
 import { blockMoment, MOMENT_SETTING, momentSource } from './moment';
 import { blockTypeTextKey } from './toolkit';
 import type { BlockInstance, BlockTypeId } from './types';
@@ -31,6 +32,19 @@ export function moonBlockSet(): BlockInstance[] {
 
 /** The block's settings: which moment it shows the phase of. */
 export const MOON_SETTINGS = [MOMENT_SETTING] as const;
+
+/** The read views (interface 16): the phase as a short line, or large — its symbol big, its name below. */
+export const MOON_VIEWS = { short: 'short', large: 'large' } as const;
+
+export const MOON_DISPLAY: BlockDisplayCaps = {
+  views: {
+    options: [
+      { id: MOON_VIEWS.short, labelKey: blockTypeTextKey(MOON_BLOCK_TYPE, 'viewShort'), icon: Minimize2 },
+      { id: MOON_VIEWS.large, labelKey: blockTypeTextKey(MOON_BLOCK_TYPE, 'viewLarge'), icon: Maximize2 },
+    ],
+    initial: MOON_VIEWS.short,
+  },
+};
 
 /** The block's phase — `null` without a moment (outside an entry, an own moment not filled in). */
 export function moonPhaseIn(block: BlockInstance, ctx: Pick<BlockContext, 'entryDate' | 'entryCreatedAt'>): MoonPhase | null {

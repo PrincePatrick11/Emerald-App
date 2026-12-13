@@ -25,7 +25,6 @@ export interface BlockRowValues {
   version: number | null;
   hidden: 0 | 1;
   title: string | null;
-  show_title: 0 | 1 | null;
   config: string | null;
   data: string | null;
   /** JSON object of the remaining `data-*` attributes, in their order. */
@@ -46,7 +45,6 @@ export function toBlockRow(block: BlockInstance): BlockRowValues {
     version: null,
     hidden: 0,
     title: null,
-    show_title: null,
     config: null,
     data: null,
     attrs: '{}',
@@ -58,7 +56,6 @@ export function toBlockRow(block: BlockInstance): BlockRowValues {
     if (name === BLOCK_ATTR.version && VERSION_RE.test(value)) row.version = Number(value);
     else if (name === BLOCK_ATTR.hidden && value === '1') row.hidden = 1;
     else if (name === BLOCK_ATTR.title) row.title = value;
-    else if (name === BLOCK_ATTR.showTitle && (value === '1' || value === '0')) row.show_title = value === '1' ? 1 : 0;
     else if (name === BLOCK_ATTR.config) row.config = value;
     else if (name === BLOCK_ATTR.data) row.data = value;
     else rest[name] = value;
@@ -91,7 +88,6 @@ export interface StoredBlockRow {
   version?: number | null;
   hidden?: number | null;
   title?: string | null;
-  show_title?: number | null;
   config?: string | null;
   data?: string | null;
   attrs?: string | null;
@@ -103,7 +99,6 @@ export function fromBlockRow(row: StoredBlockRow): BlockInstance {
   if (row.version != null) attrs[BLOCK_ATTR.version] = String(row.version);
   if (row.hidden === 1) attrs[BLOCK_ATTR.hidden] = '1';
   if (row.title != null) attrs[BLOCK_ATTR.title] = row.title;
-  if (row.show_title === 0 || row.show_title === 1) attrs[BLOCK_ATTR.showTitle] = String(row.show_title);
   if (row.config != null) attrs[BLOCK_ATTR.config] = row.config;
   if (row.data != null) attrs[BLOCK_ATTR.data] = row.data;
   return { id: row.id, type: row.type, html: row.html ?? '', attrs: { ...attrs, ...restAttrs(row.attrs) } };

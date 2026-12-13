@@ -85,7 +85,7 @@
     "taskDeleted": "Tâche supprimée",
     "categoryDeleted": "Catégorie supprimée",
     "tagDeleted": "Étiquette supprimée",
-    "blockDefinitionDeleted": "Bloc supprimé",
+    "blockDefinitionDeleted": "Brique supprimée",
     "templateDeleted": "Modèle supprimé",
     "languageDeleted": "Langue supprimée",
     "imageDeleted": "Image supprimée",
@@ -102,7 +102,7 @@
       "category": "Catégorie",
       "tag": "Étiquette",
       "template": "Modèle",
-      "block": "Bloc",
+      "block": "Brique",
       "language": "Langue",
       "image": "Image"
     }
@@ -114,7 +114,7 @@
     "categories": "Catégories",
     "images": "Images",
     "trash": "Corbeille",
-    "blocks": "Blocs",
+    "blocks": "Briques",
     "templates": "Modèles",
     "lexicon": "Lexique",
     "practice": "Pratique",
@@ -139,23 +139,38 @@
     "placeholder": "Commencez votre enregistrement..."
   },
   "blocks": {
-    "add": "Ajouter un bloc",
-    "actions": "Actions du bloc",
-    "settings": "Réglages du bloc",
+    "add": "Ajouter une brique",
+    "actions": "Actions de la brique",
+    "settings": "Réglages de la brique",
+    "moreSettings": "Autres réglages",
     "dragToMove": "Glisser pour déplacer",
-    "sidebarTitle": "Blocs",
+    "sidebarTitle": "Briques",
     "actionsTitle": "Actions",
     "hide": "Masquer",
     "show": "Afficher",
     "hiddenHint": "Masqué — invisible en mode lecture",
-    "rename": "Renommer",
-    "showTitle": "Afficher le titre en mode lecture",
-    "jumpTo": "Aller au bloc",
-    "remove": "Supprimer le bloc",
-    "unknown": "Bloc inconnu ({{type}})",
+    "editTitle": "Titre …",
+    "titlePlaceholder": "Titre",
+    "display": {
+      "align": "Alignement",
+      "alignLeft": "Gauche",
+      "alignCenter": "Centre",
+      "alignRight": "Droite",
+      "size": "Taille",
+      "sizeSmall": "Petit",
+      "sizeMedium": "Moyen",
+      "sizeLarge": "Grand",
+      "sizeWide": "Large",
+      "view": "Affichage en lecture",
+      "viewFull": "Complet",
+      "viewPicture": "Image seule"
+    },
+    "jumpTo": "Aller à la brique",
+    "remove": "Supprimer la brique",
+    "unknown": "Brique inconnue ({{type}})",
     "unreadable": {
-      "newer": "Ce bloc provient d’une version plus récente d’Emerald. Mettez l’application à jour pour le voir.",
-      "broken": "Ce bloc ne peut pas être lu : ses données sont endommagées. Il reste tel quel."
+      "newer": "Cette brique provient d’une version plus récente d’Emerald. Mettez l’application à jour pour la voir.",
+      "broken": "Cette brique ne peut pas être lue : ses données sont endommagées. Elle reste telle quelle."
     },
     "types": {
       "text": {
@@ -169,8 +184,8 @@
       },
       "sigil": {
         "label": "Sigil",
-        "description": "Calculateur, dessin et charge d’un sigil — activez ou désactivez chaque partie dans la barre en haut du bloc. Chargé, il masque le calculateur et le dessin et verrouille l’entrée ou seulement ce sigil.",
-        "noParts": "Toutes les parties sont désactivées — activez-les dans la barre en haut du bloc.",
+        "description": "Calculateur, dessin et charge d’un sigil — activez ou désactivez chaque partie dans la barre de la brique. Chargé, il masque le calculateur et le dessin et verrouille l’entrée ou seulement ce sigil.",
+        "noParts": "Toutes les parties sont désactivées — activez-les dans la barre de la brique.",
         "locksEntry": "Un sigil chargé verrouille cette entrée — déchargez-le d’abord",
         "parts": {
           "calc": "Calculateur",
@@ -230,18 +245,22 @@
       },
       "moon": {
         "label": "Phase lunaire",
-        "description": "La phase lunaire à un moment — le jour de création de l’entrée ou un moment choisi, dans la barre en haut du bloc.",
-        "outsideEntry": "Affiche dans l’entrée la phase lunaire de son jour de création."
+        "description": "La phase lunaire à un moment — le jour de création de l’entrée ou un moment choisi, dans la barre de la brique.",
+        "outsideEntry": "Affiche dans l’entrée la phase lunaire de son jour de création.",
+        "viewShort": "Court",
+        "viewLarge": "Grand"
       },
       "astro": {
         "label": "Astrologie",
-        "description": "Où se trouvent le Soleil, la Lune et les planètes à un moment — signe et degré, ℞ pour un astre rétrograde — et la planète du jour de la semaine. Choisissez chaque ligne et le moment dans la barre en haut du bloc.",
+        "description": "Où se trouvent le Soleil, la Lune et les planètes à un moment — signe et degré, ℞ pour un astre rétrograde — et la planète du jour de la semaine. Choisissez chaque ligne et le moment dans la barre de la brique.",
         "outsideEntry": "Affiche dans l’entrée où se trouvent les astres au moment de sa création.",
-        "nothingOn": "Toutes les valeurs sont désactivées — activez-les dans la barre en haut du bloc.",
+        "nothingOn": "Toutes les valeurs sont désactivées — activez-les dans la barre de la brique.",
         "weekday": "Planète du jour",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
-        "weekdayValue": "{{weekday}} · {{planet}}"
+        "weekdayValue": "{{weekday}} · {{planet}}",
+        "viewList": "Liste",
+        "viewBand": "Bandeau"
       },
       "bindrune": {
         "label": "Rune liée",
@@ -288,7 +307,7 @@
       "readOnly": "Entièrement en lecture seule",
       "readOnlyHint": "Pas de cochage ni de bascule en mode lecture non plus",
       "uses": {
-        "label": "Afficher hors du bloc",
+        "label": "Afficher hors de la brique",
         "info": "Ligne d’information",
         "infoHint": "Afficher la valeur dans les listes et les vues, à côté de la date",
         "panel": "Barre latérale",
@@ -299,13 +318,13 @@
       }
     },
     "library": {
-      "defaultName": "Nouveau bloc",
-      "untitled": "Bloc sans nom",
-      "newBlock": "Nouveau bloc",
-      "builtIn": "Blocs intégrés",
-      "custom": "Vos blocs",
+      "defaultName": "Nouvelle brique",
+      "untitled": "Brique sans nom",
+      "newBlock": "Nouvelle brique",
+      "builtIn": "Briques intégrées",
+      "custom": "Vos briques",
       "name": "Nom",
-      "namePlaceholder": "Nom du bloc",
+      "namePlaceholder": "Nom de la brique",
       "fields": "Champs",
       "addField": "Ajouter un champ",
       "removeField": "Retirer le champ",
@@ -422,7 +441,7 @@
     "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
-    "lockedByBlock": "Un bloc verrouille cette entrée",
+    "lockedByBlock": "Une brique verrouille cette entrée",
     "editing": "en cours de modification…",
     "confirm": "Confirmer",
     "editLink": "Modifier le lien",
@@ -938,7 +957,7 @@
     "goneHint": "L’image a été supprimée ou est introuvable",
     "roles": {
       "cover": "Image de couverture",
-      "default": "Valeur par défaut du bloc",
+      "default": "Valeur par défaut de la brique",
       "drawing": "Dessin",
       "background": "Arrière-plan"
     },
@@ -1020,9 +1039,9 @@
     "cropZoom": "Zoom",
     "cropHint": "Faites glisser pour déplacer l'image ; la molette ou le curseur règlent le zoom.",
     "cropApply": "Appliquer",
-    "fromBlock": "Du bloc « {{name}} »",
-    "fromBlockUnnamed": "D’un bloc",
-    "fromBlockFixed": "Défini par le bloc « {{name}} » – non modifiable ici"
+    "fromBlock": "De la brique « {{name}} »",
+    "fromBlockUnnamed": "D’une brique",
+    "fromBlockFixed": "Défini par la brique « {{name}} » – non modifiable ici"
   },
   "filters": {
     "all": "Toutes",
@@ -1337,6 +1356,8 @@
     "openEntriesInHint": "Si une entrée existante s’ouvre en lecture ou directement en édition.",
     "openEntriesInView": "En lecture",
     "openEntriesInEdit": "En édition",
+    "readableLineLength": "Longueur de ligne lisible",
+    "readableLineLengthHint": "Une entrée est centrée dans une colonne agréable à lire : image de couverture, titre, étiquettes et briques. Désactivé : toute la largeur.",
     "wordCount": "Afficher le compteur de mots",
     "wordCountHint": "Mots et caractères sous le texte pendant que tu écris.",
     "confirmExternalLinks": "Demander avant les liens web",
@@ -1462,7 +1483,7 @@
     "selectAll": "Tout sélectionner",
     "deselectAll": "Tout désélectionner",
     "categories": "Catégories",
-    "blockDefinitions": "Blocs",
+    "blockDefinitions": "Briques",
     "templates": "Modèles",
     "languages": "Langues",
     "deleteSelected": "Supprimer la sélection ({{count}})",
@@ -1723,8 +1744,8 @@
       "description": "Enregistrez des déroulements récurrents comme modèle."
     },
     "blocks": {
-      "title": "Aucun bloc pour l'instant",
-      "description": "Des briques que vous réutilisez dans vos entrées."
+      "title": "Aucune brique personnalisée pour l’instant",
+      "description": "Des briques faites par vous, que vous réutilisez dans vos entrées."
     },
     "tags": {
       "title": "Aucun tag pour l'instant",
@@ -1885,12 +1906,12 @@
       "pdf": "Pour lire et imprimer ; plusieurs entrées dans un fichier, chacune sur une nouvelle page.",
       "html": "Un fichier pour tout navigateur : avec recherche, plan et liens entre les entrées ; plusieurs entrées avec une barre latérale par catégorie.",
       "markdown": "Texte brut pour d'autres programmes ; sans images.",
-      "emerald": "Pour transmettre à un autre Emerald — avec images, catégories, étiquettes et blocs personnalisés."
+      "emerald": "Pour transmettre à un autre Emerald — avec images, catégories, étiquettes et briques personnalisées."
     },
     "vaultHint": "Enregistre le vault avec ses images dans un fichier .vault.emerald ; on le restaure via Importer.",
     "templateOnlyEmerald": "Un modèle ne s'exporte qu'en .emerald.",
-    "blockDefinitions": "Inclure les blocs personnalisés",
-    "blockDefinitionsHint": "Les blocs personnalisés utilisés par les entrées — dans la cible, ils arrivent sous « Blocs ».",
+    "blockDefinitions": "Inclure les briques personnalisées",
+    "blockDefinitionsHint": "Les briques personnalisées utilisées par les entrées — dans la cible, elles arrivent sous « Briques ».",
     "typography": {
       "label": "Police",
       "hint": "Pour le titre et le texte des entrées. Une police de l'app est intégrée au fichier.",
@@ -1902,7 +1923,7 @@
     "show": {
       "label": "Dans l'en-tête de l'entrée",
       "properties": "Propriétés",
-      "propertiesHint": "Catégorie et étiquettes dans l'en-tête de l'entrée. Les champs des blocs restent.",
+      "propertiesHint": "Catégorie et étiquettes dans l’en-tête de l’entrée. Les champs des briques restent.",
       "date": "Date",
       "emoji": "Émoji de l'entrée"
     },
@@ -1948,7 +1969,7 @@
     "settings": "Réglages de la vue",
     "name": "Nom",
     "infoLine": "Ligne d’informations",
-    "infoLineHint": "Ce que les blocs ajoutent aux lignes et aux cartes, comme la date cible d’un sigil. La liste de gauche l’affiche toujours en bref.",
+    "infoLineHint": "Ce que les briques ajoutent aux lignes et aux cartes, comme la date cible d’un sigil. La liste de gauche l’affiche toujours en bref.",
     "infoShort": "Bref",
     "infoLong": "Détaillé",
     "allHasNoFilter": "« Toutes les entrées » montre chaque entrée et n’a pas de filtre.",

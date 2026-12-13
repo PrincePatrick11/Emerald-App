@@ -7,13 +7,15 @@ import { ToolbarBtn } from './toolbarParts';
  * for the editors' bars. A click elsewhere or Escape closes it, and so can the
  * panel itself through `close`; `onDismiss` runs then, to give the focus back
  * to the editor. A button in the right half of its bar opens the panel towards
- * the left, so it stays on the sheet.
+ * the left, so it stays on the sheet; `opensTowardsStart` says so for a button known to
+ * sit at its bar's end (a bar that is not an `.editor-toolbar`).
  */
-export default function PopoverButton({ icon, title, active, onDismiss, children }: {
+export default function PopoverButton({ icon, title, active, onDismiss, opensTowardsStart = false, children }: {
   icon: ReactNode;
   title: string;
   active: boolean;
   onDismiss?: () => void;
+  opensTowardsStart?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +30,7 @@ export default function PopoverButton({ icon, title, active, onDismiss, children
     if (!open) {
       const button = ref.current?.getBoundingClientRect();
       const bar = ref.current?.parentElement?.closest('.editor-toolbar')?.getBoundingClientRect();
-      setTowardsStart(!!button && !!bar && button.left + button.width / 2 > bar.left + bar.width / 2);
+      setTowardsStart(opensTowardsStart || (!!button && !!bar && button.left + button.width / 2 > bar.left + bar.width / 2));
     }
     setOpen((v) => !v);
   };

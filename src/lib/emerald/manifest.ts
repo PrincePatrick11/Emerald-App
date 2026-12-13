@@ -284,7 +284,6 @@ function readBlock(raw: unknown): ManifestBlock | null {
     version,
     hidden: raw.hidden === 1 ? 1 : 0,
     title: asString(raw.title),
-    show_title: raw.show_title === 0 || raw.show_title === 1 ? raw.show_title : null,
     config: asString(raw.config),
     data: asString(raw.data),
     attrs: typeof raw.attrs === 'string' ? raw.attrs : '{}',

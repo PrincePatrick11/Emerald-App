@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, Plus, Puzzle } from 'lucide-react';
+import { Eye, EyeOff, Pencil, Plus, Puzzle } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import {
   appendEntryLink, editorHas, findEntryLinkPos, removeEntryLink, revealEntryLink, TextEditorHostContext, useTextEditorHost,
@@ -27,8 +27,10 @@ import { blockContext, readBlockSettings, textEditorKey, withBlockSetting } from
 import { findEntry, useEntryStore } from '../../store/entryStore';
 import { createFromPreset } from '../../lib/blocks/presets';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
-import { blockIcon, blockLabel, hiddenAttrValue, isBlockHidden, showsTitleInRead, withBlockAttr } from '../../lib/blocks/blockAttrs';
+import { blockDisplayOf, blockDisplaySettingsOf } from '../../lib/blocks/display';
+import { blockIcon, blockTitleAttrValue, blockTypeLabel, customBlockTitle, hiddenAttrValue, isBlockHidden, withBlockAttr } from '../../lib/blocks/blockAttrs';
 import { BLOCK_ATTR, type BlockAttrName, type BlockInstance } from '../../lib/blocks/types';
+import type { BlockSettingDef, BlockSettingValue } from '../../lib/blocks/blockType';
 import { useBlockSessionStore, type BlockStackApi } from '../../store/blockSessionStore';
 import { useTemplateNoticeStore } from '../../store/templateStore';
 import { isPropertiesPanelOpen } from '../../store/layoutStore';
@@ -42,7 +44,7 @@ import { BLOCK_VIEWS } from './blockViews';
 import { BlockStackContext, type BlockActionHandler, type BlockStackContextValue } from './blockStackContext';
 import { addBlockActions, commonBlockActions, typeBlockActions } from './blockActions';
 import BlockFrame from './BlockFrame';
-import BlockSettingsBar from './BlockSettingsBar';
+import BlockToolbar from './BlockToolbar';
 import UnreadableBlock from './UnreadableBlock';
 import BlockErrorBoundary from './BlockErrorBoundary';
 
@@ -141,9 +143,13 @@ export default function BlockStack({
     // In read mode the content may have changed from outside (useExternalContentReset).
   }, [isEditing]);
 
-  // A selection belongs to one edit: the next one starts without.
+  /** The block whose title is being set in place (its menu's "Title …"). */
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+
+  // A selection and a title being set belong to one edit: the next one starts without.
   useEffect(() => {
     if (isEditing) return;
+    setRenamingId(null);
     const { selection, select } = useBlockSessionStore.getState();
     if (selection?.sessionId === sessionId) select(null);
   }, [isEditing, sessionId]);
@@ -474,6 +480,7 @@ export default function BlockStack({
       x: e.clientX,
       y: e.clientY,
       actions: [
+        { label: t('blocks.editTitle'), icon: <Pencil size={12} />, onClick: () => setRenamingId(block.id) },
         {
           label: hidden ? t('blocks.show') : t('blocks.hide'),
           icon: hidden ? <Eye size={12} /> : <EyeOff size={12} />,
@@ -488,20 +495,30 @@ export default function BlockStack({
     });
   };
 
-  /** The type's settings as the bar at the top of the block (`BlockFrame` shows it while editing only); none without settings. */
-  const renderSettings = (block: BlockInstance) => {
-    const defs = blockSettingsOf(block);
-    if (defs.length === 0) return null;
+  /**
+   * The floating bar of a block while editing (`BlockFrame` shows it on hover
+   * and focus): its display choices and its type's settings, both written into
+   * the live block — a setting must not write back a text block's HTML from
+   * the last structural change.
+   */
+  const renderToolbar = (block: BlockInstance, meta: BlockTypeDef | undefined) => {
+    const displayDefs = blockDisplaySettingsOf(block, meta);
+    const settingDefs = blockSettingsOf(block);
+    const onSetting = (def: BlockSettingDef, value: BlockSettingValue) => {
+      const live = blocksRef.current.find((b) => b.id === block.id);
+      // The active option clicked again is no change: no save, and the template notice stays.
+      if (live && readBlockSettings(live, [def])[def.key] !== value) updateBlock(block.id, withBlockSetting(live, def, value));
+    };
     return (
-      <BlockSettingsBar
-        defs={defs}
-        values={readBlockSettings(block, defs)}
-        // Into the live block: a setting must not write back a text block's HTML from the last structural change.
-        onChange={(def, value) => {
-          const live = blocksRef.current.find((b) => b.id === block.id);
-          // The active option clicked again is no change: no save, and the template notice stays.
-          if (live && readBlockSettings(live, [def])[def.key] !== value) updateBlock(block.id, withBlockSetting(live, def, value));
-        }}
+      <BlockToolbar
+        icon={blockIcon(block) ?? Puzzle}
+        name={blockTypeLabel(t, block)}
+        hidden={isBlockHidden(block)}
+        displayDefs={displayDefs}
+        settingDefs={settingDefs}
+        values={readBlockSettings(block, [...displayDefs, ...settingDefs])}
+        onChange={onSetting}
+        onOpenMenu={(e) => openBlockMenu(e, block, meta)}
       />
     );
   };
@@ -541,6 +558,8 @@ export default function BlockStack({
   const stackClass = [
     'block-stack',
     blocks.length > 1 && 'block-stack--multi',
+    // Reading lays the blocks out as a page, so text can flow beside a figure (index.css).
+    !isEditing && 'block-stack--read',
     textHost.dropActive && 'block-stack--drop-target',
   ].filter(Boolean).join(' ');
 
@@ -571,25 +590,29 @@ export default function BlockStack({
       >
         {blocks.map((block, index) => {
           const meta = resolveBlockType(block);
-          const label = blockLabel(t, block);
           return (
             <StackItem key={`${block.id}:${resetEpoch}`} id={block.id}>
               {(startDrag) => (
                 <>
                   <BlockFrame
                     isEditing={isEditing}
-                    icon={blockIcon(block) ?? Puzzle}
-                    label={label}
+                    title={customBlockTitle(block)}
+                    renaming={renamingId === block.id}
+                    onRenamed={(title) => {
+                      setRenamingId(null);
+                      if (title !== undefined) setAttr(block.id, BLOCK_ATTR.title, blockTitleAttrValue(title));
+                    }}
+                    typeLabel={blockTypeLabel(t, block)}
                     hidden={isBlockHidden(block) || (!isEditing && isEmptyInRead(block.id))}
-                    showReadTitle={showsTitleInRead(block, meta)}
+                    display={blockDisplayOf(block, meta)}
+                    onAdd={(e) => openAddMenu(e, index + 1)}
                     onGripPointerDown={startDrag}
-                    onOpenMenu={(e) => openBlockMenu(e, block, meta)}
-                    settings={renderSettings(block)}
+                    toolbar={isEditing ? renderToolbar(block, meta) : null}
                   >
                     {renderBody(block, meta)}
                   </BlockFrame>
-                  {isEditing && (
-                    <InsertLine always={index === blocks.length - 1} onAdd={(e) => openAddMenu(e, index + 1)} />
+                  {isEditing && index === blocks.length - 1 && (
+                    <InsertLine onAdd={(e) => openAddMenu(e, index + 1)} />
                   )}
                 </>
               )}
@@ -597,7 +620,7 @@ export default function BlockStack({
           );
         })}
       </Reorder.Group>
-      {isEditing && blocks.length === 0 && <InsertLine always onAdd={(e) => openAddMenu(e, 0)} />}
+      {isEditing && blocks.length === 0 && <InsertLine onAdd={(e) => openAddMenu(e, 0)} />}
       {textHost.wordCount}
 
       {menu && <ContextMenu x={menu.x} y={menu.y} actions={menu.actions} onClose={() => setMenu(null)} />}
@@ -706,16 +729,16 @@ function StackItem({ id, children }: { id: string; children: (startDrag: (e: Poi
   );
 }
 
-/** The insertion line between blocks. Deliberately not a `Button`: it is part of the
- *  document, not an action button in a bar; between two blocks only a
- *  "+" that appears on hover, at the end a quiet line of text. */
-function InsertLine({ always = false, onAdd }: { always?: boolean; onAdd: (e: MouseEvent) => void }) {
+/** "+ Add block" under the last block while editing: a quiet line of text, part of the
+ *  document rather than an action button in a bar, so deliberately not a `Button`.
+ *  Between blocks one adds with the "+" at a block's left edge (`BlockFrame`). */
+function InsertLine({ onAdd }: { onAdd: (e: MouseEvent) => void }) {
   const { t } = useTranslation();
   return (
-    <div className={always ? 'block-insert block-insert--always' : 'block-insert'}>
-      <button type="button" className="block-insert-btn" onClick={onAdd} title={t('blocks.add')} aria-label={t('blocks.add')}>
+    <div className="block-insert">
+      <button type="button" className="block-insert-btn" onClick={onAdd}>
         <Plus size={12} />
-        {always && <span>{t('blocks.add')}</span>}
+        <span>{t('blocks.add')}</span>
       </button>
     </div>
   );

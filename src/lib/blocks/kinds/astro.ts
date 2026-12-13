@@ -1,7 +1,7 @@
 import { Orbit } from 'lucide-react';
 import type { CelestialBody } from '../../astro';
 import {
-  ASTRO_BLOCK_TYPE, ASTRO_SETTINGS, astroBlockLabelKey, astroRows, createAstroBlock, type AstroRow,
+  ASTRO_BLOCK_TYPE, ASTRO_DISPLAY, ASTRO_SETTINGS, astroBlockLabelKey, astroRows, createAstroBlock, type AstroRow,
 } from '../astro';
 import type { BlockContext, BlockTypeDef } from '../blockType';
 import { isBlockDataBroken } from '../blockJson';
@@ -39,9 +39,9 @@ export const astroBlockType: BlockTypeDef = {
   group: 'astro',
   dataVersion: 1,
   isBroken: isBlockDataBroken,
-  // Each line names its body.
-  defaultShowTitle: false,
   settings: ASTRO_SETTINGS,
+  // A list of lines, or the bodies side by side in a band.
+  display: ASTRO_DISPLAY,
   presets: [{
     id: 'astro', labelKey: astroBlockLabelKey, descriptionKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'description'),
     icon: Orbit, group: 'astro', create: createAstroBlock,

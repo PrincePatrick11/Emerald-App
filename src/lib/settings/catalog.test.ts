@@ -79,10 +79,11 @@ describe('vault settings from the catalog', () => {
       emojis: { defaults: null },
       images: { maxEdge: null, maxSizeMb: null, optimizePhotos: true },
       tags: { createInline: true },
-      // The settings added later default to what the app did before them.
+      // The settings added later default to what the app did before them —
+      // except `readableLineLength`, on by default on purpose.
       editor: {
         markdownShortcuts: true, typography: true, autoLinks: true,
-        openEntriesIn: 'view', wordCount: true, confirmExternalLinks: false,
+        openEntriesIn: 'view', readableLineLength: true, wordCount: true, confirmExternalLinks: false,
       },
       templates: { defaultTemplateId: null },
       tabs: { openInBackground: true, restoreOnStart: true, newTabShows: 'allEntries', listClickOpens: 'sameTab' },
@@ -156,7 +157,7 @@ describe('settings through a backup', () => {
     tags: { createInline: false },
     editor: {
       markdownShortcuts: false, typography: true, autoLinks: false,
-      openEntriesIn: 'edit', wordCount: false, confirmExternalLinks: true,
+      openEntriesIn: 'edit', readableLineLength: false, wordCount: false, confirmExternalLinks: true,
     },
     templates: { defaultTemplateId: 'tpl-ritual' },
     tabs: { openInBackground: false, restoreOnStart: false, newTabShows: 'currentView', listClickOpens: 'newTab' },
