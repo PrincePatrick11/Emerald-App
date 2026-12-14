@@ -46,6 +46,15 @@ interface Props {
   draft?: LibraryPageDraft;
   /** The read view; the title is then a heading and the head carries "Edit". */
   read?: LibraryPageRead;
+  /**
+   * A page that saves every change at once (a view) passes neither `draft`
+   * nor `read`, and its own buttons here: `lead` before "Properties",
+   * `trail` after it (a ⋯ menu).
+   */
+  lead?: ReactNode;
+  trail?: ReactNode;
+  /** Left of the title, e.g. the page's icon in a frame. */
+  titleIcon?: ReactNode;
   /** What the floating properties window shows. */
   sidebar: ReactNode;
   /** The scrolling body of the page. */
@@ -68,7 +77,7 @@ interface Props {
  */
 export default function LibraryPageFrame({
   backLabel, onBack, name, nameLabel, namePlaceholder, onNameChange,
-  draft, read, sidebar, children,
+  draft, read, lead, trail, titleIcon, sidebar, children,
 }: Props) {
   const { t } = useTranslation();
 
@@ -88,7 +97,9 @@ export default function LibraryPageFrame({
               : <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus>}
           actions={(
             <>
+              {lead}
               <PropertiesToggle />
+              {trail}
               {draft
                 ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
                 : read && <EditButton onEdit={read.onEdit} />}
@@ -96,7 +107,8 @@ export default function LibraryPageFrame({
           )}
         />
 
-        <div className="entry-column pt-4 pb-4 flex-shrink-0">
+        <div className={`entry-column pt-4 pb-4 flex-shrink-0${titleIcon ? ' flex items-center gap-3' : ''}`}>
+          {titleIcon}
           {read ? (
             <h1 className={ENTRY_TITLE_HEADING_CLASSES}>{name.trim() || namePlaceholder}</h1>
           ) : (

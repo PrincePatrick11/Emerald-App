@@ -52,7 +52,7 @@
     "startTemplateDefaultNone": "Default template (none set)",
     "startTemplateMeta": "Start template: {{name}}",
     "shownIn": "Shown in",
-    "shownInHint": "Views whose filter includes this category. Change that in a view's settings.",
+    "shownInHint": "Views whose filter includes this category. Change that on the view's page under “Views”.",
     "shownInNone": "No view filters by this category.",
     "shownEverywhere": "Also in every view without a category filter:"
   },
@@ -121,7 +121,8 @@
     "tasks": "Tasks",
     "settings": "Settings",
     "allEntries": "All entries",
-    "symbols": "Symbols"
+    "symbols": "Symbols",
+    "views": "Views"
   },
   "sidebar": {
     "allEmpty": "No entries yet",
@@ -1357,7 +1358,7 @@
     "openEntriesInView": "For reading",
     "openEntriesInEdit": "For editing",
     "readableLineLength": "Readable line length",
-    "readableLineLengthHint": "An entry stands centred in a column of comfortable reading width — cover image, title, tags and building blocks; likewise templates, custom building blocks and languages. Views and lists stand in a somewhat wider column. Off: full width.",
+    "readableLineLengthHint": "An entry stands centred in a column of comfortable reading width — cover image, title, tags and building blocks; likewise templates, custom building blocks, languages and a view's page. Views and lists stand in a somewhat wider column. Off: full width.",
     "wordCount": "Show word count",
     "wordCountHint": "Words and characters under the text while you write.",
     "confirmExternalLinks": "Ask before web links",
@@ -1372,7 +1373,7 @@
     "restoreTabsHint": "On: the vault opens with the tabs that were open last. Off: it starts without tabs — locking and unlocking keeps them all the same.",
     "newTabShows": "New tab shows",
     "newTabShowsHint": "What a tab opened with the plus, or by splitting an area, shows.",
-    "newTabShowsAllEntries": "All entries",
+    "newTabShowsStartView": "Start view",
     "newTabShowsCurrentView": "Current view",
     "listClickOpens": "A click in a view opens",
     "listClickOpensHint": "Where an entry, task or library item you click in a list opens. A middle click always opens a new tab.",
@@ -1760,7 +1761,7 @@
     },
     "view": {
       "title": "Nothing here yet",
-      "description": "This view shows the entries its filter lets through. Change the filter in its settings."
+      "description": "This view shows the entries its filter lets through. Change the filter on its page in “Views”."
     },
     "categories": {
       "title": "No categories yet",
@@ -1769,6 +1770,10 @@
     "symbols": {
       "title": "No symbols yet",
       "description": "Draw on a canvas, select the drawing and save it as a symbol in the sidebar."
+    },
+    "views": {
+      "title": "No views yet",
+      "description": "A view shows the entries you pick, in the order and look you choose."
     }
   },
   "start": {
@@ -1966,24 +1971,41 @@
     "defaultName": "New view",
     "view": "View",
     "newEntry": "New entry",
-    "settings": "View settings",
     "name": "Name",
-    "infoLine": "Info line",
     "infoLineHint": "What building blocks add to rows and cards, such as a sigil's target date. The list on the left always shows it short.",
     "infoShort": "Short",
     "infoLong": "Detailed",
-    "allHasNoFilter": "“All entries” shows every entry and has no filter.",
     "filterCategories": "Categories",
     "filterCategoriesHint": "Shows entries of the ticked categories. “All” shows every category.",
     "filterTags": "Tags",
     "filterTagsHint": "If set, only entries with at least one of these tags.",
-    "categoriesGone": "The categories of this filter are deleted – the view shows nothing. Pick new categories or “All”.",
+    "categoriesGone": "The categories of this filter are deleted – the view shows nothing. Pick new categories or remove them.",
     "tagsGone": "The tags of this filter are deleted – the view shows nothing. Pick new tags or remove the filter.",
-    "removeTagFilter": "Remove filter",
-    "newCategory": "New category",
-    "addCategory": "Add",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "newView": "New view",
+    "edit": "Edit",
+    "open": "Open",
+    "openHint": "Show the view itself",
+    "menu": "More actions",
+    "startCannotGo": "This is the start view. It can be deleted once another view is the start view.",
+    "startNoDelete": "The start view cannot be deleted.",
+    "startBadge": "Start",
+    "groupRail": "In the rail",
+    "groupMore": "More",
+    "sectionCount_one": "Page · {{count}} section",
+    "sectionCount_other": "Page · {{count}} sections",
+    "section": "Section",
+    "removeCategory": "Remove “{{name}}”",
+    "allCategories": "All categories",
+    "addCategoryChip": "Category",
+    "onCard": "On the card",
+    "color": "Colour",
+    "noColor": "No colour",
+    "inRail": "In the rail",
+    "startView": "Start view",
+    "description": "Description",
+    "descriptionPlaceholder": "What is this view for?"
   },
   "importWindow": {
     "title": "Import",
@@ -2047,6 +2069,7 @@
     "total_other": "{{count}} to import"
   },
   "viewSymbols": {
+    "layout-list": "List",
     "book-open": "Open book",
     "library": "Library",
     "notebook": "Notebook",

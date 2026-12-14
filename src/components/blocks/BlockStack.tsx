@@ -405,7 +405,7 @@ export default function BlockStack({
     commit([createTextBlock()]);
     // The view's start tag was there before the template: Undo leaves it.
     const view = getAreaView(areaId);
-    const keep = view.type === 'entry' && view.id === entryId ? startTagsOf(view.savedView ?? 'all') : [];
+    const keep = view.type === 'entry' && view.id === entryId ? startTagsOf(view.savedView) : [];
     const { flush } = templateTarget;
     void flush()
       .then(() => undoTemplateFields(entryId, template, keep))

@@ -120,12 +120,12 @@ export default function LeftSidebarRail() {
           <RailButton onClick={() => setCreateOpen(true)} title={t('createItem.title')}>
             <Plus size={18} />
           </RailButton>
-          {/* "All entries": the view without a filter, so nothing can
-              become unfindable. Every view button carries `data-view-id`
-              for selectors that outlive a session. */}
-          {railViews.allButton}
+          {/* The collection of views, where they are made and changed. */}
+          {viewButton('views', AUX_VIEWS.views)}
         </div>
-        {/* The views in their order (drag to move), then the tasks. */}
+        {/* The views marked "In the rail", in their order (drag to move),
+            then the tasks. Every view button carries `data-view-id` for
+            selectors that outlive a session. */}
         <div className={RAIL_GROUP}>
           {railViews.group}
           {viewButton('tasks', TASKS_VIEW)}

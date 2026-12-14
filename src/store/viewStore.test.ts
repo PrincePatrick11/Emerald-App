@@ -15,8 +15,8 @@ import { useSaveNoticeStore } from './saveNoticeStore';
 
 function savedView(id: string, position: number): View {
   return {
-    id, builtin: null, name: id, icon: '', position, filter: {},
-    sort: { by: 'updated', dir: 'desc' }, display: {} as View['display'],
+    id, name: id, icon: '', color: null, description: '', in_rail: true, is_start: id === 'a', position,
+    sections: [{ id: 's0', kind: 'entries', title: '', filter: {}, sort: { by: 'updated', dir: 'desc' }, display: {} as View['sections'][number]['display'] }],
     created_at: '', updated_at: '', deleted_at: null,
   };
 }
@@ -70,5 +70,34 @@ describe('a working write', () => {
     await useViewStore.getState().updateView('b', { name: 'New' });
     expect(useViewStore.getState().savedViews[1].name).toBe('New');
     expect(useSaveNoticeStore.getState().notice).toBeNull();
+  });
+});
+
+describe('the start view', () => {
+  it('cannot be deleted', async () => {
+    expect(await useViewStore.getState().deleteView('a')).toBe(false);
+    expect(useViewStore.getState().savedViews).toEqual(initial);
+    expect(db.execute).not.toHaveBeenCalled();
+  });
+
+  it('moves to another view, which leaves exactly one', async () => {
+    await useViewStore.getState().setStartView('c');
+    const starts = useViewStore.getState().savedViews.filter((d) => d.is_start).map((d) => d.id);
+    expect(starts).toEqual(['c']);
+    // Then the old one can go.
+    expect(await useViewStore.getState().deleteView('a')).toBe(true);
+  });
+
+  it('stays where it was when the write fails', async () => {
+    db.fail = true;
+    await useViewStore.getState().setStartView('c');
+    expect(useViewStore.getState().savedViews).toEqual(initial);
+    expect(useSaveNoticeStore.getState().notice).not.toBeNull();
+  });
+
+  it('a copy is never the start view and comes right after the original', async () => {
+    const copy = await useViewStore.getState().duplicateView('a', 'a copy');
+    expect(copy?.is_start).toBe(false);
+    expect(useViewStore.getState().savedViews.map((d) => d.name)).toEqual(['a', 'a copy', 'b', 'c']);
   });
 });

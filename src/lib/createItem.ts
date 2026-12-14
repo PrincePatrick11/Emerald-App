@@ -8,11 +8,11 @@ import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
 import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
-import { viewById, useViewStore } from '../store/viewStore';
+import { viewById, viewOrStart, useViewStore } from '../store/viewStore';
 import { entryView } from '../store/entryViews';
 import type { ActiveView } from '../types';
 import type { CreatableViewId } from './modules';
-import { filterCanMatch, firstCategoryOf, firstTagOf } from './views';
+import { filterCanMatch, firstCategoryOf, firstTagOf, mainSection, showsEverything, startViewOf } from './views';
 import { useTagStore } from '../store/tagStore';
 
 /**
@@ -43,7 +43,7 @@ function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images'): () =>
  * Where a new entry opens: for editing — unless its template brought a block
  * that locks the entry (a loaded sigil), which can only be read until it is lifted.
  */
-function newEntryView(savedView: string, entry: { id: string; content: string; created_at: string }): ActiveView {
+function newEntryView(savedView: string | undefined, entry: { id: string; content: string; created_at: string }): ActiveView {
   return entryBlockSummary(entry).effects.lockEntry
     ? entryView(entry.id, savedView, 'view')
     : { ...entryView(entry.id, savedView, 'edit'), isNew: true };
@@ -53,32 +53,38 @@ function newEntryView(savedView: string, entry: { id: string; content: string; c
  * The category a new entry created in a view starts in: the first one
  * of the view's filter that is live — the Journal for the journal.
  * `null` if there is none (the view filters by no category, or is gone).
- * The built-ins' IDs are their keys, so `'journal'` works as well.
  */
-export function startCategoryOf(viewId: string): string | null {
+export function startCategoryOf(viewId: string | undefined): string | null {
   const live = new Set(useCategoryStore.getState().categories.map((c) => c.id));
-  return firstCategoryOf(viewById(useViewStore.getState().savedViews, viewId), live);
+  const savedView = viewOrStart(useViewStore.getState().savedViews, viewId);
+  return firstCategoryOf(savedView && mainSection(savedView), live);
 }
 
 /** The tags a new entry created in a view starts with: the first live one of its filter. */
-export function startTagsOf(viewId: string): string[] {
+export function startTagsOf(viewId: string | undefined): string[] {
   const live = new Set(useTagStore.getState().tags.map((t) => t.id));
-  const tag = firstTagOf(viewById(useViewStore.getState().savedViews, viewId), live);
+  const savedView = viewOrStart(useViewStore.getState().savedViews, viewId);
+  const tag = firstTagOf(savedView && mainSection(savedView), live);
   return tag ? [tag] : [];
 }
 
 /**
  * The view a new entry made in `viewId` opens in: that one — unless its
  * filter names only categories or tags that are gone. Such a view shows
- * nothing, so the entry would not appear in it: it opens in "All entries".
+ * nothing, so the entry would not appear in it: it opens in a view that
+ * shows every entry — the start view if it does, else the first such.
  */
-export function viewShowing(viewId: string): string {
-  const savedView = viewById(useViewStore.getState().savedViews, viewId);
+export function viewShowing(viewId: string): string | undefined {
+  const { savedViews } = useViewStore.getState();
+  const savedView = viewById(savedViews, viewId);
   const live = {
     categories: new Set(useCategoryStore.getState().categories.map((c) => c.id)),
     tags: new Set(useTagStore.getState().tags.map((tag) => tag.id)),
   };
-  return !savedView || filterCanMatch(savedView.filter, live) ? viewId : 'all';
+  if (!savedView || filterCanMatch(mainSection(savedView).filter, live)) return viewId;
+  const start = startViewOf(savedViews);
+  if (start && showsEverything(mainSection(start))) return start.id;
+  return savedViews.find((d) => showsEverything(mainSection(d)))?.id ?? start?.id;
 }
 
 /**

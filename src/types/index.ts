@@ -69,7 +69,7 @@ export interface ViewSort {
  * timeline), whether they are grouped (by category; the journal groups by
  * moon phase) and in which form its rows and cards show the info line of
  * the blocks (`InfoForm`: short — icon and short value — or long, "Label:
- * value"). A fresh vault writes the built-ins' start values into the row;
+ * value"). A fresh vault writes the starting views' values into the row;
  * what a row lacks is `DEFAULT_DISPLAY`'s.
  */
 export interface ViewDisplay {
@@ -78,24 +78,43 @@ export interface ViewDisplay {
   info: 'short' | 'long';
 }
 
-/** The key of a built-in view — at the same time its fixed ID. */
-export type BuiltinView = 'all' | 'journal' | 'practice' | 'knowledge';
+/**
+ * One part of a view: a selection of entries (which ones, in which order, how
+ * they are drawn). A view consists of sections; for now the interface shows
+ * one, later pages put several below each other. `kind` names what the
+ * section shows — today always entries; a section showing a collection
+ * comes with its own kind.
+ */
+export interface ViewSection {
+  id: string;
+  kind: 'entries';
+  /** Its heading on a page of several sections; empty = none. */
+  title: string;
+  filter: ViewFilter;
+  sort: ViewSort;
+  /** How the section draws its entries: layout, grouping, info line. */
+  display: ViewDisplay;
+}
 
 /**
- * A row of `views`: a view over entries by filter rules. The built-in
- * ones carry their key in `builtin` and as ID; an empty `name` shows the
- * translated name of the built-in.
+ * A row of `views`: a page of one or more sections, with name, icon and
+ * colour. Every view is the user's — the ones a fresh vault brings are
+ * ordinary rows. Exactly one is the start view (`is_start`): new tabs, an
+ * empty area and the left list without a choice show it.
  */
 export interface View {
   id: string;
-  builtin: BuiltinView | null;
   name: string;
   icon: string;
+  /** A tab colour id (`lib/tabColors.ts`) the icon is drawn in; `null` = none. */
+  color: string | null;
+  description: string;
+  /** Has a button in the rail. */
+  in_rail: boolean;
+  is_start: boolean;
   position: number;
-  filter: ViewFilter;
-  sort: ViewSort;
-  /** How the view draws its entries: layout and grouping. */
-  display: ViewDisplay;
+  /** Never empty: a row without a valid section gets a default one. */
+  sections: ViewSection[];
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -224,7 +243,7 @@ export interface ActiveView {
   /**
    * Only for `type: 'entry'`: the view the entry was opened from — it
    * stays highlighted in the rail and is where "back" leads. Unset, or a
-   * view that is gone, means "All entries".
+   * view that is gone, means the start view.
    */
   savedView?: string;
   mode?: 'view' | 'edit';

@@ -52,7 +52,7 @@
     "startTemplateDefaultNone": "Modèle par défaut (aucun)",
     "startTemplateMeta": "Modèle de départ : {{name}}",
     "shownIn": "Apparaît dans",
-    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie dans les réglages de la vue.",
+    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie sur la page de la vue, dans « Vues ».",
     "shownInNone": "Aucune vue ne filtre sur cette catégorie.",
     "shownEverywhere": "Aussi dans toutes les vues sans filtre de catégories :"
   },
@@ -121,7 +121,8 @@
     "tasks": "Tâches",
     "settings": "Paramètres",
     "allEntries": "Toutes les entrées",
-    "symbols": "Symboles"
+    "symbols": "Symboles",
+    "views": "Vues"
   },
   "sidebar": {
     "allEmpty": "Aucune entrée pour le moment",
@@ -1357,7 +1358,7 @@
     "openEntriesInView": "En lecture",
     "openEntriesInEdit": "En édition",
     "readableLineLength": "Longueur de ligne lisible",
-    "readableLineLengthHint": "Une entrée est centrée dans une colonne agréable à lire : image de couverture, titre, étiquettes et briques ; de même les modèles, les briques personnalisées et les langues. Les vues et les listes sont dans une colonne un peu plus large. Désactivé : toute la largeur.",
+    "readableLineLengthHint": "Une entrée est centrée dans une colonne agréable à lire : image de couverture, titre, étiquettes et briques ; de même les modèles, les briques personnalisées, les langues et la page d’une vue. Les vues et les listes sont dans une colonne un peu plus large. Désactivé : toute la largeur.",
     "wordCount": "Afficher le compteur de mots",
     "wordCountHint": "Mots et caractères sous le texte pendant que tu écris.",
     "confirmExternalLinks": "Demander avant les liens web",
@@ -1372,7 +1373,7 @@
     "restoreTabsHint": "Activé : le vault s’ouvre avec les onglets ouverts la dernière fois. Désactivé : il démarre sans onglets — verrouiller puis déverrouiller les garde quand même.",
     "newTabShows": "Un nouvel onglet affiche",
     "newTabShowsHint": "Ce qu’affiche un onglet ouvert avec le plus ou en divisant une zone.",
-    "newTabShowsAllEntries": "Toutes les entrées",
+    "newTabShowsStartView": "Vue de départ",
     "newTabShowsCurrentView": "Vue actuelle",
     "listClickOpens": "Un clic dans une vue ouvre",
     "listClickOpensHint": "Où s’ouvre une entrée, une tâche ou un élément de bibliothèque cliqué dans une liste. Le clic du milieu ouvre toujours un nouvel onglet.",
@@ -1760,7 +1761,7 @@
     },
     "view": {
       "title": "Rien ici pour l’instant",
-      "description": "Cette vue montre les entrées que son filtre laisse passer. Modifiez le filtre dans ses réglages."
+      "description": "Cette vue affiche les entrées que son filtre laisse passer. Modifiez le filtre sur sa page, dans « Vues »."
     },
     "categories": {
       "title": "Pas encore de catégories",
@@ -1769,6 +1770,10 @@
     "symbols": {
       "title": "Pas encore de symboles",
       "description": "Dessinez sur une toile, sélectionnez le dessin et enregistrez-le comme symbole dans la barre latérale."
+    },
+    "views": {
+      "title": "Pas encore de vues",
+      "description": "Une vue affiche les entrées que vous choisissez, dans l’ordre et l’apparence de votre choix."
     }
   },
   "start": {
@@ -1966,24 +1971,41 @@
     "defaultName": "Nouvelle vue",
     "view": "Vue",
     "newEntry": "Nouvelle entrée",
-    "settings": "Réglages de la vue",
     "name": "Nom",
-    "infoLine": "Ligne d’informations",
     "infoLineHint": "Ce que les briques ajoutent aux lignes et aux cartes, comme la date cible d’un sigil. La liste de gauche l’affiche toujours en bref.",
     "infoShort": "Bref",
     "infoLong": "Détaillé",
-    "allHasNoFilter": "« Toutes les entrées » montre chaque entrée et n’a pas de filtre.",
     "filterCategories": "Catégories",
     "filterCategoriesHint": "Montre les entrées des catégories cochées. « Toutes » montre chaque catégorie.",
     "filterTags": "Étiquettes",
     "filterTagsHint": "Si renseignées, seulement les entrées avec au moins une de ces étiquettes.",
-    "categoriesGone": "Les catégories de ce filtre ont été supprimées : la vue ne montre rien. Choisissez d’autres catégories ou « Toutes ».",
+    "categoriesGone": "Les catégories de ce filtre sont supprimées : la vue n’affiche rien. Choisissez de nouvelles catégories ou retirez-les.",
     "tagsGone": "Les étiquettes de ce filtre ont été supprimées : la vue ne montre rien. Choisissez d’autres étiquettes ou retirez le filtre.",
-    "removeTagFilter": "Retirer le filtre",
-    "newCategory": "Nouvelle catégorie",
-    "addCategory": "Ajouter",
     "moveUp": "Monter",
-    "moveDown": "Descendre"
+    "moveDown": "Descendre",
+    "newView": "Nouvelle vue",
+    "edit": "Modifier",
+    "open": "Ouvrir",
+    "openHint": "Afficher la vue",
+    "menu": "Autres actions",
+    "startCannotGo": "C’est la vue de départ. Elle peut être supprimée dès qu’une autre vue est la vue de départ.",
+    "startNoDelete": "La vue de départ ne peut pas être supprimée.",
+    "startBadge": "Départ",
+    "groupRail": "Dans la barre",
+    "groupMore": "Autres",
+    "sectionCount_one": "Page · {{count}} section",
+    "sectionCount_other": "Page · {{count}} sections",
+    "section": "Section",
+    "removeCategory": "Retirer « {{name}} »",
+    "allCategories": "Toutes les catégories",
+    "addCategoryChip": "Catégorie",
+    "onCard": "Sur la carte",
+    "color": "Couleur",
+    "noColor": "Aucune couleur",
+    "inRail": "Dans la barre",
+    "startView": "Vue de départ",
+    "description": "Description",
+    "descriptionPlaceholder": "À quoi sert cette vue ?"
   },
   "importWindow": {
     "title": "Importer",
@@ -2047,6 +2069,7 @@
     "total_other": "{{count}} à importer"
   },
   "viewSymbols": {
+    "layout-list": "Liste",
     "book-open": "Livre ouvert",
     "library": "Bibliothèque",
     "notebook": "Carnet",

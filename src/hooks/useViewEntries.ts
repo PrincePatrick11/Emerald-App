@@ -5,7 +5,7 @@ import { useTagStore } from '../store/tagStore';
 import { entriesOfView } from '../store/entryViews';
 import type { View, Entry } from '../types';
 
-/** A live view by ID (the built-ins' IDs are their keys) — `undefined` if it is gone. */
+/** A live view by ID — `undefined` if it is gone. */
 function useView(id: string | undefined): View | undefined {
   return useViewStore((s) => viewById(s.savedViews, id));
 }

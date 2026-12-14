@@ -9,9 +9,9 @@ import { imageSrc } from '../../lib/images';
 import { formatEntryDate } from '../../lib/formatDate';
 import { displayTitle } from '../../lib/entryTitle';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
-import { viewOrAll, useViewStore } from '../../store/viewStore';
+import { viewOrStart, useViewStore } from '../../store/viewStore';
 import { entryView } from '../../store/entryViews';
-import { viewDateField, entryDateOf } from '../../lib/views';
+import { viewDateField, entryDateOf, mainSection } from '../../lib/views';
 import { EDIT_ENDED, useEntryEditor } from '../../hooks/useEntryEditor';
 import { useEntryContentReady } from '../../hooks/useEntryContentReady';
 import { useEditActions } from '../../hooks/useEditActions';
@@ -26,7 +26,7 @@ import { FaviconGlyph } from '../sidebar/fields/Favicon';
 /**
  * The one entry page (`{ type: 'entry', id, view }`): every entry opens
  * here, whatever its category, inside the view it was opened from —
- * "All entries" when that is unset or gone. The view decides only where
+ * the start view when that is unset or gone. The view decides only where
  * "back" leads and which date the header shows (the one it sorts by); what is
  * special about an entry comes from its category and its blocks (the icon a
  * block suggests beside the date, the cover it suggests).
@@ -38,8 +38,8 @@ export default function EntryView() {
   const { t } = useTranslation();
   const activeView = useOwnView();
   const setActiveView = useShowHere();
-  const savedView = useViewStore((s) => viewOrAll(s.savedViews, activeView.savedView ?? 'all'));
-  const viewId = savedView?.id ?? 'all';
+  const savedView = useViewStore((s) => viewOrStart(s.savedViews, activeView.savedView));
+  const viewId = savedView?.id;
   const { updateEntry, getEntry } = useEntryStore(
     useShallow((s) => ({ updateEntry: s.updateEntry, getEntry: s.getEntry }))
   );
@@ -157,7 +157,7 @@ export default function EntryView() {
   if (!entry) return <ViewPage listOf={viewId} />;
 
   // The date the view sorts by — the same the list shows.
-  const date = entryDateOf(entry, viewDateField(savedView));
+  const date = entryDateOf(entry, viewDateField(savedView && mainSection(savedView)));
 
   return (
     <EntryDetailFrame

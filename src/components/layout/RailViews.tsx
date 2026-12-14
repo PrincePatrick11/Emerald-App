@@ -6,7 +6,7 @@ import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import ViewGlyph from '../ui/ViewGlyph';
 import { DRAG_THRESHOLD_PX, trackPointerDrag } from '../../lib/pointerDrag';
 import { viewLabel } from '../../lib/views';
-import { viewOrAll, useViewStore } from '../../store/viewStore';
+import { viewOrStart, useViewStore } from '../../store/viewStore';
 import { viewMenuActions, viewMenuPlace, type ViewMenuPlace } from './viewMenu';
 import { setActiveView, useActiveView } from '../../store/tabStore';
 import type { ActiveView, View } from '../../types';
@@ -16,21 +16,22 @@ function viewOfSavedView(d: View): ActiveView {
   return { type: 'view', id: d.id };
 }
 
-/** Is the open page this view's list? An unknown view ID shows "All entries" (`ViewPage`). */
+/** Is the open page this view's list? An unknown or missing view ID shows the start view (`ViewPage`). */
 function useIsActive(): (d: View) => boolean {
   const view = useActiveView();
   const savedViews = useViewStore((s) => s.savedViews);
   // The view the page shows — its list, or an entry opened from it;
-  // a gone one shows "All entries".
-  const shownId = view.type === 'view' ? view.id ?? 'all' : view.type === 'entry' ? view.savedView ?? 'all' : undefined;
-  const shown = shownId === undefined ? undefined : viewOrAll(savedViews, shownId)?.id;
+  // a gone one shows the start view.
+  const shows = view.type === 'view' || view.type === 'entry';
+  const shown = shows ? viewOrStart(savedViews, view.type === 'view' ? view.id : view.savedView)?.id : undefined;
   return (d) => d.id === shown;
 }
 
 /**
- * The rail's views: "All entries" on its own at the top, the others as
- * a group in their order. A drag moves a button within the group (the order
- * is saved); right-click opens the settings, moves up or down, deletes.
+ * The rail's views: those marked "In the rail", as a group in their order.
+ * A drag moves a button within the group (the order is saved, the views
+ * without a button keep their places); right-click edits, moves up or
+ * down, duplicates, deletes.
  */
 export function useRailViews() {
   const { t } = useTranslation();
@@ -43,8 +44,7 @@ export function useRailViews() {
   /** The click that ends a drag must not open the view. */
   const swallowClick = useRef(false);
 
-  const all = savedViews.find((d) => d.builtin === 'all');
-  const others = savedViews.filter((d) => d.builtin !== 'all');
+  const others = savedViews.filter((d) => d.in_rail);
 
   const shown = (() => {
     if (!drag) return others;
@@ -55,7 +55,9 @@ export function useRailViews() {
   })();
 
   const saveOrder = (ordered: View[]) => {
-    const ids = [...(all ? [all.id] : []), ...ordered.map((d) => d.id)];
+    // The rail's buttons take the rail's places in the whole order, in their new sequence.
+    let next = 0;
+    const ids = savedViews.map((d) => (d.in_rail ? ordered[next++].id : d.id));
     reorder(ids).catch((e: unknown) => console.error('[RailViews] reordering failed:', e));
   };
 
@@ -122,14 +124,13 @@ export function useRailViews() {
 
   const menuTarget = menu ? savedViews.find((d) => d.id === menu.id) : undefined;
   const menuIndex = menuTarget ? others.findIndex((d) => d.id === menuTarget.id) : -1;
-  // Move up/down: only for the views below "All entries", which `viewMenuActions` leaves them out for.
+  // Move up/down: within the rail's buttons.
   const menuActions: ContextMenuAction[] = menuTarget ? viewMenuActions(t, menuTarget, [
     { label: t('views.moveUp'), icon: <ArrowUp size={12} />, onClick: () => move(menuTarget.id, -1), disabled: menuIndex <= 0, separator: true },
     { label: t('views.moveDown'), icon: <ArrowDown size={12} />, onClick: () => move(menuTarget.id, 1), disabled: menuIndex >= others.length - 1 },
   ]) : [];
 
   return {
-    allButton: all && button(all, false),
     group: (
       <div ref={groupRef} className="w-full flex flex-col items-center gap-1">
         {shown.map((d) => button(d, true))}

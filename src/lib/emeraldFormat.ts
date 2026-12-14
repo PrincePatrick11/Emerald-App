@@ -467,9 +467,9 @@ function placementOf(target: ImportTarget): { categoryId: string | null; tagIds:
   return { categoryId: null, tagIds: [] };
 }
 
-/** The view an imported entry opens in: the target's (if it can show it), else "All entries". */
-function viewOf(target: ImportTarget): string {
-  return target.kind === 'view' ? viewShowing(target.id) : 'all';
+/** The view an imported entry opens in: the target's (if it can show it), else the start view. */
+function viewOf(target: ImportTarget): string | undefined {
+  return target.kind === 'view' ? viewShowing(target.id) : undefined;
 }
 
 /** What the import window decides for a file of entries and templates. */
@@ -929,7 +929,7 @@ export async function readMarkdownFile(path: string): Promise<MarkdownFile> {
 
 /**
  * Imports a read Markdown file as an entry and opens it: in the category it
- * names (in "All entries"), else where `target` says.
+ * names (in the start view), else where `target` says.
  */
 export async function importMarkdown(file: MarkdownFile, target: ImportTarget): Promise<void> {
   const tagIds = await ensureTagIds(file.tags);
@@ -946,5 +946,5 @@ export async function importMarkdown(file: MarkdownFile, target: ImportTarget): 
     throw err;
   }
   await reloadModules(['entries']);
-  setActiveView(entryView(entry.id, byName ? 'all' : viewOf(target)));
+  setActiveView(entryView(entry.id, byName ? undefined : viewOf(target)));
 }

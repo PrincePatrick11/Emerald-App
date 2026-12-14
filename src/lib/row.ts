@@ -33,7 +33,7 @@ import { DEFAULT_TEMPLATE_ICON, type Template } from './blocks/templates';
 import { DEFAULT_LANGUAGE_ICON, parseAlphabet } from './lexicon';
 import { isoDayOrNull } from './helpers';
 import { isTaskPriority } from '../types';
-import { isBuiltinView, parseViewDisplay, parseViewFilter, parseViewSort } from './views';
+import { parseViewSections } from './views';
 
 /** A raw row as it comes from `db.select`. */
 export type DbRow = Record<string, unknown>;
@@ -130,18 +130,18 @@ export const fromRow = {
     };
   },
 
-  /** `filter`/`sort`/`display` are validated — the row can come from an import. */
+  /** `sections` are validated — the row can come from an import. */
   view(r: DbRow): View {
     return {
       id: str(r.id),
-      // A built-in key counts only on its own row: another row naming it would take the module over.
-      builtin: isBuiltinView(r.builtin) && r.id === r.builtin ? r.builtin : null,
       name: str(r.name),
       icon: str(r.icon),
+      color: nullableStr(r.color),
+      description: str(r.description),
+      in_rail: bool(r.in_rail, true),
+      is_start: bool(r.is_start),
       position: num(r.position, 0),
-      filter: parseViewFilter(r.filter),
-      sort: parseViewSort(r.sort),
-      display: parseViewDisplay(r.display),
+      sections: parseViewSections(r.sections),
       created_at: str(r.created_at),
       updated_at: str(r.updated_at),
       deleted_at: nullableStr(r.deleted_at),

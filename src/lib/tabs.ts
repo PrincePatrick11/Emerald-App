@@ -44,8 +44,12 @@ export interface Tab extends Page {
   color?: string;
 }
 
-/** Where the app starts, and where it lands without a tab: the view "All entries". */
-export const ALL_ENTRIES_VIEW: ActiveView = { type: 'view', id: 'all' };
+/**
+ * Where the app starts, and where it lands without a tab: the start view —
+ * a view's list without an ID, which `viewOrStart` resolves to whichever
+ * view is start at the time.
+ */
+export const START_VIEW: ActiveView = { type: 'view' };
 
 /** Upper limit per history: it is saved along with the tabs. */
 export const MAX_HISTORY_LENGTH = 50;

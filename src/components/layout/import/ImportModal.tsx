@@ -16,7 +16,7 @@ import { useViewStore } from '../../../store/viewStore';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { useVaultStore } from '../../../store/vaultStore';
 import { categoryLabel } from '../../../lib/categories';
-import { viewLabel } from '../../../lib/views';
+import { startViewOf, viewLabel } from '../../../lib/views';
 import { displayTitle } from '../../../lib/entryTitle';
 import { formatEntryDate } from '../../../lib/formatDate';
 import { EmeraldNotice } from '../../../lib/emerald/file';
@@ -59,6 +59,7 @@ function ImportBody() {
   const close = useImportWindowStore((s) => s.close);
   const dropped = useImportWindowStore((s) => s.dropped);
   const savedViews = useViewStore((s) => s.savedViews);
+  const startViewId = startViewOf(savedViews)?.id;
   const categories = useCategoryStore((s) => s.categories);
   const vaultId = useVaultStore((s) => s.activeVaultId);
 
@@ -190,8 +191,8 @@ function ImportBody() {
     categories: new Set(categories.map((c) => c.id)),
   }), [savedViews, categories]);
   const target = targetOf(prefs.target, live);
-  // Normal offers Markdown views only: any other destination is "All entries" there.
-  const markdownTarget: ImportTarget = advanced || target.kind === 'view' ? target : { kind: 'view', id: 'all' };
+  // Normal offers Markdown views only: any other destination is the start view there.
+  const markdownTarget: ImportTarget = advanced || target.kind === 'view' ? target : { kind: 'view', id: startViewId ?? '' };
   const viewOptions = savedViews.map((d) => ({ value: `view:${d.id}`, label: t('importWindow.target.view', { name: viewLabel(t, d) }) }));
   const categoryOptions = categories.map((c) => ({ value: `category:${c.id}`, label: categoryLabel(t, c), emoji: c.emoji }));
   const noneOption = { value: 'none', label: t('importWindow.target.none') };

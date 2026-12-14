@@ -41,10 +41,13 @@ check('stamped at a baseline version', typeof version === 'number' && version > 
 check('exactly one schema_version row', one('SELECT COUNT(*) AS n FROM schema_version').n === 1);
 check('no foreign key violations', q('PRAGMA foreign_key_check').length === 0);
 
-// Entries have no type: a view shows the categories of its filter.
-const inView = (id) =>
-  `entries WHERE category_id IN (SELECT j.value FROM views d, json_each(d.filter, '$.categories') j WHERE d.id = '${id}')`;
-const savedViews = ['journal', 'knowledge', 'practice'].map((id) => [id, inView(id)]);
+// Entries have no type: a view shows the categories of its sections' filters.
+// The views a fresh vault brings have random IDs; their line symbol names them.
+const SEED_VIEW_ICONS = { journal: 'symbol:book-open', knowledge: 'symbol:library', practice: 'symbol:wand-sparkles' };
+const inView = (icon) =>
+  `entries WHERE category_id IN (SELECT j.value FROM views d, json_each(d.sections) s, json_each(s.value, '$.filter.categories') j WHERE d.icon = '${icon}')`;
+const savedViews = Object.entries(SEED_VIEW_ICONS).map(([label, icon]) => [label, inView(icon)]);
+check('exactly one start view', one('SELECT COUNT(*) AS n FROM views WHERE is_start = 1 AND deleted_at IS NULL').n === 1);
 
 /** Entries with a block of this type. */
 const withBlock = (type, where = '1') =>

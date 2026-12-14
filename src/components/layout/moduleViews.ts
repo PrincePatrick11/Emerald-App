@@ -13,6 +13,7 @@ import type { ViewId } from '../../lib/modules';
 
 export const VIEW_COMPONENTS: Record<ViewId, LazyExoticComponent<ComponentType>> = {
   view: lazy(() => import('../views/ViewPage')),
+  views: lazy(() => import('../views/ViewsView')),
   entry: lazy(() => import('../views/EntryView')),
   tags: lazy(() => import('../views/TagsView')),
   categories: lazy(() => import('../views/CategoriesView')),

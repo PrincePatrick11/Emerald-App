@@ -5,7 +5,7 @@ import { VIEW_COMPONENTS } from './moduleViews';
 /** The page area `areaId` shows — only its active one is mounted. */
 export default function MainArea({ areaId }: { areaId: string }) {
   const activeType = useTabStore((s) => selectAreaPage(s, areaId).view.type);
-  // Fall back to "All entries" instead of crashing, should an unknown type ever slip through —
+  // Fall back to the start view instead of crashing, should an unknown type ever slip through —
   // parseSavedTabs filters saved tabs, but this is the last line of defence.
   const View = VIEW_COMPONENTS[activeType] ?? VIEW_COMPONENTS.view;
 

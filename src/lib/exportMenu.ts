@@ -88,7 +88,7 @@ const NORMAL_FIXED = {
 function defaultPrefs(): ExportPrefs {
   return {
     level: 'normal', scope: 'entry', format: 'pdf', includeLinked: false, protection: 'vaultKey',
-    viewId: 'all', period: 'last30', from: '', to: '',
+    viewId: '', period: 'last30', from: '', to: '',
     filter: { categories: [], tags: [] },
     font: null, fontSize: null, showDate: true, showEmoji: true, showProperties: true,
     ...NORMAL_FIXED,

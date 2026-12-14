@@ -28,7 +28,7 @@ import { useCategoryStore } from '../../store/categoryStore';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import { useTemplateStore } from '../../store/templateStore';
 import { useLexiconStore } from '../../store/lexiconStore';
-import { viewOrAll, useViewStore } from '../../store/viewStore';
+import { viewById, viewOrStart, useViewStore } from '../../store/viewStore';
 import ViewGlyph from '../ui/ViewGlyph';
 import type { ActiveView } from '../../types';
 
@@ -95,15 +95,27 @@ const useEntryLabel: TabLabelHook = (view) => {
   };
 };
 
-/** A view's list by name, as renamed. A deleted one shows "All entries" — and so does the tab. */
+/** A view's list by name, as renamed. A deleted one shows the start view — and so does the tab. */
 const useViewLabel: TabLabelHook = (view) => {
   const { t } = useTranslation();
-  const savedView = useViewStore((s) => viewOrAll(s.savedViews, view.id ?? 'all'));
+  const savedView = useViewStore((s) => viewOrStart(s.savedViews, view.id));
   const Icon = AUX_VIEWS.view.icon;
   return {
     title: savedView ? viewLabel(t, savedView) : t(AUX_VIEWS.view.navLabelKey),
     icon: savedView ? <ViewGlyph savedView={savedView} size={ICON_SIZE} /> : <Icon size={ICON_SIZE} />,
     editing: view.mode === 'edit',
+  };
+};
+
+/** The collection of views, or a view's own page there: its name and glyph. */
+const useViewsLabel: TabLabelHook = (view) => {
+  const { t } = useTranslation();
+  const savedView = useViewStore((s) => viewById(s.savedViews, view.id));
+  const Icon = AUX_VIEWS.views.icon;
+  return {
+    title: savedView ? viewLabel(t, savedView) : t(AUX_VIEWS.views.navLabelKey),
+    icon: savedView ? <ViewGlyph savedView={savedView} size={ICON_SIZE} /> : <Icon size={ICON_SIZE} />,
+    editing: false,
   };
 };
 
@@ -120,6 +132,7 @@ const useTasksLabel: TabLabelHook = (view) => {
 
 export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
   view: useViewLabel,
+  views: useViewsLabel,
   entry: useEntryLabel,
   tasks: useTasksLabel,
   blocks: libraryLabel(

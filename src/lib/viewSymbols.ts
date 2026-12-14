@@ -1,6 +1,6 @@
 /**
  * The line symbols a view can take as its icon — the rail's own style
- * (lucide), as the built-in views have them.
+ * (lucide), as the views of a fresh vault have them.
  *
  * A chosen symbol is stored in `views.icon` as `symbol:` plus its lucide
  * name (`symbol:book-open`), beside the two other icon kinds of that column: an
@@ -17,7 +17,7 @@ import {
   CalendarDays, Camera, Castle, Cat, Church, Clock, Cloud, Code, Coffee, Compass, Crown,
   Dice5, Droplet, Dumbbell, Eye, Feather, Film, Fish, Flag, FlaskConical, Flame, Flower2,
   FolderHeart, Gamepad2, Gem, Ghost, Gift, Globe, GraduationCap, Hammer, Heart, HeartPulse,
-  Hourglass, House, Image as ImageIcon, Infinity as InfinityIcon, Key, Landmark, Layers, Leaf, Library, Lightbulb, ListTodo, Mail,
+  Hourglass, House, Image as ImageIcon, Infinity as InfinityIcon, Key, Landmark, Layers, LayoutList, Leaf, Library, Lightbulb, ListTodo, Mail,
   Map as MapIcon, MessageCircle, Moon, Mountain, Music, Newspaper, Notebook, NotebookPen, Orbit, Palette,
   PawPrint, PenTool, Pill, Plane, Puzzle, Pyramid, Rocket, ScrollText, Shield, Skull,
   Snowflake, Sparkles, Sprout, Star, Sun, Sunrise, Sunset, Sword, Swords, Tag, Target, Telescope,
@@ -27,9 +27,10 @@ import {
 
 /**
  * The curated selection, in the order the picker shows it: writing and
- * knowledge first, then sky, nature, the esoteric, life and things.
+ * knowledge first (the list of every entry ahead), then sky, nature, the esoteric, life and things.
  */
 export const VIEW_SYMBOLS = {
+  'layout-list': LayoutList,
   'book-open': BookOpen,
   library: Library,
   notebook: Notebook,

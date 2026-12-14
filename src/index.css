@@ -2942,6 +2942,88 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
   background-color: var(--interactive-hover);
 }
 
+/* A view's page (`ViewsView`): the icon framed beside the title, its section
+   as a card of label/control lines, the chosen categories as tinted chips with
+   a dashed "+ Category" after them, and the start view's mark in the collection. */
+.view-page-icon {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem; /* rounded-lg: a framed tile beside the title */
+  border: 1px solid var(--edge);
+  background-color: var(--well);
+}
+
+.view-section-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  container-type: inline-size;
+}
+
+.view-section-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 13px;
+}
+
+/* In a narrow card the label goes above its control. */
+@container (max-width: 420px) {
+  .view-section-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+
+.view-section-label {
+  color: var(--text-muted);
+}
+
+.view-chip--on,
+.view-start-badge {
+  background-color: var(--tone-jade-bg);
+  border-color: var(--tone-jade-border);
+  color: var(--tone-jade-text);
+}
+
+/* Light: the jade fill turns solid there and outweighs its neighbours — tinted
+   like a chosen segment instead (user's choice, comparison A/B). Dark stays jade. */
+html[data-theme='emerald-parchment'] .view-chip--on,
+html[data-theme='emerald-parchment'] .view-start-badge {
+  background-color: var(--menu-item-active-bg);
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  color: var(--menu-item-active-text);
+}
+
+html[data-theme='emerald-parchment'] .view-chip--on .tag-chip-remove {
+  color: var(--menu-item-active-text);
+}
+
+.view-chip--on {
+  padding-right: 4px;
+}
+
+.view-start-badge {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.view-chip--add {
+  border-style: dashed;
+  border-color: var(--border-soft);
+  color: var(--text-muted);
+  transition: color 150ms, border-color 150ms;
+}
+
+.view-chip--add:hover {
+  color: var(--text-primary);
+  border-color: var(--text-subtle);
+}
+
 .tag-chip-remove {
   display: flex;
   width: 18px;

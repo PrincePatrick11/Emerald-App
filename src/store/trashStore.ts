@@ -124,8 +124,8 @@ export const useTrashStore = create<TrashState>((set, get) => ({
   emptyTrash: async () => {
     const db = await getDb();
     await db.execute(`DELETE FROM entries WHERE deleted_at IS NOT NULL`);
-    // "All entries" never reaches the trash; the guard is for a row that got there anyway.
-    await db.execute(`DELETE FROM views WHERE deleted_at IS NOT NULL AND (builtin IS NULL OR builtin <> 'all')`);
+    // A trashed view is never the start view: `deleteView` refuses it.
+    await db.execute(`DELETE FROM views WHERE deleted_at IS NOT NULL`);
     // Tags hang on entries by ID — first from every list, then the rows.
     await useTagStore.getState().purgeTrashedTags();
     await db.execute(`DELETE FROM task_links WHERE task_id IN (SELECT id FROM tasks WHERE deleted_at IS NOT NULL)`);

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import {
-  ALL_ENTRIES_VIEW, createTabId, freshHistory, freshPage, moveInOrder, pinnedCount, pinnedFirst, pushHistory,
+  START_VIEW, createTabId, freshHistory, freshPage, moveInOrder, pinnedCount, pinnedFirst, pushHistory,
   stepPage, stripSessionFlags, successorOf, tabsToClose, type NavHistory, type Page, type SavedTabs, type Tab,
 } from '../lib/tabs';
 import { isAreaLocked, isTabArea, MAIN_AREA, newTabAreaOf, tabAreaIds, type Layout } from '../lib/areaLayout';
@@ -62,7 +62,7 @@ export interface TabsState {
   attention: string | null;
 }
 
-const emptyArea = (): AreaTabs => ({ order: [], activeTabId: null, tabless: freshPage(ALL_ENTRIES_VIEW) });
+const emptyArea = (): AreaTabs => ({ order: [], activeTabId: null, tabless: freshPage(START_VIEW) });
 /** What an area id with no row of tabs reads as. Never written. */
 const NO_TABS: AreaTabs = emptyArea();
 
@@ -332,7 +332,7 @@ export function setAreaView(areaId: string, asked: ActiveView, { focus = false }
       }
       const id = createTabId();
       return {
-        ...withAreaTabs(s, areaId, { order: [id], activeTabId: id, tabless: freshPage(ALL_ENTRIES_VIEW) }),
+        ...withAreaTabs(s, areaId, { order: [id], activeTabId: id, tabless: freshPage(START_VIEW) }),
         byId: { ...s.byId, [id]: { id, view: shown, history: pushHistory(area.tabless.history, shown) } },
         ...focusPatch,
       };
@@ -393,13 +393,13 @@ function openFromList(view: ActiveView, areaId: string): void {
 
 /**
  * What a new tab of area `areaId` shows — the plus, a new area beside it
- * ("A new tab shows", `tabs.newTabShows`): "All entries", or the list the
+ * ("A new tab shows", `tabs.newTabShows`): the start view, or the list the
  * area shows now; for a page there, the list it was opened from.
  */
 export function newTabView(areaId: string): ActiveView {
-  if (useSettingsStore.getState().settings.tabs.newTabShows !== 'currentView') return ALL_ENTRIES_VIEW;
+  if (useSettingsStore.getState().settings.tabs.newTabShows !== 'currentView') return START_VIEW;
   const view = getAreaView(areaId);
-  if (view.type === 'entry') return { type: 'view', id: view.savedView ?? ALL_ENTRIES_VIEW.id };
+  if (view.type === 'entry') return view.savedView ? { type: 'view', id: view.savedView } : START_VIEW;
   if (isContentView(view)) return { type: view.type };
   return view.id ? { type: view.type, id: view.id } : { type: view.type };
 }
@@ -541,7 +541,7 @@ function withColor(tab: Tab, color: string | null | undefined): Tab {
  * a normal one opened after a pinned tab lands first among the normal ones.
  * Returns the new tab's id.
  */
-export function openTab(view: ActiveView = ALL_ENTRIES_VIEW, options: OpenTabOptions = {}): string {
+export function openTab(view: ActiveView = START_VIEW, options: OpenTabOptions = {}): string {
   const { after, activate = true, history, pinned = false, color } = options;
   const id = createTabId();
   set((s) => {
@@ -701,7 +701,7 @@ function closeTabsNow(ids: readonly string[], land?: string): void {
       const order = area.order.filter((id) => !closing.has(id));
       const activeTabId = land && order.includes(land) ? land : successorOf(area.order, area.activeTabId, closing);
       // The closed tabs' histories go with them; without a tab the tabless one starts fresh.
-      const tabless = activeTabId ? area.tabless : freshPage(ALL_ENTRIES_VIEW);
+      const tabless = activeTabId ? area.tabless : freshPage(START_VIEW);
       areas[areaId] = { order, activeTabId, tabless };
     }
     return { areas, byId };
@@ -819,7 +819,7 @@ export function moveTabToArea(id: string, areaId: string, index?: number): void 
     const source = selectArea(state, from);
     const order = source.order.filter((other) => other !== id);
     const activeTabId = source.activeTabId === id ? successorOf(source.order, id, new Set([id])) : source.activeTabId;
-    const sourcePatch: AreaTabs = { order, activeTabId, tabless: activeTabId ? source.tabless : freshPage(ALL_ENTRIES_VIEW) };
+    const sourcePatch: AreaTabs = { order, activeTabId, tabless: activeTabId ? source.tabless : freshPage(START_VIEW) };
     const target = selectArea(state, areaId);
     const range = groupRange(target.order, state.byId, !!tab.pinned);
     const at = clamp(index ?? range[1], range);
@@ -876,7 +876,7 @@ export function resetAreas(into: string, areaIds: readonly string[]): void {
     const ids = [...areaIds, ...Object.keys(s.areas).filter((areaId) => !areaIds.includes(areaId))];
     const order = pinnedFirst(ids.flatMap((areaId) => selectArea(s, areaId).order), s.byId);
     const activeTabId = selectFocusedArea(s).activeTabId ?? order[0] ?? null;
-    const area: AreaTabs = { order, activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) };
+    const area: AreaTabs = { order, activeTabId, tabless: freshPage(START_VIEW) };
     return { areas: { [into]: area }, focused: into, attention: null };
   });
 }
@@ -884,7 +884,7 @@ export function resetAreas(into: string, areaIds: readonly string[]): void {
 /**
  * Replaces every tab with `saved` — a vault's tabs when it opens, one row per
  * area it names; `main` always has one. Each tabless page starts fresh at
- * "All entries"; the focus goes to the saved area, otherwise to the main area.
+ * the start view; the focus goes to the saved area, otherwise to the main area.
  */
 export function restoreTabs(saved: SavedTabs, main: string = MAIN_AREA): void {
   heldPage = null;
@@ -897,7 +897,7 @@ export function restoreTabs(saved: SavedTabs, main: string = MAIN_AREA): void {
     const ids = tabs.map((tab) => tab.id);
     const activeTabId = area.activeTabId && ids.includes(area.activeTabId) ? area.activeTabId : null;
     // Pinned tabs stand at the front, whatever was saved.
-    areas[areaId] = { order: pinnedFirst(ids, byId), activeTabId, tabless: freshPage(ALL_ENTRIES_VIEW) };
+    areas[areaId] = { order: pinnedFirst(ids, byId), activeTabId, tabless: freshPage(START_VIEW) };
   }
   const focused = saved.focused && areas[saved.focused] ? saved.focused : main;
   set({ areas, byId, focused, attention: null });
@@ -905,7 +905,7 @@ export function restoreTabs(saved: SavedTabs, main: string = MAIN_AREA): void {
 }
 
 /**
- * Closes every tab without asking: the start state, "All entries" without a
+ * Closes every tab without asking: the start state, the start view without a
  * tab. The areas other than the main one go with their tabs.
  */
 export function resetTabs(): void {

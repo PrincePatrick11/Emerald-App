@@ -9,7 +9,7 @@ import { useTemplateStore } from '../../store/templateStore';
 import { useImageStore } from '../../store/imageStore';
 import { useTaskStore } from '../../store/taskStore';
 import { useViewStore } from '../../store/viewStore';
-import { viewLabel } from '../../lib/views';
+import { viewLabel, viewTagIds } from '../../lib/views';
 import { useUndoStore } from '../../store/undoStore';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { useDeepLink } from '../../hooks/useDeepLink';
@@ -118,7 +118,7 @@ export default function TagsView() {
   // No fetch on mount: reloadAllStores() loads tags and content at startup
   // and on vault switch.
   const entries = useEntryStore((s) => s.entries);
-  // The entries under a tag open in "All entries" and have an order of their own.
+  // The entries under a tag open in the start view and have an order of their own.
   const entrySort = useUIStore((s) => s.tagEntriesPrefs.sort);
   const setTagEntriesPrefs = useUIStore((s) => s.setTagEntriesPrefs);
   const rows = useEntryRows({ dateField: TAG_ENTRY_DATE });
@@ -164,7 +164,7 @@ export default function TagsView() {
   const viewsByTag = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const d of savedViews) {
-      for (const tagId of d.filter.tags ?? []) {
+      for (const tagId of viewTagIds(d)) {
         const names = map.get(tagId);
         if (names) names.push(viewLabel(t, d));
         else map.set(tagId, [viewLabel(t, d)]);

@@ -147,8 +147,8 @@ function normalizeEmojiList(raw: unknown): string[] | null {
 export const ENTRY_OPEN_MODES = ['view', 'edit'] as const;
 export type EntryOpenMode = (typeof ENTRY_OPEN_MODES)[number];
 
-/** What a new tab (the plus, a split's new area) shows: "All entries", or the view of the tab worked in. */
-export const NEW_TAB_VIEWS = ['allEntries', 'currentView'] as const;
+/** What a new tab (the plus, a split's new area) shows: the start view, or the view of the tab worked in. */
+export const NEW_TAB_VIEWS = ['startView', 'currentView'] as const;
 export type NewTabView = (typeof NEW_TAB_VIEWS)[number];
 
 /** Where a click on a row of a view opens: in that tab, or in a new tab beside it. */
@@ -316,7 +316,7 @@ export const VAULT_SETTINGS = [
   }),
   choiceSetting({
     key: 'tabs.newTabShows', section: 'areas', scope: 'vault', icon: SquarePlus,
-    labelKey: 'settings.newTabShows', helpKey: 'settings.newTabShowsHint', default: 'allEntries' as NewTabView,
+    labelKey: 'settings.newTabShows', helpKey: 'settings.newTabShowsHint', default: 'startView' as NewTabView,
     options: labelledOptions(NEW_TAB_VIEWS, (v) => `settings.newTabShows${keyPart(v)}`),
   }),
   choiceSetting({

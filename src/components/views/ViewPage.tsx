@@ -1,24 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import { useNewItemArea, useOwnView } from '../layout/areas/AreaContext';
-import { viewOrAll, useViewStore } from '../../store/viewStore';
+import { viewOrStart, useViewStore } from '../../store/viewStore';
 import { createEntryIn } from '../../lib/createItem';
-import { viewLabel } from '../../lib/views';
-import { ALL_ENTRIES_ICON, DEFAULT_VIEW_ICON } from '../../lib/modules';
+import { mainSection, showsEverything, viewLabel } from '../../lib/views';
+import { DEFAULT_VIEW_ICON } from '../../lib/modules';
 import ViewEntryList from './ViewEntryList';
 
 /**
- * The list of a view by ID (`{ type: 'view', id }`): "All entries",
- * the built-ins and the user's own. A view that is gone — deleted in
- * another tab — shows "All entries" instead. An entry opens on the entry page
+ * The list of a view by ID (`{ type: 'view', id }`; without an ID the
+ * start view). A view that is gone — deleted in another tab — shows the
+ * start view instead. An entry opens on the entry page
  * inside this view. `listOf` overrides the view's ID: the entry page
  * shows its view's list for an entry that no longer exists.
  */
 export default function ViewPage({ listOf }: { listOf?: string } = {}) {
   const { t } = useTranslation();
   const ownId = useOwnView().id;
-  const id = listOf ?? ownId ?? 'all';
-  const savedView = useViewStore((s) => viewOrAll(s.savedViews, id));
-  const isAll = savedView?.builtin === 'all';
+  const id = listOf ?? ownId;
+  const savedView = useViewStore((s) => viewOrStart(s.savedViews, id));
+  // A view without a filter is empty only while the vault is.
+  const isAll = !!savedView && showsEverything(mainSection(savedView));
   const newItemArea = useNewItemArea();
 
   const onNew = (categoryId?: string) => {
@@ -31,11 +32,11 @@ export default function ViewPage({ listOf }: { listOf?: string } = {}) {
       // Keyed: the toolbar's rename and context menu belong to one view.
       key={savedView?.id}
       savedView={savedView}
-      title={savedView ? viewLabel(t, savedView) : t('nav.allEntries')}
+      title={savedView ? viewLabel(t, savedView) : t('views.view')}
       newLabel={t('views.newEntry')}
       onNew={onNew}
       emptyState={{
-        icon: isAll ? ALL_ENTRIES_ICON : DEFAULT_VIEW_ICON,
+        icon: DEFAULT_VIEW_ICON,
         title: t(isAll ? 'emptyState.allEntries.title' : 'emptyState.view.title'),
         description: t(isAll ? 'emptyState.allEntries.description' : 'emptyState.view.description'),
       }}

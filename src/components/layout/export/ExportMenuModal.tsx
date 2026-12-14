@@ -15,14 +15,14 @@ import VaultExportOptions from './VaultExportOptions';
 import { NewPasswordFields, newPasswordProblem } from '../vaultKeyParts';
 import { useExportMenuStore, type ExportTarget } from '../../../store/exportMenuStore';
 import { useEntryStore } from '../../../store/entryStore';
-import { useViewStore, viewOrAll } from '../../../store/viewStore';
+import { useViewStore, viewOrStart } from '../../../store/viewStore';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { useTemplateStore } from '../../../store/templateStore';
 import { useTagStore } from '../../../store/tagStore';
 import { useVaultStore } from '../../../store/vaultStore';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { categoryLabel } from '../../../lib/categories';
-import { viewLabel } from '../../../lib/views';
+import { mainSection, viewLabel } from '../../../lib/views';
 import { displayTitle } from '../../../lib/entryTitle';
 import { exportFilename, safeFileBase } from '../../../lib/helpers';
 import { IMAGE_MODES, type ImageMode } from '../../../lib/emerald/manifest';
@@ -103,7 +103,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const typography = exportTypography(prefs, { font: appearance.editorFont, size: appearance.editorFontSize });
 
   // ── A collective export's entries ──
-  const savedView = viewOrAll(savedViews, prefs.viewId);
+  const savedView = viewOrStart(savedViews, prefs.viewId || undefined);
   // Remembered categories and tags that are gone since drop out, here and in the controls.
   const liveCategories = useMemo(() => new Set(categories.map((c) => c.id)), [categories]);
   const liveTags = useMemo(() => new Set(tags.map((tag) => tag.id)), [tags]);
@@ -111,7 +111,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
     () => liveFilter(prefs.filter, liveCategories, liveTags),
     [prefs.filter, liveCategories, liveTags],
   );
-  const filter = s.source === 'filter' ? freeFilter(ownFilter) : savedView?.filter ?? {};
+  const filter = s.source === 'filter' ? freeFilter(ownFilter) : (savedView ? mainSection(savedView).filter : {});
   const range = useMemo(() => periodRange(prefs.period, prefs.from, prefs.to), [prefs.period, prefs.from, prefs.to]);
   const bulkList = useMemo(
     () => (scope === 'bulk' && !range.invalid ? bulkEntries(entries, filter, range, s.order, { categories: liveCategories, tags: liveTags }) : []),
@@ -279,7 +279,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
         <Part title={advanced ? t('exportMenu.source.label') : t('exportMenu.view')}>
           {sourceToggle}
           <FieldDropdown
-            value={savedView?.id ?? 'all'}
+            value={savedView?.id ?? ''}
             options={savedViews.map((d) => ({ value: d.id, label: viewLabel(t, d) }))}
             onChange={(viewId) => { update({ viewId }); setExcluded(new Set()); }}
             ariaLabel={t('exportMenu.view')}

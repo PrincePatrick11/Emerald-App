@@ -18,6 +18,8 @@ export interface ContextMenuAction {
   separator?: boolean;
   /** The key that does the same, shown at the entry's end, such as `⌘D`. */
   shortcut?: string;
+  /** A short line below the label — why a greyed-out entry cannot be used, where a tooltip would not show. */
+  note?: string;
   /** Makes it a checkmark entry (a setting that is on or off) — the tick takes the icon's place, as in `MenuDropdown`. */
   checked?: boolean;
 }
@@ -142,9 +144,14 @@ export default function ContextMenu({ x, y, actions, onClose, align = 'left', mi
       }${action.disabled ? ' opacity-45 cursor-default pointer-events-none' : ''}`}
     >
       {action.checked === undefined
-        ? action.icon
+        ? (action.note ? <span className="self-start mt-0.5 inline-flex">{action.icon}</span> : action.icon)
         : <span className="w-3 flex-shrink-0 inline-flex">{action.checked && <Check size={12} />}</span>}
-      {action.label}
+      {action.note ? (
+        <span className="flex flex-col min-w-0">
+          <span>{action.label}</span>
+          <span className="text-[11px] text-subtle max-w-[16rem] whitespace-normal">{action.note}</span>
+        </span>
+      ) : action.label}
       {action.shortcut && <span className="context-menu-shortcut">{action.shortcut}</span>}
     </button>
   );

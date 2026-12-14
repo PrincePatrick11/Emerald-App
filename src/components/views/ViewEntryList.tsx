@@ -7,7 +7,7 @@ import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { useViewEntries } from '../../hooks/useViewEntries';
 import { useViewPrefs } from '../../hooks/useViewPrefs';
 import { useEntryItems, useEntryRows } from '../../hooks/useEntryRows';
-import { DEFAULT_DISPLAY, viewDateField } from '../../lib/views';
+import { DEFAULT_DISPLAY, mainSection, viewDateField } from '../../lib/views';
 import { categoriesUsedBy, categoryLabel, hasUncategorized, lookupCategory } from '../../lib/categories';
 import { sortItems } from '../../lib/sortItems';
 import { isCardView } from '../../lib/viewMode';
@@ -41,13 +41,14 @@ export default function ViewEntryList({ savedView, title, newLabel, onNew, empty
   const categories = useCategoryStore((s) => s.categories);
 
   // Keys the session's search and category selection and the collapsed groups.
-  const scope = `view:${savedView?.id ?? 'all'}` as const;
-  const dateField = viewDateField(savedView);
+  const scope = `view:${savedView?.id ?? ''}` as const;
+  const section = savedView && mainSection(savedView);
+  const dateField = viewDateField(section);
   const [{ view, sort, grouping }, setPrefs] = useViewPrefs(savedView, dateField);
   const rows = useEntryRows({ viewId: savedView?.id, dateField });
   const dateOf = rows.date;
   // Short or long info line: the view's setting.
-  const { render, menu } = useEntryItems(rows, entries, (savedView?.display ?? DEFAULT_DISPLAY).info);
+  const { render, menu } = useEntryItems(rows, entries, (section?.display ?? DEFAULT_DISPLAY).info);
   const [search, setSearch] = useSessionState(`${scope}.search`, '');
   const [filterCatIds, setFilterCatIds] = useSessionState<string[]>(`${scope}.filter`, []);
   const { isCollapsed: isCatCollapsed, toggle: toggleCatCollapse } = useCollapsedSet(scope);

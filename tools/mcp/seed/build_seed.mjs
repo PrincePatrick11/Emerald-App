@@ -348,15 +348,29 @@ export function withFreshTrash(fixture, now = Date.now()) {
 
 /* -- views -------------------------------------------------------- */
 
-/** Adds the fixture's own categories to the filters of the built-in views (`view_categories`). */
+/**
+ * The views a fresh vault brings have random IDs; the fixture names them by
+ * these keys, the app's seed gives each its line symbol.
+ */
+const SEED_VIEW_ICONS = {
+  all: 'symbol:layout-list',
+  journal: 'symbol:book-open',
+  practice: 'symbol:wand-sparkles',
+  knowledge: 'symbol:library',
+};
+
+/** Adds the fixture's own categories to the first section's filter of the seeded views (`view_categories`). */
 async function fitViews(db, fixture) {
   for (const [savedView, categories] of Object.entries(fixture.view_categories ?? {})) {
     if (!categories.length) continue;
-    const rows = await db.select('SELECT filter FROM views WHERE id = $1', [savedView]);
+    const icon = SEED_VIEW_ICONS[savedView];
+    const rows = icon ? await db.select('SELECT id, sections FROM views WHERE icon = $1', [icon]) : [];
     if (!rows.length) throw new Error(`fixture names a view the app does not seed: ${savedView}`);
-    const filter = JSON.parse(rows[0].filter || '{}');
+    const sections = JSON.parse(rows[0].sections || '[]');
+    const filter = sections[0]?.filter;
+    if (!filter) throw new Error(`the seeded view ${savedView} has no section`);
     filter.categories = [...new Set([...(filter.categories ?? []), ...categories])];
-    await db.execute('UPDATE views SET filter = $1 WHERE id = $2', [JSON.stringify(filter), savedView]);
+    await db.execute('UPDATE views SET sections = $1 WHERE id = $2', [JSON.stringify(sections), rows[0].id]);
   }
 }
 
@@ -389,7 +403,7 @@ export async function buildSeed(opts) {
     // categories and views, then the built-in templates, each the start
     // template of its category - without them a new sigil would start empty.
     const t = localeText(opts.checkout, opts.locale);
-    await app.seedBuiltins(db, (key) => t(`categories.starter.${key}`));
+    await app.seedBuiltins(db, t);
     await app.seedBuiltinTemplates(db, t);
 
     const report = { counts: {}, dropped: {} };

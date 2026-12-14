@@ -13,18 +13,16 @@
  */
 import type { TFunction } from 'i18next';
 import type {
-  BuiltinView, View, ViewDisplay, ViewFilter, ViewSort, Entry,
+  View, ViewDisplay, ViewFilter, ViewSection, ViewSort, Entry,
 } from '../types';
 import type { SortMode } from '../store/uiStore';
 import { asRecord } from './helpers';
-
-const BUILTIN_VIEW_KEYS: readonly BuiltinView[] = ['all', 'journal', 'practice', 'knowledge'];
 
 const DEFAULT_SORT: ViewSort = { by: 'updated', dir: 'desc' };
 
 /**
  * Only for a `display` that is missing or broken: a fresh vault writes the
- * built-ins' own start values into their rows (`BUILTIN_VIEWS`), and a
+ * seeded views' own start values into their rows (`SEED_VIEWS`), and a
  * new view starts with this.
  */
 export const DEFAULT_DISPLAY: ViewDisplay = { view: 'list', grouping: 'flat', info: 'long' };
@@ -38,16 +36,17 @@ function idList(value: unknown): string[] | undefined {
   return [...new Set(value.slice(0, MAX_FILTER_IDS).filter((v): v is string => typeof v === 'string' && v !== ''))];
 }
 
-function jsonObject(raw: unknown): Record<string, unknown> {
-  let value = raw;
-  if (typeof raw === 'string') {
-    try {
-      value = JSON.parse(raw);
-    } catch {
-      return {};
-    }
+function jsonValue(raw: unknown): unknown {
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
   }
-  return asRecord(value);
+}
+
+function jsonObject(raw: unknown): Record<string, unknown> {
+  return asRecord(jsonValue(raw));
 }
 
 /** A filter from JSON (row or backup): unknown keys and non-ID values drop out. */
@@ -77,9 +76,57 @@ export function parseViewDisplay(raw: unknown): ViewDisplay {
   };
 }
 
-/** A view's sort; newest first by its date while it has none (a view that is gone). */
-export function viewSort(savedView: Pick<View, 'sort'> | undefined): ViewSort {
-  return savedView?.sort ?? { by: viewDateField(savedView), dir: 'desc' };
+/** More sections than any page needs; a longer list from a file is cut. */
+const MAX_SECTIONS = 50;
+
+/** A fresh section: every entry, newest change first, as a list. */
+export function newSection(id: string, init: Partial<Omit<ViewSection, 'id' | 'kind'>> = {}): ViewSection {
+  return { id, kind: 'entries', title: '', filter: {}, sort: DEFAULT_SORT, display: DEFAULT_DISPLAY, ...init };
+}
+
+/**
+ * The sections from JSON (row or backup). A section of a kind this version
+ * does not know drops out; a view left without any gets one that shows every
+ * entry, so that a view is never an empty page. A missing or doubled ID is
+ * made from the position.
+ */
+export function parseViewSections(raw: unknown): ViewSection[] {
+  const value = jsonValue(raw);
+  const list = Array.isArray(value) ? value.slice(0, MAX_SECTIONS) : [];
+  const seen = new Set<string>();
+  const sections: ViewSection[] = [];
+  list.forEach((item, i) => {
+    const row = asRecord(item);
+    if (row.kind !== 'entries') return;
+    let id = typeof row.id === 'string' && /^[\w-]{1,100}$/.test(row.id) ? row.id : `s${i}`;
+    if (seen.has(id)) id = `${id}-${i}`;
+    seen.add(id);
+    sections.push({
+      id,
+      kind: 'entries',
+      title: typeof row.title === 'string' ? row.title.slice(0, 200) : '',
+      filter: parseViewFilter(row.filter),
+      sort: parseViewSort(row.sort),
+      display: parseViewDisplay(row.display),
+    });
+  });
+  return sections.length ? sections : [newSection('s0')];
+}
+
+/** The section the interface shows and edits for now: the first. */
+export function mainSection(savedView: Pick<View, 'sections'>): ViewSection {
+  return savedView.sections[0];
+}
+
+/** The view with its first section changed. */
+export function withMainSection(savedView: Pick<View, 'sections'>, patch: Partial<Omit<ViewSection, 'id' | 'kind'>>): ViewSection[] {
+  const [first, ...rest] = savedView.sections;
+  return [{ ...first, ...patch }, ...rest];
+}
+
+/** A section's sort; newest first by its date while there is none (a view that is gone). */
+export function viewSort(section: Pick<ViewSection, 'sort'> | undefined): ViewSort {
+  return section?.sort ?? { by: viewDateField(section), dir: 'desc' };
 }
 
 /** The toolbar's sort mode for a view's sort: the date modes compare the date the sort names. */
@@ -97,23 +144,34 @@ export function sortFromMode(mode: SortMode, current: ViewSort, dateField: 'crea
   return { by: current.by === 'title' ? dateField : current.by, dir: mode === 'date_asc' ? 'asc' : 'desc' };
 }
 
-/** The translation key of a built-in view's name, shown while its own `name` is empty. */
-const BUILTIN_NAME_KEYS: Record<BuiltinView, string> = {
-  all: 'nav.allEntries',
-  journal: 'nav.journal',
-  practice: 'nav.practice',
-  knowledge: 'nav.knowledge',
-};
-
-/** The name a view shows: its own, else the built-in's translated name, else "Unnamed view". */
-export function viewLabel(t: TFunction, savedView: Pick<View, 'name' | 'builtin'>): string {
-  const name = savedView.name.trim();
-  if (name) return name;
-  return t(savedView.builtin ? BUILTIN_NAME_KEYS[savedView.builtin] : 'views.unnamed');
+/** The name a view shows: its own, else "Unnamed view". */
+export function viewLabel(t: TFunction, savedView: Pick<View, 'name'>): string {
+  return savedView.name.trim() || t('views.unnamed');
 }
 
-export function isBuiltinView(value: unknown): value is BuiltinView {
-  return (BUILTIN_VIEW_KEYS as readonly unknown[]).includes(value);
+/** The start view among the live views — the first by order should a vault somehow have none marked. */
+export function startViewOf(savedViews: readonly View[]): View | undefined {
+  return savedViews.find((d) => d.is_start) ?? savedViews[0];
+}
+
+/** The category IDs a view's sections filter by, each once. */
+export function viewCategoryIds(savedView: Pick<View, 'sections'>): string[] {
+  return [...new Set(savedView.sections.flatMap((section) => section.filter.categories ?? []))];
+}
+
+/** The tag IDs a view's sections filter by, each once. */
+export function viewTagIds(savedView: Pick<View, 'sections'>): string[] {
+  return [...new Set(savedView.sections.flatMap((section) => section.filter.tags ?? []))];
+}
+
+/** Does one of the view's sections show every category (no category rule)? */
+export function viewShowsAllCategories(savedView: Pick<View, 'sections'>): boolean {
+  return savedView.sections.some((section) => !section.filter.categories);
+}
+
+/** Does the section show every entry — no rule narrows it? */
+export function showsEverything(section: Pick<ViewSection, 'filter'>): boolean {
+  return !section.filter.categories && !section.filter.tags;
 }
 
 /** The IDs of the categories and tags that exist (not gone, not in the trash). */
@@ -167,13 +225,13 @@ function compareEntries(sort: ViewSort): (a: Entry, b: Entry) => number {
   return (a, b) => sign * a[key].localeCompare(b[key]) || (a.entry_number ?? 0) - (b.entry_number ?? 0);
 }
 
-/** The entries a view shows, in its order. */
+/** The entries a section shows, in its order. */
 export function viewEntries(
   entries: readonly Entry[],
-  savedView: Pick<View, 'filter' | 'sort'>,
+  section: Pick<ViewSection, 'filter' | 'sort'>,
   live: LiveIds,
 ): Entry[] {
-  return entries.filter((e) => matchesFilter(e, savedView.filter, live)).sort(compareEntries(savedView.sort));
+  return entries.filter((e) => matchesFilter(e, section.filter, live)).sort(compareEntries(section.sort));
 }
 
 /**
@@ -181,10 +239,10 @@ export function viewEntries(
  * its filter that still exists — `null` if it filters by none.
  */
 export function firstCategoryOf(
-  savedView: Pick<View, 'filter'> | undefined,
+  section: Pick<ViewSection, 'filter'> | undefined,
   existing: ReadonlySet<string>,
 ): string | null {
-  return savedView?.filter.categories?.find((id) => existing.has(id)) ?? null;
+  return section?.filter.categories?.find((id) => existing.has(id)) ?? null;
 }
 
 /**
@@ -193,10 +251,10 @@ export function firstCategoryOf(
  * would not pass the tag filter and vanish from the view it was made in.
  */
 export function firstTagOf(
-  savedView: Pick<View, 'filter'> | undefined,
+  section: Pick<ViewSection, 'filter'> | undefined,
   existing: ReadonlySet<string>,
 ): string | null {
-  return savedView?.filter.tags?.find((id) => existing.has(id)) ?? null;
+  return section?.filter.tags?.find((id) => existing.has(id)) ?? null;
 }
 
 /**
@@ -204,8 +262,8 @@ export function firstTagOf(
  * the left list and the entry page's header show: the creation date for a
  * view sorted by it, else "last changed".
  */
-export function viewDateField(savedView: Pick<View, 'sort'> | undefined): 'created' | 'updated' {
-  return savedView?.sort.by === 'created' ? 'created' : 'updated';
+export function viewDateField(section: Pick<ViewSection, 'sort'> | undefined): 'created' | 'updated' {
+  return section?.sort.by === 'created' ? 'created' : 'updated';
 }
 
 /** An entry's date under `viewDateField`. */

@@ -63,8 +63,8 @@ export function EntryStatus({ tone, children }: { tone: 'accent' | 'warning'; ch
 }
 
 interface EntryDetailFrameProps {
-  /** The view the entry is shown in — back target and label; `undefined` = "All entries". */
-  savedView: Pick<View, 'id' | 'name' | 'builtin'> | undefined;
+  /** The view the entry is shown in — back target and label; `undefined` = the start view, before the views are loaded. */
+  savedView: Pick<View, 'id' | 'name'> | undefined;
   isEditing: boolean;
   /** Top right above the title when reading, usually the date. When editing, the status is there. */
   meta?: ReactNode;
@@ -107,8 +107,8 @@ export default function EntryDetailFrame({
       <div className="entry-page h-full flex flex-col" data-readable={readable || undefined}>
         <EntryHeaderRow
           back={{
-            label: savedView ? viewLabel(t, savedView) : t('nav.allEntries'),
-            onClick: () => setActiveView({ type: 'view', id: savedView?.id ?? 'all' }),
+            label: savedView ? viewLabel(t, savedView) : t('views.view'),
+            onClick: () => setActiveView(savedView ? { type: 'view', id: savedView.id } : { type: 'view' }),
           }}
           meta={isEditing ? <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus> : meta}
           actions={ENTRY_ACTIONS}

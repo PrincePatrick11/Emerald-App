@@ -73,7 +73,7 @@ describe('workspace per vault', () => {
     // Switching right away: the pending change still goes to A.
     loadVaultWorkspace('B');
     expect(titles()).toEqual([]);
-    expect(getActiveView()).toEqual({ type: 'view', id: 'all' });
+    expect(getActiveView()).toEqual({ type: 'view' });
     openTab({ type: 'tasks', id: 'b1' });
     loadVaultWorkspace('A');
     expect(titles()).toEqual(['a1', 'a2']);
@@ -158,7 +158,7 @@ describe('layout per vault', () => {
     setPropertiesPanel('main', { open: false, width: 400, height: 300 });
     loadVaultWorkspace('B');
     expect(findArea(layout().root, 'left')?.width).toBe(226);
-    expect(findArea(layout().root, 'left')?.view).toEqual({ type: 'view', id: 'all' });
+    expect(findArea(layout().root, 'left')?.view).toEqual({ type: 'view' });
     expect(layout().rail).toBe(true);
     loadVaultWorkspace('A');
     expect(findArea(layout().root, 'left')?.width).toBe(320);
@@ -185,7 +185,7 @@ describe('layout per vault', () => {
     resetLayout();
     flushVaultWorkspace();
     expect(saved('A').layout.root.children[0].width).toBe(226);
-    expect(saved('A').layout.root.children[0].view).toEqual({ type: 'view', id: 'all' });
+    expect(saved('A').layout.root.children[0].view).toEqual({ type: 'view' });
     expect(savedIds('A')).toEqual(['1']);
   });
 

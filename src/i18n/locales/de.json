@@ -52,7 +52,7 @@
     "startTemplateDefaultNone": "Standardvorlage (keine eingestellt)",
     "startTemplateMeta": "Startvorlage: {{name}}",
     "shownIn": "Erscheint in",
-    "shownInHint": "Ansichten, deren Filter diese Kategorie enthält. Ändern lässt sich das in den Einstellungen der Ansicht.",
+    "shownInHint": "Ansichten, deren Filter diese Kategorie enthält. Ändern lässt sich das auf der Seite der Ansicht unter „Ansichten“.",
     "shownInNone": "Keine Ansicht filtert nach dieser Kategorie.",
     "shownEverywhere": "Außerdem in allen Ansichten ohne Kategorienfilter:"
   },
@@ -121,7 +121,8 @@
     "tasks": "Aufgaben",
     "settings": "Einstellungen",
     "allEntries": "Alle Einträge",
-    "symbols": "Symbole"
+    "symbols": "Symbole",
+    "views": "Ansichten"
   },
   "sidebar": {
     "allEmpty": "Noch keine Einträge",
@@ -1357,7 +1358,7 @@
     "openEntriesInView": "Zum Lesen",
     "openEntriesInEdit": "Zum Bearbeiten",
     "readableLineLength": "Lesbare Zeilenlänge",
-    "readableLineLengthHint": "Ein Eintrag steht mittig in einer gut lesbaren Spalte – Titelbild, Titel, Tags und Bausteine; ebenso Vorlagen, eigene Bausteine und Sprachen. Ansichten und Listen stehen in einer etwas breiteren Spalte. Aus: volle Breite.",
+    "readableLineLengthHint": "Ein Eintrag steht mittig in einer gut lesbaren Spalte – Titelbild, Titel, Tags und Bausteine; ebenso Vorlagen, eigene Bausteine, Sprachen und die Seite einer Ansicht. Ansichten und Listen stehen in einer etwas breiteren Spalte. Aus: volle Breite.",
     "wordCount": "Wortzähler zeigen",
     "wordCountHint": "Wörter und Zeichen unter dem Text, während du schreibst.",
     "confirmExternalLinks": "Vor Weblinks nachfragen",
@@ -1372,7 +1373,7 @@
     "restoreTabsHint": "An: Der Vault öffnet mit den Tabs, die zuletzt offen waren. Aus: Er beginnt ohne Tabs — nach dem Sperren und Entsperren bleiben sie trotzdem.",
     "newTabShows": "Neuer Tab zeigt",
     "newTabShowsHint": "Was ein Tab zeigt, den du mit dem Plus oder beim Teilen eines Bereichs öffnest.",
-    "newTabShowsAllEntries": "Alle Einträge",
+    "newTabShowsStartView": "Startansicht",
     "newTabShowsCurrentView": "Aktuelle Ansicht",
     "listClickOpens": "Klick in einer Ansicht öffnet",
     "listClickOpensHint": "Wo ein Eintrag, eine Aufgabe oder ein Bibliotheks-Element öffnet, das du in einer Liste anklickst. Mit dem Mittelklick geht es immer in einen neuen Tab.",
@@ -1760,7 +1761,7 @@
     },
     "view": {
       "title": "Hier ist noch nichts",
-      "description": "Diese Ansicht zeigt die Einträge, die ihr Filter durchlässt. Den Filter änderst du in ihren Einstellungen."
+      "description": "Diese Ansicht zeigt die Einträge, die ihr Filter durchlässt. Ändere den Filter auf ihrer Seite unter „Ansichten“."
     },
     "categories": {
       "title": "Noch keine Kategorien",
@@ -1769,6 +1770,10 @@
     "symbols": {
       "title": "Noch keine Symbole",
       "description": "Zeichne auf einer Leinwand, wähle die Zeichnung aus und speichere sie in der Leiste als Symbol."
+    },
+    "views": {
+      "title": "Noch keine Ansichten",
+      "description": "Eine Ansicht zeigt die Einträge, die du auswählst, in der Reihenfolge und Darstellung deiner Wahl."
     }
   },
   "start": {
@@ -1966,24 +1971,41 @@
     "defaultName": "Neue Ansicht",
     "view": "Ansicht",
     "newEntry": "Neuer Eintrag",
-    "settings": "Einstellungen der Ansicht",
     "name": "Name",
-    "infoLine": "Infozeile",
     "infoLineHint": "Was Bausteine zu Zeilen und Karten beitragen, etwa das Zieldatum einer Sigille. Die linke Liste zeigt es immer knapp.",
     "infoShort": "Knapp",
     "infoLong": "Ausführlich",
-    "allHasNoFilter": "„Alle Einträge“ zeigt jeden Eintrag und hat keinen Filter.",
     "filterCategories": "Kategorien",
     "filterCategoriesHint": "Zeigt Einträge der angehakten Kategorien. „Alle“ zeigt jede Kategorie.",
     "filterTags": "Tags",
     "filterTagsHint": "Wenn gesetzt, nur Einträge mit mindestens einem dieser Tags.",
-    "categoriesGone": "Die Kategorien dieses Filters sind gelöscht – die Ansicht zeigt nichts. Wähle neue Kategorien oder „Alle“.",
+    "categoriesGone": "Die Kategorien dieses Filters sind gelöscht – die Ansicht zeigt nichts. Wähle neue Kategorien oder entferne sie.",
     "tagsGone": "Die Tags dieses Filters sind gelöscht – die Ansicht zeigt nichts. Wähle neue Tags oder entferne den Filter.",
-    "removeTagFilter": "Filter entfernen",
-    "newCategory": "Neue Kategorie",
-    "addCategory": "Hinzufügen",
     "moveUp": "Nach oben",
-    "moveDown": "Nach unten"
+    "moveDown": "Nach unten",
+    "newView": "Neue Ansicht",
+    "edit": "Bearbeiten",
+    "open": "Öffnen",
+    "openHint": "Die Ansicht selbst zeigen",
+    "menu": "Weitere Aktionen",
+    "startCannotGo": "Das ist die Startansicht. Löschen geht erst, wenn eine andere Ansicht Startansicht ist.",
+    "startNoDelete": "Die Startansicht lässt sich nicht löschen.",
+    "startBadge": "Start",
+    "groupRail": "In der Leiste",
+    "groupMore": "Weitere",
+    "sectionCount_one": "Seite · {{count}} Abschnitt",
+    "sectionCount_other": "Seite · {{count}} Abschnitte",
+    "section": "Abschnitt",
+    "removeCategory": "„{{name}}“ entfernen",
+    "allCategories": "Alle Kategorien",
+    "addCategoryChip": "Kategorie",
+    "onCard": "Auf der Karte",
+    "color": "Farbe",
+    "noColor": "Keine Farbe",
+    "inRail": "In der Leiste",
+    "startView": "Startansicht",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Wofür ist diese Ansicht?"
   },
   "importWindow": {
     "title": "Importieren",
@@ -2047,6 +2069,7 @@
     "total_other": "{{count}} werden importiert"
   },
   "viewSymbols": {
+    "layout-list": "Liste",
     "book-open": "Offenes Buch",
     "library": "Bibliothek",
     "notebook": "Notizbuch",

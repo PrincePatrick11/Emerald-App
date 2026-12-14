@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent,
 import { useTranslation } from 'react-i18next';
 import { createEntryIn, createItem } from '../../lib/createItem';
 import { categoryLabel } from '../../lib/categories';
-import { viewLabel } from '../../lib/views';
+import { mainSection, showsEverything, viewLabel } from '../../lib/views';
 import { AUX_VIEWS, CREATABLE_VIEWS, DEFAULT_VIEW_ICON, ENTRY_ICON } from '../../lib/modules';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useViewStore } from '../../store/viewStore';
@@ -41,8 +41,8 @@ function categoryIcon(category: Category): ReactNode {
 
 /**
  * The groups of tiles, top to bottom: each view in rail order with a tile
- * per category of its filter (in the categories' own order; "All entries"
- * with one for an entry without a category, a view filtering by tags
+ * per category of its filter (in the categories' own order; a view without
+ * a filter with one for an entry without a category, a view filtering by tags
  * alone with one for an entry there), the categories no view names, and
  * last everything else that can be created.
  */
@@ -50,9 +50,10 @@ function useGroups(): Group[] {
   const { t } = useTranslation();
   const savedViews = useViewStore((s) => s.savedViews);
   const categories = useCategoryStore((s) => s.categories);
-  const all = savedViews.find((d) => d.builtin === 'all');
+  // Where the categories no view names are made: a view that shows every entry, the start view first.
+  const all = [...savedViews].sort((a, b) => Number(b.is_start) - Number(a.is_start)).find((d) => showsEverything(mainSection(d)));
   const entryTile = (savedView: View, category?: Category): Tile => {
-    const withoutCategory = t(savedView.builtin === 'all' ? 'categories.uncategorized' : 'createItem.entry');
+    const withoutCategory = t(showsEverything(mainSection(savedView)) ? 'categories.uncategorized' : 'createItem.entry');
     return {
       key: `entry:${savedView.id}:${category?.id ?? ''}`,
       label: category ? categoryLabel(t, category) : withoutCategory,
@@ -62,7 +63,7 @@ function useGroups(): Group[] {
   };
 
   const groups: Group[] = savedViews.flatMap((d) => {
-    const rule = d.filter.categories;
+    const rule = mainSection(d).filter.categories;
     // A category rule with none left alive matches nothing: no entry could be made there.
     const tiles = rule?.length
       ? categories.filter((c) => rule.includes(c.id)).map((c) => entryTile(d, c))
@@ -70,7 +71,7 @@ function useGroups(): Group[] {
     return tiles.length ? [{ key: d.id, title: viewLabel(t, d), icon: <ViewGlyph savedView={d} size={14} />, tiles }] : [];
   });
 
-  const shownSomewhere = new Set(savedViews.flatMap((d) => d.filter.categories ?? []));
+  const shownSomewhere = new Set(savedViews.flatMap((d) => mainSection(d).filter.categories ?? []));
   const inNoView = categories.filter((c) => !shownSomewhere.has(c.id));
   if (all && inNoView.length) {
     groups.push({ key: 'more-categories', title: t('createItem.moreCategories'), tiles: inNoView.map((c) => entryTile(all, c)) });

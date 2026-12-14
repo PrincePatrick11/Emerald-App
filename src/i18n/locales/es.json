@@ -52,7 +52,7 @@
     "startTemplateDefaultNone": "Plantilla predeterminada (ninguna)",
     "startTemplateMeta": "Plantilla inicial: {{name}}",
     "shownIn": "Aparece en",
-    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia en los ajustes de la vista.",
+    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia en la página de la vista, en «Vistas».",
     "shownInNone": "Ninguna vista filtra por esta categoría.",
     "shownEverywhere": "También en todas las vistas sin filtro de categorías:"
   },
@@ -121,7 +121,8 @@
     "tasks": "Tareas",
     "settings": "Ajustes",
     "allEntries": "Todas las entradas",
-    "symbols": "Símbolos"
+    "symbols": "Símbolos",
+    "views": "Vistas"
   },
   "sidebar": {
     "allEmpty": "Aún no hay entradas",
@@ -1357,7 +1358,7 @@
     "openEntriesInView": "Para leer",
     "openEntriesInEdit": "Para editar",
     "readableLineLength": "Longitud de línea legible",
-    "readableLineLengthHint": "Una entrada queda centrada en una columna cómoda de leer: imagen de portada, título, etiquetas y piezas; igual las plantillas, las piezas propias y los idiomas. Las vistas y listas quedan en una columna algo más ancha. Desactivado: todo el ancho.",
+    "readableLineLengthHint": "Una entrada queda centrada en una columna cómoda de leer: imagen de portada, título, etiquetas y piezas; igual las plantillas, las piezas propias, los idiomas y la página de una vista. Las vistas y listas quedan en una columna algo más ancha. Desactivado: todo el ancho.",
     "wordCount": "Mostrar contador de palabras",
     "wordCountHint": "Palabras y caracteres bajo el texto mientras escribes.",
     "confirmExternalLinks": "Preguntar antes de abrir enlaces web",
@@ -1372,7 +1373,7 @@
     "restoreTabsHint": "Activado: el vault se abre con las pestañas que estaban abiertas. Desactivado: empieza sin pestañas; al bloquear y desbloquear se conservan igualmente.",
     "newTabShows": "La pestaña nueva muestra",
     "newTabShowsHint": "Lo que muestra una pestaña abierta con el más o al dividir un área.",
-    "newTabShowsAllEntries": "Todas las entradas",
+    "newTabShowsStartView": "Vista de inicio",
     "newTabShowsCurrentView": "Vista actual",
     "listClickOpens": "Un clic en una vista abre",
     "listClickOpensHint": "Dónde se abre una entrada, tarea o elemento de biblioteca al hacer clic en una lista. El clic central abre siempre una pestaña nueva.",
@@ -1760,7 +1761,7 @@
     },
     "view": {
       "title": "Aún no hay nada aquí",
-      "description": "Esta vista muestra las entradas que deja pasar su filtro. Cambia el filtro en sus ajustes."
+      "description": "Esta vista muestra las entradas que deja pasar su filtro. Cambia el filtro en su página, en «Vistas»."
     },
     "categories": {
       "title": "Aún no hay categorías",
@@ -1769,6 +1770,10 @@
     "symbols": {
       "title": "Aún no hay símbolos",
       "description": "Dibuja en un lienzo, selecciona el dibujo y guárdalo como símbolo en la barra lateral."
+    },
+    "views": {
+      "title": "Aún no hay vistas",
+      "description": "Una vista muestra las entradas que eliges, en el orden y el aspecto que quieras."
     }
   },
   "start": {
@@ -1966,24 +1971,41 @@
     "defaultName": "Nueva vista",
     "view": "Vista",
     "newEntry": "Nueva entrada",
-    "settings": "Ajustes de la vista",
     "name": "Nombre",
-    "infoLine": "Línea de información",
     "infoLineHint": "Lo que las piezas añaden a filas y tarjetas, como la fecha objetivo de un sigilo. La lista de la izquierda siempre lo muestra breve.",
     "infoShort": "Breve",
     "infoLong": "Detallada",
-    "allHasNoFilter": "«Todas las entradas» muestra cada entrada y no tiene filtro.",
     "filterCategories": "Categorías",
     "filterCategoriesHint": "Muestra entradas de las categorías marcadas. «Todas» muestra todas las categorías.",
     "filterTags": "Etiquetas",
     "filterTagsHint": "Si se indican, solo entradas con al menos una de estas etiquetas.",
-    "categoriesGone": "Las categorías de este filtro se han eliminado: la vista no muestra nada. Elige otras categorías o «Todas».",
+    "categoriesGone": "Las categorías de este filtro están eliminadas: la vista no muestra nada. Elige categorías nuevas o quítalas.",
     "tagsGone": "Las etiquetas de este filtro se han eliminado: la vista no muestra nada. Elige otras etiquetas o quita el filtro.",
-    "removeTagFilter": "Quitar filtro",
-    "newCategory": "Nueva categoría",
-    "addCategory": "Añadir",
     "moveUp": "Subir",
-    "moveDown": "Bajar"
+    "moveDown": "Bajar",
+    "newView": "Nueva vista",
+    "edit": "Editar",
+    "open": "Abrir",
+    "openHint": "Mostrar la vista",
+    "menu": "Más acciones",
+    "startCannotGo": "Esta es la vista de inicio. Se puede eliminar cuando otra vista sea la de inicio.",
+    "startNoDelete": "La vista de inicio no se puede eliminar.",
+    "startBadge": "Inicio",
+    "groupRail": "En la barra",
+    "groupMore": "Otras",
+    "sectionCount_one": "Página · {{count}} sección",
+    "sectionCount_other": "Página · {{count}} secciones",
+    "section": "Sección",
+    "removeCategory": "Quitar «{{name}}»",
+    "allCategories": "Todas las categorías",
+    "addCategoryChip": "Categoría",
+    "onCard": "En la tarjeta",
+    "color": "Color",
+    "noColor": "Sin color",
+    "inRail": "En la barra",
+    "startView": "Vista de inicio",
+    "description": "Descripción",
+    "descriptionPlaceholder": "¿Para qué sirve esta vista?"
   },
   "importWindow": {
     "title": "Importar",
@@ -2047,6 +2069,7 @@
     "total_other": "{{count}} para importar"
   },
   "viewSymbols": {
+    "layout-list": "Lista",
     "book-open": "Libro abierto",
     "library": "Biblioteca",
     "notebook": "Cuaderno",

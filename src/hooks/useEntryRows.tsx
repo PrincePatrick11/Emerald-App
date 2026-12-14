@@ -25,7 +25,7 @@ import { useLinkTitle } from './useLinkItems';
 import type { ActiveView, Entry } from '../types';
 
 interface EntryRowOptions {
-  /** The view the entries open in; without one, "All entries". */
+  /** The view the entries open in; without one, the start view. */
   viewId?: string;
   /** The date the row shows — the one its list sorts by. */
   dateField: 'created' | 'updated';

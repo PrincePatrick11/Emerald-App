@@ -1,10 +1,11 @@
 import i18n from '../i18n';
 import { generateId } from '../lib/helpers';
-import { viewOrAll, useViewStore } from './viewStore';
+import { viewById, useViewStore } from './viewStore';
 import { useEntryStore } from './entryStore';
 import { useTaskStore } from './taskStore';
 import { useUndoStore } from './undoStore';
 import { areasShowing, getAreaView, setAreaView } from './tabStore';
+import { START_VIEW } from '../lib/tabs';
 
 /**
  * An entry into the trash, with Undo — from every list and from the entry
@@ -26,10 +27,10 @@ export async function deleteEntryWithUndo(id: string): Promise<void> {
   });
   // Every area showing it — one edits it, others may read it.
   for (const areaId of areasShowing((view) => view.type === 'entry' && view.id === id)) {
-    // A view deleted meanwhile falls back to "All entries", as on the page.
+    // A view deleted meanwhile falls back to the start view, as on the page.
     const view = getAreaView(areaId);
-    const savedView = viewOrAll(useViewStore.getState().savedViews, view.savedView ?? 'all');
-    setAreaView(areaId, { type: 'view', id: savedView?.id ?? 'all' });
+    const savedView = viewById(useViewStore.getState().savedViews, view.savedView);
+    setAreaView(areaId, savedView ? { type: 'view', id: savedView.id } : START_VIEW);
   }
 }
 

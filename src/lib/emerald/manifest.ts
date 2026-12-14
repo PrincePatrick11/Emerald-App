@@ -15,15 +15,17 @@ import { blockTagsOf } from '../blocks/blockRefs';
  */
 
 /**
- * '9' is the archive behind a header that names its kind and protection, the
+ * '10' is the archive behind a header that names its kind and protection, the
  * manifest deflated, starter categories with their ID, custom blocks along,
- * the vault's content as a kind of its own with its views as `data.views`, and
- * the names of the tags the items' blocks give (`blockTags`). Every version
- * before ('8' with the views as `data.dashboards`, '7' without the tag names,
+ * the vault's content as a kind of its own with its views as `data.views` —
+ * each with its sections, colour, rail and start mark —, and the names of the
+ * tags the items' blocks give (`blockTags`). Every version before ('9' with
+ * one filter per view and a fixed "All entries", '8' with the views as
+ * `data.dashboards`, '7' without the tag names,
  * '6' the bare archive, '1' to '5' one JSON file) is refused — 0.2.0 reads
  * only what it writes.
  */
-export const EMERALD_FORMAT_VERSION = 9;
+export const EMERALD_FORMAT_VERSION = 10;
 
 /**
  * What a file holds, said in its header and again in the manifest: entries

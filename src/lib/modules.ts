@@ -14,25 +14,22 @@
  * cycle: don't.
  */
 import {
-  BookOpen,
   Box,
   CheckSquare,
   CopyPlus,
   FileText,
   FolderOpen,
   LayoutDashboard,
+  LayoutGrid,
   Languages,
-  LayoutList,
-  Library,
   Shapes,
   Images,
   ListTodo,
   Tag,
   Trash2,
-  Wand2,
   type LucideIcon,
 } from 'lucide-react';
-import type { ActiveView, BuiltinView, View } from '../types';
+import type { ActiveView } from '../types';
 
 /**
  * The content modules: the entries (one store, shown by the views) and
@@ -43,12 +40,12 @@ export const CONTENT_MODULE_IDS = ['entries', 'tasks'] as const;
 export type ContentModuleId = (typeof CONTENT_MODULE_IDS)[number];
 
 /**
- * `view` is a view's list by its ID (`{ type: 'view', id }`):
- * "All entries" (`id: 'all'`), the built-ins and the user's own. `entry` is
- * the one entry page (`{ type: 'entry', id, view }`), shown inside the
- * view it was opened from.
+ * `view` is a view shown, by its ID (`{ type: 'view', id }`; without an ID
+ * the start view). `views` is the collection of views and, with an ID, a
+ * view's own page where it is built. `entry` is the one entry page
+ * (`{ type: 'entry', id, view }`), shown inside the view it was opened from.
  */
-const AUX_VIEW_IDS = ['view', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash'] as const;
+const AUX_VIEW_IDS = ['view', 'views', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash'] as const;
 export type AuxViewId = (typeof AUX_VIEW_IDS)[number];
 
 /**
@@ -56,7 +53,7 @@ export type AuxViewId = (typeof AUX_VIEW_IDS)[number];
  * `CollectionList` with its own view, sorting and grouping (`uiStore.collectionPrefs`).
  * Each keeps its own table; "collection" is a word of the display only.
  */
-export const COLLECTION_IDS = ['tasks', 'tags', 'categories', 'images', 'templates', 'blocks', 'lexicon', 'symbols'] as const;
+export const COLLECTION_IDS = ['tasks', 'tags', 'categories', 'images', 'templates', 'blocks', 'lexicon', 'symbols', 'views'] as const;
 export type CollectionId = (typeof COLLECTION_IDS)[number];
 
 /**
@@ -81,10 +78,7 @@ export function isLibraryView(viewType: string): viewType is LibraryViewId {
  */
 export type CreatableViewId = 'tasks' | LibraryViewId | 'categories' | 'tags' | 'images';
 
-/** The rail's "All entries" — the one view that cannot go. */
-export const ALL_ENTRIES_ICON: LucideIcon = LayoutList;
-
-/** The rail glyph of a view without an icon of its own. */
+/** The glyph of a view without an icon of its own. */
 export const DEFAULT_VIEW_ICON: LucideIcon = LayoutDashboard;
 
 /** The glyph of "an entry" where no entry icon is drawn — the same as `TRASH_KIND_ICONS.entry`. */
@@ -97,7 +91,9 @@ export type ViewId = 'tasks' | AuxViewId;
 export const TASKS_VIEW: { icon: LucideIcon; navLabelKey: string } = { icon: CheckSquare, navLabelKey: 'nav.tasks' };
 
 export const AUX_VIEWS: Record<Exclude<AuxViewId, 'entry'>, { icon: LucideIcon; navLabelKey: string }> = {
-  view: { icon: ALL_ENTRIES_ICON, navLabelKey: 'nav.allEntries' },
+  view: { icon: DEFAULT_VIEW_ICON, navLabelKey: 'views.view' },
+  // The collection of views, where they are made and changed.
+  views: { icon: LayoutGrid, navLabelKey: 'nav.views' },
   tags: { icon: Tag, navLabelKey: 'nav.tags' },
   // The same glyph as `TRASH_KIND_ICONS.category`: a deleted category
   // in the trash and its management should read as the same thing.
@@ -128,26 +124,6 @@ export const CREATABLE_VIEWS: ReadonlyArray<{ id: CreatableViewId; icon: LucideI
   { id: 'images', icon: AUX_VIEWS.images.icon, labelKey: 'createItem.kind.image' },
 ];
 
-/**
- * The glyphs of the built-in views — of the view rows, not of the
- * entries they show.
- */
-const BUILTIN_VIEW_ICONS: Record<BuiltinView, LucideIcon> = {
-  all: ALL_ENTRIES_ICON,
-  journal: BookOpen,
-  knowledge: Library,
-  practice: Wand2,
-};
-
-/**
- * The rail glyph of a view without an icon of its own: a built-in's
- * glyph, or the view glyph. Its caller, `ViewGlyph`, draws an own
- * icon first — and falls back here for a line symbol this version does not know.
- */
-export function viewIcon(savedView: Pick<View, 'builtin'>): LucideIcon {
-  return savedView.builtin ? BUILTIN_VIEW_ICONS[savedView.builtin] : DEFAULT_VIEW_ICON;
-}
-
 const VIEW_ID_SET: ReadonlySet<string> = new Set<string>(['tasks', ...AUX_VIEW_IDS]);
 
 /** Guard for persisted tabs: outdated or foreign view types drop out cleanly. */
@@ -157,13 +133,13 @@ export function isViewId(value: unknown): value is ViewId {
 
 /**
  * A detail page that gets a tab of its own when no tab is open: an entry, a
- * task or the page of a custom block, a template or a language. Deep links
- * into tags and categories also carry an id, but are only a jump into the list.
- * The tabs ask this instead of knowing the kinds themselves.
+ * task or the page of a custom block, a template, a language or a view.
+ * Deep links into tags and categories also carry an id, but are only a jump
+ * into the list. The tabs ask this instead of knowing the kinds themselves.
  */
 export function isContentView(view: Pick<ActiveView, 'type' | 'id'>): boolean {
   if (!view.id) return false;
-  return view.type === 'entry' || view.type === 'tasks' || isLibraryView(view.type);
+  return view.type === 'entry' || view.type === 'tasks' || view.type === 'views' || isLibraryView(view.type);
 }
 
 /** All trash item types (`TrashedItem['type']`). Entries are one kind: they have no type of their own. */

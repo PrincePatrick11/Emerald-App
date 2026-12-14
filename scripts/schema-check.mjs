@@ -134,7 +134,7 @@ writeFileSync(
   `export { runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks } from '${root}/src/lib/db';
    export { TABLES, TABLE_DDL, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames, collectUsedIconFilenames, replaceTagsInViews } from '${root}/src/lib/schema';
    export { readTagLinks, replaceTagId, tagStatements } from '${root}/src/lib/tagRefs';
-   export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
+   export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, selectsWholeVault, allTypesIncluded, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
    export { rebuildLinks, taskLinkStatements, linkSourcesOf } from '${root}/src/lib/linkDirectory';
@@ -182,7 +182,7 @@ const {
   TABLES, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames,
   collectUsedIconFilenames, replaceTagsInViews, readTagLinks, replaceTagId, tagStatements,
   assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, insertBlockDefinitions,
-  resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, prepareRawDatabase,
+  resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, selectsWholeVault, allTypesIncluded, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
   rebuildLinks, taskLinkStatements, linkSourcesOf,
   invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
@@ -190,6 +190,16 @@ const {
 } = await import(pathToFileURL(bundlePath).href);
 
 const now = new Date().toISOString();
+
+/** A view row's `sections` column: one section with this filter. */
+const sectionsOf = (filter) => JSON.stringify([{ id: 's0', kind: 'entries', title: '', filter, sort: { by: 'updated', dir: 'desc' }, display: {} }]);
+/** The first section's filter of a `sections` column. */
+const filterIn = (sections) => JSON.parse(sections ?? '[]')[0]?.filter ?? null;
+/** The first section's filter of the live view with this line symbol — the seeded views have random IDs. */
+async function seededFilter(db, icon) {
+  const [row] = await db.select('SELECT sections FROM views WHERE icon = $1 AND deleted_at IS NULL', [icon]);
+  return filterIn(row?.sections);
+}
 
 /** A row of entries or templates, with its block stack as block rows — what the stores write. */
 async function insertWithStack(db, table, row, content) {
@@ -447,14 +457,14 @@ console.log('\n3. checkIntegrity finds what foreign keys do not cover\n');
   // A view filtering by a tag that is gone points nowhere.
   await db.execute("INSERT INTO tags (id,name) VALUES ('tg1','Da')");
   await db.execute(
-    `INSERT INTO views (id,name,filter,created_at,updated_at) VALUES ('dt','T',$1,$2,$2)`,
-    [JSON.stringify({ tags: ['tg1', 'weg'] }), now],
+    `INSERT INTO views (id,name,sections,created_at,updated_at) VALUES ('dt','T',$1,$2,$2)`,
+    [sectionsOf({ tags: ['tg1', 'weg'] }), now],
   );
   check('checkIntegrity reports a view filtering by a missing tag',
     (await checkIntegrity(db)).some((o) => o.table === 'views' && o.missingTarget === 'tags.weg'));
   await replaceTagsInViews(db, ['weg']);
   check('replaceTagsInViews drops a tag that is gone from the filters',
-    JSON.parse((await db.select("SELECT filter FROM views WHERE id='dt'"))[0].filter).tags.join() === 'tg1');
+    filterIn((await db.select("SELECT sections FROM views WHERE id='dt'"))[0].sections).tags.join() === 'tg1');
   db.close();
 }
 
@@ -637,7 +647,7 @@ console.log('\n6. Insertion order during import\n');
   db.close();
 }
 
-console.log('\n7. Seeds: built-in categories, starter set, built-in templates and views\n');
+console.log('\n7. Seeds: built-in categories, starter set, built-in templates and the four views\n');
 
 {
   const cats = await baseline.select('SELECT id, name, is_builtin, sort_order FROM categories ORDER BY sort_order');
@@ -697,16 +707,27 @@ console.log('\n7. Seeds: built-in categories, starter set, built-in templates an
       row?.name === name && blocks.map((b) => b.type).join() === types && JSON.stringify(named) === JSON.stringify(fields),
       JSON.stringify({ name: row?.name, types: blocks.map((b) => b.type), named }));
   }
-  const savedViews = await baseline.select('SELECT id, builtin, position, filter, sort FROM views ORDER BY position');
-  const filterOf = (id) => JSON.parse(savedViews.find((d) => d.id === id)?.filter ?? 'null');
-  check('four built-in views, "all" first, each with its key as ID',
-    savedViews.map((d) => d.id).join() === 'all,journal,practice,knowledge' && savedViews.every((d) => d.builtin === d.id), JSON.stringify(savedViews));
-  check('"all" has no filter; journal, practice and knowledge filter by their starter categories',
-    JSON.stringify(filterOf('all')) === '{}'
-      && JSON.stringify(filterOf('journal')) === JSON.stringify({ categories: ['journal', 'dreams'] })
-      && JSON.stringify(filterOf('practice')) === JSON.stringify({ categories: ['sigils', 'altars', 'ritual', 'bindrunes'] })
-      && JSON.stringify(filterOf('knowledge')) === JSON.stringify({ categories: ['deities', 'crystals'] }),
+  const savedViews = await baseline.select('SELECT id, name, icon, is_start, in_rail, position, sections FROM views ORDER BY position');
+  const filterOf = (icon) => filterIn(savedViews.find((d) => d.icon === icon)?.sections);
+  check('four views, "All entries" first, named in the app language, with UUIDs and line symbols, all in the rail',
+    savedViews.map((d) => d.name).join() === 'All entries,Journal,Practice,Knowledge'
+      && savedViews.map((d) => d.icon).join() === 'symbol:layout-list,symbol:book-open,symbol:wand-sparkles,symbol:library'
+      && savedViews.every((d) => /^[0-9a-f-]{36}$/.test(d.id) && d.in_rail === 1), JSON.stringify(savedViews));
+  check('exactly one start view: "All entries"',
+    savedViews.filter((d) => d.is_start === 1).map((d) => d.name).join() === 'All entries', JSON.stringify(savedViews));
+  check('"All entries" has no filter; journal, practice and knowledge filter by their starter categories',
+    JSON.stringify(filterOf('symbol:layout-list')) === '{}'
+      && JSON.stringify(filterOf('symbol:book-open')) === JSON.stringify({ categories: ['journal', 'dreams'] })
+      && JSON.stringify(filterOf('symbol:wand-sparkles')) === JSON.stringify({ categories: ['sigils', 'altars', 'ritual', 'bindrunes'] })
+      && JSON.stringify(filterOf('symbol:library')) === JSON.stringify({ categories: ['deities', 'crystals'] }),
     JSON.stringify(savedViews));
+  let secondStart = false;
+  try {
+    await baseline.execute("UPDATE views SET is_start = 1 WHERE icon = 'symbol:library'");
+  } catch {
+    secondStart = true;
+  }
+  check('a second start view is refused (unique index)', secondStart);
   check('every category of a view exists', (await checkIntegrity(baseline)).filter((o) => o.table === 'views').length === 0);
 }
 
@@ -719,8 +740,8 @@ console.log('\n8. Templates and the lexicon\n');
     `INSERT INTO categories (id,name,emoji,sort_order,is_builtin) VALUES ('weg','Weg','x',99,0)`
   );
   await db.execute(
-    `INSERT INTO views (id,name,filter,created_at,updated_at) VALUES ('d1','Eigen',$1,$2,$2)`, // lang-ok
-    [JSON.stringify({ categories: ['weg', 'crystals', 'fehlt'] }), now],
+    `INSERT INTO views (id,name,sections,created_at,updated_at) VALUES ('d1','Eigen',$1,$2,$2)`, // lang-ok
+    [sectionsOf({ categories: ['weg', 'crystals', 'fehlt'] }), now],
   );
   await insertWithStack(db, 'templates', { id: 't1', name: 'Vorlage', created_at: now, updated_at: now }, `<p><img src="${'d'.repeat(64)}.png"></p>`);
   const orphans = await checkIntegrity(db);
@@ -730,11 +751,11 @@ console.log('\n8. Templates and the lexicon\n');
     JSON.stringify(orphans)
   );
   await reassignCategoryContent(db, 'weg');
-  const [d1] = await db.select("SELECT filter FROM views WHERE id='d1'");
+  const [d1] = await db.select("SELECT sections FROM views WHERE id='d1'");
   check(
     'reassignCategoryContent removes the category from the views\' filters',
-    !d1.filter.includes('"weg"') && d1.filter.includes('"crystals"'),
-    d1.filter
+    !d1.sections.includes('"weg"') && d1.sections.includes('"crystals"'),
+    d1.sections
   );
   // A category's start template: deleting the template for good leaves the category without one.
   await db.execute("UPDATE categories SET template_id='t1' WHERE id='crystals'");
@@ -758,12 +779,12 @@ console.log('\n8. Templates and the lexicon\n');
   // Merging: the views name the surviving category, once.
   await db.execute(`INSERT INTO categories (id,name,emoji,sort_order,is_builtin) VALUES ('alt','Alt','x',100,0), ('neu','Neu','x',101,0)`);
   await db.execute(
-    `INSERT INTO views (id,name,filter,created_at,updated_at) VALUES ('d2','A',$1,$3,$3), ('d3','B',$2,$3,$3)`,
-    [JSON.stringify({ categories: ['alt'] }), JSON.stringify({ categories: ['alt', 'neu'] }), now],
+    `INSERT INTO views (id,name,sections,created_at,updated_at) VALUES ('d2','A',$1,$3,$3), ('d3','B',$2,$3,$3)`,
+    [sectionsOf({ categories: ['alt'] }), sectionsOf({ categories: ['alt', 'neu'] }), now],
   );
   await reassignCategoryContent(db, 'alt', 'neu');
-  const merged = Object.fromEntries((await db.select("SELECT id, filter FROM views WHERE id IN ('d2','d3')"))
-    .map((r) => [r.id, JSON.parse(r.filter).categories]));
+  const merged = Object.fromEntries((await db.select("SELECT id, sections FROM views WHERE id IN ('d2','d3')"))
+    .map((r) => [r.id, filterIn(r.sections).categories]));
   check('merging: a view of the old category shows the surviving one',
     JSON.stringify(merged.d2) === '["neu"]', JSON.stringify(merged));
   check('merging: a view with both categories names the survivor once',
@@ -1024,7 +1045,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   globalThis.harnessIconFiles = [ico('a'), ico('b'), ico('c')];
   // A view's line symbol is neither file nor emoji; one this version does not know is dropped on the way in.
   await src.execute(
-    `INSERT INTO views (id,name,icon,filter,created_at,updated_at) VALUES ('dsym','S','symbol:telescope','{}',$1,$1), ('dgone','G','symbol:no-such-symbol','{}',$1,$1)`,
+    `INSERT INTO views (id,name,icon,created_at,updated_at) VALUES ('dsym','S','symbol:telescope',$1,$1), ('dgone','G','symbol:no-such-symbol',$1,$1)`,
     [now],
   );
   // A symbol only belongs on a view: on an entry a restore drops it.
@@ -1225,7 +1246,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   dst4.close();
 
   // A starter category renamed here (or named in another app language there)
-  // is still the same category: matched by ID, no duplicate, and the built-in
+  // is still the same category: matched by ID, no duplicate, and the seeded
   // views keep pointing at it.
   const dreamsSrc = await freshVault('backup-starter-src.db');
   clearSavedBlocks();
@@ -1240,12 +1261,55 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   await doReplace(dreamsDst, dreamsFile.content, dreamsFile.files);
   const categoriesAfter = (await dreamsDst.select('SELECT COUNT(*) AS n FROM categories'))[0].n;
   const [dreamEntry] = await dreamsDst.select("SELECT category_id FROM entries WHERE id = 'dream-1'");
-  const journalFilter = JSON.parse((await dreamsDst.select("SELECT filter FROM views WHERE id = 'journal'"))[0].filter);
+  const journalFilter = await seededFilter(dreamsDst, 'symbol:book-open');
   check('replace after renaming a starter category: no duplicate category is created',
     categoriesAfter === categoriesBefore, { categoriesBefore, categoriesAfter });
   check('replace after renaming a starter category: its entries stay in it and the Journal view still shows it',
     dreamEntry?.category_id === 'dreams' && journalFilter.categories?.includes('dreams'), { dreamEntry, journalFilter });
+  const replacedViews = await dreamsDst.select('SELECT id, is_start FROM views WHERE deleted_at IS NULL');
+  const fileViewIds = (dreamsBackup.views ?? dreamsBackup.data?.views ?? []).map((d) => d.id).sort().join();
+  check("replace: the file's views take the vault's place — four, one of them start",
+    replacedViews.length === 4 && replacedViews.filter((d) => d.is_start === 1).length === 1
+      && (!fileViewIds || replacedViews.map((d) => d.id).sort().join() === fileViewIds), { replacedViews, fileViewIds });
   dreamsDst.close();
+
+  // A partial replace leaves the vault's views as they are — a file exported in
+  // part, or only some kinds chosen at import. Only a whole vault exchanges them.
+  {
+    const partSrc = await freshVault('backup-views-partial-src.db');
+    clearSavedBlocks();
+    await insertWithStack(partSrc, 'entries', { id: 'part-1', title: 'Part', category_id: 'dreams', created_at: now, updated_at: now }, '<p>Part</p>');
+    const partBackup = await collectVaultContent(partSrc, { ...FULL, categoryIds: ['dreams'] });
+    partSrc.close();
+    const viewState = async (db) => (await db.select('SELECT id, name, is_start, deleted_at FROM views ORDER BY id'))
+      .map((d) => `${d.id}:${d.name}:${d.is_start}:${d.deleted_at ?? ''}`).join();
+    const partDst = await freshVault('backup-views-partial-dst.db');
+    await partDst.execute("UPDATE views SET name = 'Mine' WHERE icon = 'symbol:library'");
+    const before = await viewState(partDst);
+    clearSavedBlocks();
+    const partFile = asFile(partBackup);
+    await doReplace(partDst, partFile.content, partFile.files);
+    check('partial replace (file of one category): the views stay exactly as they were',
+      (await viewState(partDst)) === before
+        && (await partDst.select("SELECT COUNT(*) AS n FROM entries WHERE id = 'part-1'"))[0].n === 1, { before, after: await viewState(partDst) });
+    partDst.close();
+
+    const choiceDst = await freshVault('backup-views-choice-dst.db');
+    const choiceBefore = await viewState(choiceDst);
+    clearSavedBlocks();
+    const choiceFile = asFile(dreamsBackup);
+    await doReplace(choiceDst, choiceFile.content, choiceFile.files, { views: false });
+    check('partial replace (kinds left out at import): the views stay exactly as they were',
+      (await viewState(choiceDst)) === choiceBefore, { choiceBefore, after: await viewState(choiceDst) });
+    choiceDst.close();
+
+    check('only a whole vault counts as whole: the full selection yes; one category, no tasks, a date bound, no filters at all no',
+      selectsWholeVault(FULL) && selectsWholeVault(allTypesIncluded())
+        && !selectsWholeVault({ ...FULL, categoryIds: ['dreams'] })
+        && !selectsWholeVault({ ...allTypesIncluded(), includeTasks: false })
+        && !selectsWholeVault({ ...FULL, dateFrom: '2026-01-01' })
+        && !selectsWholeVault(undefined));
+  }
 
   // The starter renamed in the file and its old name given to a category of
   // its own there: two categories in the file stay two here.
@@ -1264,7 +1328,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const swapFile = asFile(swapBackup);
   await doReplace(swapDst, swapFile.content, swapFile.files);
   const swapped = await swapDst.select("SELECT e.id, c.name FROM entries e JOIN categories c ON c.id = e.category_id WHERE e.id IN ('vision-1', 'own-1') ORDER BY e.id");
-  const swapJournal = JSON.parse((await swapDst.select("SELECT filter FROM views WHERE id = 'journal'"))[0].filter);
+  const swapJournal = await seededFilter(swapDst, 'symbol:book-open');
   const [visionsRow] = await swapDst.select("SELECT id FROM categories WHERE name = 'Visions'");
   check("replace: a renamed starter and a category with the starter's old name stay two categories",
     localDreams === dreamsName && swapped.map((r) => `${r.id}:${r.name}`).join() === `own-1:${dreamsName},vision-1:Visions`
@@ -1281,6 +1345,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const [merged] = await mergeDst.select("SELECT category_id FROM entries WHERE title = 'Tower'");
   check('merge after renaming a starter category: no duplicate, the entry lands in it',
     (await mergeDst.select('SELECT COUNT(*) AS n FROM categories'))[0].n === mergeBefore && merged?.category_id === 'dreams', merged);
+  const mergedViews = await mergeDst.select('SELECT id, is_start FROM views WHERE deleted_at IS NULL');
+  check("merge: a view of the same name is not added twice, and the vault's start view stays the only one",
+    mergedViews.length === 4 && mergedViews.filter((d) => d.is_start === 1).length === 1, mergedViews);
   mergeDst.close();
 
   // A link field's category filter follows the categories: in a copy and in a
@@ -1805,53 +1872,21 @@ console.log('\n14. The link directory: every source, the kind of both ends, buil
   check('foreign_key_check empty', (await db.select('PRAGMA foreign_key_check')).length === 0);
   db.close();
 
-  // A vault at v105, from before the directory: block_refs held the links (kind `entry`), there was no `links`.
-  const old = await freshVault('link-directory-v105.db');
-  clearSavedBlocks();
-  await fill(old);
-  old.raw.exec(`
-    DROP TABLE links;
-    CREATE TABLE block_refs_old (
-      block_row INTEGER NOT NULL REFERENCES blocks(row_id) ON DELETE CASCADE,
-      target_kind TEXT NOT NULL CHECK (target_kind IN ('entry', 'image', 'icon', 'tag')),
-      target TEXT NOT NULL,
-      role TEXT NOT NULL CHECK (role IN ('content', 'render', 'layer', 'background', 'default', 'icon', 'tag')),
-      PRIMARY KEY (block_row, target_kind, target, role)
-    );
-    INSERT INTO block_refs_old SELECT * FROM block_refs;
-    INSERT INTO block_refs_old SELECT row_id, 'entry', '${B}', 'content' FROM blocks WHERE entry_id = '${A}';
-    DROP TABLE block_refs;
-    ALTER TABLE block_refs_old RENAME TO block_refs;
-    CREATE INDEX idx_block_refs_target ON block_refs(target_kind, target);
-    ALTER TABLE blocks ADD COLUMN show_title INTEGER;
-    DELETE FROM schema_version;
-    INSERT INTO schema_version VALUES (105, 'baseline', '2026-12-01');`);
-  await runMigrations(old);
-  check('a v105 vault is brought up: its schema is the fresh one',
-    JSON.stringify(await readSchema(old)) === JSON.stringify(schemaA));
-  check('… stamped with the step', (await old.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === BASELINE_VERSION);
-  check('… its directory built from the content', (await rowsOf(old)) === expected, await rowsOf(old));
-  check("… and block_refs keeps no links", (await old.select("SELECT COUNT(*) AS n FROM block_refs WHERE target_kind = 'entry'"))[0].n === 0);
-  check('… foreign_key_check empty', (await old.select('PRAGMA foreign_key_check')).length === 0);
-  old.close();
-
-  // A vault at v106, from before #315: its blocks still had `show_title`, the switch "show title in read mode".
-  const v106 = await freshVault('blocks-show-title-v106.db');
-  clearSavedBlocks();
-  await fill(v106);
-  v106.raw.exec(`
-    ALTER TABLE blocks ADD COLUMN show_title INTEGER;
-    UPDATE blocks SET show_title = 1;
-    INSERT INTO schema_version VALUES (106, 'link_directory', '2026-12-02');
-    DELETE FROM schema_version WHERE version > 106;`);
-  const blocksBefore = (await v106.select('SELECT COUNT(*) AS n FROM blocks'))[0].n;
-  await runMigrations(v106);
-  check('a v106 vault is brought up: its schema is the fresh one, without show_title',
-    JSON.stringify(await readSchema(v106)) === JSON.stringify(schemaA));
-  check('… stamped with the step', (await v106.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === BASELINE_VERSION);
-  check('… and keeps every block', (await v106.select('SELECT COUNT(*) AS n FROM blocks'))[0].n === blocksBefore && blocksBefore > 0);
-  check('… foreign_key_check empty', (await v106.select('PRAGMA foreign_key_check')).length === 0);
-  v106.close();
+  // A vault of an earlier 0.2.0 schema (v105–v107: views with one filter and a
+  // fixed "All entries") is below the fresh start now: refused, left as it was.
+  for (const version of [105, 107]) {
+    const old = await freshVault(`refused-v${version}.db`);
+    clearSavedBlocks();
+    await fill(old);
+    old.raw.exec(`DELETE FROM schema_version; INSERT INTO schema_version VALUES (${version}, 'baseline', '2026-12-01');`);
+    const before = JSON.stringify(await readSchema(old));
+    let refused = '';
+    try { await runMigrations(old); } catch (err) { refused = String(err instanceof Error ? err.message : err); }
+    check(`a v${version} vault is refused as outdated and left as it was`,
+      refused.includes(VAULT_OUTDATED) && JSON.stringify(await readSchema(old)) === before
+        && (await old.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === version, refused);
+    old.close();
+  }
 }
 
 /* ------------------------------------------------------------------ */
