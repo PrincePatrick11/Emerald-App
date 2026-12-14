@@ -13,7 +13,7 @@ export interface SettingsHit {
   label: string;
 }
 
-/** Lower case, accents gone ("Größe" finds "grosse" and "größe"), spaces collapsed. */
+/** Lower case, accents gone ("Größe" finds "grosse" and "größe"), spaces collapsed. lang-ok */
 export function foldForSearch(text: string): string {
   return text
     .normalize('NFD')

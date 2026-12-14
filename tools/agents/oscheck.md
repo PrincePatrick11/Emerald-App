@@ -71,23 +71,23 @@ Method:
 
 What CI covers, and what it does not:
 
-- `ci.yml` runs `cargo check --locked --all-targets` on `ubuntu-22.04`, `macos-15` and `windows-latest` on every push and pull request, so a compile error in a non-host `cfg` branch surfaces there. That workflow exists — do not propose it again.
+- `ci.yml` runs `cargo check --locked --all-targets` on `macos-15` and `windows-latest` (path-gated, see the job table in `Documentation/build.md`; always for a pull request to `main`), so a compile error in a non-host `cfg` branch surfaces there. That workflow exists — do not propose it again.
 
 - `cargo check` stops before codegen and linking. Link errors, bundling (DMG, AppImage, `.deb`, NSIS/MSI), code signing and notarisation are covered by no push-triggered job.
 
 - For a finding in that uncovered band, point at `manual-desktop-builds.yml` — `workflow_dispatch` with per-platform checkboxes, running the same steps as the release — as the way to verify before a tag, instead of proposing a new workflow.
 
-- The Rust jobs run `npm run build` although they compile no frontend code: `tauri-build` reads `frontendDist: "../dist"` and aborts when that directory is missing. A change that moves or renames the frontend output breaks all three Rust jobs — `Must fix`.
+- The `rust` job compiles no frontend code, but `tauri-build` reads `frontendDist: "../dist"` and aborts when that directory is missing; the job makes a placeholder `dist/index.html` instead of building the frontend. A change that moves or renames `frontendDist` without changing the placeholder breaks the job — `Must fix`.
 
-- All four workflows pin Node 22, and `package.json` records the same floor under `engines`, because `scripts/schema-check.mjs` imports `node:sqlite`, which does not exist in Node 20. Flag anything that lowers either.
+- All three workflows pin Node 22, and `package.json` records the same floor under `engines`, because `scripts/schema-check.mjs` imports `node:sqlite`, which does not exist in Node 20. Flag anything that lowers either.
 
-- `rust-tests.yml` runs `cargo test --lib` on the same three runners, for pushes and pull requests that touch `src-tauri/**` — the only job that links the Rust side on a push.
+- The `rust` job of `ci.yml` also runs `cargo test --lib` on both runners, under the same path gate — the only job that links the Rust side on a push.
 
-- Native build requirements (`Documentation/build.md`, `Native build requirements`): SQLCipher and OpenSSL are built from source, which needs Perl and `make` everywhere, Strawberry Perl on Windows, and NASM for Windows release builds. The Linux keychain needs `libdbus-1-dev` and `pkg-config`. The apt package list exists in all four workflow files — a system dependency added to one alone leaves the others red on Linux only, a `Must fix`.
+- Native build requirements (`Documentation/build.md`, `Native build requirements`): SQLCipher and OpenSSL are built from source, which needs Perl and `make` everywhere, Strawberry Perl on Windows, and NASM for Windows release builds. The Linux keychain needs `libdbus-1-dev` and `pkg-config`. The apt package list exists only in `manual-desktop-builds.yml`; if `release.yml` builds on Linux again it has to repeat it.
 
 - The OS keychain differs per platform (Credential Manager, macOS Keychain, Secret Service) and can be absent on Linux. Code that assumes an answer from it breaks there; a keychain that does not answer must lead to the password dialog, not to an error.
 
-- Point out runner drift between the four workflows when you see it.
+- Point out runner drift between the three workflows when you see it.
 
 - Never create or modify workflow files; present any workflow change as a proposal and wait for explicit approval.
 

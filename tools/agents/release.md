@@ -28,7 +28,7 @@ Scope policy:
 
 Release scope for Emerald:
 
-- `Documentation/build.md` describes the whole path from tag to binary — the four workflows, the platform matrix, the signing state, and the `Cutting a release` steps. Read it first and follow those steps; if it contradicts `.github/workflows/`, the workflow files win and the doc needs correcting.
+- `Documentation/build.md` describes the whole path from tag to binary — the three workflows, the platform matrix, the signing state, and the `Cutting a release` steps. Read it first and follow those steps; if it contradicts `.github/workflows/`, the workflow files win and the doc needs correcting.
 
 - That file phrases its step 1 as a manual chore. Step 1 is exactly this agent's job — do not read "manual step" as "not mine".
 

@@ -2,20 +2,19 @@
 
 How Emerald gets from a commit to a downloadable binary: what each GitHub Actions workflow is for, what it does *not* cover, and what has to be true before a tag is pushed.
 
-## The four workflows
+## The three workflows
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| [`ci.yml`](../.github/workflows/ci.yml) | pushes to `main` and `version/**`, every pull request | Does it still compile — on Windows and macOS? |
+| [`ci.yml`](../.github/workflows/ci.yml) | pushes to `main` and `version/**`, every pull request | Does it still compile and do the tests pass — on Windows and macOS? Only the jobs whose files changed run, see [CI](#ci--the-smoke-detector). |
 | [`manual-desktop-builds.yml`](../.github/workflows/manual-desktop-builds.yml) | `workflow_dispatch` | Real bundles on demand, as downloadable artifacts. The dress rehearsal before a tag. |
 | [`release.yml`](../.github/workflows/release.yml) | pushing a `v*` tag | Creates the GitHub release and uploads the signed bundles to it. |
-| [`rust-tests.yml`](../.github/workflows/rust-tests.yml) | pushes to `main` and `version/**` and pull requests that touch `src-tauri/**` | `cargo test --lib` on Windows and macOS. Its own file, not a line in `ci.yml`: what it runs has an expiry date — see [Known gaps](#known-gaps). |
 
 All workflows pin **Node 22**, and `package.json` records the same floor under `engines`: `scripts/schema-check.mjs` imports `node:sqlite`, which Node 20 lacks.
 
 ## CI — the smoke detector
 
-Three jobs, on every push to `main` or a version branch and on every pull request. A short-lived work branch gets CI once it has a pull request. `cancel-in-progress` is on, so a quick follow-up push supersedes the previous run rather than queueing behind it.
+Up to five jobs on every push to `main` or a version branch and on every pull request: `changes` and `frontend` always run, the others as the table below says. A short-lived work branch gets CI once it has a pull request. `cancel-in-progress` is on, so a quick follow-up push supersedes the previous run rather than queueing behind it.
 
 **`frontend`** (`ubuntu-latest`, once — the frontend build is platform-independent) runs `npm run check`, the same command as locally, which runs in this order and stops at the first failure:
 
@@ -28,7 +27,17 @@ Three jobs, on every push to `main` or a version branch and on every pull reques
 7. `npm run check:colors` (`scripts/check-colors.mjs`) — no raw Tailwind palette classes in `src/` (colours come from the theme tokens), and every token of the theme files has a custom-theme derivation in `customTheme.ts`.
 8. `npm run build` — `tsc && vite build --configLoader runner`, so it carries the typecheck
 
-**`rust`** (matrix: `macos-15`, `windows-latest`): `cargo check --manifest-path src-tauri/Cargo.toml --locked --all-targets`, and the same again with `--features devbridge`, since the [dev bridge](security.md#the-dev-bridge) is in no build by default and the first check never sees it. Then `cargo clippy` with `-D warnings`, without the bridge. It uses the stable toolchain, so a new Rust release can bring a new lint and turn CI red without a code change: fix it or allow it where it occurs.
+**`changes`** (`ubuntu-latest`) decides which of the expensive jobs have anything to check and hands the answer to the others as `rust` and `mcp`. The filter sits on the job, not on the workflow: a skipped job counts as fulfilled, while a workflow that never starts leaves the required checks of a pull request pending forever. Everything runs when in doubt: a pull request to `main`, a new branch (the previous state is all zeros), a force push (the previous state may be gone), a diff that fails. If `changes` itself fails, the jobs behind it run anyway (`!cancelled()` plus a check of its result), so a failure never reads as "nothing changed".
+
+| Job | Runs when the change touches |
+|---|---|
+| `frontend` | always |
+| `rust` | `src-tauri/**`, `package.json`, `package-lock.json`, `ci.yml` |
+| `mcp`, `mcp-instance` | `tools/mcp/**`, `ci.yml` |
+
+A pull request to `main` runs all of them regardless. A push is compared with the previous push only, so a skipped `rust` means "nothing changed since the last push", not "checked": a Rust change from a cancelled or red run is not picked up again by a later docs-only push.
+
+**`rust`** (matrix: `macos-15`, `windows-latest`): `cargo check --manifest-path src-tauri/Cargo.toml --locked --all-targets`, and the same again with `--features devbridge`, since the [dev bridge](security.md#the-dev-bridge) is in no build by default and the first check never sees it. Then `cargo clippy` with `-D warnings`, without the bridge, and finally `cargo test --lib`, so each system builds once rather than twice. What the tests bring and what they do not is under [Known gaps](#known-gaps). It uses the stable toolchain, so a new Rust release can bring a new lint and turn CI red without a code change: fix it or allow it where it occurs.
 
 **`mcp`** (`windows-latest`) runs `python -m pytest` in `tools/mcp/` against the runner image's Edge, the engine of WebView2. The dialog tests are skipped there, see [Development](../tools/mcp/README.md#development).
 
@@ -36,7 +45,7 @@ The matrix is the point of the file. `src-tauri/src/pdf_export/` holds three imp
 
 **Two things worth knowing:**
 
-- The Rust jobs run `npm run build` even though they compile no frontend code. `tauri-build` reads `frontendDist: "../dist"` from `tauri.conf.json` and aborts when that directory is missing.
+- The `rust` job compiles no frontend code, but `tauri-build` reads `frontendDist: "../dist"` from `tauri.conf.json` and aborts when that directory is missing. A placeholder `dist/index.html` is enough for check, clippy and tests, so the job needs neither `npm ci` nor `npm run build`.
 - `cargo check` stops before codegen and linking. It does **not** cover link errors, bundling (DMG, AppImage, `.deb`, NSIS/MSI), code signing, or notarisation. A broken AppImage build surfaces first in a full build.
 
 That gap is deliberate: two full `tauri build` runs per push would cost twenty to thirty minutes for every typo; `cargo check` takes two to four with a warm cache. The first run is longer — the whole dependency tree is compiled before `Swatinem/rust-cache` has anything to restore.
@@ -199,6 +208,6 @@ Delete this section once that release is out.
 - Nothing proves the update path automatically. Checking it means publishing a prerelease and driving it from an installed build (see [Testing the updater](#testing-the-updater)).
 - The changelog extraction cannot fail — an empty section yields an empty release body silently.
 - Clippy does not cover the dev bridge, and compiler warnings do not fail `cargo check` or a build.
-- Little is covered by automated tests. The Rust tests in `vault.rs` cover the adoption of a previous identifier's data, the vault's own JSON files (`settings.json`, `drafts.json`) and the name pattern of an earlier version's migration backups, which deleting a vault's files removes; those in `lib.rs` cover the watchdog behind closing the window and the app data allow-list of the write guard; one in `vault.rs` covers which refused flush a backup on a network share may ignore (`sync_refusal_is_harmless`); those in `auto_backup.rs` cover the file name pattern, pruning, the due days, a hand-edited setting and the default folder `backups/`, which background failures the app believes; those in `background_backup.rs` the locks between app and background run, its report and the contents of the Windows task and the macOS launch agent (installing them is checked by hand); one in `vault.rs` reads `vaults.json` as the frontend does; those in `raw_backup.rs` write a raw backup of an open vault while another connection writes to it and of a closed one, and check that a change during the copy, a running re-encryption or a password change cut short keeps it out of place; those in `db.rs` cover the SQL authorizer and the value round trip, in `crypto.rs` the sealed format and its context binding, in `keys.rs` the key file, recovery key and unlock paths and, on Windows only, that forgetting a removed vault leaves no keychain entry, in `reencrypt.rs` the re-encryption and its crash recovery, and in `emerald_file.rs` the `.emerald` container, a raw backup among it — a journal naming a super journal dropped, an unsealed picture refused. `rust-tests.yml` runs them on Windows and macOS. The frontend has Vitest tests (`npm test`, e.g. `store/viewStore.test.ts` for the rollback on a failed write), which CI does not run yet, and the `check:*` scripts, which it does. Everything else is verified by running the app by hand.
-- **What `rust-tests.yml` does not prove:** `vault.rs` has no `cfg(target_os)` at all, so its tests are the same everywhere. The matrix buys the two path parsers and `rename` semantics against each other — plus the Rust side being *linked* on a push, not only checked. It does **not** cover the Linux case that shaped the adoption, because that lives in Tauri's startup order rather than in our code. Only a real start on Linux shows it, which is why the [release checklist](#once-for-the-first-release-that-carries-the-new-identifier) asks for one as soon as Linux is built again.
+- Little is covered by automated tests. The Rust tests in `vault.rs` cover the adoption of a previous identifier's data, the vault's own JSON files (`settings.json`, `drafts.json`) and the name pattern of an earlier version's migration backups, which deleting a vault's files removes; those in `lib.rs` cover the watchdog behind closing the window and the app data allow-list of the write guard; one in `vault.rs` covers which refused flush a backup on a network share may ignore (`sync_refusal_is_harmless`); those in `auto_backup.rs` cover the file name pattern, pruning, the due days, a hand-edited setting and the default folder `backups/`, which background failures the app believes; those in `background_backup.rs` the locks between app and background run, its report and the contents of the Windows task and the macOS launch agent (installing them is checked by hand); one in `vault.rs` reads `vaults.json` as the frontend does; those in `raw_backup.rs` write a raw backup of an open vault while another connection writes to it and of a closed one, and check that a change during the copy, a running re-encryption or a password change cut short keeps it out of place; those in `db.rs` cover the SQL authorizer and the value round trip, in `crypto.rs` the sealed format and its context binding, in `keys.rs` the key file, recovery key and unlock paths and, on Windows only, that forgetting a removed vault leaves no keychain entry, in `reencrypt.rs` the re-encryption and its crash recovery, and in `emerald_file.rs` the `.emerald` container, a raw backup among it — a journal naming a super journal dropped, an unsealed picture refused. The `rust` job of `ci.yml` runs them on Windows and macOS. The frontend has Vitest tests (`npm test`, e.g. `store/viewStore.test.ts` for the rollback on a failed write), which CI does not run yet, and the `check:*` scripts, which it does. Everything else is verified by running the app by hand.
+- **What the tests in `ci.yml` do not prove:** `vault.rs` has no `cfg(target_os)` at all, so its tests are the same everywhere. The matrix buys the two path parsers and `rename` semantics against each other — plus the Rust side being *linked* on a push, not only checked. It does **not** cover the Linux case that shaped the adoption, because that lives in Tauri's startup order rather than in our code. Only a real start on Linux shows it, which is why the [release checklist](#once-for-the-first-release-that-carries-the-new-identifier) asks for one as soon as Linux is built again.
 - The apt package list for Linux exists only in `manual-desktop-builds.yml` now; nothing else installs Linux packages. The keychain needs a running Secret Service on the user's machine, not in CI: nothing there exercises "remember on this device".

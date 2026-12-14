@@ -19,7 +19,7 @@ const ACTIONS: Record<Action, { icon: LucideIcon; label: string; help: string; c
 /**
  * The settings page's danger zone for the vault it shows: taking it off the list
  * ("Entfernen" — the folder stays and can be opened again) and deleting it
- * ("Löschen" — database and images are gone for good). Each asks once more
+ * ("Löschen" — database and images are gone for good). Each asks once more lang-ok
  * in its row. Opens for a vault whose folder is missing too: it can be
  * removed then, but there are no files to delete.
  */

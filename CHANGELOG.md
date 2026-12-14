@@ -151,6 +151,7 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **Much faster:** entries load in two steps, big lists draw as you scroll, the editor loads on demand, large changes save in one transaction.
 - **Leaner review agents.** The app-test agent keeps to a task's "done when" points (about five cases), skips what the session already proved, and runs a full pass only for a refactor landing, a release or on request; it is no longer started after every visible change. The platform agent reviews Windows and macOS only.
 - **macOS 13.1 (Ventura) is the minimum;** building from source needs Perl and `make` (and NASM on Windows).
+- **Slimmer CI.** The Rust and MCP checks run only when their files changed (always for a pull request to `main`); Rust check, clippy and tests share one run per system, and no frontend build is needed for them.
 
 ### Removed
 - **The "show moon phase" setting and the "moon phase" field kind.** The phase is shown by the moon phase building block instead; the fixed moon row in the properties panel and the moon in the export header are gone with them.

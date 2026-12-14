@@ -14,6 +14,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which of the expensive jobs below have anything to check. The filter
+  # sits on the job, not on the workflow: a job that is skipped counts as
+  # fulfilled, while a workflow that never starts leaves the required checks of
+  # a pull request pending forever.
+  #
+  # Everything runs when in doubt: a pull request to `main` (before a release
+  # everything should have been checked), a new branch (the old state is all
+  # zeros), a force push (the old state may be gone) or a diff that fails.
+  changes:
+    name: Which parts changed
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
+      mcp: ${{ steps.filter.outputs.mcp }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The state before a push has to be there to be compared with.
+          fetch-depth: 0
+
+      - name: Compare with the previous state
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_TARGET: ${{ github.event.pull_request.base.ref }}
+        run: |
+          all() {
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            echo "mcp=true" >> "$GITHUB_OUTPUT"
+            echo "$1: everything runs"
+            exit 0
+          }
+
+          if [ "$EVENT" = pull_request ]; then
+            [ "$PR_TARGET" = main ] && all "pull request to main"
+            base="$PR_BASE"
+          else
+            base="$BEFORE"
+          fi
+
+          [ -z "$base" ] && all "no previous state"
+          case "$base" in *[!0]*) ;; *) all "new branch" ;; esac
+          git cat-file -e "$base^{commit}" 2>/dev/null || all "previous state not available (force push?)"
+          files=$(git diff --name-only "$base" HEAD) || all "diff failed"
+
+          flag() {
+            if printf '%s\n' "$files" | grep -Eq "$2"; then v=true; else v=false; fi
+            echo "$1=$v" >> "$GITHUB_OUTPUT"
+            echo "$1=$v"
+          }
+          flag rust '^(src-tauri/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)'
+          flag mcp '^(tools/mcp/|\.github/workflows/ci\.yml$)'
+
   frontend:
     name: Typecheck, Schema, Build
     runs-on: ubuntu-latest
@@ -32,24 +87,25 @@ jobs:
         run: npm run check
 
   rust:
-    # The real purpose of this file: `src-tauri/src/pdf_export/` has three
+    # The real purpose of this job: `src-tauri/src/pdf_export/` has three
     # implementations, one behind each `cfg(target_os)`. Whoever develops on
     # Windows never compiles `macos.rs`, so errors in it would only surface in the release build, once the tag already exists.
-    name: cargo check (${{ matrix.os }})
+    #
+    # `!cancelled()` and the check of the result (unlike `always()`, a run replaced by a newer push stops here): if `changes` itself fails, the job
+    # runs anyway; a failed `changes` must not look like "nothing changed".
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.rust == 'true') }}
+    name: Rust check and tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       # A red Windows run should not kill the macOS run; both results
-      # are of interest.
+      # are of interest, and the tests touch paths and `rename`, which behave
+      # differently per platform.
       fail-fast: false
       matrix:
         os: [macos-15, windows-latest]
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -59,13 +115,15 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - run: npm ci
-
       # `tauri-build` reads `frontendDist: "../dist"` and aborts if the
-      # directory is missing, so `cargo check` needs the frontend even though
-      # it compiles none of it.
-      - name: Build frontend
-        run: npm run build
+      # directory is missing, but it only embeds what it finds there. None of the
+      # steps below looks at the frontend, so a placeholder page is enough and
+      # `npm ci` and `npm run build` are not needed.
+      - name: Placeholder for the frontend
+        shell: bash
+        run: |
+          mkdir -p dist
+          echo '<!doctype html><title>placeholder</title>' > dist/index.html
 
       - name: Check Rust
         run: cargo check --manifest-path src-tauri/Cargo.toml --locked --all-targets
@@ -80,7 +138,32 @@ jobs:
       - name: Clippy
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 
+      # What the tests bring and what they do not: the difference is important
+      # enough for lines of its own, because it is otherwise remembered wrongly.
+      #
+      # They bring: that the tests actually *run* rather than only compile (this
+      # is the first time the Rust side is also linked on a push), and the two
+      # path parsers and `rename` semantics checked against each other. The test
+      # around `..` in a stored path, for instance, says something different on
+      # Windows than on macOS.
+      #
+      # They do *not* bring the case the first version of the takeover would
+      # have failed on. That lies not in the code but in Tauri's startup order
+      # (on Linux the target directory already exists because the first window
+      # creates it as a webview profile), and `vault.rs` has not a single
+      # `cfg(target_os)`. The test simulates foreign files in the target; that
+      # they really land there before our code runs can only be shown by a real
+      # start. That is a separate item in `Documentation/build.md` under
+      # "Cutting a release" and is **not** replaced by this job.
+      #
+      # `--lib` on purpose: there are no integration tests under
+      # `src-tauri/tests/` and no doc tests. If some are added, the flag has to go.
+      - name: Run tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+
   mcp:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.mcp == 'true') }}
     name: MCP tests
     # Edge, the engine of WebView2. Chrome on the Ubuntu image starts no page.
     runs-on: windows-latest
@@ -101,6 +184,8 @@ jobs:
       - run: python -m pytest
 
   mcp-instance:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.mcp == 'true') }}
     name: MCP instance tests (${{ matrix.os }})
     # Which checkout and ports an instance gets: no browser needed, and the
     # process lookups only exist here.
