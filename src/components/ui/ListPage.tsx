@@ -11,6 +11,7 @@ import { ENTRY_TITLE_HEADING_CLASSES } from './EntryDetailFrame';
 import FilterPanel, { type FilterPanelProps } from './FilterPanel';
 import type { ViewMode, SortMode, GroupingMode } from '../../store/uiStore';
 import { isCardView, isWideCardView } from '../../lib/viewMode';
+import { useSettingsStore } from '../../store/settingsStore';
 
 export interface ListGroup<T> {
   /** Stable key for React lists; defaults to `label` when omitted. */
@@ -121,7 +122,7 @@ interface ListPageBaseProps<T> {
   contentFooter?: ReactNode;
 
   cardsClassName?: string;
-  /** Grid of the "Full-width cards" view: one column instead of three.
+  /** Grid of the "Large cards" view: one column instead of three.
    *  A separate prop instead of a variant of `cardsClassName`, because modules may
    *  fill the wide card differently. */
   wideCardsClassName?: string;
@@ -191,6 +192,7 @@ export default function ListPage<T>({
   contextMenuSlot,
 }: ListPageProps<T>) {
   const { t } = useTranslation();
+  const readable = useSettingsStore((s) => s.settings.editor.readableLineLength);
   // Without a view axis there is only the list; cards are a choice that
   // such a view does not offer.
   const renderItems = (subset: T[]) =>
@@ -266,7 +268,9 @@ export default function ListPage<T>({
   const sortProps = { sort, onSort, sortModes, sortDate, inTimeline: view === 'timeline', subSort };
 
   return (
-    <div className="h-full flex flex-col">
+    // The head keeps the area's width; title and content stand in the page
+    // column (`.entry-column`), wider here than an entry's (`.list-page`).
+    <div className="entry-page list-page h-full flex flex-col" data-readable={readable || undefined}>
       <ViewHeader
         search={search}
         onSearch={onSearch}
@@ -278,11 +282,13 @@ export default function ListPage<T>({
         filter={filters ? { content: <FilterPanel {...filters.panelProps} />, active: filters.activeFilterCount } : undefined}
       />
 
-      <div className="flex-1 overflow-y-auto px-8 pt-5 pb-6">
-        {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate mb-5`}>{title}</h1>}
-        {contentHeader}
-        {renderContent()}
-        {contentFooter}
+      <div className="entry-page-scroll flex-1 overflow-y-auto">
+        <div className="entry-column pt-5 pb-6">
+          {title && <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} truncate mb-5`}>{title}</h1>}
+          {contentHeader}
+          {renderContent()}
+          {contentFooter}
+        </div>
       </div>
 
       {contextMenuSlot}

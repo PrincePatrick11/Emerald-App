@@ -65,7 +65,7 @@ export interface ViewSort {
 }
 
 /**
- * How a view draws its entries: the layout (list, cards, wide cards,
+ * How a view draws its entries: the layout (list, cards, large cards,
  * timeline), whether they are grouped (by category; the journal groups by
  * moon phase) and in which form its rows and cards show the info line of
  * the blocks (`InfoForm`: short — icon and short value — or long, "Label:

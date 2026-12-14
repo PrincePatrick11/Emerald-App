@@ -2205,19 +2205,30 @@
   font-family: var(--font-editor);
 }
 
-/* The column of an entry's page (`EntryDetailFrame`: cover, title, tags,
-   blocks) and of a library page (`LibraryPageFrame`: title, body). Its
-   padding lies outside the text measure; the blocks' edge handles stand in it. With the readable line length on (`editor.readableLineLength`)
-   it is centred at 38 × the editor text size plus that padding, so a line
-   holds about 80 characters at every text size (see design.md, Typography);
-   a narrower area, or the setting off, gives it the area's width. "Wide" of a
-   figure is this column's width. */
+/* The page column, shared by every page that centres its content: an entry's
+   page (`EntryDetailFrame`: cover, title, tags, blocks), a library page
+   (`LibraryPageFrame`: title, body) and a list page (`ListPage`: every entry
+   view, every collection, Tasks and Trash). Its padding lies outside the text
+   measure; the blocks' edge handles stand in it. With the readable line length
+   on (`editor.readableLineLength`) it is centred at `--entry-column-measure` ×
+   the editor text size plus that padding: 38 on entry and library pages, so a
+   line holds about 80 characters at every text size; 55 on list pages (about
+   1000px at 17px), so a grid of three cards keeps room, one width for all
+   layouts so switching them does not move the title (see design.md,
+   Typography). A narrower area, or the setting off, gives it the area's width.
+   "Wide" of a figure is this column's width. */
+.entry-page {
+  --entry-column-measure: 38;
+}
+.entry-page.list-page {
+  --entry-column-measure: 55;
+}
 .entry-column {
   padding-inline: 2rem;
 }
 .entry-page[data-readable] .entry-column {
   width: 100%;
-  max-width: calc(var(--editor-font-size) * 38 + 4rem);
+  max-width: calc(var(--editor-font-size) * var(--entry-column-measure) + 4rem);
   margin-inline: auto;
 }
 /* The scrollbar's room kept whether the body scrolls or not, so its column

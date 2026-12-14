@@ -207,7 +207,7 @@ export function hasDisplayOptions({ view, onView, viewOptions, displayToggles = 
 }
 
 /**
- * The "Display" menu of a list's head: the layout (list, cards, wide cards,
+ * The "Display" menu of a list's head: the layout (list, cards, large cards,
  * timeline), the view's preferences below it, then the grouping. What a list
  * does not have falls away.
  */
