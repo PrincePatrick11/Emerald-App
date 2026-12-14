@@ -7,6 +7,7 @@ import { AUX_VIEWS, CREATABLE_VIEWS, DEFAULT_VIEW_ICON, ENTRY_ICON } from '../..
 import { useCategoryStore } from '../../store/categoryStore';
 import { useViewStore } from '../../store/viewStore';
 import { createViewAndOpen } from '../../store/viewActions';
+import { useValueCatalog } from '../views/SectionValueRules';
 import ViewGlyph from '../ui/ViewGlyph';
 import Modal from '../ui/Modal';
 import SearchField from '../ui/SearchField';
@@ -50,10 +51,11 @@ function useGroups(): Group[] {
   const { t } = useTranslation();
   const savedViews = useViewStore((s) => s.savedViews);
   const categories = useCategoryStore((s) => s.categories);
+  const { offers } = useValueCatalog();
   // Where the categories no view names are made: a view that shows every entry, the start view first.
-  const all = [...savedViews].sort((a, b) => Number(b.is_start) - Number(a.is_start)).find((d) => showsEverything(mainSection(d)));
+  const all = [...savedViews].sort((a, b) => Number(b.is_start) - Number(a.is_start)).find((d) => showsEverything(mainSection(d), offers));
   const entryTile = (savedView: View, category?: Category): Tile => {
-    const withoutCategory = t(showsEverything(mainSection(savedView)) ? 'categories.uncategorized' : 'createItem.entry');
+    const withoutCategory = t(showsEverything(mainSection(savedView), offers) ? 'categories.uncategorized' : 'createItem.entry');
     return {
       key: `entry:${savedView.id}:${category?.id ?? ''}`,
       label: category ? categoryLabel(t, category) : withoutCategory,

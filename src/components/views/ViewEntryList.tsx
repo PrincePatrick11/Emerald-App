@@ -6,6 +6,7 @@ import CardTags from '../ui/CardTags';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { useViewEntries } from '../../hooks/useViewEntries';
 import { useViewPrefs } from '../../hooks/useViewPrefs';
+import { useBlockSortLabel } from './SectionValueRules';
 import { useEntryItems, useEntryRows } from '../../hooks/useEntryRows';
 import { DEFAULT_DISPLAY, mainSection, viewDateField } from '../../lib/views';
 import { categoriesUsedBy, categoryLabel, hasUncategorized, lookupCategory } from '../../lib/categories';
@@ -45,6 +46,7 @@ export default function ViewEntryList({ savedView, title, newLabel, onNew, empty
   const section = savedView && mainSection(savedView);
   const dateField = viewDateField(section);
   const [{ view, sort, grouping }, setPrefs] = useViewPrefs(savedView, dateField);
+  const blockSort = useBlockSortLabel(section?.sort);
   const rows = useEntryRows({ viewId: savedView?.id, dateField });
   const dateOf = rows.date;
   // Short or long info line: the view's setting.
@@ -141,6 +143,7 @@ export default function ViewEntryList({ savedView, title, newLabel, onNew, empty
       sortDate={dateField}
       onView={(v) => setPrefs({ view: v })}
       onSort={(s) => setPrefs({ sort: s })}
+      otherSort={blockSort}
       groupBy={{ value: grouping, onChange: (g) => setPrefs({ grouping: g }) }}
       search={search}
       onSearch={setSearch}

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import type { BlockExportValue, BlockGroup, BlockValue } from '../blockType';
+import type { BlockExportValue, BlockFieldData, BlockGroup, BlockValue, BlockValueKind, BlockValueOption } from '../blockType';
 import type { LinkCategoryFilter, RefReporter } from '../toolkit';
 
 /**
@@ -127,6 +127,22 @@ export interface FieldPrefill<E extends ElementDef = ElementDef> {
   remap?: (raw: unknown, map: PrefillRemap) => unknown;
 }
 
+/**
+ * A field's value as views filter and sort by it (interfaces 4 and 9): its
+ * kind of value — which decides the comparisons — and what a field holds,
+ * as `BlockFieldData`. A field's offer in the catalog is made from this and
+ * its element (`fieldOffer` in `kinds/fields.ts`).
+ */
+export interface FieldKindFilter<E extends ElementDef = ElementDef> {
+  kind: BlockValueKind;
+  /** Offered to sort by. */
+  sortable: boolean;
+  /** A `choice`'s options, from the element's own settings. */
+  options?: (element: E) => BlockValueOption[];
+  /** The value a view tests — asked only when the field is not empty; `null` for none. */
+  value: (field: FieldRead<E>) => BlockFieldData | null;
+}
+
 export interface FieldKindDef<E extends ElementDef = ElementDef> {
   /** Stable: stored as the element's `kind`. */
   id: string;
@@ -176,8 +192,8 @@ export interface FieldKindDef<E extends ElementDef = ElementDef> {
   uses: readonly FieldUse[];
   /** The uses a new field of a custom block starts with. */
   startUses: readonly FieldUse[];
-  /** Offered to sort by, where `values` is on ("done/all" of a checklist is no order). */
-  sortable: boolean;
+  /** What views filter and sort by — required of a kind whose `uses` hold `values`. */
+  filter?: FieldKindFilter<E>;
   /** A `value` kind's value as readable HTML for the fallback (search, an app that does not know the type); asked only when not empty. */
   fallbackHtml?: (field: FieldRead<E>, text: FallbackText) => string | null;
   /** Its value for the info line, the panel and the views — asked only when not empty; `null` for none. */

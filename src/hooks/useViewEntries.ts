@@ -2,6 +2,7 @@ import { useEntryStore } from '../store/entryStore';
 import { viewById, useViewStore } from '../store/viewStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { useTagStore } from '../store/tagStore';
+import { useBlockDefinitionStore } from '../store/blockDefinitionStore';
 import { entriesOfView } from '../store/entryViews';
 import type { View, Entry } from '../types';
 
@@ -15,5 +16,6 @@ export function useViewEntries(id: string | undefined): Entry[] {
   const savedView = useView(id);
   const categories = useCategoryStore((s) => s.categories);
   const tags = useTagStore((s) => s.tags);
-  return useEntryStore((s) => entriesOfView(s.entries, savedView, categories, tags));
+  const definitions = useBlockDefinitionStore((s) => s.definitions);
+  return useEntryStore((s) => entriesOfView(s.entries, savedView, categories, tags, definitions));
 }

@@ -331,6 +331,16 @@
       "removeField": "Feld entfernen",
       "prefill": "Vorbefüllen",
       "prefillHint": "Jede neue Kopie startet mit diesem Wert — bestehende Einträge behalten ihren.",
+      "copies": {
+        "title": "In vorhandene Kopien übernehmen?",
+        "question_one": "„Filtern und sortieren“ hat sich geändert. Eine Kopie dieses Bausteins in deinen Einträgen und Vorlagen hat noch die alte Einstellung.",
+        "question_other": "„Filtern und sortieren“ hat sich geändert. {{count}} Kopien dieses Bausteins in deinen Einträgen und Vorlagen haben noch die alte Einstellung.",
+        "busy_one": "Eine weitere Kopie wird gerade bearbeitet und bleibt, wie sie ist.",
+        "busy_other": "{{count}} weitere Kopien werden gerade bearbeitet und bleiben, wie sie sind.",
+        "hint": "Ohne Übernehmen bleiben die Kopien, wie sie sind; nur neu eingefügte Bausteine haben die neue Einstellung.",
+        "apply": "In Kopien übernehmen",
+        "keep": "Kopien lassen"
+      },
       "linkCategories": "Kategorien",
       "linkCategoriesHint": "Nur Einträge und Aufgaben dieser Kategorien werden angeboten, in jeder neuen Kopie. Ein bereits gesetzter Link bleibt stehen. Ohne Auswahl werden alle angeboten.",
       "display": "Anzeige",
@@ -2005,7 +2015,69 @@
     "inRail": "In der Leiste",
     "startView": "Startansicht",
     "description": "Beschreibung",
-    "descriptionPlaceholder": "Wofür ist diese Ansicht?"
+    "descriptionPlaceholder": "Wofür ist diese Ansicht?",
+    "filterBlocks": "Bausteine",
+    "sortByBlock": "Nach Baustein: {{sort}}",
+    "sortEntry": "Eintrag",
+    "conditions": {
+      "add": "Bedingung",
+      "allTogether": "Alle Bedingungen gelten zusammen.",
+      "pending": "wirkt erst mit Wert",
+      "remove": "Bedingung entfernen",
+      "value": "Wert",
+      "comparison": "Vergleich",
+      "argument": "Vergleichswert",
+      "pickValue": "Wert …",
+      "days": "Tagen",
+      "custom": "eigener Baustein",
+      "gone": "Wert fehlt",
+      "goneHint": "Diesen Wert bietet kein Baustein mehr an — die Bedingung lässt keinen Eintrag durch. Wähle einen anderen Wert oder entferne sie.",
+      "noneOffered": "Noch bietet kein Baustein Werte zum Filtern an.",
+      "matches_one": "Passt auf {{count}} Eintrag.",
+      "matches_other": "Passt auf {{count}} Einträge.",
+      "count_one": "{{count}} Bedingung",
+      "count_other": "{{count}} Bedingungen",
+      "ops": {
+        "lastDays": "in den letzten",
+        "nextDays": "in den nächsten",
+        "before": "vor",
+        "after": "nach",
+        "eq": "=",
+        "gt": "größer als",
+        "lt": "kleiner als",
+        "is": "ist",
+        "isNot": "ist nicht",
+        "linksTo": "verweist auf",
+        "contains": "enthält",
+        "empty": "ist leer"
+      },
+      "kinds": {
+        "date": "Datum",
+        "number": "Zahl",
+        "bool": "Ja/Nein",
+        "choice": "Auswahl",
+        "link": "Verknüpfung",
+        "text": "Kurztext"
+      }
+    },
+    "sortBlock": {
+      "date": {
+        "asc": "nächstes zuerst",
+        "desc": "spätestes zuerst"
+      },
+      "number": {
+        "asc": "niedrigste zuerst",
+        "desc": "höchste zuerst"
+      },
+      "bool": {
+        "asc": "Nein zuerst",
+        "desc": "Ja zuerst"
+      },
+      "alpha": {
+        "asc": "A → Z",
+        "desc": "Z → A"
+      }
+    }
   },
   "importWindow": {
     "title": "Importieren",

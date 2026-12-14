@@ -331,6 +331,16 @@
       "removeField": "Quitar campo",
       "prefill": "Rellenar de antemano",
       "prefillHint": "Cada copia nueva empieza con este valor; las entradas existentes conservan el suyo.",
+      "copies": {
+        "title": "¿Aplicar a las copias existentes?",
+        "question_one": "«Filtrar y ordenar» ha cambiado. Una copia de esta pieza en tus entradas y plantillas aún tiene el ajuste anterior.",
+        "question_other": "«Filtrar y ordenar» ha cambiado. {{count}} copias de esta pieza en tus entradas y plantillas aún tienen el ajuste anterior.",
+        "busy_one": "Otra copia se está editando ahora y se queda como está.",
+        "busy_other": "Otras {{count}} copias se están editando ahora y se quedan como están.",
+        "hint": "Si no lo aplicas, las copias se quedan como están; solo las piezas que insertes a partir de ahora tendrán el nuevo ajuste.",
+        "apply": "Aplicar a las copias",
+        "keep": "Dejar las copias"
+      },
       "linkCategories": "Categorías",
       "linkCategoriesHint": "Solo se ofrecen entradas y tareas de estas categorías, en cada copia nueva. Un enlace ya puesto se mantiene. Sin ninguna marcada, se ofrece todo.",
       "display": "Visualización",
@@ -2005,7 +2015,69 @@
     "inRail": "En la barra",
     "startView": "Vista de inicio",
     "description": "Descripción",
-    "descriptionPlaceholder": "¿Para qué sirve esta vista?"
+    "descriptionPlaceholder": "¿Para qué sirve esta vista?",
+    "filterBlocks": "Piezas",
+    "sortByBlock": "Por pieza: {{sort}}",
+    "sortEntry": "Entrada",
+    "conditions": {
+      "add": "Condición",
+      "allTogether": "Todas las condiciones se aplican a la vez.",
+      "pending": "solo funciona con un valor",
+      "remove": "Quitar condición",
+      "value": "Valor",
+      "comparison": "Comparación",
+      "argument": "Valor de comparación",
+      "pickValue": "Valor …",
+      "days": "días",
+      "custom": "pieza propia",
+      "gone": "Valor ausente",
+      "goneHint": "Ninguna pieza ofrece ya este valor: la condición no deja pasar ninguna entrada. Elige otro valor o quítala.",
+      "noneOffered": "Ninguna pieza ofrece todavía valores para filtrar.",
+      "matches_one": "Coincide con {{count}} entrada.",
+      "matches_other": "Coincide con {{count}} entradas.",
+      "count_one": "{{count}} condición",
+      "count_other": "{{count}} condiciones",
+      "ops": {
+        "lastDays": "en los últimos",
+        "nextDays": "en los próximos",
+        "before": "antes de",
+        "after": "después de",
+        "eq": "=",
+        "gt": "mayor que",
+        "lt": "menor que",
+        "is": "es",
+        "isNot": "no es",
+        "linksTo": "enlaza a",
+        "contains": "contiene",
+        "empty": "está vacío"
+      },
+      "kinds": {
+        "date": "Fecha",
+        "number": "Número",
+        "bool": "Sí/No",
+        "choice": "Opción",
+        "link": "Enlace",
+        "text": "Texto corto"
+      }
+    },
+    "sortBlock": {
+      "date": {
+        "asc": "la más próxima primero",
+        "desc": "la más tardía primero"
+      },
+      "number": {
+        "asc": "el menor primero",
+        "desc": "el mayor primero"
+      },
+      "bool": {
+        "asc": "No primero",
+        "desc": "Sí primero"
+      },
+      "alpha": {
+        "asc": "A → Z",
+        "desc": "Z → A"
+      }
+    }
   },
   "importWindow": {
     "title": "Importar",

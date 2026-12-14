@@ -18,7 +18,8 @@ import { blockTagsOf } from '../blocks/blockRefs';
  * '10' is the archive behind a header that names its kind and protection, the
  * manifest deflated, starter categories with their ID, custom blocks along,
  * the vault's content as a kind of its own with its views as `data.views` —
- * each with its sections, colour, rail and start mark —, and the names of the
+ * each with its sections (filters by category, tag and block value, a sort),
+ * colour, rail and start mark —, and the names of the
  * tags the items' blocks give (`blockTags`). Every version before ('9' with
  * one filter per view and a fixed "All entries", '8' with the views as
  * `data.dashboards`, '7' without the tag names,

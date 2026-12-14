@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import {
   AlignLeft, CalendarPlus, Clock, Eye, Home, MoreHorizontal, PanelLeft, Palette, Plus, Smile, X,
 } from 'lucide-react';
@@ -20,16 +19,17 @@ import { formatDateTime } from '../../lib/formatDate';
 import { tabColorById, tabColorLabel, tabColorSwatches } from '../../lib/tabColors';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import {
-  mainSection, ruleAlive, viewCategoryIds, viewLabel, withMainSection,
+  activeConditions, mainSection, ruleAlive, viewCategoryIds, viewLabel, withMainSection,
 } from '../../lib/views';
 import CollectionList, { useCollectionState } from './CollectionList';
+import { SectionConditions, SectionSortSelect, useSortLabel, useValueCatalog } from './SectionValueRules';
+import { useViewEntries } from '../../hooks/useViewEntries';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
 import Button from '../ui/Button';
 import ContextMenu, { type ContextMenuEntry } from '../ui/ContextMenu';
 import ColorSwatches from '../ui/ColorSwatches';
 import SegmentedControl from '../ui/SegmentedControl';
-import FieldDropdown from '../ui/FieldDropdown';
 import TagInput from '../ui/TagInput';
 import { CHIP_CLASS } from '../ui/ChipLine';
 import ViewGlyph, { useViewColor } from '../ui/ViewGlyph';
@@ -37,7 +37,7 @@ import { Switch } from '../ui/Switch';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
 import { EditPropertyRow, EditSidebarBody, MediaPropertyRow } from '../sidebar/fields/EditProperties';
 import { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
-import type { View, ViewDisplay, ViewSection, ViewSort } from '../../types';
+import type { View, ViewDisplay, ViewSection } from '../../types';
 
 /**
  * The rail view "Views", built like "Templates": the collection of views in
@@ -63,17 +63,12 @@ const DISPLAY_LABEL_KEYS: Record<ViewDisplay['view'], string> = {
   timeline: 'listView.timeline',
 };
 
-/** The words of a sort, as the toolbar's sort menu has them. */
-function sortLabel(t: TFunction, sort: ViewSort): string {
-  if (sort.by === 'title') return t(sort.dir === 'asc' ? 'listView.sortAlphaAsc' : 'listView.sortAlphaDesc');
-  const field = t(sort.by === 'created' ? 'listView.dateCreated' : 'listView.dateUpdated');
-  return t(sort.dir === 'desc' ? 'listView.sortNewest' : 'listView.sortOldest', { field });
-}
-
 /** A view's row in the collection: what it shows in a few words — look, order, categories. */
 function useSummary(): (savedView: View) => string {
   const { t } = useTranslation();
   const categories = useCategoryStore((s) => s.categories);
+  const sortLabel = useSortLabel();
+  const { offers } = useValueCatalog();
   return (savedView) => {
     if (savedView.sections.length > 1) return t('views.sectionCount', { count: savedView.sections.length });
     const section = mainSection(savedView);
@@ -81,8 +76,11 @@ function useSummary(): (savedView: View) => string {
       .map((id) => categories.find((c) => c.id === id))
       .filter((c) => !!c)
       .map((c) => categoryLabel(t, c));
-    const parts = [t(DISPLAY_LABEL_KEYS[section.display.view]), sortLabel(t, section.sort)];
+    const parts = [t(DISPLAY_LABEL_KEYS[section.display.view]), sortLabel(section.sort)];
     if (names.length) parts.push(names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', '));
+    // Only conditions that filter: one still waiting for its value is no filter.
+    const conditions = activeConditions(section.filter, offers).length;
+    if (conditions) parts.push(t('views.conditions.count', { count: conditions }));
     return parts.join(' · ');
   };
 }
@@ -248,30 +246,20 @@ function ViewEditor({ savedView }: { savedView: View }) {
 }
 
 /** One line of a section card: its name on the left, the control beside it. */
-function SectionRow({ label, children }: { label: string; children: React.ReactNode }) {
+function SectionRow({ label, children, top }: { label: string; children: React.ReactNode; top?: boolean }) {
   return (
-    <div className="view-section-row">
+    <div className={`view-section-row${top ? ' view-section-row--top' : ''}`}>
       <span className="view-section-label">{label}</span>
       <div className="min-w-0 flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
   );
 }
 
-/** The sorts a section offers, as one value each. */
-const SORTS: readonly ViewSort[] = [
-  { by: 'updated', dir: 'desc' },
-  { by: 'updated', dir: 'asc' },
-  { by: 'created', dir: 'desc' },
-  { by: 'created', dir: 'asc' },
-  { by: 'title', dir: 'asc' },
-  { by: 'title', dir: 'desc' },
-];
-const sortKey = (sort: ViewSort) => `${sort.by}:${sort.dir}`;
-
 /**
  * A section of the view as a card: which categories and tags it shows (none
- * chosen: every one), its sort, its look and the info line of its rows and
- * cards. Built for several below each other; this step shows the one.
+ * chosen: every one), the conditions on block values, its sort, its look and
+ * the info line of its rows and cards. Built for several below each other;
+ * this step shows the one.
  */
 function SectionCard({ savedView, section }: { savedView: View; section: ViewSection }) {
   const { t } = useTranslation();
@@ -279,6 +267,8 @@ function SectionCard({ savedView, section }: { savedView: View; section: ViewSec
   const categories = useCategoryStore((s) => s.categories);
   const liveTags = useTagStore((s) => s.tags);
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
+  // The section shown is the first: what it shows now, with everything it filters by.
+  const matchCount = useViewEntries(savedView.id).length;
 
   const change = (patch: Partial<Omit<ViewSection, 'id' | 'kind'>>) =>
     void updateView(savedView.id, { sections: withMainSection(savedView, patch) });
@@ -331,21 +321,26 @@ function SectionCard({ savedView, section }: { savedView: View; section: ViewSec
           </button>
         )}
         {adding && <ContextMenu x={adding.x} y={adding.y} actions={addMenu} onClose={() => setAdding(null)} />}
-        {categoriesGone && <p className="w-full text-xs text-danger" role="alert">{t('views.categoriesGone')}</p>}
+        {categoriesGone && <p className="view-section-gone" role="alert">{t('views.categoriesGone')}</p>}
       </SectionRow>
       <SectionRow label={t('views.filterTags')}>
         <div className="w-full">
           <TagInput tags={section.filter.tags ?? []} onChange={(next) => setRule('tags', next)} flush existingOnly openable={false} />
         </div>
-        {tagsGone && <p className="w-full text-xs text-danger" role="alert">{t('views.tagsGone')}</p>}
+        {tagsGone && <p className="view-section-gone" role="alert">{t('views.tagsGone')}</p>}
+      </SectionRow>
+      <SectionRow label={t('views.filterBlocks')} top>
+        <SectionConditions
+          filter={section.filter}
+          matchCount={matchCount}
+          onChange={(conditions) => {
+            const { blocks: _dropped, ...rest } = section.filter;
+            change({ filter: conditions.length ? { ...rest, blocks: conditions } : rest });
+          }}
+        />
       </SectionRow>
       <SectionRow label={t('listView.sort')}>
-        <FieldDropdown
-          value={sortKey(section.sort)}
-          options={SORTS.map((sort) => ({ value: sortKey(sort), label: sortLabel(t, sort) }))}
-          onChange={(key) => change({ sort: SORTS.find((sort) => sortKey(sort) === key) ?? section.sort })}
-          ariaLabel={t('listView.sort')}
-        />
+        <SectionSortSelect sort={section.sort} onChange={(sort) => change({ sort })} />
       </SectionRow>
       <SectionRow label={t('listView.view')}>
         <SegmentedControl<ViewDisplay['view']>

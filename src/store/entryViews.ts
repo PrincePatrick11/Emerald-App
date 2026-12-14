@@ -6,7 +6,10 @@
  *
  * Import rule: imports no store; pure functions over what callers pass.
  */
-import { mainSection, viewEntries } from '../lib/views';
+import { mainSection, viewEntries, type ValueScope } from '../lib/views';
+import { blockValueCatalog, offersByKey } from '../lib/blocks/blockTypes';
+import type { BlockValueGroup, BlockValueOffer, ValueOfferContext } from '../lib/blocks/blockType';
+import { localIsoDay } from '../lib/helpers';
 import type { ActiveView, Category, View, Entry, LinkTargetKind, Tag } from '../types';
 
 /**
@@ -25,26 +28,61 @@ export function viewOfLinkTarget(kind: LinkTargetKind | string, id: string): Act
   return kind === 'task' ? { type: 'tasks', id, mode: 'view' } : entryView(id);
 }
 
+/** What views can filter and sort by: by block, by key, and by key with its block (to name it "Sigil › Loaded"). */
+export interface ValueCatalog {
+  groups: BlockValueGroup[];
+  offers: Map<string, BlockValueOffer>;
+  refs: Map<string, { group: BlockValueGroup; offer: BlockValueOffer }>;
+}
+
+/** The catalog of block values, once per list of custom blocks — the menus and the filters share it. */
+const catalogCache = new WeakMap<ValueOfferContext['definitions'], ValueCatalog>();
+
+/** What views can filter and sort by (`blockValueCatalog`), once per list of custom blocks. */
+export function valueCatalogOf(definitions: ValueOfferContext['definitions']): ValueCatalog {
+  let hit = catalogCache.get(definitions);
+  if (!hit) {
+    const groups = blockValueCatalog({ definitions });
+    const refs = offersByKey(groups);
+    const offers = new Map([...refs].map(([key, { offer }]) => [key, offer]));
+    hit = { groups, offers, refs };
+    catalogCache.set(definitions, hit);
+  }
+  return hit;
+}
+
 /**
  * One result per list of entries and view: every view that shows a
  * view filters and sorts once per change, and gets the same array back as
- * long as neither the entries, the view nor the category or tag list changed — zustand needs stable snapshots, and a list should
+ * long as neither the entries, the view, the category or tag list, the custom
+ * blocks nor the day changed — zustand needs stable snapshots, and a list should
  * not re-render for nothing.
  */
-const viewCache = new WeakMap<readonly Entry[], WeakMap<View, { categories: readonly Category[]; tags: readonly Tag[]; result: Entry[] }>>();
+interface CachedView {
+  categories: readonly Category[];
+  tags: readonly Tag[];
+  definitions: ValueOfferContext['definitions'];
+  today: string;
+  result: Entry[];
+}
+const viewCache = new WeakMap<readonly Entry[], WeakMap<View, CachedView>>();
 
 const EMPTY: Entry[] = [];
 
 /**
  * The entries a view shows, in its order — the same array until entries,
- * view or the live categories or tags change (one in the trash no longer
- * lets its entries pass a filter on it).
+ * view, the live categories or tags (one in the trash no longer lets its
+ * entries pass a filter on it), the custom blocks (what is offered to filter
+ * by) or the day change. While the contents still load after the start, an
+ * entry without its content has no block values yet; the list follows as
+ * they come, since each load gives a new list of entries.
  */
 export function entriesOfView(
   entries: readonly Entry[],
   savedView: View | undefined,
   categories: readonly Category[],
   tags: readonly Tag[],
+  definitions: ValueOfferContext['definitions'],
 ): Entry[] {
   if (!savedView) return EMPTY;
   let inner = viewCache.get(entries);
@@ -52,13 +90,32 @@ export function entriesOfView(
     inner = new WeakMap();
     viewCache.set(entries, inner);
   }
+  const today = localIsoDay();
   const cached = inner.get(savedView);
-  if (cached && cached.categories === categories && cached.tags === tags) return cached.result;
+  if (cached && cached.categories === categories && cached.tags === tags && cached.definitions === definitions && cached.today === today) {
+    return cached.result;
+  }
   // The first section is the one a view shows for now.
   const result = viewEntries(entries, mainSection(savedView), {
     categories: new Set(categories.map((c) => c.id)),
     tags: new Set(tags.map((tag) => tag.id)),
+    values: valueScope(entries, definitions, today),
   });
-  inner.set(savedView, { categories, tags, result });
+  inner.set(savedView, { categories, tags, definitions, today, result });
   return result;
+}
+
+/** What the conditions and sorts on block values need: the catalog, today, and the entries' titles to sort links by. */
+export function valueScope(entries: readonly Entry[], definitions: ValueOfferContext['definitions'], today = localIsoDay()): ValueScope {
+  let titles: Map<string, string> | null = null;
+  return {
+    offers: valueCatalogOf(definitions).offers,
+    today,
+    // Made only when a sort asks: a link to a task keeps the name stored with it.
+    titleOf: (link) => {
+      if (link.targetKind !== 'entry') return undefined;
+      titles ??= new Map(entries.map((e) => [e.id, e.title]));
+      return titles.get(link.id);
+    },
+  };
 }

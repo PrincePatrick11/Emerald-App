@@ -331,6 +331,16 @@
       "removeField": "Retirer le champ",
       "prefill": "Pré-remplir",
       "prefillHint": "Chaque nouvelle copie commence avec cette valeur — les entrées existantes gardent la leur.",
+      "copies": {
+        "title": "Appliquer aux copies existantes ?",
+        "question_one": "« Filtrer et trier » a changé. Une copie de cette brique dans vos entrées et modèles a encore l’ancien réglage.",
+        "question_other": "« Filtrer et trier » a changé. {{count}} copies de cette brique dans vos entrées et modèles ont encore l’ancien réglage.",
+        "busy_one": "Une autre copie est en cours de modification et reste telle quelle.",
+        "busy_other": "{{count}} autres copies sont en cours de modification et restent telles quelles.",
+        "hint": "Sans application, les copies restent telles quelles ; seules les briques insérées désormais auront le nouveau réglage.",
+        "apply": "Appliquer aux copies",
+        "keep": "Laisser les copies"
+      },
       "linkCategories": "Catégories",
       "linkCategoriesHint": "Seules les entrées et tâches de ces catégories sont proposées, dans chaque nouvelle copie. Un lien déjà posé reste. Sans aucune case cochée, tout est proposé.",
       "display": "Affichage",
@@ -2005,7 +2015,69 @@
     "inRail": "Dans la barre",
     "startView": "Vue de départ",
     "description": "Description",
-    "descriptionPlaceholder": "À quoi sert cette vue ?"
+    "descriptionPlaceholder": "À quoi sert cette vue ?",
+    "filterBlocks": "Briques",
+    "sortByBlock": "Par brique : {{sort}}",
+    "sortEntry": "Entrée",
+    "conditions": {
+      "add": "Condition",
+      "allTogether": "Toutes les conditions s’appliquent ensemble.",
+      "pending": "ne s’applique qu’avec une valeur",
+      "remove": "Retirer la condition",
+      "value": "Valeur",
+      "comparison": "Comparaison",
+      "argument": "Valeur de comparaison",
+      "pickValue": "Valeur …",
+      "days": "jours",
+      "custom": "brique personnelle",
+      "gone": "Valeur absente",
+      "goneHint": "Aucune brique ne propose plus cette valeur : la condition ne laisse passer aucune entrée. Choisis une autre valeur ou retire-la.",
+      "noneOffered": "Aucune brique ne propose encore de valeurs à filtrer.",
+      "matches_one": "Correspond à {{count}} entrée.",
+      "matches_other": "Correspond à {{count}} entrées.",
+      "count_one": "{{count}} condition",
+      "count_other": "{{count}} conditions",
+      "ops": {
+        "lastDays": "dans les derniers",
+        "nextDays": "dans les prochains",
+        "before": "avant",
+        "after": "après",
+        "eq": "=",
+        "gt": "supérieur à",
+        "lt": "inférieur à",
+        "is": "est",
+        "isNot": "n’est pas",
+        "linksTo": "renvoie à",
+        "contains": "contient",
+        "empty": "est vide"
+      },
+      "kinds": {
+        "date": "Date",
+        "number": "Nombre",
+        "bool": "Oui/Non",
+        "choice": "Choix",
+        "link": "Lien",
+        "text": "Texte court"
+      }
+    },
+    "sortBlock": {
+      "date": {
+        "asc": "la plus proche d’abord",
+        "desc": "la plus tardive d’abord"
+      },
+      "number": {
+        "asc": "la plus basse d’abord",
+        "desc": "la plus haute d’abord"
+      },
+      "bool": {
+        "asc": "Non d’abord",
+        "desc": "Oui d’abord"
+      },
+      "alpha": {
+        "asc": "A → Z",
+        "desc": "Z → A"
+      }
+    }
   },
   "importWindow": {
     "title": "Importer",

@@ -19,6 +19,8 @@ import { useViewStore, viewOrStart } from '../../../store/viewStore';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { useTemplateStore } from '../../../store/templateStore';
 import { useTagStore } from '../../../store/tagStore';
+import { useBlockDefinitionStore } from '../../../store/blockDefinitionStore';
+import { valueScope } from '../../../store/entryViews';
 import { useVaultStore } from '../../../store/vaultStore';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { categoryLabel } from '../../../lib/categories';
@@ -67,6 +69,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const templates = useTemplateStore((s) => s.templates);
 
   const tags = useTagStore((s) => s.tags);
+  const definitions = useBlockDefinitionStore((s) => s.definitions);
   const vaultId = useVaultStore((s) => s.activeVaultId);
   const appearance = useSettingsStore((s) => s.settings.appearance);
 
@@ -114,9 +117,12 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const filter = s.source === 'filter' ? freeFilter(ownFilter) : (savedView ? mainSection(savedView).filter : {});
   const range = useMemo(() => periodRange(prefs.period, prefs.from, prefs.to), [prefs.period, prefs.from, prefs.to]);
   const bulkList = useMemo(
-    () => (scope === 'bulk' && !range.invalid ? bulkEntries(entries, filter, range, s.order, { categories: liveCategories, tags: liveTags }) : []),
+    () => (scope === 'bulk' && !range.invalid
+      // A view's conditions on block values count as in the view.
+      ? bulkEntries(entries, filter, range, s.order, { categories: liveCategories, tags: liveTags, values: valueScope(entries, definitions) })
+      : []),
     // `filter` is rebuilt every render; its parts are what counts.
-    [scope, entries, range, s.order, liveCategories, liveTags, JSON.stringify(filter)],
+    [scope, entries, range, s.order, liveCategories, liveTags, definitions, JSON.stringify(filter)],
   );
   const isOut = (id: string) => advanced && excluded.has(id);
 

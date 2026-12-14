@@ -22,7 +22,7 @@ export const toggleFieldKind: FieldKindDef = {
   canBeEmpty: false,
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],
-  sortable: true,
+  filter: { kind: 'bool', sortable: true, value: ({ stored }) => ({ kind: 'bool', value: stored === true }) },
   fallbackHtml: ({ stored }, text) => escapeHtml(stored === true
     ? translatedOr(text.t, 'blocks.fields.yes', 'Yes')
     : translatedOr(text.t, 'blocks.fields.no', 'No')),

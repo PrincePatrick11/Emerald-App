@@ -9,11 +9,12 @@ import { useUIStore } from '../store/uiStore';
 import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { viewById, viewOrStart, useViewStore } from '../store/viewStore';
-import { entryView } from '../store/entryViews';
+import { entryView, valueCatalogOf } from '../store/entryViews';
 import type { ActiveView } from '../types';
 import type { CreatableViewId } from './modules';
 import { filterCanMatch, firstCategoryOf, firstTagOf, mainSection, showsEverything, startViewOf } from './views';
 import { useTagStore } from '../store/tagStore';
+import { localIsoDay } from './helpers';
 
 /**
  * The collection view that should open its own "New" — the category dialog,
@@ -70,21 +71,24 @@ export function startTagsOf(viewId: string | undefined): string[] {
 
 /**
  * The view a new entry made in `viewId` opens in: that one — unless its
- * filter names only categories or tags that are gone. Such a view shows
+ * filter names only categories or tags that are gone, or a block value no
+ * longer offered (`filterCanMatch`). Such a view shows
  * nothing, so the entry would not appear in it: it opens in a view that
  * shows every entry — the start view if it does, else the first such.
  */
 export function viewShowing(viewId: string): string | undefined {
   const { savedViews } = useViewStore.getState();
   const savedView = viewById(savedViews, viewId);
+  const { offers } = valueCatalogOf(useBlockDefinitionStore.getState().definitions);
   const live = {
     categories: new Set(useCategoryStore.getState().categories.map((c) => c.id)),
     tags: new Set(useTagStore.getState().tags.map((tag) => tag.id)),
+    values: { offers, today: localIsoDay() },
   };
   if (!savedView || filterCanMatch(mainSection(savedView).filter, live)) return viewId;
   const start = startViewOf(savedViews);
-  if (start && showsEverything(mainSection(start))) return start.id;
-  return savedViews.find((d) => showsEverything(mainSection(d)))?.id ?? start?.id;
+  if (start && showsEverything(mainSection(start), offers)) return start.id;
+  return savedViews.find((d) => showsEverything(mainSection(d), offers))?.id ?? start?.id;
 }
 
 /**

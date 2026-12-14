@@ -15,7 +15,7 @@ export const dateFieldKind: FieldKindDef = {
   isEmpty: ({ stored }) => !storedString(stored)?.trim(),
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],
-  sortable: true,
+  filter: { kind: 'date', sortable: true, value: ({ stored }) => ({ kind: 'date', iso: stored as string }) },
   fallbackHtml: ({ stored }) => escapeHtml(stored as string),
   value: ({ stored }) => ({ kind: 'date', iso: stored as string }),
   prefill: plainPrefill(storedString),

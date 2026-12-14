@@ -1495,13 +1495,16 @@ async function blockCategoryIds(db: Awaited<ReturnType<typeof getDb>>, d: VaultD
  * without live views leaves the vault's. `merge`: a view the vault lacks is added,
  * never as start view (the vault keeps its own); one it has — by ID, or a
  * live one by name, like the four every vault starts with — stays as it is.
- * Either way exactly one live view is start afterwards.
+ * Either way exactly one live view is start afterwards. `linkId` (merge):
+ * the ID here of an entry or task of the file, so that a condition "links
+ * to" points at the copy, like the chips in the content.
  */
 async function importViews(
   db: Awaited<ReturnType<typeof getDb>>,
   rows: Row[] | undefined,
   catMap: Map<string, string>,
   mode: 'replace' | 'merge',
+  linkId?: (id: string) => string | undefined,
 ): Promise<void> {
   const valid = (rows ?? []).filter((raw): raw is Row & { id: string } =>
     typeof raw === 'object' && raw !== null && typeof raw.id === 'string' && /^[\w-]{1,100}$/.test(raw.id));
@@ -1526,7 +1529,19 @@ async function importViews(
     const row = fromRow.view(raw);
     const sections = row.sections.map((section) => {
       const mapped = section.filter.categories?.map((id) => catMap.get(id) ?? id).filter((id) => categories.has(id));
-      return mapped ? { ...section, filter: { ...section.filter, categories: [...new Set(mapped)] } } : section;
+      const blocks = linkId && section.filter.blocks?.map((c) => {
+        const arg = c.op === 'linksTo' && typeof c.arg === 'object' ? c.arg : undefined;
+        const id = arg && linkId(arg.id);
+        return arg && id ? { ...c, arg: { ...arg, id } } : c;
+      });
+      return {
+        ...section,
+        filter: {
+          ...section.filter,
+          ...(mapped ? { categories: [...new Set(mapped)] } : {}),
+          ...(blocks ? { blocks } : {}),
+        },
+      };
     });
     await db.execute(
       `INSERT INTO views (id, name, icon, color, description, in_rail, is_start, position, sections, created_at, updated_at, deleted_at)
@@ -1776,7 +1791,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   // Under the file's own ID, like the definitions.
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
-  await importViews(db, d.views, catMap, 'merge');
+  await importViews(db, d.views, catMap, 'merge', nextId);
   // Under the file's own ID like the two above: a language stands on its own, its ID
   // appears in no entry.
   await insertLexicon(db, d.languages, d.lexiconEntries);

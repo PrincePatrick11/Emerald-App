@@ -23,7 +23,6 @@ export const textFieldKind: FieldKindDef = {
   // Shown in a line, never filtered by: its beginning is enough.
   uses: ['info', 'panel'],
   startUses: ['panel'],
-  sortable: false,
   value: ({ stored }) => {
     // None if it holds only a rule or a picture.
     const text = htmlPlainText(storedString(stored) ?? '');

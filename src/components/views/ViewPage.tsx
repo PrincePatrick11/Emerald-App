@@ -5,6 +5,7 @@ import { createEntryIn } from '../../lib/createItem';
 import { mainSection, showsEverything, viewLabel } from '../../lib/views';
 import { DEFAULT_VIEW_ICON } from '../../lib/modules';
 import ViewEntryList from './ViewEntryList';
+import { useValueCatalog } from './SectionValueRules';
 
 /**
  * The list of a view by ID (`{ type: 'view', id }`; without an ID the
@@ -19,7 +20,8 @@ export default function ViewPage({ listOf }: { listOf?: string } = {}) {
   const id = listOf ?? ownId;
   const savedView = useViewStore((s) => viewOrStart(s.savedViews, id));
   // A view without a filter is empty only while the vault is.
-  const isAll = !!savedView && showsEverything(mainSection(savedView));
+  const { offers } = useValueCatalog();
+  const isAll = !!savedView && showsEverything(mainSection(savedView), offers);
   const newItemArea = useNewItemArea();
 
   const onNew = (categoryId?: string) => {

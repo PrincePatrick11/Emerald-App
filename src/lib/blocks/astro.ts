@@ -32,7 +32,7 @@ export function bodyLabelKey(body: CelestialBody): string {
 }
 
 /** The name of a sign (shared with the symbol packs of the canvas). */
-function signLabelKey(sign: ZodiacSign): string {
+export function signLabelKey(sign: ZodiacSign): string {
   return `symbols.zodiac.${sign}`;
 }
 
@@ -71,6 +71,8 @@ export interface AstroRow {
   value: Extract<BlockValue, { kind: 'phrase' }>;
   /** A body's sign alone ("☉ Sagittarius"), the same in every entry for the same sign — for the short info line and filters; `null` for the weekday. */
   signValue: Extract<BlockValue, { kind: 'phrase' }> | null;
+  /** A body's sign, `null` for the weekday — what a view filters by. */
+  sign: ZodiacSign | null;
 }
 
 /** The block's lines as its switches have them, in order — `null` without a moment (a template, an own moment not filled in). */
@@ -92,6 +94,7 @@ export function astroRows(block: BlockInstance, ctx: Pick<BlockContext, 'entryCr
         params: { degree: String(degree), sign: { key: signLabelKey(sign) } },
       },
       signValue: { kind: 'phrase', key: signLabelKey(sign), symbol: BODY_SYMBOLS[body] },
+      sign,
     });
   }
   if (on[ASTRO_WEEKDAY] === true) {
@@ -110,6 +113,7 @@ export function astroRows(block: BlockInstance, ctx: Pick<BlockContext, 'entryCr
         },
       },
       signValue: null,
+      sign: null,
     });
   }
   return rows;

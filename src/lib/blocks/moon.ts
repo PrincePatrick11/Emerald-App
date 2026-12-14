@@ -54,7 +54,7 @@ export function moonPhaseIn(block: BlockInstance, ctx: Pick<BlockContext, 'entry
 }
 
 /** The text key of a phase's name (`moonPhase.<phase>` in the locale files). */
-function moonPhaseKey(phase: MoonPhase): string {
+export function moonPhaseKey(phase: MoonPhase): string {
   return `moonPhase.${phase}`;
 }
 

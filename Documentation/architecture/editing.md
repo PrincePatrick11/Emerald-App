@@ -77,7 +77,7 @@ The row holds, from the start: an optional `lead` (the left side area's view swi
 
 Two variants (`variant`): `page` above a list on its own, with the title as an `h1` below the head; `side` in the left side area, icons only. The head is a size container: below 520px of its own width the buttons drop their labels and chevrons and keep their icons, with the label in `title`/`aria-label`.
 
-The menus' content comes from `ListToolbar.tsx`: `DisplayOptions` (layout as an `IconToggleGroup` — list, cards, large cards, timeline —, the `displayToggles` as `SwitchRow`s, then the grouping), `SortOptions` (the list's sort, then an optional `subSort` for what is listed under each item) and `FilterPanel` for Filter. Sections are `MenuSection`s under a context-menu label; a choice is a `MenuChoice` (`menuitemradio`, ticked while current).
+The menus' content comes from `ListToolbar.tsx`: `DisplayOptions` (layout as an `IconToggleGroup` — list, cards, large cards, timeline —, the `displayToggles` as `SwitchRow`s, then the grouping), `SortOptions` (the list's sort — a sort none of its modes is, a view's sort by a building-block value, as a ticked row above them (`otherSort`) —, then an optional `subSort` for what is listed under each item) and `FilterPanel` for Filter. Sections are `MenuSection`s under a context-menu label; a choice is a `MenuChoice` (`menuitemradio`, ticked while current).
 
 ### Header contents
 

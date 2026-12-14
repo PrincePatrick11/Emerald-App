@@ -6,8 +6,12 @@
  * view: it opens in whichever view it was clicked in.
  *
  * The filters are evaluated in memory: every entry is in the store anyway,
- * and the lists read only from there. Filters on field values of blocks
- * (`blocks.data`) will need SQL; that translation starts from here.
+ * and the lists read only from there. That holds for the conditions on
+ * block values too — against the concept's "SQLite JSON on `blocks.data`":
+ * the moon phase and astrology are calculated and stored nowhere, a link
+ * field lives in markup, and what a block offers is its type's to say
+ * (`BlockValues.read`); read through the entry summary, which is cached per
+ * content and day, every value is treated alike and stays fast.
  *
  * Pure and store-free, like the rest of `lib/` that scripts use.
  */
@@ -16,9 +20,13 @@ import type {
   View, ViewDisplay, ViewFilter, ViewSection, ViewSort, Entry,
 } from '../types';
 import type { SortMode } from '../store/uiStore';
-import { asRecord } from './helpers';
+import type { BlockValueOffer } from './blocks/blockType';
+import type { LinkTitleOf } from './blocks/blockValue';
+import { entryBlockValue } from './blocks/entrySummary';
+import { compareFieldData, conditionComplete, isValueKey, parseConditions, testCondition, type ValueCondition } from './blocks/valueConditions';
+import { asRecord, localIsoDay } from './helpers';
 
-const DEFAULT_SORT: ViewSort = { by: 'updated', dir: 'desc' };
+const DEFAULT_SORT = { by: 'updated', dir: 'desc' } as const satisfies ViewSort;
 
 /**
  * Only for a `display` that is missing or broken: a fresh vault writes the
@@ -57,13 +65,16 @@ export function parseViewFilter(raw: unknown): ViewFilter {
   const next: ViewFilter = {};
   if (Array.isArray(value.categories)) next.categories = idList(value.categories);
   if (Array.isArray(value.tags)) next.tags = idList(value.tags);
+  const blocks = parseConditions(value.blocks);
+  if (blocks.length) next.blocks = blocks;
   return next;
 }
 
 export function parseViewSort(raw: unknown): ViewSort {
   const value = jsonObject(raw);
-  const by = value.by === 'created' || value.by === 'title' || value.by === 'updated' ? value.by : DEFAULT_SORT.by;
   const dir = value.dir === 'asc' || value.dir === 'desc' ? value.dir : DEFAULT_SORT.dir;
+  if (value.by === 'block' && isValueKey(value.key)) return { by: 'block', key: value.key, dir };
+  const by = value.by === 'created' || value.by === 'title' || value.by === 'updated' ? value.by : DEFAULT_SORT.by;
   return { by, dir };
 }
 
@@ -129,8 +140,13 @@ export function viewSort(section: Pick<ViewSection, 'sort'> | undefined): ViewSo
   return section?.sort ?? { by: viewDateField(section), dir: 'desc' };
 }
 
-/** The toolbar's sort mode for a view's sort: the date modes compare the date the sort names. */
-export function sortModeOf(sort: ViewSort): Exclude<SortMode, 'count_desc' | 'manual'> {
+/**
+ * The toolbar's sort mode for a view's sort: the date modes compare the date
+ * the sort names. A sort by a block value is none of the toolbar's: `manual`
+ * keeps the order the section's list already has (`viewEntries`).
+ */
+export function sortModeOf(sort: ViewSort): Exclude<SortMode, 'count_desc'> {
+  if (sort.by === 'block') return 'manual';
   if (sort.by === 'title') return sort.dir === 'asc' ? 'alpha_asc' : 'alpha_desc';
   return sort.dir === 'asc' ? 'date_asc' : 'date_desc';
 }
@@ -141,7 +157,7 @@ export function sortModeOf(sort: ViewSort): Exclude<SortMode, 'count_desc' | 'ma
  */
 export function sortFromMode(mode: SortMode, current: ViewSort, dateField: 'created' | 'updated'): ViewSort {
   if (mode === 'alpha_asc' || mode === 'alpha_desc') return { by: 'title', dir: mode === 'alpha_asc' ? 'asc' : 'desc' };
-  return { by: current.by === 'title' ? dateField : current.by, dir: mode === 'date_asc' ? 'asc' : 'desc' };
+  return { by: current.by === 'title' || current.by === 'block' ? dateField : current.by, dir: mode === 'date_asc' ? 'asc' : 'desc' };
 }
 
 /** The name a view shows: its own, else "Unnamed view". */
@@ -169,15 +185,41 @@ export function viewShowsAllCategories(savedView: Pick<View, 'sections'>): boole
   return savedView.sections.some((section) => !section.filter.categories);
 }
 
-/** Does the section show every entry — no rule narrows it? */
-export function showsEverything(section: Pick<ViewSection, 'filter'>): boolean {
-  return !section.filter.categories && !section.filter.tags;
+/**
+ * Does the section show every entry — no rule narrows it? An incomplete
+ * condition narrows nothing; with the catalog (`offers`) judged as the filter
+ * judges it — one on a value no longer offered narrows to nothing.
+ */
+export function showsEverything(section: Pick<ViewSection, 'filter'>, offers?: ReadonlyMap<string, BlockValueOffer>): boolean {
+  return !section.filter.categories && !section.filter.tags && activeConditions(section.filter, offers).length === 0;
 }
 
-/** The IDs of the categories and tags that exist (not gone, not in the trash). */
+/**
+ * The IDs of the categories and tags that exist (not gone, not in the
+ * trash) — and, for conditions on block values, what is offered today.
+ */
 export interface LiveIds {
   categories: ReadonlySet<string>;
   tags: ReadonlySet<string>;
+  values?: ValueScope;
+}
+
+/** What conditions and sorts on block values need beyond the entry. */
+export interface ValueScope {
+  /** The catalog by key (`offersByKey`): a condition on a value no longer offered matches nothing. */
+  offers: ReadonlyMap<string, BlockValueOffer>;
+  /** Today, local `yyyy-MM-dd`: "in the last N days" counts from it. */
+  today: string;
+  /** Live titles of link targets, to sort links by. */
+  titleOf?: LinkTitleOf;
+}
+
+/**
+ * The conditions of a filter that filter: the complete ones (`conditionComplete`).
+ * Without the catalog (`offers`) a condition is judged by its form alone.
+ */
+export function activeConditions(filter: Pick<ViewFilter, 'blocks'>, offers?: ReadonlyMap<string, BlockValueOffer>): ValueCondition[] {
+  return (filter.blocks ?? []).filter((c) => conditionComplete(c, offers?.get(c.key)));
 }
 
 /**
@@ -189,9 +231,14 @@ export function ruleAlive(rule: readonly string[] | undefined, live: ReadonlySet
   return !rule || rule.some((id) => live.has(id));
 }
 
-/** Can the filter show any entry at all — or are the categories or tags it names all gone? */
+/**
+ * Can the filter show any entry at all — or are the categories or tags it
+ * names all gone, or does a condition ask for a value no block offers any more?
+ */
 export function filterCanMatch(filter: ViewFilter, live: LiveIds): boolean {
-  return ruleAlive(filter.categories, live.categories) && ruleAlive(filter.tags, live.tags);
+  const offers = live.values?.offers;
+  return ruleAlive(filter.categories, live.categories) && ruleAlive(filter.tags, live.tags)
+    && (!offers || activeConditions(filter, offers).every((c) => offers.has(c.key)));
 }
 
 /** The tags an entry carries: its own and those its blocks give it while they are there. */
@@ -206,7 +253,7 @@ export function entryTagIds(entry: Pick<Entry, 'tags' | 'block_tags'>): string[]
  * nothing. Also the export menu's collection (`bulkEntries`).
  */
 export function matchesFilter(
-  entry: Pick<Entry, 'category_id' | 'tags' | 'block_tags'>,
+  entry: Pick<Entry, 'id' | 'content' | 'created_at' | 'category_id' | 'tags' | 'block_tags'>,
   filter: ViewFilter,
   live: LiveIds,
 ): boolean {
@@ -215,14 +262,41 @@ export function matchesFilter(
     if (id === null || !filter.categories.includes(id) || !live.categories.has(id)) return false;
   }
   if (filter.tags && !entryTagIds(entry).some((tag) => filter.tags!.includes(tag) && live.tags.has(tag))) return false;
+  if (filter.blocks) {
+    const scope = live.values;
+    const today = scope?.today ?? localIsoDay();
+    for (const condition of activeConditions(filter, scope?.offers)) {
+      // A value no block offers any more: the condition can match nothing.
+      if (scope && !scope.offers.has(condition.key)) return false;
+      if (!testCondition(entryBlockValue(entry, condition.key, today), condition, today)) return false;
+    }
+  }
   return true;
 }
 
-/** The comparison of a sort — ties fall back to the number, so the order is stable. */
-function compareEntries(sort: ViewSort): (a: Entry, b: Entry) => number {
+/** The comparison of a sort by the entry — ties fall back to the number, so the order is stable. */
+function compareEntries(sort: Extract<ViewSort, { by: 'created' | 'title' | 'updated' }>): (a: Entry, b: Entry) => number {
   const sign = sort.dir === 'asc' ? 1 : -1;
   const key = sort.by === 'created' ? 'created_at' : sort.by === 'updated' ? 'updated_at' : 'title';
   return (a, b) => sign * a[key].localeCompare(b[key]) || (a.entry_number ?? 0) - (b.entry_number ?? 0);
+}
+
+/**
+ * Entries by a block value: each read once, entries without the value last
+ * in either direction, ties by the newest change.
+ */
+function sortByBlockValue(entries: Entry[], sort: Extract<ViewSort, { by: 'block' }>, scope: ValueScope | undefined): Entry[] {
+  const today = scope?.today ?? localIsoDay();
+  const offer = scope?.offers.get(sort.key);
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  const tie = compareEntries({ by: 'updated', dir: 'desc' });
+  return entries
+    .map((entry) => ({ entry, value: entryBlockValue(entry, sort.key, today) }))
+    .sort((a, b) => {
+      if (!a.value || !b.value) return (a.value ? -1 : b.value ? 1 : 0) || tie(a.entry, b.entry);
+      return sign * compareFieldData(a.value, b.value, offer, scope?.titleOf) || tie(a.entry, b.entry);
+    })
+    .map(({ entry }) => entry);
 }
 
 /** The entries a section shows, in its order. */
@@ -231,7 +305,8 @@ export function viewEntries(
   section: Pick<ViewSection, 'filter' | 'sort'>,
   live: LiveIds,
 ): Entry[] {
-  return entries.filter((e) => matchesFilter(e, section.filter, live)).sort(compareEntries(section.sort));
+  const shown = entries.filter((e) => matchesFilter(e, section.filter, live));
+  return section.sort.by === 'block' ? sortByBlockValue(shown, section.sort, live.values) : shown.sort(compareEntries(section.sort));
 }
 
 /**

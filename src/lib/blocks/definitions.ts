@@ -2,8 +2,8 @@ import { generateId, isRecord } from '../helpers';
 import { fieldKindOf } from './fieldKinds';
 import type { PrefillRemap } from './fieldKinds/fieldKind';
 import {
-  DEFAULT_DISPLAY, FIELDS_BLOCK_TYPE, isReadableElement, parseDisplay, parseElements, parseFields, prefillStored, reportElementRefs,
-  serializeFields, upgradedElement, withFieldStored,
+  canUse, DEFAULT_DISPLAY, elementUses, FIELDS_BLOCK_TYPE, isReadableElement, parseDisplay, parseElements, parseFields, prefillStored, reportElementRefs,
+  serializeFields, upgradedElement, withFieldStored, withFieldUse,
   type DisplayRules, type ElementDef, type FallbackText, type FieldsModel,
 } from './fields';
 import { remapIdsDeep } from './blockJson';
@@ -15,9 +15,11 @@ import { BLOCK_ATTR, type BlockInstance } from './types';
  * is the template from which a field block with several elements is copied.
  *
  * The model is **copies, without any link**: an inserted block carries
- * elements, display rules, name and icon itself and does not know where it
- * came from. A change to the definition therefore changes no existing entry,
- * and nothing in an entry or template ever changes because of a definition.
+ * elements, display rules, name and icon itself and notes where it came from
+ * only quietly (`definition`). A change to the definition therefore changes no
+ * existing entry by itself. The one exception is asked for: a changed "Filter
+ * and sort" can be taken into the copies when the user agrees
+ * (`changedValueUses`, `withCopyValueUses`, `store/definitionCopies.ts`).
  */
 
 /** The display rules of a definition: those of the field block, copied into each block made from it. */
@@ -201,4 +203,42 @@ export function instantiateDefinition(def: BlockDefinition, text: FallbackText):
   const block: BlockInstance = { id: generateId(), type: FIELDS_BLOCK_TYPE, html: '', attrs };
   const prefilled = withPrefills(parseFields(block), elements);
   return prefilled.filled ? serializeFields(block, prefilled.model, text) : block;
+}
+
+/**
+ * The fields whose "Filter and sort" (`FieldUses.values`) a save of the
+ * definition switched, by element ID, with the new state. Fields new in the
+ * save are left out: no copy carries them.
+ */
+export function changedValueUses(before: readonly ElementDef[], after: readonly ElementDef[]): Map<string, boolean> {
+  const old = new Map(before.map((e) => [e.id, elementUses(e).values]));
+  const changed = new Map<string, boolean>();
+  for (const element of after) {
+    const was = old.get(element.id);
+    const now = elementUses(element).values;
+    if (was !== undefined && was !== now) changed.set(element.id, now);
+  }
+  return changed;
+}
+
+/**
+ * A copy of definition `definitionId` with its fields' "Filter and sort" set
+ * as `uses` says (element ID → on) — `null` when the block is no readable
+ * copy of it or already says so everywhere. Only that switch changes; values,
+ * names and the other uses stay as the copy has them.
+ */
+export function withCopyValueUses(
+  block: BlockInstance, definitionId: string, uses: ReadonlyMap<string, boolean>, text: FallbackText,
+): BlockInstance | null {
+  if (block.type !== FIELDS_BLOCK_TYPE) return null;
+  const model = parseFields(block);
+  if (model.broken || model.definition !== definitionId) return null;
+  let changed = false;
+  const elements = model.elements.map((element) => {
+    const on = uses.get(element.id);
+    if (on === undefined || !canUse(element.kind, 'values') || elementUses(element).values === on) return element;
+    changed = true;
+    return withFieldUse(element, 'values', on);
+  });
+  return changed ? serializeFields(block, { ...model, elements }, text) : null;
 }

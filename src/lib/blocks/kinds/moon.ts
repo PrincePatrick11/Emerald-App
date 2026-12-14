@@ -1,7 +1,7 @@
 import { Moon } from 'lucide-react';
-import { MOON_PHASE_SYMBOLS } from '../../moonPhase';
-import type { BlockTypeDef } from '../blockType';
-import { createMoonBlock, MOON_BLOCK_TYPE, MOON_DISPLAY, MOON_SETTINGS, moonBlockLabelKey, moonPhaseIn, moonPhaseValue } from '../moon';
+import { MOON_PHASE_SYMBOLS, PHASE_ORDER } from '../../moonPhase';
+import type { BlockTypeDef, BlockValueOffer } from '../blockType';
+import { createMoonBlock, MOON_BLOCK_TYPE, MOON_DISPLAY, MOON_SETTINGS, moonBlockLabelKey, moonPhaseIn, moonPhaseKey, moonPhaseValue } from '../moon';
 import { isBlockDataBroken } from '../blockJson';
 import { blockTypeTextKey } from '../toolkit';
 
@@ -15,6 +15,15 @@ import { blockTypeTextKey } from '../toolkit';
  */
 
 const PHASE = { key: 'moon.phase', labelKey: moonBlockLabelKey, icon: Moon } as const;
+
+/** The phase as a choice of the eight, in their order through the month; no order to sort by. */
+const PHASE_OFFER: BlockValueOffer = {
+  key: PHASE.key,
+  labelKey: PHASE.labelKey,
+  kind: 'choice',
+  options: PHASE_ORDER.map((phase) => ({ id: phase, labelKey: moonPhaseKey(phase), symbol: MOON_PHASE_SYMBOLS[phase] })),
+  sortable: false,
+};
 
 /** The type's marker in the raw content — the cheap pre-check of lists. */
 const mayHold = (content: string) => content.includes(MOON_BLOCK_TYPE);
@@ -56,10 +65,11 @@ export const moonBlockType: BlockTypeDef = {
     overridable: { icon: true, cover: true },
   },
   values: {
+    offers: [PHASE_OFFER],
     mayContribute: mayHold,
     read: (block, ctx) => {
       const phase = moonPhaseIn(block, ctx);
-      return phase ? [{ key: PHASE.key, labelKey: PHASE.labelKey, value: moonPhaseValue(phase), filter: true, sort: false }] : [];
+      return [{ key: PHASE.key, value: phase ? { kind: 'choice', option: phase } : null }];
     },
   },
   export: (block, ctx) => {

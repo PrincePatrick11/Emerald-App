@@ -138,10 +138,11 @@ writeFileSync(
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
    export { rebuildLinks, taskLinkStatements, linkSourcesOf } from '${root}/src/lib/linkDirectory';
-   export { clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, dropBlockTagStatements, placeholders } from '${root}/src/lib/blockStore';
+   export { clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, rewriteBlocksOfType, dropBlockTagStatements, placeholders } from '${root}/src/lib/blockStore';
+   export { withCopyValueUses } from '${root}/src/lib/blocks/definitions';
    export { BUILTIN_TEMPLATE_IDS } from '${root}/src/lib/blocks/templates';
    export { parseBlocks } from '${root}/src/lib/blocks/blockHtml';
-   export { parseFields } from '${root}/src/lib/blocks/fields';
+   export { parseFields, fieldFallbackText } from '${root}/src/lib/blocks/fields';
    export { registerBlockType } from '${root}/src/lib/blocks/blockTypes';
    export { collectImageUses, filesStillNeeded, placesTouchedByDeleting } from '${root}/src/lib/imageUsage';
    export { imageDetailsOf, importImageDetails } from '${root}/src/lib/emerald/imageDetails';`
@@ -185,7 +186,7 @@ const {
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, selectsWholeVault, allTypesIncluded, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
   rebuildLinks, taskLinkStatements, linkSourcesOf,
-  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
+  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
   imageDetailsOf, importImageDetails,
 } = await import(pathToFileURL(bundlePath).href);
 
@@ -1350,6 +1351,48 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     mergedViews.length === 4 && mergedViews.filter((d) => d.is_start === 1).length === 1, mergedViews);
   mergeDst.close();
 
+  // A view's conditions on block values and its sort by one travel as they are;
+  // a merge points a "links to" condition at the copy of its entry.
+  {
+    const TARGET = '7b000000-0000-4000-8000-0000000000a1';
+    const valueSrc = await freshVault('backup-values-src.db');
+    clearSavedBlocks();
+    await insertWithStack(valueSrc, 'entries', { id: TARGET, title: 'Ziel der Bedingung', created_at: now, updated_at: now }, '<p>Ziel</p>'); // lang-ok
+    const blocks = [
+      { key: 'field:st', op: 'linksTo', arg: { id: TARGET, targetKind: 'entry', label: 'Ziel' } }, // lang-ok
+      { key: 'sigil.loaded', op: 'is', arg: true },
+    ];
+    const sort = { by: 'block', key: 'sigil.targetDate', dir: 'asc' };
+    await valueSrc.execute(
+      `INSERT INTO views (id,name,sections,created_at,updated_at) VALUES ('dval','Werte',$1,$2,$2)`, // lang-ok
+      [JSON.stringify([{ id: 's0', kind: 'entries', title: '', filter: { blocks }, sort, display: {} }]), now],
+    );
+    const valueBackup = await collectVaultContent(valueSrc, FULL);
+    valueSrc.close();
+    const sectionOf = async (db) => JSON.parse((await db.select("SELECT sections FROM views WHERE id = 'dval'"))[0]?.sections ?? '[]')[0];
+
+    const valueReplace = await freshVault('backup-values-replace.db');
+    clearSavedBlocks();
+    const valueFile = asFile(valueBackup);
+    await doReplace(valueReplace, valueFile.content, valueFile.files);
+    const replaced = await sectionOf(valueReplace);
+    check('replace: a view keeps its conditions on block values and its sort by one',
+      JSON.stringify(replaced?.filter.blocks) === JSON.stringify(blocks) && JSON.stringify(replaced?.sort) === JSON.stringify(sort), replaced);
+    valueReplace.close();
+
+    const valueMerge = await freshVault('backup-values-merge.db');
+    clearSavedBlocks();
+    const valueMergeFile = asFile(valueBackup);
+    await doMerge(valueMerge, valueMergeFile.content, valueMergeFile.files);
+    const mergedSection = await sectionOf(valueMerge);
+    const [copy] = await valueMerge.select("SELECT id FROM entries WHERE title = 'Ziel der Bedingung'"); // lang-ok
+    const linkArg = mergedSection?.filter.blocks?.[0]?.arg;
+    check('merge: a "links to" condition points at the copy of its entry, the rest stays',
+      !!copy && copy.id !== TARGET && linkArg?.id === copy.id && JSON.stringify(mergedSection.filter.blocks[1]) === JSON.stringify(blocks[1])
+        && JSON.stringify(mergedSection.sort) === JSON.stringify(sort), { mergedSection, copy });
+    valueMerge.close();
+  }
+
   // A link field's category filter follows the categories: in a copy and in a
   // custom block, on merge and on replace. A category only the filter names
   // comes along; one found here by name is the one pointed at; a label equal
@@ -1618,6 +1661,45 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     check('block tags: schema identical to the fresh vault', JSON.stringify(await readSchema(merge)) === JSON.stringify(schemaA));
     merge.close();
     src.close();
+  }
+
+  // ── "Filter and sort" taken into the copies of a custom block — only when asked: a count writes nothing ──
+  {
+    const copyOf = (id, definition) => `<section data-block="core.fields" data-block-id="${id}" data-block-config="${attr({
+      elements: [{ id: 'lvl', kind: 'number', label: 'Stufe', uses: { info: true, panel: false, values: false } }], // lang-ok
+      display: { readHideEmpty: true, readOnly: false }, definition,
+    })}" data-block-data="${attr({ values: { lvl: 4 } })}"></section>`;
+    const E = '7e000000-0000-4000-8000-000000000001';
+    const db = await freshVault('definition-copies.db');
+    clearSavedBlocks();
+    await insertWithStack(db, 'entries', { id: E, title: 'Copies', created_at: now, updated_at: now }, '<p>a</p>' + copyOf('fc-a', 'def-x') + copyOf('fc-b', 'def-y'));
+    await insertWithStack(db, 'templates', { id: 'tpl-copies', name: 'Copies', created_at: now, updated_at: now }, copyOf('fc-t', 'def-x'));
+    const text = fieldFallbackText((key) => key);
+    const rewrite = (block) => withCopyValueUses(block, 'def-x', new Map([['lvl', true]]), text);
+    const valuesOn = async () => Object.fromEntries((await db.select("SELECT id, config FROM blocks WHERE type = 'core.fields' ORDER BY id"))
+      .map((r) => [r.id, JSON.parse(r.config).elements[0].uses.values]));
+    const counted = await rewriteBlocksOfType(db, 'core.fields', rewrite, { now, dryRun: true });
+    const untouched = await valuesOn();
+    check('copies: counting finds the copies of the definition in entries and templates and writes nothing',
+      counted.blocks === 2 && untouched['fc-a'] === false && untouched['fc-t'] === false, { counted, untouched });
+    const applied = await rewriteBlocksOfType(db, 'core.fields', rewrite, { now });
+    const after = await valuesOn();
+    check('copies: applied, the copies of the definition switch "Filter and sort" on, a copy of another one stays',
+      applied.blocks === 2 && after['fc-a'] === true && after['fc-t'] === true && after['fc-b'] === false
+        && applied.owners.map((o) => o.kind).sort().join() === 'entry,template', { applied, after });
+    const [data] = await db.select("SELECT data FROM blocks WHERE id = 'fc-a'");
+    check('copies: the copy keeps its value', JSON.parse(data.data).values.lvl === 4, data);
+    check('copies: nothing left to apply afterwards', (await rewriteBlocksOfType(db, 'core.fields', rewrite, { now, dryRun: true })).blocks === 0);
+    // An owner being edited is left alone and counted apart; a copy this version cannot read is never touched.
+    const back = (block) => withCopyValueUses(block, 'def-x', new Map([['lvl', false]]), text);
+    const skipping = await rewriteBlocksOfType(db, 'core.fields', back, { now, skip: (owner) => owner.kind === 'template' });
+    const afterSkip = await valuesOn();
+    check('copies: an owner being edited keeps its copy, counted as skipped',
+      skipping.blocks === 1 && skipping.skipped === 1 && afterSkip['fc-a'] === false && afterSkip['fc-t'] === true, { skipping, afterSkip });
+    await db.execute("UPDATE blocks SET version = 99 WHERE id = 'fc-t'");
+    const newer = await rewriteBlocksOfType(db, 'core.fields', back, { now, dryRun: true });
+    check('copies: a copy saved by a newer version is never rewritten', newer.blocks === 0 && newer.skipped === 0, newer);
+    db.close();
   }
   delete globalThis.harnessIconFiles;
 }

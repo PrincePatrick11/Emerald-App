@@ -103,6 +103,8 @@ interface ListPageBaseProps<T> {
   groupBy?: ListGroupBy;
   /** A second sort for what is listed under each item (the entries under a tag). */
   subSort?: SubSort;
+  /** A sort none of `sortModes` is, in words — shown checked above them (`SortOptions`). */
+  otherSort?: string;
   search?: string;
   onSearch?: (v: string) => void;
 
@@ -175,6 +177,7 @@ export default function ListPage<T>({
   displayToggles,
   groupBy,
   subSort,
+  otherSort,
   search,
   onSearch,
   filters,
@@ -265,7 +268,7 @@ export default function ListPage<T>({
   };
 
   const displayProps = { view, onView, viewOptions, displayToggles, groupBy };
-  const sortProps = { sort, onSort, sortModes, sortDate, inTimeline: view === 'timeline', subSort };
+  const sortProps = { sort, onSort, sortModes, sortDate, inTimeline: view === 'timeline', subSort, otherSort };
 
   return (
     // The head keeps the area's width; title and content stand in the page

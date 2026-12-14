@@ -32,10 +32,9 @@ export const checklistFieldKind: FieldKindDef = {
   storage: 'value',
   parseValue: parseItems,
   isEmpty: ({ stored }) => !Array.isArray(stored) || stored.length === 0,
-  uses: ['info', 'panel', 'values'],
+  // "done/all" is neither a value to compare nor an order: no filtering or sorting.
+  uses: ['info', 'panel'],
   startUses: ['panel'],
-  // "done/all" is no order: a checklist filters, it does not sort.
-  sortable: false,
   fallbackHtml: ({ stored }) => checklistHtml(stored as ChecklistItem[]),
   value: ({ stored }) => {
     const items = stored as ChecklistItem[];

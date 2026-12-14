@@ -2982,6 +2982,115 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
   color: var(--text-muted);
 }
 
+/* A row whose control is taller than one line (the conditions): the label at its first line. */
+.view-section-row--top { align-items: start; }
+.view-section-row--top > .view-section-label { padding-top: 6px; }
+
+/* Conditions on block values (Z19, variant A): value › comparison › value per row. */
+.view-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.view-condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.view-condition-part { width: 112px; min-width: 0; }
+.view-condition-part--op { width: 136px; }
+.view-condition-part--wide { width: 164px; }
+
+/* A part still waiting for its value — and the field it holds — is dashed. */
+.view-condition-part--empty .op-prop-select,
+.view-condition-part--empty .sidebar-add-field {
+  border-style: dashed;
+  color: var(--text-subtle);
+}
+
+.view-condition-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: text;
+}
+
+/* The number field with its unit is a wrapper: it takes the field's focus ring from the input inside. */
+html[data-theme] .view-condition-field:focus-within {
+  border-color: var(--choice-active-border);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* Parchment's `input:focus` would put a second ring inside the frame. */
+html[data-theme] .view-condition-field input:focus {
+  box-shadow: none;
+}
+
+.view-condition-field input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: inherit;
+  font: inherit;
+}
+
+/* A typed number needs no spinner beside it. */
+.view-condition-field input[type='number'] { appearance: textfield; }
+.view-condition-field input::-webkit-inner-spin-button,
+.view-condition-field input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.view-condition-unit {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.view-condition-note {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-subtle);
+}
+
+.view-condition-add {
+  display: inline-flex;
+  width: max-content;
+  height: 26px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.view-condition-add:hover { color: var(--accent-text); }
+
+/* A rule of the section that can match nothing any more: its categories, tags or block value are gone. */
+.view-section-gone {
+  width: 100%;
+  font-size: 12px;
+  color: var(--danger-text);
+}
+
+.view-condition-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-subtle);
+}
+
+/* A further group in a dropdown: a line above its heading. */
+.dropdown-group--next {
+  margin-top: 4px;
+  border-top: 1px solid var(--menu-border);
+  padding-top: 8px;
+}
+
 .view-chip--on,
 .view-start-badge {
   background-color: var(--tone-jade-bg);

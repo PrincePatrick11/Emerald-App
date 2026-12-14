@@ -39,9 +39,10 @@ writeFileSync(
    export { group, ungroup, withGroups, moveInStack, copiesOf, align } from '${root}/src/components/editors/canvas/canvasActions';
    export { renderBlocksForExport } from '${root}/src/lib/blocks/exportRender';
    export { createPaintBlock, PAINT_BLOCK_TYPE, parseDrawing, withDrawing, withDrawingImage, drawingImage } from '${root}/src/lib/blocks/paint';
-   export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects } from '${root}/src/lib/blocks/blockTypes';
+   export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, blockValueCatalog } from '${root}/src/lib/blocks/blockTypes';
    export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext, blockBackground, withBlockBackground } from '${root}/src/lib/blocks/toolkit';
-   export { linkValueTitle, compareBlockValues } from '${root}/src/lib/blocks/blockValue';
+   export { linkValueTitle } from '${root}/src/lib/blocks/blockValue';
+   export { compareFieldData } from '${root}/src/lib/blocks/valueConditions';
    export { blockSuggestions, resolveProperty } from '${root}/src/lib/blocks/entryProperties';
    export { createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE } from '${root}/src/lib/blocks/canvas';
    export { resolveStartTemplate, instantiateTemplateBlocks, templateStart, mergeTemplateTags, areBlocksEmpty, fieldsWithTemplate, fieldsWithoutTemplate } from '${root}/src/lib/blocks/templates';
@@ -108,7 +109,7 @@ const {
   createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT, SYMBOLS_BY_ID,
   createPaintBlock, PAINT_BLOCK_TYPE, resolveBlockType,
   registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects,
-  readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareBlockValues, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf, blockLinksOf,
+  readBlockSettings, withBlockSetting, RefReporter, linkValueTitle, compareFieldData, blockValueCatalog, blockSuggestions, resolveProperty, blockTagsOf, linkedIdsOf, blockLinksOf,
   toBlockRow, fromBlockRow, htmlPlainText, blockRefs, blockKeepsPicture, keyBetween, evenKeys, positionsFor, isPositionKey,
   blocksOfContent, planBlockWrite, clearSavedBlocks, contentOf,
   contentToBlocks, blocksToContent, parseManifest, renameStoredFiles, relinkWithinFile, gentlestImageMode, storedNameStem,
@@ -412,7 +413,7 @@ console.log('\n4c2. Field kinds as building blocks (lib/blocks/fieldKinds.ts)\n'
     }),
     parseValue: (raw) => (typeof raw === 'number' ? raw : undefined),
     isEmpty: ({ stored }) => typeof stored !== 'number',
-    uses: [], startUses: [], sortable: true,
+    uses: [], startUses: [],
     fallbackHtml: ({ stored }) => String(stored),
     value: ({ stored }) => ({ kind: 'number', value: stored }),
   });
@@ -438,7 +439,7 @@ console.log('\n4c2. Field kinds as building blocks (lib/blocks/fieldKinds.ts)\n'
     parseConfig: () => ({ id: 'hijacked', label: 'hijacked' }),
     parseValue: (raw) => (typeof raw === 'string' ? raw : undefined),
     isEmpty: ({ stored }) => !stored,
-    uses: [], startUses: [], sortable: true,
+    uses: [], startUses: [],
     fallbackHtml: ({ stored }) => String(stored),
     value: ({ stored }) => ({ kind: 'text', text: stored }),
   });
@@ -506,7 +507,7 @@ console.log('\n4d. Custom blocks: copies\n');
     copySummary.properties.rows.map((r) => `${r.label}=${r.value.kind}`).join() === 'Datum=date,Ergebnis=text'
       && copySummary.info.long.length === 0, copySummary.properties);
   check('a copy’s short fields offer their values to filter and sort by, keyed by the element',
-    copySummary.values.map((v) => `${v.key}:${v.filter}:${v.sort}`).join() === 'field:e-date:true:true,field:e-result:true:true'
+    copySummary.values.map((v) => `${v.key}:${v.value?.kind}`).join() === 'field:e-date:date,field:e-result:text'
       && entryBlockValue({ id: 'x-start', content: startContent, created_at: '2026-01-01T12:00:00Z' }, 'field:e-date')?.iso === '2026-09-10', copySummary.values);
 
   // Two copies of one block in an entry: the filled one speaks, even when the empty one comes first.
@@ -553,8 +554,29 @@ console.log('\n4d. Custom blocks: copies\n');
       && usesSummary.info.long[2].labelKey === 'blocks.kinds.checklist', usesSummary.info);
   check('the panel leaves out a field switched off there, one not stored, and a picture',
     usesSummary.properties.rows.map((r) => r.key).join() === 'field:u-text,field:u-sel', usesSummary.properties.rows);
-  check('a long text is never offered to filter by, a choice by its option’s name',
-    usesSummary.values.map((v) => v.key).join() === 'field:u-sel' && usesSummary.values[0].value.text === 'Eins', usesSummary.values);
+  check('a long text and a checklist are never offered to filter by, a choice by its option’s ID',
+    usesSummary.values.map((v) => v.key).join() === 'field:u-sel' && usesSummary.values[0].value.option === 'o1', usesSummary.values);
+  {
+    // The catalog: what a custom block offers, from its definition alone — no entry needed.
+    const catalog = blockValueCatalog({ definitions: [{ id: 'd-uses', name: 'Status', icon: '🧩', elements: usesDef.elements }] });
+    const own = catalog.find((g) => g.id === 'd-uses');
+    check('a custom block offers the fields switched on for views, with kind and options, after the built-in blocks',
+      own?.custom === true && own.name.label === 'Status' && catalog.at(-1) === own
+        && own.offers.map((o) => `${o.key}:${o.kind}:${o.sortable}`).join() === 'field:u-sel:choice:true'
+        && own.offers[0].options?.[0]?.id === 'o1' && own.offers[0].options[0].label === 'Eins', catalog);
+    const offOnly = blockValueCatalog({ definitions: [{ id: 'd-off', name: '', icon: '', elements: [{ id: 'x', kind: 'date', label: 'D', uses: { values: false } }] }] });
+    check('a custom block with nothing switched on for views is not in the catalog', !offOnly.some((g) => g.id === 'd-off'), offOnly);
+    const sigilGroup = catalog.find((g) => g.id === 'core.sigil');
+    check('the sigil offers "loaded" (yes/no) and its target date (a date), both sortable',
+      sigilGroup?.offers.map((o) => `${o.key}:${o.kind}:${o.sortable}`).join() === 'sigil.loaded:bool:true,sigil.targetDate:date:true', sigilGroup);
+    const moonGroup = catalog.find((g) => g.id === 'core.moon');
+    check('the moon phase is a choice of eight, in order, not sortable',
+      moonGroup?.offers[0].kind === 'choice' && moonGroup.offers[0].options.length === 8 && moonGroup.offers[0].options[0].id === 'new'
+        && moonGroup.offers[0].options[4].labelKey === 'moonPhase.full' && moonGroup.offers[0].sortable === false, moonGroup);
+    const astroGroup = catalog.find((g) => g.id === 'core.astro');
+    check('astrology offers the signs of sun and moon as choices of twelve',
+      astroGroup?.offers.map((o) => `${o.key}:${o.kind}:${o.options.length}`).join() === 'astro.sun:choice:12,astro.moon:choice:12', astroGroup);
+  }
 
   check('definition columns: broken JSON yields the defaults',
     parseDefinitionElements('{kaputt').length === 0 && !('showTitle' in parseDefinitionDisplay('nope')) &&
@@ -887,9 +909,10 @@ console.log('\n4f. Sigils\n');
   check('one sigil adds one target date row to the properties panel (#188)',
     summary.properties.rows.length === 1 && summary.properties.rows[0].labelKey === 'blocks.types.sigil.targetDate'
       && summary.properties.rows[0].value.iso === '2030-01-01' && summary.properties.icon === null, summary.properties);
-  check('the sigil offers its target date to filter and sort by',
+  check('the sigil offers its target date and whether it is loaded',
     entryBlockValue(sigilEntry('sigil-one', content), 'sigil.targetDate')?.iso === '2030-01-01'
-      && summary.values.length === 1 && summary.values.every((v) => v.filter && v.sort), summary.values);
+      && entryBlockValue(sigilEntry('sigil-one', content), 'sigil.loaded')?.value === true
+      && summary.values.map((v) => v.key).join() === 'sigil.loaded,sigil.targetDate', summary.values);
   {
     // Two sigils: an unloaded one first, then a loaded one — the loaded one's date speaks, as in the info line.
     const unloadedFirst = sigilOf({ charge: { ...chargeData, loaded: false, revealDate: '2031-01-01' } });
@@ -897,12 +920,13 @@ console.log('\n4f. Sigils\n');
     const both = sigilEntry('two-sigils', serializeBlocks([unloadedFirst, loadedSecond]));
     const twoSummary = entryBlockSummary(both, '2029-12-31');
     check('of two sigils the loaded one gives the value to sort by, as in the info line',
-      entryBlockValue(both, 'sigil.targetDate')?.iso === '2032-06-01' && twoSummary.info.long[0]?.value.iso === '2032-06-01',
+      entryBlockValue(both, 'sigil.targetDate')?.iso === '2032-06-01' && twoSummary.info.long[0]?.value.iso === '2032-06-01'
+        && entryBlockValue(both, 'sigil.loaded')?.value === true,
       { values: twoSummary.values, info: twoSummary.info.long });
   }
   const hiddenSummary = entryBlockSummary(sigilEntry('sigil-hidden', serializeBlocks([hiddenSigil])), '2029-12-31');
   check('a hidden sigil still shows its target date in lists and still sorts by it, but adds no panel row',
-    hiddenSummary.info.short[0]?.value.iso === '2030-01-01' && hiddenSummary.values[0]?.value?.iso === '2030-01-01'
+    hiddenSummary.info.short[0]?.value.iso === '2030-01-01' && hiddenSummary.values.find((v) => v.key === 'sigil.targetDate')?.value?.iso === '2030-01-01'
       && hiddenSummary.properties.rows.length === 0, hiddenSummary);
   const noCharge = withBlockSetting(unloaded, chargeSetting, false);
   const noChargeSummary = entryBlockSummary(sigilEntry('sigil-no-charge', serializeBlocks([noCharge])), '2029-12-31');
@@ -1683,9 +1707,9 @@ console.log('\n7d. A link field names its target by its current title (#192)\n')
   const gone = entryBlockSummary(entryWith('l2', linkCopy('k2', b, 'Anton'))).values[0].value;
   check('a target that is gone shows the name stored with the link', linkValueTitle(gone, titleOf) === 'Anton');
   // Stored "Altname" < "Anton" — by the current titles "Anton" (gone, stored) < "Zebra".
-  const sorted = [value, gone].sort((x, y) => compareBlockValues(x, y, titleOf)).map((v) => linkValueTitle(v, titleOf));
+  const linkData = (v) => ({ kind: 'link', id: v.id, targetKind: v.targetKind, label: v.label });
+  const sorted = [value, gone].map(linkData).sort((x, y) => compareFieldData(x, y, undefined, titleOf)).map((v) => linkValueTitle(v, titleOf));
   check('sorting by the field goes by the current titles', sorted.join() === 'Anton,Zebra', sorted);
-  check('a missing value sorts last', compareBlockValues(null, value, titleOf) > 0 && compareBlockValues(value, null, titleOf) < 0);
 }
 
 console.log('\n7e. Tags a block gives travel by name (#186)\n');
@@ -1925,7 +1949,7 @@ console.log('\n9. Moon phase block (lib/blocks/moon.ts, kinds/moon.ts)\n');
       && summary.properties.rows[0].value.symbol === '🌕', summary.properties.rows);
   check('the long info line carries it, the short one not (the icon shows it)',
     summary.info.long.length === 1 && summary.info.short.length === 0, summary.info);
-  check('a value to filter by', entryBlockValue(entry, 'moon.phase')?.key === 'moonPhase.full');
+  check('a value to filter by: the phase as a choice', entryBlockValue(entry, 'moon.phase')?.option === 'full');
   const later = entryBlockSummary({ ...entry, created_at: new Date(2025, 0, 29, 9).toISOString() }, '2026-11-25');
   check('another creation day, another phase — the summary follows the date', later.properties.icon?.value === '🌑', later.properties.icon);
   const hidden = { ...moon, attrs: { 'data-block-hidden': '1' } };
@@ -2043,7 +2067,7 @@ console.log('\n10. Astrology block (lib/astro.ts, lib/blocks/astro.ts, kinds/ast
   check('the info line: the sun and the moon, short by sign, long with the degree',
     summary.info.short.map((p) => p.value.key).join() === `${sunSign},${moonSign}`
       && summary.info.long.length === 2 && summary.info.long[0].value.params?.degree === String(bodyPosition('sun', at).degree), summary.info);
-  check('the signs as values to filter by', entryBlockValue(entry, 'astro.moon')?.key === moonSign);
+  check('the signs as values to filter by', `symbols.zodiac.${entryBlockValue(entry, 'astro.moon')?.option}` === moonSign);
   const noLights = withBlockSetting(withBlockSetting(astro, settingOf('sun'), false), settingOf('moon'), false);
   const noLightsSummary = entryBlockSummary({ ...entry, id: 'astro-n', content: serializeBlocks([noLights]) }, '2026-11-25');
   check('without sun and moon, the panel and the info line stay empty',

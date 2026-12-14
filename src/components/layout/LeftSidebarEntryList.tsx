@@ -29,6 +29,7 @@ import ViewGlyph from '../ui/ViewGlyph';
 import ContextMenu from '../ui/ContextMenu';
 import { viewMenuActions, viewMenuPlace, type ViewMenuPlace } from './viewMenu';
 import { useEntryRows } from '../../hooks/useEntryRows';
+import { useBlockSortLabel, useValueCatalog } from '../views/SectionValueRules';
 
 /**
  * The left side area: one view at a time — a view's entries (the start view
@@ -65,6 +66,7 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
   const savedViews = useViewStore((s) => s.savedViews);
   const dateField = viewDateField(savedView && mainSection(savedView));
   const [{ sort }, setPrefs] = useViewPrefs(savedView, dateField);
+  const blockSort = useBlockSortLabel(savedView && mainSection(savedView).sort);
   const TasksIcon = TASKS_VIEW.icon;
   // The views in their order, then the tasks — every view, also those without a rail button.
   const choices = savedViews;
@@ -116,7 +118,7 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
           </HeaderMenuButton>
         )}
         sort={!showsTasks && savedView && (
-          <SortOptions sort={sort} onSort={(s) => setPrefs({ sort: s })} sortDate={dateField} />
+          <SortOptions sort={sort} onSort={(s) => setPrefs({ sort: s })} sortDate={dateField} otherSort={blockSort} />
         )}
         extraActions={[{
           label: showsTasks ? t('tasks.newTask') : t('views.newEntry'),
@@ -132,10 +134,11 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
 }
 
 function ActiveList({ showsTasks, savedView }: { showsTasks: boolean; savedView: View | undefined }) {
+  const { offers } = useValueCatalog();
   if (showsTasks) return <TasksList />;
   if (!savedView) return null;
   // A view without a filter shows the tasks beside the entries, by the same date.
-  if (showsEverything(mainSection(savedView))) return <AllList savedView={savedView} />;
+  if (showsEverything(mainSection(savedView), offers)) return <AllList savedView={savedView} />;
   return <ViewList id={savedView.id} />;
 }
 
@@ -179,22 +182,28 @@ function toAllRows<T>(
 
 function AllList({ savedView }: { savedView: View }) {
   const { t } = useTranslation();
-  const entries = useEntryStore((s) => s.entries);
-  const entryConfig = useEntriesConfig(entries, savedView.id);
-  const tasks = useTasksConfig();
   // In the order of the view; tasks by the same date.
   const sort = viewSort(mainSection(savedView));
   const dateField = viewDateField({ sort });
+  // A sort by a block value: the entries as the view sorts them, and the tasks
+  // — which have no block values — after them, as an entry without the value.
+  const byValue = sort.by === 'block';
+  const storeEntries = useEntryStore((s) => s.entries);
+  const sortedEntries = useViewEntries(byValue ? savedView.id : undefined);
+  const entryConfig = useEntriesConfig(byValue ? sortedEntries : storeEntries, savedView.id);
+  const tasks = useTasksConfig();
 
-  const allRows = sortItems([
-    // An entry is labelled by its category (in its own subtitle), a task as a task.
-    ...toAllRows('entry', () => '', entryConfig, (e) => entryDateOf(e, dateField)),
-    ...toAllRows('task', () => t('nav.tasks'), tasks, (task) => entryDateOf(task, dateField)),
-  ], sortModeOf(sort), {
-    date: (r) => r.sortDate,
+  const sortKeys = {
+    date: (r: AllRow) => r.sortDate,
     // The stored title, like the view: an untitled one sorts as empty, not as "Untitled …".
-    title: (r) => (r.src.cfg.getEditTitle ?? r.src.cfg.getTitle)(r.item),
-  });
+    title: (r: AllRow) => (r.src.cfg.getEditTitle ?? r.src.cfg.getTitle)(r.item),
+  };
+  // An entry is labelled by its category (in its own subtitle), a task as a task.
+  const entryRows = toAllRows('entry', () => '', entryConfig, (e) => entryDateOf(e, dateField));
+  const taskRows = toAllRows('task', () => t('nav.tasks'), tasks, (task) => entryDateOf(task, dateField));
+  const allRows = byValue
+    ? [...entryRows, ...sortItems(taskRows, 'date_desc', sortKeys)]
+    : sortItems([...entryRows, ...taskRows], sortModeOf(sort), sortKeys);
 
   return (
     <EntryListTab

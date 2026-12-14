@@ -331,6 +331,16 @@
       "removeField": "Remove field",
       "prefill": "Prefill",
       "prefillHint": "Every new copy starts with this value — existing entries keep theirs.",
+      "copies": {
+        "title": "Apply to existing copies?",
+        "question_one": "“Filter and sort” has changed. One copy of this building block in your entries and templates still has the old setting.",
+        "question_other": "“Filter and sort” has changed. {{count}} copies of this building block in your entries and templates still have the old setting.",
+        "busy_one": "One more copy is being edited right now and stays as it is.",
+        "busy_other": "{{count}} more copies are being edited right now and stay as they are.",
+        "hint": "Unless you apply it, the copies stay as they are; only newly inserted building blocks get the new setting.",
+        "apply": "Apply to copies",
+        "keep": "Leave copies"
+      },
       "linkCategories": "Categories",
       "linkCategoriesHint": "Only entries and tasks of these categories are offered, in every new copy. A link already set stays. With none checked, everything is offered.",
       "display": "Display",
@@ -2005,7 +2015,69 @@
     "inRail": "In the rail",
     "startView": "Start view",
     "description": "Description",
-    "descriptionPlaceholder": "What is this view for?"
+    "descriptionPlaceholder": "What is this view for?",
+    "filterBlocks": "Building blocks",
+    "sortByBlock": "By building block: {{sort}}",
+    "sortEntry": "Entry",
+    "conditions": {
+      "add": "Condition",
+      "allTogether": "All conditions apply together.",
+      "pending": "only works with a value",
+      "remove": "Remove condition",
+      "value": "Value",
+      "comparison": "Comparison",
+      "argument": "Value to compare with",
+      "pickValue": "Value …",
+      "days": "days",
+      "custom": "own building block",
+      "gone": "Value gone",
+      "goneHint": "No building block offers this value any more — the condition lets no entry through. Pick another value or remove it.",
+      "noneOffered": "No building block offers values to filter by yet.",
+      "matches_one": "Matches {{count}} entry.",
+      "matches_other": "Matches {{count}} entries.",
+      "count_one": "{{count}} condition",
+      "count_other": "{{count}} conditions",
+      "ops": {
+        "lastDays": "in the last",
+        "nextDays": "in the next",
+        "before": "before",
+        "after": "after",
+        "eq": "=",
+        "gt": "greater than",
+        "lt": "less than",
+        "is": "is",
+        "isNot": "is not",
+        "linksTo": "links to",
+        "contains": "contains",
+        "empty": "is empty"
+      },
+      "kinds": {
+        "date": "Date",
+        "number": "Number",
+        "bool": "Yes/No",
+        "choice": "Choice",
+        "link": "Link",
+        "text": "Short text"
+      }
+    },
+    "sortBlock": {
+      "date": {
+        "asc": "soonest first",
+        "desc": "latest first"
+      },
+      "number": {
+        "asc": "lowest first",
+        "desc": "highest first"
+      },
+      "bool": {
+        "asc": "No first",
+        "desc": "Yes first"
+      },
+      "alpha": {
+        "asc": "A → Z",
+        "desc": "Z → A"
+      }
+    }
   },
   "importWindow": {
     "title": "Import",
