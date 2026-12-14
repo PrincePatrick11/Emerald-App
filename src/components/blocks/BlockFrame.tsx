@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { GripVertical, Plus } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { GripVertical, MoreHorizontal, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BlockDisplay } from '../../lib/blocks/display';
 import BlockTitleField from './BlockTitleField';
@@ -25,12 +25,17 @@ interface BlockFrameProps {
   children: ReactNode;
 }
 
+/** Closes the bar that is open — there is never more than one, across all blocks. */
+let closeOpenBar: (() => void) | null = null;
+
 /**
  * The shell around a block. It draws no box in either mode: the blocks flow
  * like one page, a block's own title — where it has one — a small heading
  * above it. While editing, hovering or focusing a block brings up "+" (add a
- * block below) and the handle at its left edge, and the floating bar at its
- * top right; neither takes room, so nothing moves.
+ * block below) and the handle at its left edge, and at its top right a small
+ * "⋯" button; a click on it unfolds the floating bar in its place (closed by
+ * Escape, a click outside, or another block's bar opening). None of it takes
+ * room, so nothing moves.
  *
  * The display choices go onto the shell as `data-align`, `data-size` and
  * `data-view`, only those the type offers; the read-mode styles place the
@@ -60,7 +65,7 @@ export default function BlockFrame({
   useEffect(() => {
     const frame = frameRef.current;
     if (!isEditing || !frame) return;
-    const isUp = () => frame.matches(':hover, :focus-within');
+    const isUp = () => frame.matches(':hover, :focus-within, .block-frame--bar-open');
     if (isUp()) placeBar();
     const onScroll = () => { if (isUp()) placeBar(); };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
@@ -68,8 +73,54 @@ export default function BlockFrame({
     // `placeBar` reads only the ref and `isEditing`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing]);
+  const [barOpen, setBarOpen] = useState(false);
+  // Who gets the focus once the bar has (un)folded: the bar after a keyboard opening, the button after Escape from the bar.
+  const focusNext = useRef<'bar' | 'toggle' | null>(null);
+  const open = isEditing && barOpen && !!toolbar;
+  // Before the paint: the open bar is taller than the button, so it may need the other place.
+  useLayoutEffect(() => { if (open) placeBar(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return;
+    const frame = frameRef.current;
+    const close = () => setBarOpen(false);
+    closeOpenBar?.();
+    closeOpenBar = close;
+    // Not `useOutsideClick`: it listens for `mousedown`, which the handle's drag (`preventDefault` on
+    // `pointerdown`) never sends; and Escape returns the focus to "⋯" only from inside the bar, so
+    // Escape while typing in the block leaves the caret where it is.
+    const onPointerDown = (e: globalThis.PointerEvent) => {
+      if (!frame?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // A floating area around closes on Escape too, unless the key is marked handled.
+      e.preventDefault();
+      const inBar = !!frame?.querySelector(':scope > .block-toolbar')?.contains(document.activeElement);
+      close();
+      if (inBar) focusNext.current = 'toggle';
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKey, true);
+      if (closeOpenBar === close) closeOpenBar = null;
+    };
+    // `placeBar` reads only the ref and `isEditing`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  useLayoutEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    const frame = frameRef.current;
+    if (target === 'bar' && open) frame?.querySelector<HTMLElement>(':scope > .block-toolbar button')?.focus();
+    if (target === 'toggle' && !open) frame?.querySelector<HTMLElement>(':scope > .block-bar-toggle')?.focus();
+  }, [open]);
+  // Leaving edit mode folds the bar away.
+  useEffect(() => { if (!isEditing) setBarOpen(false); }, [isEditing]);
   const className = [
     'block-frame',
+    open && 'block-frame--bar-open',
     isEditing && 'block-frame--editing',
     hidden && 'block-frame--hidden',
   ].filter(Boolean).join(' ');
@@ -103,7 +154,22 @@ export default function BlockFrame({
           </button>
         </div>
       ) : null}
-      {isEditing ? toolbar : null}
+      {open ? toolbar : null}
+      {isEditing && toolbar && !open ? (
+        <button
+          type="button"
+          className="block-bar-toggle"
+          aria-expanded={false}
+          // The button is replaced by the bar, so it must not take the focus from the text on the way.
+          onMouseDown={(e) => e.preventDefault()}
+          // `detail` is 0 for Enter and Space: only then the focus moves into the bar, so a click keeps the caret in the text.
+          onClick={(e) => { if (e.detail === 0) focusNext.current = 'bar'; setBarOpen(true); }}
+          title={t('blocks.settings')}
+          aria-label={t('blocks.settings')}
+        >
+          <MoreHorizontal size={14} />
+        </button>
+      ) : null}
       {isEditing && renaming
         ? <BlockTitleField title={title} placeholder={typeLabel} onDone={onRenamed} className="label-xs block-title block-title-field selectable" />
         : title ? <div className="label-xs block-title">{title}</div> : null}
@@ -119,10 +185,10 @@ export default function BlockFrame({
  * the block's end). The visible area ends at what stays at the top of the
  * scroll area — the stack's sticky text toolbar — or at the scroll area's top
  * edge. Knows the stack's layout: `.block-stack-toolbar` is a sibling of
- * `.block-stack` (`BlockStack`), and the bar is the frame's own `.block-toolbar`.
+ * `.block-stack` (`BlockStack`), and the bar is the frame's own `.block-toolbar` (or, folded, its `.block-bar-toggle`).
  */
 function barPlace(frame: HTMLElement): number | null {
-  const bar = frame.querySelector<HTMLElement>(':scope > .block-toolbar');
+  const bar = frame.querySelector<HTMLElement>(':scope > :is(.block-toolbar, .block-bar-toggle)');
   if (!bar) return null;
   const rect = frame.getBoundingClientRect();
   let limit = -Infinity;

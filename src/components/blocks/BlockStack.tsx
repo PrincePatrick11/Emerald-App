@@ -496,8 +496,8 @@ export default function BlockStack({
   };
 
   /**
-   * The floating bar of a block while editing (`BlockFrame` shows it on hover
-   * and focus): its display choices and its type's settings, both written into
+   * The floating bar of a block while editing (`BlockFrame` unfolds it from its
+   * "⋯" button): its display choices and its type's settings, both written into
    * the live block — a setting must not write back a text block's HTML from
    * the last structural change.
    */

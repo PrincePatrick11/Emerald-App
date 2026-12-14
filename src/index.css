@@ -4768,21 +4768,24 @@ html[data-theme] .tab-color-add:focus-visible {
   visibility: hidden;
 }
 
-/* The edge handles and the floating bar take no room and stay out of sight
+/* The edge handles and the "⋯" button take no room and stay out of sight
    until the pointer is over the block — or, while the pointer is over no
    block, until the block holds the focus (typing in it): one block shows
-   them at a time. A handle or the bar holding the focus itself shows too. */
+   them at a time. A handle or the button holding the focus itself shows too.
+   The unfolded bar (only mounted while open, `BlockFrame`) shows as long as
+   it is open. */
 .block-gutter,
-.block-toolbar {
+.block-toolbar,
+.block-bar-toggle {
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms;
 }
 
-.block-frame--editing:hover > :is(.block-gutter, .block-toolbar),
-.block-stack:not(:has(.block-frame--editing:hover)) .block-frame--editing:focus-within > :is(.block-gutter, .block-toolbar),
-.block-frame--editing > :is(.block-gutter, .block-toolbar):focus-within,
-.block-frame--editing > .block-toolbar:has(.editor-toolbar-popover),
+.block-frame--editing:hover > :is(.block-gutter, .block-bar-toggle),
+.block-stack:not(:has(.block-frame--editing:hover)) .block-frame--editing:focus-within > :is(.block-gutter, .block-bar-toggle),
+.block-frame--editing > :is(.block-gutter, .block-bar-toggle):focus-within,
+.block-frame--bar-open > .block-toolbar,
 .block-stack-item--dragging .block-gutter {
   opacity: 1;
   pointer-events: auto;
@@ -4862,9 +4865,38 @@ html[data-theme] .tab-color-add:focus-visible {
   white-space: nowrap;
 }
 
-.block-frame[data-bar-inside] > .block-toolbar {
+.block-frame[data-bar-inside] > :is(.block-toolbar, .block-bar-toggle) {
   top: var(--block-bar-top, 0px);
   bottom: auto;
+}
+
+/* Folded, the bar is only this "⋯" at the place where the bar ends on the
+   right; a click unfolds the bar there (`BlockFrame`). Deliberately not a
+   `Button`: a quiet control on the block's edge, in the bar's surface. */
+.block-bar-toggle {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--menu-border);
+  background: var(--menu-bg);
+  color: var(--text-secondary);
+  transition: opacity 150ms, color 150ms, background-color 150ms;
+}
+
+.block-bar-toggle:hover {
+  background: var(--interactive-hover);
+}
+
+.block-bar-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 /* The settings that did not fit on the bar's line, in its panel: wrapping
@@ -4880,8 +4912,8 @@ html[data-theme] .tab-color-add:focus-visible {
   max-width: 18rem;
 }
 
-.block-stack-toolbar:has(.editor-toolbar-popover) ~ .block-stack .block-toolbar,
-.block-stack-item--dragging .block-toolbar {
+.block-stack-toolbar:has(.editor-toolbar-popover) ~ .block-stack :is(.block-toolbar, .block-bar-toggle),
+.block-stack-item--dragging :is(.block-toolbar, .block-bar-toggle) {
   display: none;
 }
 
