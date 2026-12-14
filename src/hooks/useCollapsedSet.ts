@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useUIStore } from '../store/uiStore';
 
-type CollapseScope = 'tasks' | 'tags' | 'views' | `view:${string}`;
+type CollapseScope = 'tasks' | 'tags' | 'views' | 'entries' | `view:${string}`;
 
 const EMPTY: ReadonlySet<string> = new Set();
 

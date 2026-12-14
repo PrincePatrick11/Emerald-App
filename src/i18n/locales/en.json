@@ -122,7 +122,8 @@
     "settings": "Settings",
     "allEntries": "All entries",
     "symbols": "Symbols",
-    "views": "Views"
+    "views": "Views",
+    "entries": "Entries"
   },
   "sidebar": {
     "allEmpty": "No entries yet",
@@ -2278,5 +2279,23 @@
   "viewHeader": {
     "filter": "Filter",
     "switchView": "Switch view"
+  },
+  "entriesCollection": {
+    "select": "Select",
+    "done": "Done",
+    "changeCategory": "Change category",
+    "changeTags": "Add or remove tags",
+    "trash": "Move to trash ({{count}})",
+    "tagPartial": "on {{count}} of {{total}}",
+    "categoryChanged": "Changed the category of one entry",
+    "categoryChanged_other": "Changed the category of {{count}} entries",
+    "tagAdded": "Added the tag to one entry",
+    "tagAdded_other": "Added the tag to {{count}} entries",
+    "tagRemoved": "Removed the tag from one entry",
+    "tagRemoved_other": "Removed the tag from {{count}} entries",
+    "trashed": "Moved one entry to the trash",
+    "trashed_other": "Moved {{count}} entries to the trash",
+    "skippedEditing": "1 entry being edited was skipped",
+    "skippedEditing_other": "{{count}} entries being edited were skipped"
   }
 }

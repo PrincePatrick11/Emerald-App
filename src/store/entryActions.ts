@@ -25,8 +25,16 @@ export async function deleteEntryWithUndo(id: string): Promise<void> {
     description: i18n.t('undo.entryDeleted'),
     undo: () => useEntryStore.getState().restoreEntry(id),
   });
-  // Every area showing it — one edits it, others may read it.
-  for (const areaId of areasShowing((view) => view.type === 'entry' && view.id === id)) {
+  leaveEntryPages([id]);
+}
+
+/**
+ * Every area showing one of the entries — one edits it, others may read it —
+ * goes back to the view it was opened from.
+ */
+export function leaveEntryPages(ids: readonly string[]): void {
+  const gone = new Set(ids);
+  for (const areaId of areasShowing((view) => view.type === 'entry' && !!view.id && gone.has(view.id))) {
     // A view deleted meanwhile falls back to the start view, as on the page.
     const view = getAreaView(areaId);
     const savedView = viewById(useViewStore.getState().savedViews, view.savedView);

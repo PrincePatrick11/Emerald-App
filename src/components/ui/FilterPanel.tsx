@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import FilterList, { type FilterChip } from './FilterList';
+import { SidebarGroup } from './SidebarColumn';
 
 /** One more filter list below the primary one, with its own heading. */
 export interface FilterGroup {
@@ -25,6 +27,9 @@ export interface FilterPanelProps {
   /** Further filter lists, each under its own heading, in this order (tasks:
    *  category, priority, tags, due date). A list without chips is left out. */
   groups?: FilterGroup[];
+
+  /** Last, under its own heading: a filter that is no list of chips (the entries' conditions on block values). */
+  extra?: { label: string; content: ReactNode };
 }
 
 export default function FilterPanel({
@@ -35,6 +40,7 @@ export default function FilterPanel({
   onAllChips,
   allChipsCount,
   groups = [],
+  extra,
 }: FilterPanelProps) {
   return (
     // Groups stacked, without their own px/bg: the head's "Filter"
@@ -63,6 +69,8 @@ export default function FilterPanel({
           allCount={group.allCount}
         />
       ))}
+
+      {extra && <SidebarGroup label={extra.label}>{extra.content}</SidebarGroup>}
     </div>
   );
 }

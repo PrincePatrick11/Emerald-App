@@ -191,6 +191,7 @@ Top to bottom the rail holds:
 | --- | --- | --- |
 | Create new | `lucide-plus` | opens the "Create new" modal: a search field (focused; typing filters, Enter takes the first tile left), then one group per view in rail order with a tile per category (a view without rules: "Uncategorized"), "More categories", and "Collections" (Task, Category, Tag, Template, Block, Language, Image, View). Tiles are `.create-item-tile`, headings `.create-item-group`; pick a tile by its icon (`.create-item-tile:has(.lucide-tag)`) or its emoji, not by text |
 | Views | `lucide-layout-grid` | collection of every view; a row opens the view's page (section card, properties) |
+| Entries | `lucide-files` | collection of every entry; "Select" (or Ctrl- or Shift-click) shows tick boxes and the bulk actions: category, tags, select all, move to trash |
 | All entries / Journal / Practice / Knowledge | `lucide-layout-list` / `lucide-book-open` / `lucide-wand-sparkles` / `lucide-library` | views marked "In the rail"; `data-view-id` is a UUID, so select by icon |
 | own views | any (default `lucide-layout-dashboard`) | views with "In the rail" on, in their order |
 | Tasks | `lucide-square-check-big` | list of tasks |

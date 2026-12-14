@@ -122,7 +122,8 @@
     "settings": "Einstellungen",
     "allEntries": "Alle Einträge",
     "symbols": "Symbole",
-    "views": "Ansichten"
+    "views": "Ansichten",
+    "entries": "Einträge"
   },
   "sidebar": {
     "allEmpty": "Noch keine Einträge",
@@ -2278,5 +2279,23 @@
   "viewHeader": {
     "filter": "Filter",
     "switchView": "Ansicht wechseln"
+  },
+  "entriesCollection": {
+    "select": "Auswählen",
+    "done": "Fertig",
+    "changeCategory": "Kategorie ändern",
+    "changeTags": "Tags hinzufügen oder entfernen",
+    "trash": "In den Papierkorb ({{count}})",
+    "tagPartial": "bei {{count}} von {{total}}",
+    "categoryChanged": "Kategorie eines Eintrags geändert",
+    "categoryChanged_other": "Kategorie von {{count}} Einträgen geändert",
+    "tagAdded": "Tag zu einem Eintrag hinzugefügt",
+    "tagAdded_other": "Tag zu {{count}} Einträgen hinzugefügt",
+    "tagRemoved": "Tag von einem Eintrag entfernt",
+    "tagRemoved_other": "Tag von {{count}} Einträgen entfernt",
+    "trashed": "Ein Eintrag in den Papierkorb gelegt",
+    "trashed_other": "{{count}} Einträge in den Papierkorb gelegt",
+    "skippedEditing": "1 Eintrag in Bearbeitung übersprungen",
+    "skippedEditing_other": "{{count}} Einträge in Bearbeitung übersprungen"
   }
 }

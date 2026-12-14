@@ -122,6 +122,8 @@ export default function LeftSidebarRail() {
           </RailButton>
           {/* The collection of views, where they are made and changed. */}
           {viewButton('views', AUX_VIEWS.views)}
+          {/* Every entry, to look after many at once. */}
+          {viewButton('entries', AUX_VIEWS.entries)}
         </div>
         {/* The views marked "In the rail", in their order (drag to move),
             then the tasks. Every view button carries `data-view-id` for

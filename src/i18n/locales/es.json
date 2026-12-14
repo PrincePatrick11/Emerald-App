@@ -122,7 +122,8 @@
     "settings": "Ajustes",
     "allEntries": "Todas las entradas",
     "symbols": "Símbolos",
-    "views": "Vistas"
+    "views": "Vistas",
+    "entries": "Entradas"
   },
   "sidebar": {
     "allEmpty": "Aún no hay entradas",
@@ -2278,5 +2279,23 @@
   "viewHeader": {
     "filter": "Filtro",
     "switchView": "Cambiar de vista"
+  },
+  "entriesCollection": {
+    "select": "Seleccionar",
+    "done": "Listo",
+    "changeCategory": "Cambiar categoría",
+    "changeTags": "Añadir o quitar etiquetas",
+    "trash": "Mover a la papelera ({{count}})",
+    "tagPartial": "en {{count}} de {{total}}",
+    "categoryChanged": "Categoría de una entrada cambiada",
+    "categoryChanged_other": "Categoría de {{count}} entradas cambiada",
+    "tagAdded": "Etiqueta añadida a una entrada",
+    "tagAdded_other": "Etiqueta añadida a {{count}} entradas",
+    "tagRemoved": "Etiqueta quitada de una entrada",
+    "tagRemoved_other": "Etiqueta quitada de {{count}} entradas",
+    "trashed": "Una entrada movida a la papelera",
+    "trashed_other": "{{count}} entradas movidas a la papelera",
+    "skippedEditing": "1 entrada en edición omitida",
+    "skippedEditing_other": "{{count}} entradas en edición omitidas"
   }
 }

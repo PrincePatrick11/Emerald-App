@@ -7084,3 +7084,11 @@ html[data-reduce-motion][data-theme] .tab-item[data-attention] {
 html[data-reduce-motion] .block-stack-item--revealed > .block-frame::after {
   box-shadow: inset 0 0 0 2px var(--focus-ring);
 }
+
+/* A selectable card's tick box (`ListItem` with `select`), in its top right corner. */
+.list-item-select-box {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+}

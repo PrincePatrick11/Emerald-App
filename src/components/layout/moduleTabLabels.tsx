@@ -153,6 +153,7 @@ export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
     (_t, language) => language.name,
     false,
   ),
+  entries: plainLabel(AUX_VIEWS.entries),
   tags: plainLabel(AUX_VIEWS.tags),
   categories: plainLabel(AUX_VIEWS.categories),
   images: plainLabel(AUX_VIEWS.images),

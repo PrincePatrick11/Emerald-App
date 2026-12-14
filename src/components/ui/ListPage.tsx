@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
 import CollapsibleGroupHeader from './CollapsibleGroupHeader';
@@ -59,6 +59,15 @@ export interface ListPrimaryAction {
   disabled?: boolean;
 }
 
+/** A compact icon button of the head; the click's event places a menu at the button. */
+export interface ListExtraAction {
+  label: string;
+  icon: ReactNode;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  /** Shows the label beside the icon, in every width ("Done" of a selection). */
+  labelled?: boolean;
+}
+
 interface ListFilters {
   /** Counts for the reset button of the "No results" notice. */
   activeFilterCount: number;
@@ -76,10 +85,10 @@ interface ListPageBaseProps<T> {
   title?: string;
   /** The labelled button at the end of the head ("New …"). */
   primaryAction?: ListPrimaryAction;
-  /** Compact icon buttons just before the primary action, in the head;
-   *  their label is only in the tooltip. For cancelling a confirmation
-   *  that the primary action raises (trash). */
-  extraActions?: { label: string; icon: ReactNode; onClick: () => void }[];
+  /** Compact icon buttons just before the primary action, in the head: the
+   *  Trash's confirmation and selection, the Entries' selection. The label is
+   *  in the tooltip unless `labelled`. */
+  extraActions?: ListExtraAction[];
 
   // The head's Display and Sort menus. The layout (`view`, list/cards/…) and
   // the sorting are optional like `groupBy`: without a handler that part is left out.
@@ -282,7 +291,8 @@ export default function ListPage<T>({
         extraActions={extraActions}
         display={hasDisplayOptions(displayProps) ? <DisplayOptions {...displayProps} /> : undefined}
         sort={hasSortOptions(sortProps) ? <SortOptions {...sortProps} /> : undefined}
-        filter={filters ? { content: <FilterPanel {...filters.panelProps} />, active: filters.activeFilterCount } : undefined}
+        // A filter that is no list of chips (conditions on block values) needs room for its rows.
+        filter={filters ? { content: <FilterPanel {...filters.panelProps} />, active: filters.activeFilterCount, roomy: !!filters.panelProps.extra } : undefined}
       />
 
       <div className="entry-page-scroll flex-1 overflow-y-auto">

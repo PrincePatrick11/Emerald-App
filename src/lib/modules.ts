@@ -18,6 +18,7 @@ import {
   CheckSquare,
   CopyPlus,
   FileText,
+  Files,
   FolderOpen,
   LayoutDashboard,
   LayoutGrid,
@@ -45,7 +46,7 @@ export type ContentModuleId = (typeof CONTENT_MODULE_IDS)[number];
  * view's own page where it is built. `entry` is the one entry page
  * (`{ type: 'entry', id, view }`), shown inside the view it was opened from.
  */
-const AUX_VIEW_IDS = ['view', 'views', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash'] as const;
+const AUX_VIEW_IDS = ['view', 'views', 'entries', 'entry', 'tags', 'categories', 'images', 'symbols', 'blocks', 'templates', 'lexicon', 'trash'] as const;
 export type AuxViewId = (typeof AUX_VIEW_IDS)[number];
 
 /**
@@ -53,7 +54,7 @@ export type AuxViewId = (typeof AUX_VIEW_IDS)[number];
  * `CollectionList` with its own view, sorting and grouping (`uiStore.collectionPrefs`).
  * Each keeps its own table; "collection" is a word of the display only.
  */
-export const COLLECTION_IDS = ['tasks', 'tags', 'categories', 'images', 'templates', 'blocks', 'lexicon', 'symbols', 'views'] as const;
+export const COLLECTION_IDS = ['tasks', 'tags', 'categories', 'images', 'templates', 'blocks', 'lexicon', 'symbols', 'views', 'entries'] as const;
 export type CollectionId = (typeof COLLECTION_IDS)[number];
 
 /**
@@ -94,6 +95,8 @@ export const AUX_VIEWS: Record<Exclude<AuxViewId, 'entry'>, { icon: LucideIcon; 
   view: { icon: DEFAULT_VIEW_ICON, navLabelKey: 'views.view' },
   // The collection of views, where they are made and changed.
   views: { icon: LayoutGrid, navLabelKey: 'nav.views' },
+  // Every entry as a collection, to look after many at once (category, tags, trash).
+  entries: { icon: Files, navLabelKey: 'nav.entries' },
   tags: { icon: Tag, navLabelKey: 'nav.tags' },
   // The same glyph as `TRASH_KIND_ICONS.category`: a deleted category
   // in the trash and its management should read as the same thing.

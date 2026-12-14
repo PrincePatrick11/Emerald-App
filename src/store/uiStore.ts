@@ -30,6 +30,7 @@ const DEFAULT_COLLECTION_PREFS: Record<CollectionId, ListPrefs> = {
   tasks: { view: 'list', sort: 'date_desc', grouping: 'grouped' },
   // In the rail's order, grouped into "In the rail" and "More".
   views: { view: 'list', sort: 'manual', grouping: 'grouped' },
+  entries: { view: 'list', sort: 'date_desc', grouping: 'flat' },
 };
 
 export interface EditActions {

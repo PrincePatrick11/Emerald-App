@@ -18,7 +18,7 @@ import ListPage from '../ui/ListPage';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import Button from '../ui/Button';
 import ContextMenu from '../ui/ContextMenu';
-import { ListRow, RowContent } from '../ui/ListItem';
+import { ListRow, RowContent, SelectBox } from '../ui/ListItem';
 import EmptyState, { NoResults } from '../ui/EmptyState';
 import InlineConfirm from '../ui/InlineConfirm';
 import type { TrashedItem } from '../../types';
@@ -50,9 +50,7 @@ function SelectCheckbox({ label, selected, onToggle }: { label: string; selected
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
       className="flex-shrink-0 text-subtle hover:text-accent-raise transition-colors"
     >
-      {selected
-        ? <CheckSquare size={14} className="text-accent" />
-        : <Square size={14} />}
+      <SelectBox selected={selected} />
     </button>
   );
 }
