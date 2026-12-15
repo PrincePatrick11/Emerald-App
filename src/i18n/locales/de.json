@@ -89,7 +89,8 @@
     "templateDeleted": "Vorlage gelöscht",
     "languageDeleted": "Sprache gelöscht",
     "imageDeleted": "Bild gelöscht",
-    "viewDeleted": "Ansicht gelöscht"
+    "viewDeleted": "Ansicht gelöscht",
+    "sectionRemoved": "Abschnitt entfernt"
   },
   "createItem": {
     "title": "Neu anlegen",
@@ -2097,7 +2098,20 @@
         "asc": "A → Z",
         "desc": "Z → A"
       }
-    }
+    },
+    "addSection": "Abschnitt hinzufügen",
+    "sectionKind": {
+      "entries": "Einträge"
+    },
+    "sectionName": "Name des Abschnitts",
+    "removeSection": "Abschnitt entfernen",
+    "sectionMenu": "Weitere Aktionen für den Abschnitt",
+    "dragSection": "Ziehen zum Verschieben",
+    "openOnly": "Nur offene",
+    "showAll": "Alle anzeigen ({{count}})",
+    "sectionShows": "Zeigt",
+    "sectionEmpty": "Hier ist noch nichts.",
+    "sectionNoResults": "Nichts passt zur Suche oder zum Filter."
   },
   "importWindow": {
     "title": "Importieren",

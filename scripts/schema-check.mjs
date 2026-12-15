@@ -194,6 +194,8 @@ const now = new Date().toISOString();
 
 /** A view row's `sections` column: one section with this filter. */
 const sectionsOf = (filter) => JSON.stringify([{ id: 's0', kind: 'entries', title: '', filter, sort: { by: 'updated', dir: 'desc' }, display: {} }]);
+/** A view row's sections column: one tasks collection section with these chips. */
+const collectionSectionsOf = (filter) => JSON.stringify([{ id: 's0', kind: 'collection', title: '', collection: 'tasks', view: 'list', openOnly: true, filter }]);
 /** The first section's filter of a `sections` column. */
 const filterIn = (sections) => JSON.parse(sections ?? '[]')[0]?.filter ?? null;
 /** The first section's filter of the live view with this line symbol — the seeded views have random IDs. */
@@ -466,6 +468,19 @@ console.log('\n3. checkIntegrity finds what foreign keys do not cover\n');
   await replaceTagsInViews(db, ['weg']);
   check('replaceTagsInViews drops a tag that is gone from the filters',
     filterIn((await db.select("SELECT sections FROM views WHERE id='dt'"))[0].sections).tags.join() === 'tg1');
+  // A collection section names tags as chips (`tag:<id>`) beside chips without an ID.
+  await db.execute("INSERT INTO tags (id,name) VALUES ('tg2','Neu')");
+  await db.execute(
+    `INSERT INTO views (id,name,sections,created_at,updated_at) VALUES ('dc','C',$1,$2,$2)`,
+    [collectionSectionsOf(['prio:high', 'tag:tg1', 'tag:weg']), now],
+  );
+  check('checkIntegrity reports a collection section naming a missing tag',
+    (await checkIntegrity(db)).some((o) => o.id === 'dc' && o.missingTarget === 'tags.weg'));
+  await replaceTagsInViews(db, ['weg']);
+  await replaceTagsInViews(db, ['tg1'], 'tg2');
+  const chips = filterIn((await db.select("SELECT sections FROM views WHERE id='dc'"))[0].sections);
+  check("replaceTagsInViews drops a gone tag's chip and moves a merged one, the other chips kept",
+    JSON.stringify(chips) === '["prio:high","tag:tg2"]', JSON.stringify(chips));
   db.close();
 }
 
@@ -791,6 +806,16 @@ console.log('\n8. Templates and the lexicon\n');
   check('merging: a view with both categories names the survivor once',
     JSON.stringify(merged.d3) === '["neu"]', JSON.stringify(merged));
   check('merging: no orphans', (await checkIntegrity(db)).filter((o) => o.missingTarget !== 'categories.fehlt').length === 0);
+  // A collection section's category chips follow too; "No category" is no ID and stays.
+  await db.execute(`INSERT INTO categories (id,name,emoji,sort_order,is_builtin) VALUES ('alt2','Alt2','x',102,0)`);
+  await db.execute(
+    `INSERT INTO views (id,name,sections,created_at,updated_at) VALUES ('d4','C',$1,$2,$2)`,
+    [collectionSectionsOf(['cat:alt2', 'cat:__uncategorized__', 'due:today']), now],
+  );
+  await reassignCategoryContent(db, 'alt2', 'neu');
+  const catChips = filterIn((await db.select("SELECT sections FROM views WHERE id='d4'"))[0].sections);
+  check("merging: a collection section's category chip names the survivor",
+    JSON.stringify(catChips) === '["cat:__uncategorized__","due:today","cat:neu"]', JSON.stringify(catChips));
   db.close();
 }
 {

@@ -89,7 +89,8 @@
     "templateDeleted": "Plantilla eliminada",
     "languageDeleted": "Idioma eliminado",
     "imageDeleted": "Imagen eliminada",
-    "viewDeleted": "Vista eliminada"
+    "viewDeleted": "Vista eliminada",
+    "sectionRemoved": "Sección quitada"
   },
   "createItem": {
     "title": "Crear nuevo",
@@ -2097,7 +2098,20 @@
         "asc": "A → Z",
         "desc": "Z → A"
       }
-    }
+    },
+    "addSection": "Añadir sección",
+    "sectionKind": {
+      "entries": "Entradas"
+    },
+    "sectionName": "Nombre de la sección",
+    "removeSection": "Quitar sección",
+    "sectionMenu": "Más acciones para la sección",
+    "dragSection": "Arrastra para mover",
+    "openOnly": "Solo pendientes",
+    "showAll": "Mostrar todo ({{count}})",
+    "sectionShows": "Muestra",
+    "sectionEmpty": "Aquí aún no hay nada.",
+    "sectionNoResults": "Nada coincide con la búsqueda o el filtro."
   },
   "importWindow": {
     "title": "Importar",

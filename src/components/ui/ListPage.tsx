@@ -21,7 +21,7 @@ export interface ListGroup<T> {
   items: T[];
 }
 
-type ListGrouping<T> =
+export type ListGrouping<T> =
   | { mode: 'flat' }
   | { mode: 'timeline'; groups: ListGroup<T>[] }
   | {
@@ -172,6 +172,82 @@ const DEFAULT_WIDE_CARDS_CLASSNAME = 'grid grid-cols-1 gap-3';
 const LIST_CLASSNAME = 'space-y-1.5';
 const GROUPS_CLASSNAME = 'space-y-6';
 
+/** What `ListBody` draws: the items in a layout, grouped or not, or the empty and "No results" notices. */
+export interface ListBodyProps<T> {
+  view?: ViewMode;
+  items: T[];
+  itemKey: (item: T) => string;
+  renderItem: (item: T) => ReactNode;
+  grouping: Exclude<ListGrouping<T>, { mode: 'custom' }>;
+  isEmpty: boolean;
+  emptyState?: ListEmptyState;
+  hasNoResults: boolean;
+  /** Drawn for "No results", also when no group is left. */
+  noResults: ReactNode;
+  cardsClassName?: string;
+  wideCardsClassName?: string;
+}
+
+/**
+ * The content of a list without its head: rows or cards, flat, by month or
+ * in groups — `ListPage`'s, and a section's on a page of several.
+ */
+export function ListBody<T>({
+  view, items, itemKey, renderItem, grouping, isEmpty, emptyState, hasNoResults, noResults,
+  cardsClassName = DEFAULT_CARDS_CLASSNAME, wideCardsClassName = DEFAULT_WIDE_CARDS_CLASSNAME,
+}: ListBodyProps<T>) {
+  // Without a view axis there is only the list; cards are a choice that
+  // such a view does not offer.
+  const renderItems = (subset: T[]) =>
+    view !== undefined && isCardView(view) ? (
+      <div className={isWideCardView(view) ? wideCardsClassName : cardsClassName}>
+        {subset.map((item) => <Fragment key={itemKey(item)}>{renderItem(item)}</Fragment>)}
+      </div>
+    ) : (
+      <div className={LIST_CLASSNAME}>
+        {subset.map((item) => <Fragment key={itemKey(item)}>{renderItem(item)}</Fragment>)}
+      </div>
+    );
+
+  if (isEmpty) return emptyState ? <EmptyState {...emptyState} /> : null;
+
+  if (hasNoResults) return <>{noResults}</>;
+
+  if (grouping.mode === 'flat') return renderItems(items);
+
+  if (grouping.mode === 'timeline') {
+    return (
+      <div className="space-y-6">
+        {grouping.groups.map((group) => (
+          <div key={group.key ?? group.label}>
+            {group.label && <CollapsibleGroupHeader label={group.label} />}
+            {renderItems(group.items)}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // mode === 'category'
+  // Empty groups are dropped centrally here: the category list is global,
+  // so a category used by one view would otherwise also show up as an empty header
+  // in another.
+  // If no group remains, the "No results" notice kicks in,
+  // which hasNoResults would otherwise supply.
+  const groups = grouping.groups.filter((group) => group.items.length > 0);
+  if (groups.length === 0) return <>{noResults}</>;
+  return (
+    <div className={GROUPS_CLASSNAME}>
+      {groups.map((group) => (
+        <div key={group.key ?? group.label}>
+          {grouping.renderGroupHeader?.(group)}
+          {grouping.isGroupCollapsed?.(group) ? null : renderItems(group.items)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function ListPage<T>({
   title,
   primaryAction,
@@ -199,24 +275,12 @@ export default function ListPage<T>({
   grouping,
   contentHeader,
   contentFooter,
-  cardsClassName = DEFAULT_CARDS_CLASSNAME,
-  wideCardsClassName = DEFAULT_WIDE_CARDS_CLASSNAME,
+  cardsClassName,
+  wideCardsClassName,
   contextMenuSlot,
 }: ListPageProps<T>) {
   const { t } = useTranslation();
   const readable = useSettingsStore((s) => s.settings.editor.readableLineLength);
-  // Without a view axis there is only the list; cards are a choice that
-  // such a view does not offer.
-  const renderItems = (subset: T[]) =>
-    view !== undefined && isCardView(view) ? (
-      <div className={isWideCardView(view) ? wideCardsClassName : cardsClassName}>
-        {subset.map((item) => <Fragment key={itemKey(item)}>{renderItem!(item)}</Fragment>)}
-      </div>
-    ) : (
-      <div className={LIST_CLASSNAME}>
-        {subset.map((item) => <Fragment key={itemKey(item)}>{renderItem!(item)}</Fragment>)}
-      </div>
-    );
 
   // One button clears search and filters together; which of them was active does not matter.
   const activeFilterCount = filters?.activeFilterCount ?? 0;
@@ -236,43 +300,20 @@ export default function ListPage<T>({
     // Custom mode owns 100% of its content — checked first so callers don't
     // need to pass meaningless isEmpty/hasNoResults values to opt out.
     if (grouping.mode === 'custom') return grouping.render();
-
-    if (isEmpty) return <EmptyState {...emptyState!} />;
-
-    if (hasNoResults) return noResults;
-
-    if (grouping.mode === 'flat') return renderItems(items);
-
-    if (grouping.mode === 'timeline') {
-      return (
-        <div className="space-y-6">
-          {grouping.groups.map((group) => (
-            <div key={group.key ?? group.label}>
-              {group.label && <CollapsibleGroupHeader label={group.label} />}
-              {renderItems(group.items)}
-            </div>
-          ))}
-        </div>
-      );
-    }
-
-    // mode === 'category'
-    // Empty groups are dropped centrally here: the category list is global,
-    // so a category used by one view would otherwise also show up as an empty header
-    // in another.
-    // If no group remains, the "No results" notice kicks in,
-    // which hasNoResults would otherwise supply.
-    const groups = grouping.groups.filter((group) => group.items.length > 0);
-    if (groups.length === 0) return noResults;
     return (
-      <div className={GROUPS_CLASSNAME}>
-        {groups.map((group) => (
-          <div key={group.key ?? group.label}>
-            {grouping.renderGroupHeader?.(group)}
-            {grouping.isGroupCollapsed?.(group) ? null : renderItems(group.items)}
-          </div>
-        ))}
-      </div>
+      <ListBody<T>
+        view={view}
+        items={items}
+        itemKey={itemKey}
+        renderItem={renderItem!}
+        grouping={grouping}
+        isEmpty={isEmpty!}
+        emptyState={emptyState}
+        hasNoResults={hasNoResults!}
+        noResults={noResults}
+        cardsClassName={cardsClassName}
+        wideCardsClassName={wideCardsClassName}
+      />
     );
   };
 

@@ -66,8 +66,10 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
   const savedViews = useViewStore((s) => s.savedViews);
   const dateField = viewDateField(savedView && mainSection(savedView));
   const [{ sort }, setPrefs] = useViewPrefs(savedView, dateField);
-  const blockSort = useBlockSortLabel(savedView && mainSection(savedView).sort);
+  const blockSort = useBlockSortLabel(savedView && mainSection(savedView)?.sort);
   const TasksIcon = TASKS_VIEW.icon;
+  // A view of collections only has no entries to sort or to make.
+  const hasEntries = !!savedView && !!mainSection(savedView);
   // The views in their order, then the tasks — every view, also those without a rail button.
   const choices = savedViews;
   const pick = (next: ActiveView, close: () => void) => { setSideView(next); close(); };
@@ -117,14 +119,14 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
             )}
           </HeaderMenuButton>
         )}
-        sort={!showsTasks && savedView && (
+        sort={!showsTasks && hasEntries && (
           <SortOptions sort={sort} onSort={(s) => setPrefs({ sort: s })} sortDate={dateField} otherSort={blockSort} />
         )}
-        extraActions={[{
+        extraActions={showsTasks || hasEntries ? [{
           label: showsTasks ? t('tasks.newTask') : t('views.newEntry'),
           icon: <Plus size={14} />,
           onClick: onNew,
-        }]}
+        }] : []}
       />
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} actions={viewMenuActions(t, menu.view)} focusFirst={menu.keyboard} onClose={() => setMenu(null)} />

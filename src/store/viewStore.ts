@@ -17,7 +17,7 @@ import { getDb } from '../lib/db';
 import { generateId, nowIso } from '../lib/helpers';
 import { fromRow, toInt, type DbRow } from '../lib/row';
 import { reportSaveError } from './saveNoticeStore';
-import { newSection, startViewOf } from '../lib/views';
+import { CATEGORY_CHIP, mapCollectionChips, newSection, startViewOf } from '../lib/views';
 import type { View, ViewSection } from '../types';
 
 /** What can be changed on a view besides its place and the start mark. */
@@ -255,18 +255,27 @@ export function viewOrStart(savedViews: readonly View[], id: string | undefined)
  * `to`.
  */
 export function reassignViewCategoriesInMemory(ids: ReadonlySet<string>, to: string | null): void {
+  const moved = (c: string) => (ids.has(c) ? to : c);
   useViewStore.setState((s) => {
     let changed = false;
     const savedViews = s.savedViews.map((d) => {
-      if (!d.sections.some((section) => section.filter.categories?.some((c) => ids.has(c)))) return d;
-      changed = true;
+      let touched = false;
       const sections = d.sections.map((section) => {
+        if (section.kind === 'collection') {
+          // Its `cat:` chips follow as in the database (`rewriteViewRule`).
+          if (!section.filter.some((chip) => chip.startsWith(CATEGORY_CHIP) && ids.has(chip.slice(CATEGORY_CHIP.length)))) return section;
+          touched = true;
+          return mapCollectionChips(section, { tag: (id) => id, category: moved });
+        }
         const categories = section.filter.categories;
         if (!categories?.some((c) => ids.has(c))) return section;
-        const next = [...new Set(categories.map((c) => (ids.has(c) ? to : c)).filter((c): c is string => c !== null))];
+        touched = true;
+        const next = [...new Set(categories.map(moved).filter((c): c is string => c !== null))];
         // An empty list stays: the section then shows nothing, as in the database.
         return { ...section, filter: { ...section.filter, categories: next } };
       });
+      if (!touched) return d;
+      changed = true;
       return { ...d, sections };
     });
     return changed ? { savedViews } : {};

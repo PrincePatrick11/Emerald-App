@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Reorder, useDragControls } from 'framer-motion';
 import {
-  AlignLeft, CalendarPlus, Clock, Eye, Home, MoreHorizontal, PanelLeft, Palette, Plus, Smile, X,
+  AlignLeft, CalendarPlus, Clock, Eye, Files, GripVertical, Home, MoreHorizontal, PanelLeft, Palette, Plus, Smile, Trash2, X,
 } from 'lucide-react';
 import { useViewStore, viewById } from '../../store/viewStore';
 import { createViewAndOpen, holdViewEdit } from '../../store/viewActions';
 import { useCategoryStore } from '../../store/categoryStore';
+import { useUndoStore } from '../../store/undoStore';
 import { useTagStore } from '../../store/tagStore';
 import { useDeviceStore, useThemeBase } from '../../store/deviceStore';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
@@ -13,17 +15,22 @@ import { viewPageActions } from '../layout/viewMenu';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
 import { useShrunkIcon } from '../../hooks/useShrunkIcon';
-import { AUX_VIEWS } from '../../lib/modules';
+import { AUX_VIEWS, TASKS_VIEW } from '../../lib/modules';
+import { REORDER_SPRING } from '../../lib/motion';
+import { generateId } from '../../lib/helpers';
 import { categoryLabel } from '../../lib/categories';
 import { formatDateTime } from '../../lib/formatDate';
 import { tabColorById, tabColorLabel, tabColorSwatches } from '../../lib/tabColors';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import {
-  activeConditions, mainSection, ruleAlive, viewCategoryIds, viewLabel, withMainSection,
+  activeConditions, isCompositePage, newCollectionSection, newSection, ruleAlive, viewCategoryIds, viewLabel, withSection,
 } from '../../lib/views';
 import CollectionList, { useCollectionState } from './CollectionList';
 import { SectionConditions, SectionSortSelect, useSortLabel, useValueCatalog } from './SectionValueRules';
-import { useViewEntries } from '../../hooks/useViewEntries';
+import { useSectionEntries } from '../../hooks/useViewEntries';
+import { useSectionLabel } from './SectionPage';
+import { CollectionSectionFilter } from './SectionCollections';
+import CollapseChevron from '../ui/CollapseChevron';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
 import Button from '../ui/Button';
@@ -37,7 +44,7 @@ import { Switch } from '../ui/Switch';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
 import { EditPropertyRow, EditSidebarBody, MediaPropertyRow } from '../sidebar/fields/EditProperties';
 import { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
-import type { View, ViewDisplay, ViewSection } from '../../types';
+import type { CollectionSection, EntrySection, View, ViewDisplay, ViewSection } from '../../types';
 
 /**
  * The rail view "Views", built like "Templates": the collection of views in
@@ -66,12 +73,24 @@ const DISPLAY_LABEL_KEYS: Record<ViewDisplay['view'], string> = {
 /** A view's row in the collection: what it shows in a few words — look, order, categories. */
 function useSummary(): (savedView: View) => string {
   const { t } = useTranslation();
+  const sectionSummary = useSectionSummary();
+  return (savedView) => (isCompositePage(savedView)
+    ? t('views.sectionCount', { count: savedView.sections.length })
+    : sectionSummary(savedView.sections[0]));
+}
+
+/** A section in a few words: look, order, categories, conditions — or the collection's look. */
+function useSectionSummary(): (section: ViewSection) => string {
+  const { t } = useTranslation();
   const categories = useCategoryStore((s) => s.categories);
   const sortLabel = useSortLabel();
   const { offers } = useValueCatalog();
-  return (savedView) => {
-    if (savedView.sections.length > 1) return t('views.sectionCount', { count: savedView.sections.length });
-    const section = mainSection(savedView);
+  return (section) => {
+    if (section.kind === 'collection') {
+      const parts = [t(`nav.${section.collection}`), t(section.view === 'cards' ? 'listView.cards' : 'listView.list')];
+      if (section.collection === 'tasks' && section.openOnly) parts.push(t('views.openOnly'));
+      return parts.join(' · ');
+    }
     const names = (section.filter.categories ?? [])
       .map((id) => categories.find((c) => c.id === id))
       .filter((c) => !!c)
@@ -240,7 +259,7 @@ function ViewEditor({ savedView }: { savedView: View }) {
       )}
       sidebar={<ViewProperties savedView={savedView} />}
     >
-      <SectionCard savedView={savedView} section={mainSection(savedView)} />
+      <ViewSections savedView={savedView} />
     </LibraryPageFrame>
   );
 }
@@ -255,23 +274,262 @@ function SectionRow({ label, children, top }: { label: string; children: React.R
   );
 }
 
+/** What "Add section" offers: entries, then the collections. */
+const SECTION_KINDS = [
+  { kind: 'entries', icon: Files, labelKey: 'views.sectionKind.entries' },
+  { kind: 'tasks', icon: TASKS_VIEW.icon, labelKey: 'nav.tasks' },
+  { kind: 'tags', icon: AUX_VIEWS.tags.icon, labelKey: 'nav.tags' },
+  { kind: 'images', icon: AUX_VIEWS.images.icon, labelKey: 'nav.images' },
+] as const;
+
 /**
- * A section of the view as a card: which categories and tags it shows (none
- * chosen: every one), the conditions on block values, its sort, its look and
- * the info line of its rows and cards. Built for several below each other;
- * this step shows the one.
+ * The sections of a view's page: one section of entries is the card as it
+ * always was; several are cards below each other that fold, are named,
+ * dragged into another order and removed. "Add section" below them adds
+ * entries or a collection.
  */
-function SectionCard({ savedView, section }: { savedView: View; section: ViewSection }) {
+function ViewSections({ savedView }: { savedView: View }) {
+  const { t } = useTranslation();
+  const updateView = useViewStore((s) => s.updateView);
+  const pushUndo = useUndoStore((s) => s.push);
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([savedView.sections[0]?.id]));
+  // The order while a card is dragged; written when it is let go.
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
+  const { sections } = savedView;
+  const single = !isCompositePage(savedView);
+  const byId = new Map(sections.map((section) => [section.id, section]));
+  const ids = order?.filter((id) => byId.has(id)) ?? sections.map((section) => section.id);
+
+  const save = (next: ViewSection[]) => void updateView(savedView.id, { sections: next });
+  const commitOrder = () => {
+    if (!order) return;
+    setOrder(null);
+    const next = [...order.flatMap((id) => byId.get(id) ?? []), ...sections.filter((section) => !order.includes(section.id))];
+    if (next.some((section, i) => section !== sections[i])) save(next);
+  };
+  const add = (kind: (typeof SECTION_KINDS)[number]['kind']) => {
+    const id = generateId();
+    save([...sections, kind === 'entries' ? newSection(id) : newCollectionSection(id, kind)]);
+    setOpen((prev) => new Set(prev).add(id));
+  };
+  // Gone at once, with Undo — as everything removed in the app.
+  // Undo puts back only that section, at its place, into the sections as they
+  // are by then — edits made after the removal stay.
+  const remove = (id: string) => {
+    const index = sections.findIndex((section) => section.id === id);
+    const removed = sections[index];
+    if (!removed) return;
+    save(sections.filter((section) => section.id !== id));
+    pushUndo({
+      id: generateId(),
+      description: t('undo.sectionRemoved'),
+      undo: async () => {
+        const current = useViewStore.getState().savedViews.find((v) => v.id === savedView.id);
+        if (!current || current.sections.some((section) => section.id === id)) return;
+        const next = [...current.sections];
+        next.splice(Math.min(index, next.length), 0, removed);
+        await updateView(savedView.id, { sections: next });
+      },
+    });
+  };
+  const toggle = (id: string) => setOpen((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+
+  return (
+    <div className="view-sections">
+      {single ? (
+        <section className="view-section-card panel" aria-label={t('views.section')}>
+          <EntrySectionFields savedView={savedView} section={sections[0] as EntrySection} />
+        </section>
+      ) : (
+        <Reorder.Group as="div" axis="y" values={ids} onReorder={setOrder} className="view-sections">
+          {ids.map((id) => (
+            <SectionItem
+              key={id}
+              savedView={savedView}
+              section={byId.get(id)!}
+              open={open.has(id)}
+              onToggle={() => toggle(id)}
+              onDragEnd={commitOrder}
+              onRemove={sections.length > 1 ? () => remove(id) : undefined}
+            />
+          ))}
+        </Reorder.Group>
+      )}
+      <button
+        type="button"
+        className="view-section-add"
+        aria-haspopup="menu"
+        // Centred below the button: 90 is about half the menu's width.
+        onClick={(e) => { const box = e.currentTarget.getBoundingClientRect(); setAdding({ x: box.left + box.width / 2 - 90, y: box.bottom + 4 }); }}
+      >
+        <Plus size={14} />
+        {t('views.addSection')}
+      </button>
+      {adding && (
+        <ContextMenu
+          x={adding.x}
+          y={adding.y}
+          onClose={() => setAdding(null)}
+          actions={SECTION_KINDS.map(({ kind, icon: Icon, labelKey }) => ({
+            label: t(labelKey),
+            icon: <Icon size={14} />,
+            onClick: () => add(kind),
+          }))}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * A section as a card among several: grip, name and — folded — what it shows
+ * in a few words; ⋯ removes it. Unfolded, the rows of its kind.
+ */
+function SectionItem({ savedView, section, open, onToggle, onDragEnd, onRemove }: {
+  savedView: View;
+  section: ViewSection;
+  open: boolean;
+  onToggle: () => void;
+  onDragEnd: () => void;
+  /** Missing on the last section: a view always has one. */
+  onRemove?: () => void;
+}) {
+  const { t } = useTranslation();
+  const controls = useDragControls();
+  const updateView = useViewStore((s) => s.updateView);
+  // Unnamed, a section is called after what it shows.
+  const placeholder = useSectionLabel()({ ...section, title: '' });
+  const summary = useSectionSummary()(section);
+  const [title, setTitle] = useSavedText(
+    savedView.id,
+    section.title,
+    (next) => {
+      const current = useViewStore.getState().savedViews.find((d) => d.id === savedView.id);
+      if (current) void updateView(savedView.id, { sections: withSection(current, section.id, { title: next }) });
+    },
+  );
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const shown = title || placeholder;
+
+  return (
+    <Reorder.Item
+      as="section"
+      value={section.id}
+      dragListener={false}
+      dragControls={controls}
+      transition={REORDER_SPRING}
+      onDragEnd={onDragEnd}
+      // Only the place animates: folding a card must not stretch it.
+      layout="position"
+      style={{ position: 'relative' }}
+      className="view-section-card panel"
+      aria-label={shown}
+    >
+      <div className="view-section-head">
+        <span
+          onPointerDown={(e) => controls.start(e)}
+          className="block-row-action cursor-grab active:cursor-grabbing touch-none"
+          title={t('views.dragSection')}
+        >
+          <GripVertical size={14} />
+        </span>
+        <input
+          className="view-section-name selectable"
+          value={title}
+          placeholder={placeholder}
+          aria-label={t('views.sectionName')}
+          // As wide as its text, so the summary follows right after it.
+          style={{ width: `${Math.max(shown.length, 4) + 1}ch` }}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <button type="button" className="view-section-summary" onClick={onToggle} tabIndex={-1}>
+          {!open && summary}
+        </button>
+        {onRemove && (
+          <button
+            type="button"
+            className="block-row-action"
+            title={t('views.sectionMenu')}
+            aria-label={t('views.sectionMenu')}
+            aria-haspopup="menu"
+            onClick={(e) => { const box = e.currentTarget.getBoundingClientRect(); setMenu({ x: box.right, y: box.bottom + 4 }); }}
+          >
+            <MoreHorizontal size={14} />
+          </button>
+        )}
+        <CollapseChevron collapsed={!open} onToggle={onToggle} />
+      </div>
+      {menu && onRemove && (
+        <ContextMenu
+          align="right"
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          actions={[{ label: t('views.removeSection'), icon: <Trash2 size={14} />, danger: true, onClick: onRemove }]}
+        />
+      )}
+      {open && (section.kind === 'entries'
+        ? <EntrySectionFields savedView={savedView} section={section} />
+        : <CollectionSectionFields savedView={savedView} section={section} />)}
+    </Reorder.Item>
+  );
+}
+
+/** The rows of a section showing a collection: which one, its filter (the collection's own lists), its look, and for tasks "Only open ones". */
+function CollectionSectionFields({ savedView, section }: { savedView: View; section: CollectionSection }) {
+  const { t } = useTranslation();
+  const updateView = useViewStore((s) => s.updateView);
+  const change = (patch: Partial<Omit<CollectionSection, 'id' | 'kind'>>) =>
+    void updateView(savedView.id, { sections: withSection<'collection'>(savedView, section.id, patch) });
+  return (
+    <>
+      <SectionRow label={t('views.sectionShows')}>
+        <span className="text-xs text-soft">{t(`nav.${section.collection}`)}</span>
+      </SectionRow>
+      <CollectionSectionFilter
+        section={section}
+        onChange={(filter) => change({ filter })}
+        wrap={(button) => <SectionRow label={t('viewHeader.filter')}>{button}</SectionRow>}
+      />
+      {section.collection === 'tasks' ? (
+        <SectionRow label={t('views.openOnly')}>
+          <Switch checked={section.openOnly} onChange={(openOnly) => change({ openOnly })} />
+        </SectionRow>
+      ) : (
+        <SectionRow label={t('listView.view')}>
+          <SegmentedControl<CollectionSection['view']>
+            options={(['list', 'cards'] as const).map((value) => ({ value, label: t(DISPLAY_LABEL_KEYS[value]) }))}
+            value={section.view}
+            onChange={(view) => change({ view })}
+            ariaLabel={t('listView.view')}
+          />
+        </SectionRow>
+      )}
+    </>
+  );
+}
+
+/**
+ * The rows of a section of entries: which categories and tags it shows (none
+ * chosen: every one), the conditions on block values, its sort, its look and
+ * the info line of its rows and cards.
+ */
+function EntrySectionFields({ savedView, section }: { savedView: View; section: EntrySection }) {
   const { t } = useTranslation();
   const updateView = useViewStore((s) => s.updateView);
   const categories = useCategoryStore((s) => s.categories);
   const liveTags = useTagStore((s) => s.tags);
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
-  // The section shown is the first: what it shows now, with everything it filters by.
-  const matchCount = useViewEntries(savedView.id).length;
+  // What the section shows now, with everything it filters by.
+  const matchCount = useSectionEntries(section).length;
 
-  const change = (patch: Partial<Omit<ViewSection, 'id' | 'kind'>>) =>
-    void updateView(savedView.id, { sections: withMainSection(savedView, patch) });
+  const change = (patch: Partial<Omit<EntrySection, 'id' | 'kind'>>) =>
+    void updateView(savedView.id, { sections: withSection<'entries'>(savedView, section.id, patch) });
   // An emptied rule is no rule: the section then shows every category or tag.
   const setRule = (key: 'categories' | 'tags', ids: string[]) => {
     const { [key]: _dropped, ...rest } = section.filter;
@@ -291,7 +549,7 @@ function SectionCard({ savedView, section }: { savedView: View; section: ViewSec
   }));
 
   return (
-    <section className="view-section-card panel" aria-label={t('views.section')}>
+    <>
       <SectionRow label={t('views.filterCategories')}>
         {shown.map((c) => (
           <span key={c.id} className={`${CHIP_CLASS} view-chip--on`}>
@@ -362,7 +620,7 @@ function SectionCard({ savedView, section }: { savedView: View; section: ViewSec
         />
         <p className="w-full text-xs text-subtle">{t('views.infoLineHint')}</p>
       </SectionRow>
-    </section>
+    </>
   );
 }
 

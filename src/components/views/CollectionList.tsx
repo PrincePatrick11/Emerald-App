@@ -13,6 +13,7 @@ import { useSessionState } from '../../store/sessionStore';
 import { useUIStore, type GroupingMode, type ListPrefs, type SortMode, type ViewMode } from '../../store/uiStore';
 import type { CollectionId } from '../../lib/modules';
 import type { ActiveView } from '../../types';
+import { chipSelection, type CollectionFilter } from './collectionFilters';
 
 /**
  * One collection's working state: view, sorting and grouping (per vault, through
@@ -42,24 +43,25 @@ export function useCollectionState(id: CollectionId) {
 
 type CollectionState = ReturnType<typeof useCollectionState>;
 
-/** A filter value of a collection: a chip in the sidebar and the test behind it. */
-interface CollectionChip<T> {
-  value: string;
-  label: string;
-  emoji?: string;
-  /** A small icon instead of an emoji (a priority's flag, a tag's colour). */
-  icon?: ReactNode;
-  /** Shown on hover, for a label that is short on purpose. */
-  hint?: string;
-  test: (item: T) => boolean;
+/** The sorts a collection offers, by what its items have. */
+function sortModesOf({ manualOrder, date, count, due }: { manualOrder?: boolean; date?: boolean; count?: boolean; due?: boolean }): SortMode[] {
+  return [
+    ...(manualOrder ? ['manual' as const] : []),
+    ...(date ? ['date_desc' as const, 'date_asc' as const] : []),
+    'alpha_asc', 'alpha_desc',
+    ...(count ? ['count_desc' as const] : []),
+    ...(due ? ['due_asc' as const] : []),
+  ];
 }
 
-/** One filter list in the sidebar: an item passes if it matches any of the
- *  selected chips — or, with `match: 'all'`, every one (pictures with all the chosen tags). */
-interface CollectionFilter<T> {
-  label: string;
-  chips: CollectionChip<T>[];
-  match?: 'any' | 'all';
+/**
+ * The saved sort of a collection if it offers it, else the first one it offers
+ * — another version's or another collection's habit. Shared with the
+ * collection sections of a view's page, which follow the collection's sort.
+ */
+export function offeredSort(saved: SortMode, offers: Parameters<typeof sortModesOf>[0]): SortMode {
+  const modes = sortModesOf(offers);
+  return modes.includes(saved) ? saved : modes[0];
 }
 
 /**
@@ -173,13 +175,7 @@ export default function CollectionList<T extends object>({
   const [ctxMenu, setCtxMenu] = useState<{ key: string; item: T; x: number; y: number } | null>(null);
   const { prefs, setPrefs, search, setSearch, query, filter: selected, setFilter, reset } = state;
 
-  const sortModes: SortMode[] = [
-    ...(manualOrder ? ['manual' as const] : []),
-    ...(itemDate ? ['date_desc' as const, 'date_asc' as const] : []),
-    'alpha_asc', 'alpha_desc',
-    ...(itemCount ? ['count_desc' as const] : []),
-    ...(itemDue ? ['due_asc' as const] : []),
-  ];
+  const sortModes = sortModesOf({ manualOrder, date: !!itemDate, count: !!itemCount, due: !!itemDue });
   const viewOptions: { value: ViewMode; label: string }[] = listOnly ? [{ value: 'list', label: t('listView.list') }] : [
     { value: 'list', label: t('listView.list') },
     { value: 'cards', label: t('listView.cards') },
@@ -197,22 +193,9 @@ export default function CollectionList<T extends object>({
     ? narrowed.filter((item) => itemTitle(item).toLowerCase().includes(query) || !!matchesSearch?.(item, query))
     : narrowed;
   const filterLists = !filter ? [] : Array.isArray(filter) ? filter : [filter];
-  // A selected chip that no longer exists filters nothing.
-  const activeIn = (list: CollectionFilter<T>) => list.chips.filter((chip) => selected.includes(chip.value));
-  const passes = (list: CollectionFilter<T>, item: T) => {
-    const active = activeIn(list);
-    if (!active.length) return true;
-    return list.match === 'all' ? active.every((chip) => chip.test(item)) : active.some((chip) => chip.test(item));
-  };
-  const activeChipCount = filterLists.reduce((n, list) => n + activeIn(list).length, 0);
-  const activeFilterCount = activeChipCount + (extraFilter?.active ?? 0);
-  const filtered = activeChipCount
-    ? searched.filter((item) => filterLists.every((list) => passes(list, item)))
-    : searched;
-  // Each list counts under the others, not under itself: its numbers stay put
-  // while you select and deselect within it.
-  const baseFor = (list: CollectionFilter<T>) =>
-    searched.filter((item) => filterLists.every((other) => other === list || passes(other, item)));
+  const chips = chipSelection(filterLists, selected);
+  const activeFilterCount = chips.active + (extraFilter?.active ?? 0);
+  const filtered = chips.active ? searched.filter(chips.passes) : searched;
   const sorted = sortItems(filtered, timeline ? 'date_desc' : sort, {
     date: itemDate ?? (() => ''),
     title: itemTitle,
@@ -301,21 +284,7 @@ export default function CollectionList<T extends object>({
       onClearAll: () => { setFilter([]); extraFilter?.clear(); },
       panelProps: {
         extra: extraFilter && { label: extraFilter.label, content: extraFilter.content(filtered.length) },
-        groups: filterLists.map((list) => {
-          const base = baseFor(list);
-          const values = new Set(list.chips.map((chip) => chip.value));
-          return {
-            label: list.label,
-            chips: list.chips.map((chip) => ({
-              value: chip.value, label: chip.label, emoji: chip.emoji, icon: chip.icon, hint: chip.hint, count: base.filter(chip.test).length,
-            })),
-            selected: selected.filter((v) => values.has(v)),
-            onToggle: (v: string) => setFilter((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v])),
-            // "All" clears this list only.
-            onAll: () => setFilter((prev) => prev.filter((v) => !values.has(v))),
-            allCount: base.length,
-          };
-        }),
+        groups: chips.groups(searched, setFilter),
       },
     } : undefined,
     items: shown,

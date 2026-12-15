@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { View } from '../types';
+import type { EntrySection, View } from '../types';
 
 const db = vi.hoisted(() => ({
   fail: false,
@@ -16,7 +16,7 @@ import { useSaveNoticeStore } from './saveNoticeStore';
 function savedView(id: string, position: number): View {
   return {
     id, name: id, icon: '', color: null, description: '', in_rail: true, is_start: id === 'a', position,
-    sections: [{ id: 's0', kind: 'entries', title: '', filter: {}, sort: { by: 'updated', dir: 'desc' }, display: {} as View['sections'][number]['display'] }],
+    sections: [{ id: 's0', kind: 'entries', title: '', filter: {}, sort: { by: 'updated', dir: 'desc' }, display: {} as EntrySection['display'] }],
     created_at: '', updated_at: '', deleted_at: null,
   };
 }

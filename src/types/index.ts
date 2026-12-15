@@ -91,13 +91,10 @@ export interface ViewDisplay {
 }
 
 /**
- * One part of a view: a selection of entries (which ones, in which order, how
- * they are drawn). A view consists of sections; for now the interface shows
- * one, later pages put several below each other. `kind` names what the
- * section shows — today always entries; a section showing a collection
- * comes with its own kind.
+ * One part of a view that shows entries: which ones, in which order, how
+ * they are drawn. A view consists of sections, below each other on its page.
  */
-export interface ViewSection {
+export interface EntrySection {
   id: string;
   kind: 'entries';
   /** Its heading on a page of several sections; empty = none. */
@@ -107,6 +104,33 @@ export interface ViewSection {
   /** How the section draws its entries: layout, grouping, info line. */
   display: ViewDisplay;
 }
+
+/** The collections a section can show, each in its own collection's look. */
+export type SectionCollection = 'tasks' | 'tags' | 'images';
+
+/**
+ * One part of a view that shows a collection — the tasks, the tags, the
+ * pictures — in that collection's own order and rows or cards.
+ */
+export interface CollectionSection {
+  id: string;
+  kind: 'collection';
+  title: string;
+  collection: SectionCollection;
+  /** Rows or cards; the tasks only have rows. */
+  view: 'list' | 'cards';
+  /** Tasks: only those not done yet. */
+  openOnly: boolean;
+  /**
+   * The chips chosen from the collection's own filter lists, by their values
+   * (`tag:<id>`, `cat:<id>`, `prio:high` …): what the collection's filter menu
+   * would select. A value whose chip is gone filters nothing.
+   */
+  filter: string[];
+}
+
+/** One part of a view: entries by a selection, or a collection. */
+export type ViewSection = EntrySection | CollectionSection;
 
 /**
  * A row of `views`: a page of one or more sections, with name, icon and

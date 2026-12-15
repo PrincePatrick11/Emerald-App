@@ -1,22 +1,16 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Trash2 } from 'lucide-react';
 import { TAG_COLORS, TAG_NAME_TAKEN, randomTagColor, useTagStore } from '../../store/tagStore';
 import { useEntryStore } from '../../store/entryStore';
 import { useUIStore } from '../../store/uiStore';
-import { useTemplateStore } from '../../store/templateStore';
-import { useImageStore } from '../../store/imageStore';
-import { useTaskStore } from '../../store/taskStore';
-import { useViewStore } from '../../store/viewStore';
-import { viewLabel, viewTagIds } from '../../lib/views';
 import { useUndoStore } from '../../store/undoStore';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { useDeepLink } from '../../hooks/useDeepLink';
 import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { useEntryItems, useEntryRows } from '../../hooks/useEntryRows';
-import { useEntriesByTag } from '../../hooks/useEntriesByTag';
 import { TAG_ENTRY_DATE } from '../../lib/tagEntries';
 import { generateId, listOf } from '../../lib/helpers';
 import { AUX_VIEWS } from '../../lib/modules';
@@ -27,12 +21,13 @@ import InlineNameEditor from '../ui/InlineNameEditor';
 import ModuleCounts from '../ui/ModuleCounts';
 import type { Tag } from '../../types';
 import CollectionList, { useCollectionState } from './CollectionList';
+import { tagFilters, useTagUsage } from './collectionFilters';
 
 /** Creating and renaming exclude each other — one state instead of two. */
 type FormState = { mode: 'add' } | { mode: 'rename'; id: string };
 
 /** A tag's colour dot; with `onPick`, a click opens the palette. */
-function TagColorDot({ color, onPick }: { color: string; onPick?: (color: string) => void }) {
+export function TagColorDot({ color, onPick }: { color: string; onPick?: (color: string) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
@@ -123,10 +118,7 @@ export default function TagsView() {
   const setTagEntriesPrefs = useUIStore((s) => s.setTagEntriesPrefs);
   const rows = useEntryRows({ dateField: TAG_ENTRY_DATE });
   const { render: renderEntry, menu: entryMenu } = useEntryItems(rows, entries);
-  const templates = useTemplateStore((s) => s.templates);
-  const images = useImageStore((s) => s.images);
-  const tasks = useTaskStore((s) => s.tasks);
-  const savedViews = useViewStore((s) => s.savedViews);
+  const tagUse = useTagUsage();
   const state = useCollectionState('tags');
   const { query } = state;
   const { isCollapsed, toggle, expand } = useCollapsedSet('tags', { defaultCollapsed: true });
@@ -150,36 +142,7 @@ export default function TagsView() {
     },
   });
 
-  /** Tag ID → tagged entries, in the chosen order (shared with the tag window). */
-  const itemsByTag = useEntriesByTag();
-
-  /** Tag IDs some template carries. A tag used only there is not unused. */
-  const templateTags = useMemo(() => new Set(templates.flatMap((tpl) => tpl.tags)), [templates]);
-  /** Tag IDs some picture of "Images" carries: such a tag is not unused either. */
-  const imageTags = useMemo(() => new Set(images.flatMap((image) => image.tags)), [images]);
-  /** Tag IDs some task carries: such a tag is not unused either. */
-  const taskTags = useMemo(() => new Set(tasks.flatMap((task) => task.tags)), [tasks]);
-
-  /** Tag ID → names of the views whose filter names it. */
-  const viewsByTag = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const d of savedViews) {
-      for (const tagId of viewTagIds(d)) {
-        const names = map.get(tagId);
-        if (names) names.push(viewLabel(t, d));
-        else map.set(tagId, [viewLabel(t, d)]);
-      }
-    }
-    return map;
-  }, [savedViews, t]);
-
-  const usage = (tag: Tag) => itemsByTag.get(tag.id)?.length ?? 0;
-  const inEntries = (tag: Tag) => usage(tag) > 0;
-  const inTemplates = (tag: Tag) => templateTags.has(tag.id);
-  const inImages = (tag: Tag) => imageTags.has(tag.id);
-  const inTasks = (tag: Tag) => taskTags.has(tag.id);
-  const inViews = (tag: Tag) => viewsByTag.has(tag.id);
-  const unused = (tag: Tag) => !inEntries(tag) && !inTemplates(tag) && !inImages(tag) && !inTasks(tag) && !inViews(tag);
+  const { itemsByTag, viewsByTag, usage, inEntries, inTemplates, inImages, inTasks, inViews, unused } = tagUse;
 
   /** The places a tag without entries is used, as a sentence part: "templates, images". `hint` names the views. */
   const placesOf = (tag: Tag, hint: boolean) => {
@@ -342,14 +305,7 @@ export default function TagsView() {
         itemCount={usage}
         // A tag is found by its name or by the titles of the entries under it.
         matchesSearch={(tag, q) => (itemsByTag.get(tag.id) ?? []).some((e) => e.title.toLowerCase().includes(q))}
-        filter={{
-          label: t('tags.usage'),
-          chips: [
-            { value: 'entries', label: t('tags.inEntries'), test: inEntries },
-            { value: 'elsewhere', label: t('tags.onlyElsewhereFilter'), hint: t('tags.onlyElsewhereHint'), test: (tag) => !inEntries(tag) && !unused(tag) },
-            { value: 'unused', label: t('tags.unusedFilter'), test: unused },
-          ],
-        }}
+        filter={tagFilters(t, tagUse)}
         describe={(tag) => ({
           icon: <TagColorDot color={tag.color} />,
           title: tag.name,

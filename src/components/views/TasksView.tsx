@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarCheck, CalendarClock, CalendarOff, CalendarRange, CalendarX,
-  CheckSquare, Flag, FolderOpen, Link2, List, Pencil, Plus, Square, Trash2, type LucideIcon,
+  CalendarClock, CheckSquare, FolderOpen, Link2, List, Pencil, Plus, Square, Trash2,
 } from 'lucide-react';
 import { useTaskStore, setOpenTaskId, clearOpenTaskId } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
-import { useTagMap, visibleTags } from '../../store/tagStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
 import { useSessionState } from '../../store/sessionStore';
 import type { GroupingMode, SortMode } from '../../store/uiStore';
@@ -14,12 +12,10 @@ import type { ListGroup } from '../ui/ListPage';
 import { hasOwnTitle } from '../../lib/entryTitle';
 import { TASKS_VIEW } from '../../lib/modules';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
-import { categoriesUsedBy, categoryLabel, hasUncategorized } from '../../lib/categories';
+import { categoriesUsedBy, categoryLabel } from '../../lib/categories';
 import { groupByCategory, UNCATEGORIZED_KEY } from '../../lib/groupBy';
 import { sortItems } from '../../lib/sortItems';
-import {
-  DUE_GROUPS, currentDueFrame, dueGroupOf, groupByDue, PRIORITIES_HIGH_FIRST, TASK_PRIORITY_COLORS, type DueGroup,
-} from '../../lib/tasks';
+import { DUE_GROUPS, currentDueFrame, dueGroupOf, groupByDue, type DueGroup } from '../../lib/tasks';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useDeepLink } from '../../hooks/useDeepLink';
@@ -29,29 +25,16 @@ import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import { LinkPickerModal } from '../editors/text';
 import CollectionList, { useCollectionState } from './CollectionList';
+import { CATEGORY_CHIP } from '../../lib/views';
+import { TASK_DUE, useTaskFilters } from './collectionFilters';
 import TaskRow, { type TaskRowContext } from './TaskRow';
 import TaskDialog, { type TaskDialogTarget } from './TaskDialog';
 import type { Task } from '../../types';
 
 const SHOW_COMPLETED_FLAG = 'tasks-show-completed';
 
-/** Filter chip values, one prefix per list — the lists share one selection. */
-const CATEGORY = 'cat:';
-const PRIORITY = 'prio:';
-const TAG = 'tag:';
-const DUE = 'due:';
-
-const DUE_ICONS: Record<DueGroup, LucideIcon> = {
-  overdue: CalendarX,
-  today: CalendarCheck,
-  thisWeek: CalendarRange,
-  later: CalendarClock,
-  none: CalendarOff,
-  done: CheckSquare,
-};
-
 /** Collapse keys of the due groups, beside the category IDs in the same set. */
-const dueKey = (group: DueGroup) => `${DUE}${group}`;
+const dueKey = (group: DueGroup) => TASK_DUE + group;
 
 /**
  * The Tasks module: its top-level tasks as a collection (`CollectionList`)
@@ -68,7 +51,6 @@ export default function TasksView() {
   const addLink = useTaskStore((s) => s.addLink);
   const categories = useCategoryStore((s) => s.categories);
   const getCategory = useCategoryStore((s) => s.getCategory);
-  const tagMap = useTagMap();
 
   // "Show completed" is a preference like the view, not a filter: per vault,
   // left alone by a reset.
@@ -122,8 +104,8 @@ export default function TasksView() {
     // Only a chip the sidebar shows counts: a selection whose chip went away (its
     // last task ticked or moved) filters nothing and must not pick the category.
     const shownChips = new Set(categoryFilter.chips.map((chip) => chip.value));
-    const chosen = state.filter.filter((v) => v.startsWith(CATEGORY) && shownChips.has(v));
-    const categoryId = chosen.length === 1 && chosen[0] !== CATEGORY + UNCATEGORIZED_KEY ? chosen[0].slice(CATEGORY.length) : null;
+    const chosen = state.filter.filter((v) => v.startsWith(CATEGORY_CHIP) && shownChips.has(v));
+    const categoryId = chosen.length === 1 && chosen[0] !== CATEGORY_CHIP + UNCATEGORIZED_KEY ? chosen[0].slice(CATEGORY_CHIP.length) : null;
     setDialog({ mode: 'new', init: { category_id: categoryId } });
   };
 
@@ -156,7 +138,7 @@ export default function TasksView() {
     state.setSearch('');
     const root = reveal(task);
     const key = categoryKey(root);
-    state.setFilter(key === UNCATEGORIZED_KEY ? [] : [CATEGORY + key]);
+    state.setFilter(key === UNCATEGORIZED_KEY ? [] : [CATEGORY_CHIP + key]);
   };
 
   // The rail's plus opened this view to create a task.
@@ -205,54 +187,8 @@ export default function TasksView() {
   // ── The filter lists ───────────────────────────────────────────────
 
   const usedCategories = categoriesUsedBy(categories, roots);
-  const usedTags = visibleTags([...new Set(roots.flatMap((task) => task.tags))], tagMap)
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const categoryFilter = {
-    label: t('filters.category'),
-    chips: [
-      ...usedCategories.map((c) => ({
-        value: CATEGORY + c.id, label: categoryLabel(t, c), emoji: c.emoji, test: (task: Task) => task.category_id === c.id,
-      })),
-      ...(hasUncategorized(categories, roots) ? [{
-        value: CATEGORY + UNCATEGORIZED_KEY, label: t('categories.uncategorized'), emoji: '📄',
-        test: (task: Task) => categoryKey(task) === UNCATEGORIZED_KEY,
-      }] : []),
-    ],
-  };
-  const filter = [
-    categoryFilter,
-    {
-      label: t('tasks.filter.priority'),
-      chips: PRIORITIES_HIGH_FIRST.map((p) => ({
-        value: PRIORITY + p,
-        label: t('tasks.priority.' + p),
-        // The one coloured icon of the filter lists, on purpose: the flag looks as on the task.
-        icon: <Flag size={14} className={TASK_PRIORITY_COLORS[p]} />,
-        test: (task: Task) => task.priority === p,
-      })),
-    },
-    {
-      label: t('filters.tags'),
-      chips: usedTags.map((tag) => ({
-        value: TAG + tag.id,
-        label: tag.name,
-        icon: <span className="block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: tag.color }} />,
-        test: (task: Task) => task.tags.includes(tag.id),
-      })),
-    },
-    {
-      label: t('tasks.dueDate'),
-      chips: DUE_GROUPS.filter((g) => g !== 'done' || showCompleted).map((g) => {
-        const Icon = DUE_ICONS[g];
-        return {
-          value: DUE + g,
-          label: t('tasks.due.' + g),
-          icon: <Icon size={14} />,
-          test: (task: Task) => dueGroupOf(task, frame) === g,
-        };
-      }),
-    },
-  ];
+  const filter = useTaskFilters(roots, showCompleted, frame);
+  const [categoryFilter] = filter; // the category list, first by `useTaskFilters`' contract
 
   // ── The list ───────────────────────────────────────────────────────
 

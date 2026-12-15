@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { activeConditions, filterCanMatch, matchesFilter, parseViewFilter, parseViewSort, showsEverything, sortModeOf, viewEntries } from './views';
+import {
+  activeConditions, filterCanMatch, isCompositePage, mainSection, mapCollectionChips, matchesFilter, newSection, parseViewFilter, parseViewSections,
+  parseViewSort, showsEverything, sortModeOf, viewEntries, viewEntriesOfSections,
+} from './views';
 import { serializeBlocks } from './blocks/blockHtml';
 import type { Entry } from '../types';
 import type { ConditionTree, ValueCondition } from './blocks/valueConditions';
@@ -148,5 +151,52 @@ describe('conditions and sorts on block values', () => {
     expect(parseViewSort({ by: 'block', key: 'sigil.targetDate', dir: 'asc' })).toEqual({ by: 'block', key: 'sigil.targetDate', dir: 'asc' });
     expect(parseViewSort({ by: 'block', dir: 'asc' })).toEqual({ by: 'updated', dir: 'asc' });
     expect(sortModeOf({ by: 'block', key: 'x', dir: 'asc' })).toBe('manual');
+  });
+});
+
+describe('sections of a view', () => {
+  it('reads a collection section with its look, "open only" and chips — and drops a kind it does not know', () => {
+    const sections = parseViewSections(JSON.stringify([
+      { id: 'a', kind: 'entries', title: 'Sigils', filter: { categories: ['c1'] } },
+      { id: 'b', kind: 'collection', collection: 'images', view: 'cards', filter: ['tag:t1', 3, 'tag:t1'] },
+      { id: 'c', kind: 'collection', collection: 'tasks', view: 'cards', openOnly: false },
+      { id: 'd', kind: 'collection', collection: 'calendar' },
+      { id: 'e', kind: 'chart' },
+    ]));
+    expect(sections.map((section) => section.id)).toEqual(['a', 'b', 'c']);
+    expect(sections[1]).toEqual({ id: 'b', kind: 'collection', title: '', collection: 'images', view: 'cards', openOnly: true, filter: ['tag:t1'] });
+    // The tasks have no cards.
+    expect(sections[2]).toMatchObject({ view: 'list', openOnly: false, filter: [] });
+  });
+
+  it('is the plain list with one entries section, a page otherwise', () => {
+    expect(isCompositePage({ sections: [newSection('a')] })).toBe(false);
+    expect(isCompositePage({ sections: [newSection('a'), newSection('b')] })).toBe(true);
+    const tasksOnly = parseViewSections([{ id: 'x', kind: 'collection', collection: 'tasks' }]);
+    expect(isCompositePage({ sections: tasksOnly })).toBe(true);
+    expect(mainSection({ sections: tasksOnly })).toBeUndefined();
+  });
+
+  it('shows the entries of all its entry sections, each once, in the order of the first', () => {
+    const entries = [
+      { ...entry('c1', []), id: 'a', title: 'A', updated_at: '1', entry_number: 1 },
+      { ...entry('c2', ['t1']), id: 'b', title: 'B', updated_at: '2', entry_number: 2 },
+      { ...entry(null, []), id: 'c', title: 'C', updated_at: '3', entry_number: 3 },
+    ] as unknown as Entry[];
+    const both = { categories: new Set(['c1', 'c2']), tags: new Set(['t1']) };
+    const first = newSection('s1', { filter: { categories: ['c1', 'c2'] }, sort: { by: 'title', dir: 'desc' } });
+    const second = newSection('s2', { filter: { tags: ['t1'] } });
+    expect(viewEntriesOfSections(entries, [first, second], both).map((e) => e.id)).toEqual(['b', 'a']);
+    expect(viewEntriesOfSections(entries, [], both)).toEqual([]);
+  });
+
+  it('carries the tag and category IDs of a collection section\'s chips into another vault', () => {
+    const [section] = parseViewSections([{ id: 'x', kind: 'collection', collection: 'tasks', filter: ['tag:t1', 'cat:c1', 'cat:gone', 'prio:high', 'tag:t2'] }]);
+    if (section.kind !== 'collection') throw new Error('a collection section');
+    const mapped = mapCollectionChips(section, {
+      tag: (id) => (id === 't1' ? 'T1' : id === 't2' ? 'T1' : null),
+      category: (id) => (id === 'c1' ? 'C1' : null),
+    });
+    expect(mapped.filter).toEqual(['tag:T1', 'cat:C1', 'prio:high']);
   });
 });

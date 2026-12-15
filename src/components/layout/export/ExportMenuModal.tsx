@@ -24,7 +24,7 @@ import { valueScope } from '../../../store/entryViews';
 import { useVaultStore } from '../../../store/vaultStore';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { categoryLabel } from '../../../lib/categories';
-import { mainSection, viewLabel } from '../../../lib/views';
+import { entrySections, viewLabel } from '../../../lib/views';
 import { displayTitle } from '../../../lib/entryTitle';
 import { exportFilename, safeFileBase } from '../../../lib/helpers';
 import { IMAGE_MODES, type ImageMode } from '../../../lib/emerald/manifest';
@@ -106,7 +106,11 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const typography = exportTypography(prefs, { font: appearance.editorFont, size: appearance.editorFontSize });
 
   // ── A collective export's entries ──
-  const savedView = viewOrStart(savedViews, prefs.viewId || undefined);
+  // A view of collections only holds no entries: the first view that has some instead.
+  const remembered = viewOrStart(savedViews, prefs.viewId || undefined);
+  const savedView = remembered && entrySections(remembered).length
+    ? remembered
+    : savedViews.find((d) => entrySections(d).length);
   // Remembered categories and tags that are gone since drop out, here and in the controls.
   const liveCategories = useMemo(() => new Set(categories.map((c) => c.id)), [categories]);
   const liveTags = useMemo(() => new Set(tags.map((tag) => tag.id)), [tags]);
@@ -114,15 +118,16 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
     () => liveFilter(prefs.filter, liveCategories, liveTags),
     [prefs.filter, liveCategories, liveTags],
   );
-  const filter = s.source === 'filter' ? freeFilter(ownFilter) : (savedView ? mainSection(savedView).filter : {});
+  // A view's entries are those of all its entry sections; a page of collections only has none.
+  const filters = s.source === 'filter' ? [freeFilter(ownFilter)] : (savedView ? entrySections(savedView).map((section) => section.filter) : [{}]);
   const range = useMemo(() => periodRange(prefs.period, prefs.from, prefs.to), [prefs.period, prefs.from, prefs.to]);
   const bulkList = useMemo(
     () => (scope === 'bulk' && !range.invalid
       // A view's conditions on block values count as in the view.
-      ? bulkEntries(entries, filter, range, s.order, { categories: liveCategories, tags: liveTags, values: valueScope(entries, definitions) })
+      ? bulkEntries(entries, filters, range, s.order, { categories: liveCategories, tags: liveTags, values: valueScope(entries, definitions) })
       : []),
-    // `filter` is rebuilt every render; its parts are what counts.
-    [scope, entries, range, s.order, liveCategories, liveTags, definitions, JSON.stringify(filter)],
+    // `filters` is rebuilt every render; its parts are what counts.
+    [scope, entries, range, s.order, liveCategories, liveTags, definitions, JSON.stringify(filters)],
   );
   const isOut = (id: string) => advanced && excluded.has(id);
 
@@ -286,7 +291,8 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
           {sourceToggle}
           <FieldDropdown
             value={savedView?.id ?? ''}
-            options={savedViews.map((d) => ({ value: d.id, label: viewLabel(t, d) }))}
+            // A view of collections only holds no entries to export.
+            options={savedViews.filter((d) => entrySections(d).length).map((d) => ({ value: d.id, label: viewLabel(t, d) }))}
             onChange={(viewId) => { update({ viewId }); setExcluded(new Set()); }}
             ariaLabel={t('exportMenu.view')}
           />

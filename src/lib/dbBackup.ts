@@ -52,7 +52,8 @@ import { isTaskPriority, type Language } from '../types';
 import {
   BUILTIN_TEMPLATE_IDS, isTemplateId, templateToRow,
 } from './blocks/templates';
-import { parseViewSections, viewCategoryIds } from './views';
+import { mapCollectionChips, parseViewSections, viewCategoryIds } from './views';
+import { UNCATEGORIZED_KEY } from './groupBy';
 import { fromRow } from './row';
 import { ICON_FIELDS, IMAGE_FIELDS, STARTER_CATEGORY_IDS, imageColumns, storedImageName, storedImageNamesIn } from './schema';
 import { iconFileNames, plausibleEmoji } from './icons';
@@ -258,9 +259,11 @@ async function importTagsAndRemap(
   // The views' tag filters name the same tags.
   const views = d.views?.map((row) => {
     if (typeof row !== 'object' || row === null) return row;
-    const sections = parseViewSections(row.sections).map((section) => (section.filter.tags
-      ? { ...section, filter: { ...section.filter, tags: localIds(section.filter.tags) } }
-      : section));
+    const sections = parseViewSections(row.sections).map((section) => {
+      // A collection's chips name tags as `tag:<id>`; its categories are the category step's.
+      if (section.kind === 'collection') return mapCollectionChips(section, { tag: (id) => localIds([id])[0] ?? null, category: (id) => id });
+      return section.filter.tags ? { ...section, filter: { ...section.filter, tags: localIds(section.filter.tags) } } : section;
+    });
     return { ...row, sections };
   });
   return {
@@ -1529,6 +1532,17 @@ async function importViews(
     if (local.has(raw.id) || (raw.deleted_at == null && localNames.has(nameKey(raw.name)))) continue;
     const row = fromRow.view(raw);
     const sections = row.sections.map((section) => {
+      if (section.kind === 'collection') {
+        // Its tag chips were remapped with the tags; "No category" is no category's ID and stays.
+        return mapCollectionChips(section, {
+          tag: (id) => id,
+          category: (id) => {
+            if (id === UNCATEGORIZED_KEY) return id;
+            const local = catMap.get(id) ?? id;
+            return categories.has(local) ? local : null;
+          },
+        });
+      }
       const mapped = section.filter.categories?.map((id) => catMap.get(id) ?? id).filter((id) => categories.has(id));
       const blocks = linkId && section.filter.blocks && mapTreeConditions(section.filter.blocks, (c) => {
         const arg = c.op === 'linksTo' && typeof c.arg === 'object' ? c.arg : undefined;

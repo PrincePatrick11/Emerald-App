@@ -65,7 +65,10 @@ function useGroups(): Group[] {
   };
 
   const groups: Group[] = savedViews.flatMap((d) => {
-    const rule = mainSection(d).filter.categories;
+    const main = mainSection(d);
+    // A page of collections only has no entries to make.
+    if (!main) return [];
+    const rule = main.filter.categories;
     // A category rule with none left alive matches nothing: no entry could be made there.
     const tiles = rule?.length
       ? categories.filter((c) => rule.includes(c.id)).map((c) => entryTile(d, c))
@@ -73,7 +76,7 @@ function useGroups(): Group[] {
     return tiles.length ? [{ key: d.id, title: viewLabel(t, d), icon: <ViewGlyph savedView={d} size={14} />, tiles }] : [];
   });
 
-  const shownSomewhere = new Set(savedViews.flatMap((d) => mainSection(d).filter.categories ?? []));
+  const shownSomewhere = new Set(savedViews.flatMap((d) => mainSection(d)?.filter.categories ?? []));
   const inNoView = categories.filter((c) => !shownSomewhere.has(c.id));
   if (all && inNoView.length) {
     groups.push({ key: 'more-categories', title: t('createItem.moreCategories'), tiles: inNoView.map((c) => entryTile(all, c)) });

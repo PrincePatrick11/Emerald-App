@@ -17,7 +17,7 @@
  */
 import type { TFunction } from 'i18next';
 import type {
-  View, ViewDisplay, ViewFilter, ViewSection, ViewSort, Entry,
+  CollectionSection, EntrySection, SectionCollection, View, ViewDisplay, ViewFilter, ViewSection, ViewSort, Entry,
 } from '../types';
 import type { SortMode } from '../store/uiStore';
 import type { BlockValueOffer } from './blocks/blockType';
@@ -94,9 +94,48 @@ export function parseViewDisplay(raw: unknown): ViewDisplay {
 const MAX_SECTIONS = 50;
 
 /** A fresh section: every entry, newest change first, as a list. */
-export function newSection(id: string, init: Partial<Omit<ViewSection, 'id' | 'kind'>> = {}): ViewSection {
+export function newSection(id: string, init: Partial<Omit<EntrySection, 'id' | 'kind'>> = {}): EntrySection {
   return { id, kind: 'entries', title: '', filter: {}, sort: DEFAULT_SORT, display: DEFAULT_DISPLAY, ...init };
 }
+
+export const SECTION_COLLECTIONS: readonly SectionCollection[] = ['tasks', 'tags', 'images'];
+
+/** A fresh section showing a collection: as a list, the tasks only those still open. */
+export function newCollectionSection(id: string, collection: SectionCollection): CollectionSection {
+  return { id, kind: 'collection', title: '', collection, view: 'list', openOnly: true, filter: [] };
+}
+
+/** The chip prefixes that carry an ID: a tag's (tasks, pictures) and a category's (tasks). */
+export const TAG_CHIP = 'tag:';
+export const CATEGORY_CHIP = 'cat:';
+
+/** A collection section's chosen chips from JSON: strings only, each once. */
+function chipValues(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.slice(0, MAX_FILTER_IDS).filter((v): v is string => typeof v === 'string' && v !== '' && v.length <= 200))];
+}
+
+/**
+ * A collection section's chips with the tag and category IDs in them
+ * (`tag:<id>`, `cat:<id>`) carried over to another vault's — `null` drops the
+ * chip. The import's rewrite of a view's filters.
+ */
+export function mapCollectionChips(
+  section: CollectionSection,
+  map: { tag: (id: string) => string | null; category: (id: string) => string | null },
+): CollectionSection {
+  const filter = section.filter.flatMap((value) => {
+    const prefix = [TAG_CHIP, CATEGORY_CHIP].find((p) => value.startsWith(p));
+    if (!prefix) return [value];
+    const id = value.slice(prefix.length);
+    const local = prefix === TAG_CHIP ? map.tag(id) : map.category(id);
+    return local === null ? [] : [prefix + local];
+  });
+  return { ...section, filter: [...new Set(filter)] };
+}
+
+/** How many items a section shows on a page of several, before "Show all". */
+export const SECTION_LIMIT = 10;
 
 /**
  * The sections from JSON (row or backup). A section of a kind this version
@@ -111,14 +150,30 @@ export function parseViewSections(raw: unknown): ViewSection[] {
   const sections: ViewSection[] = [];
   list.forEach((item, i) => {
     const row = asRecord(item);
-    if (row.kind !== 'entries') return;
+    const isCollection = row.kind === 'collection' && SECTION_COLLECTIONS.includes(row.collection as SectionCollection);
+    if (row.kind !== 'entries' && !isCollection) return;
     let id = typeof row.id === 'string' && /^[\w-]{1,100}$/.test(row.id) ? row.id : `s${i}`;
     if (seen.has(id)) id = `${id}-${i}`;
     seen.add(id);
+    const title = typeof row.title === 'string' ? row.title.slice(0, 200) : '';
+    if (isCollection) {
+      const collection = row.collection as SectionCollection;
+      sections.push({
+        id,
+        kind: 'collection',
+        title,
+        collection,
+        // The tasks have no cards.
+        view: row.view === 'cards' && collection !== 'tasks' ? 'cards' : 'list',
+        openOnly: row.openOnly !== false,
+        filter: chipValues(row.filter),
+      });
+      return;
+    }
     sections.push({
       id,
       kind: 'entries',
-      title: typeof row.title === 'string' ? row.title.slice(0, 200) : '',
+      title,
       filter: parseViewFilter(row.filter),
       sort: parseViewSort(row.sort),
       display: parseViewDisplay(row.display),
@@ -127,19 +182,42 @@ export function parseViewSections(raw: unknown): ViewSection[] {
   return sections.length ? sections : [newSection('s0')];
 }
 
-/** The section the interface shows and edits for now: the first. */
-export function mainSection(savedView: Pick<View, 'sections'>): ViewSection {
-  return savedView.sections[0];
+/** A view's sections that show entries, in their order. */
+export function entrySections(savedView: Pick<View, 'sections'>): EntrySection[] {
+  return savedView.sections.filter((section): section is EntrySection => section.kind === 'entries');
 }
 
-/** The view with its first section changed. */
-export function withMainSection(savedView: Pick<View, 'sections'>, patch: Partial<Omit<ViewSection, 'id' | 'kind'>>): ViewSection[] {
-  const [first, ...rest] = savedView.sections;
-  return [{ ...first, ...patch }, ...rest];
+/**
+ * The section that speaks for the view's entries where only one can: the
+ * first that shows entries. Its sort orders the left list, its first category
+ * and tag go to a new entry. `undefined` on a page of collections only.
+ */
+export function mainSection(savedView: Pick<View, 'sections'>): EntrySection | undefined {
+  return entrySections(savedView)[0];
+}
+
+/** Is the view a page of several sections — or of a collection alone — rather than the plain list of one selection? */
+export function isCompositePage(savedView: Pick<View, 'sections'>): boolean {
+  return savedView.sections.length > 1 || savedView.sections[0]?.kind !== 'entries';
+}
+
+/** The view's sections with the one of ID `id` changed. */
+export function withSection<K extends ViewSection['kind']>(
+  savedView: Pick<View, 'sections'>,
+  id: string,
+  patch: Partial<Omit<Extract<ViewSection, { kind: K }>, 'id' | 'kind'>>,
+): ViewSection[] {
+  return savedView.sections.map((section) => (section.id === id ? { ...section, ...patch } as ViewSection : section));
+}
+
+/** The view with its first entries section changed — nothing when it has none. */
+export function withMainSection(savedView: Pick<View, 'sections'>, patch: Partial<Omit<EntrySection, 'id' | 'kind'>>): ViewSection[] {
+  const main = mainSection(savedView);
+  return main ? withSection<'entries'>(savedView, main.id, patch) : savedView.sections;
 }
 
 /** A section's sort; newest first by its date while there is none (a view that is gone). */
-export function viewSort(section: Pick<ViewSection, 'sort'> | undefined): ViewSort {
+export function viewSort(section: Pick<EntrySection, 'sort'> | undefined): ViewSort {
   return section?.sort ?? { by: viewDateField(section), dir: 'desc' };
 }
 
@@ -175,17 +253,17 @@ export function startViewOf(savedViews: readonly View[]): View | undefined {
 
 /** The category IDs a view's sections filter by, each once. */
 export function viewCategoryIds(savedView: Pick<View, 'sections'>): string[] {
-  return [...new Set(savedView.sections.flatMap((section) => section.filter.categories ?? []))];
+  return [...new Set(entrySections(savedView).flatMap((section) => section.filter.categories ?? []))];
 }
 
 /** The tag IDs a view's sections filter by, each once. */
 export function viewTagIds(savedView: Pick<View, 'sections'>): string[] {
-  return [...new Set(savedView.sections.flatMap((section) => section.filter.tags ?? []))];
+  return [...new Set(entrySections(savedView).flatMap((section) => section.filter.tags ?? []))];
 }
 
 /** Does one of the view's sections show every category (no category rule)? */
 export function viewShowsAllCategories(savedView: Pick<View, 'sections'>): boolean {
-  return savedView.sections.some((section) => !section.filter.categories);
+  return entrySections(savedView).some((section) => !section.filter.categories);
 }
 
 /**
@@ -193,7 +271,8 @@ export function viewShowsAllCategories(savedView: Pick<View, 'sections'>): boole
  * condition narrows nothing; with the catalog (`offers`) judged as the filter
  * judges it — one on a value no longer offered narrows to nothing.
  */
-export function showsEverything(section: Pick<ViewSection, 'filter'>, offers?: ReadonlyMap<string, BlockValueOffer>): boolean {
+export function showsEverything(section: Pick<EntrySection, 'filter'> | undefined, offers?: ReadonlyMap<string, BlockValueOffer>): boolean {
+  if (!section) return false;
   return !section.filter.categories && !section.filter.tags && activeConditions(section.filter, offers).length === 0;
 }
 
@@ -311,10 +390,26 @@ function sortByBlockValue(entries: Entry[], sort: Extract<ViewSort, { by: 'block
     .map(({ entry }) => entry);
 }
 
+/**
+ * The entries a view's sections show together, each once, in the order of the
+ * first: what the left list and everything else that asks for "the view's
+ * entries" sees. One section: exactly its entries.
+ */
+export function viewEntriesOfSections(
+  entries: readonly Entry[],
+  sections: readonly EntrySection[],
+  live: LiveIds,
+): Entry[] {
+  const [first, ...rest] = sections;
+  if (!first) return [];
+  if (!rest.length) return viewEntries(entries, first, live);
+  return viewEntries(entries.filter((e) => sections.some((section) => matchesFilter(e, section.filter, live))), { filter: {}, sort: first.sort }, live);
+}
+
 /** The entries a section shows, in its order. */
 export function viewEntries(
   entries: readonly Entry[],
-  section: Pick<ViewSection, 'filter' | 'sort'>,
+  section: Pick<EntrySection, 'filter' | 'sort'>,
   live: LiveIds,
 ): Entry[] {
   const shown = entries.filter((e) => matchesFilter(e, section.filter, live));
@@ -326,7 +421,7 @@ export function viewEntries(
  * its filter that still exists — `null` if it filters by none.
  */
 export function firstCategoryOf(
-  section: Pick<ViewSection, 'filter'> | undefined,
+  section: Pick<EntrySection, 'filter'> | undefined,
   existing: ReadonlySet<string>,
 ): string | null {
   return section?.filter.categories?.find((id) => existing.has(id)) ?? null;
@@ -338,7 +433,7 @@ export function firstCategoryOf(
  * would not pass the tag filter and vanish from the view it was made in.
  */
 export function firstTagOf(
-  section: Pick<ViewSection, 'filter'> | undefined,
+  section: Pick<EntrySection, 'filter'> | undefined,
   existing: ReadonlySet<string>,
 ): string | null {
   return section?.filter.tags?.find((id) => existing.has(id)) ?? null;
@@ -349,7 +444,7 @@ export function firstTagOf(
  * the left list and the entry page's header show: the creation date for a
  * view sorted by it, else "last changed".
  */
-export function viewDateField(section: Pick<ViewSection, 'sort'> | undefined): 'created' | 'updated' {
+export function viewDateField(section: Pick<EntrySection, 'sort'> | undefined): 'created' | 'updated' {
   return section?.sort.by === 'created' ? 'created' : 'updated';
 }
 

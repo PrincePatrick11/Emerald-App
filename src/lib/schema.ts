@@ -719,13 +719,32 @@ function rawSections(json: string | null): unknown[] | null {
 }
 
 /**
- * The IDs of one list of a raw section's filter (`categories`, `tags`). The
- * same reading as `parseViewFilter` in `lib/views.ts`, which this file does
- * not import; `null` when the filter has no such rule.
+ * A collection section's filter is a list of chips; those of a tag or a
+ * category carry its ID behind a prefix (`TAG_CHIP`, `CATEGORY_CHIP` in
+ * `lib/views.ts`, which this file does not import). "No category" is a
+ * bucket, not an ID.
+ */
+const CHIP_PREFIX = { tags: 'tag:', categories: 'cat:' } as const;
+const UNCATEGORIZED_CHIP = 'cat:__uncategorized__';
+
+/** Whether a chip names a row of `key`'s table. */
+function isIdChip(chip: unknown, key: 'categories' | 'tags'): chip is string {
+  return typeof chip === 'string' && chip.startsWith(CHIP_PREFIX[key]) && chip !== UNCATEGORIZED_CHIP;
+}
+
+/**
+ * The IDs of one list of a raw section's filter (`categories`, `tags`) — of
+ * an entries section's rule, or of a collection section's chips. The same
+ * reading as `parseViewFilter` in `lib/views.ts`, which this file does not
+ * import; `null` when the filter has no such rule.
  */
 function filterIds(section: unknown, key: 'categories' | 'tags'): string[] | null {
   if (!section || typeof section !== 'object') return null;
   const filter = (section as { filter?: unknown }).filter;
+  if (Array.isArray(filter)) {
+    const chips = filter.filter((chip) => isIdChip(chip, key));
+    return chips.length ? chips.map((chip) => chip.slice(CHIP_PREFIX[key].length)) : null;
+  }
   if (!filter || typeof filter !== 'object') return null;
   const ids = (filter as Record<string, unknown>)[key];
   return Array.isArray(ids) ? ids.filter((c): c is string => typeof c === 'string') : null;
@@ -734,7 +753,9 @@ function filterIds(section: unknown, key: 'categories' | 'tags'): string[] | nul
 /**
  * Rewrites one rule (`categories` or `tags`) in every section of the views
  * in `rows`: `map` gets the rule's IDs and returns the new ones, or `null`
- * to leave that section alone. A row changes only if one of its sections did.
+ * to leave that section alone. A collection section's chips of that kind are
+ * replaced by the new IDs, its other chips kept. A row changes only if one of
+ * its sections did.
  */
 async function rewriteViewRule(
   db: Database,
@@ -751,8 +772,12 @@ async function rewriteViewRule(
       const mapped = ids && map(ids);
       if (!mapped) return section;
       changed = true;
-      const s = section as { filter: Record<string, unknown> };
-      return { ...s, filter: { ...s.filter, [key]: mapped } };
+      const s = section as { filter: unknown };
+      if (Array.isArray(s.filter)) {
+        const kept = s.filter.filter((chip) => !isIdChip(chip, key));
+        return { ...s, filter: [...kept, ...mapped.map((id) => CHIP_PREFIX[key] + id)] };
+      }
+      return { ...s, filter: { ...(s.filter as Record<string, unknown>), [key]: mapped } };
     });
     if (changed) await db.execute('UPDATE views SET sections=$1 WHERE id=$2', [JSON.stringify(next), row.id]);
   }

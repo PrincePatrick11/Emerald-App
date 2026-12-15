@@ -4,7 +4,6 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useImageStore } from '../../store/imageStore';
 import { deletePicture, placesShowing } from '../../store/imageActions';
 import { useUndoStore } from '../../store/undoStore';
-import { useTagStore } from '../../store/tagStore';
 import { useDeepLink } from '../../hooks/useDeepLink';
 import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import { useFileDrop } from '../../hooks/useFileDrop';
@@ -17,6 +16,7 @@ import AddImagesModal from '../images/AddImagesModal';
 import { isImportPath } from '../../lib/importPaths';
 import { useImportWindowStore } from '../../store/importWindowStore';
 import CollectionList, { useCollectionState } from './CollectionList';
+import { useImageFilters } from './collectionFilters';
 
 type ImageItem = PictureItem;
 
@@ -32,7 +32,6 @@ export default function ImagesView() {
   const { t } = useTranslation();
   const images = useImageStore((s) => s.images);
   const { pictures: all, loaded } = useVaultPictures();
-  const allTags = useTagStore((s) => s.tags);
   const state = useCollectionState('images');
   const [editing, setEditing] = useState<(ImageItem & { confirmDelete?: boolean }) | null>(null);
   const [adding, setAdding] = useState(false);
@@ -59,7 +58,7 @@ export default function ImagesView() {
     onOpen: (image) => setEditing({ file: image.file, image }),
   });
 
-  const usedTags = allTags.filter((tag) => all.some((i) => i.image?.tags.includes(tag.id)));
+  const imageFilters = useImageFilters(all);
   const closeAdding = () => { setAdding(false); setDropped([]); };
   const unnamed = t('images.unnamed');
 
@@ -79,12 +78,7 @@ export default function ImagesView() {
         dateField="created"
         noTimeline
         matchesSearch={(item, q) => (item.image?.note ?? '').toLowerCase().includes(q)}
-        filter={{
-          label: t('nav.tags'),
-          // As before: the pictures carrying every chosen tag.
-          match: 'all',
-          chips: usedTags.map((tag) => ({ value: tag.id, label: tag.name, test: (item) => !!item.image?.tags.includes(tag.id) })),
-        }}
+        filter={imageFilters}
         cardsClassName="images-grid"
         describe={(item) => ({
           icon: (

@@ -3142,6 +3142,92 @@ html[data-theme] .view-condition-field input:focus {
   color: var(--danger-text);
 }
 
+/* A view's page of several sections (Z18, screen 2): cards below each other, "Add section" dashed below. */
+.view-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A section card's head: grip, name, what it shows (folded), ⋯, chevron. */
+.view-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+/* The theme's input colours would win otherwise; an unnamed section reads as named after what it shows. */
+html[data-theme] .view-section-name,
+.view-section-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+html[data-theme] .view-section-name::placeholder,
+.view-section-name::placeholder {
+  color: var(--text-primary);
+  opacity: 1;
+}
+
+.view-section-summary {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.view-section-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  /* The cards' radius, not a button's: it lines up as the next card below them. */
+  border-radius: 0.75rem;
+  border: 1px dashed var(--border-soft);
+  font-size: 13px;
+  color: var(--text-muted);
+  transition: color 150ms, border-color 150ms;
+}
+
+.view-section-add:hover {
+  color: var(--text-primary);
+  border-color: var(--text-subtle);
+}
+
+/* Noctis has no generic focus ring (design.md, Open Point 8): the section's
+   name and the add button bring the accent ring the other controls use. */
+html[data-theme] .view-section-name:focus-visible,
+.view-section-name:focus-visible,
+.view-section-add:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+html[data-theme] .view-section-name:focus-visible,
+.view-section-name:focus-visible {
+  border-radius: 0.375rem;
+}
+
+/* The opened view: its sections below each other, each under a group heading. */
+.view-page-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
 .view-condition-hint {
   font-size: 12px;
   line-height: 1.4;

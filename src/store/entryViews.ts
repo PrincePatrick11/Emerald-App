@@ -6,11 +6,11 @@
  *
  * Import rule: imports no store; pure functions over what callers pass.
  */
-import { mainSection, viewEntries, type ValueScope } from '../lib/views';
+import { entrySections, viewEntries, viewEntriesOfSections, type LiveIds, type ValueScope } from '../lib/views';
 import { blockValueCatalog, offersByKey } from '../lib/blocks/blockTypes';
 import type { BlockValueGroup, BlockValueOffer, ValueOfferContext } from '../lib/blocks/blockType';
 import { localIsoDay } from '../lib/helpers';
-import type { ActiveView, Category, View, Entry, LinkTargetKind, Tag } from '../types';
+import type { ActiveView, Category, EntrySection, View, Entry, LinkTargetKind, Tag } from '../types';
 
 /**
  * The page of entry `id`, shown in view `view` (the start view by default).
@@ -65,9 +65,37 @@ interface CachedView {
   today: string;
   result: Entry[];
 }
-const viewCache = new WeakMap<readonly Entry[], WeakMap<View, CachedView>>();
+const viewCache = new WeakMap<readonly Entry[], WeakMap<object, CachedView>>();
 
 const EMPTY: Entry[] = [];
+
+/** One result per list of entries and key (a view, a section) while categories, tags, custom blocks and the day stay. */
+function cached(
+  entries: readonly Entry[],
+  key: object,
+  categories: readonly Category[],
+  tags: readonly Tag[],
+  definitions: ValueOfferContext['definitions'],
+  compute: (live: LiveIds) => Entry[],
+): Entry[] {
+  let inner = viewCache.get(entries);
+  if (!inner) {
+    inner = new WeakMap();
+    viewCache.set(entries, inner);
+  }
+  const today = localIsoDay();
+  const hit = inner.get(key);
+  if (hit && hit.categories === categories && hit.tags === tags && hit.definitions === definitions && hit.today === today) {
+    return hit.result;
+  }
+  const result = compute({
+    categories: new Set(categories.map((c) => c.id)),
+    tags: new Set(tags.map((tag) => tag.id)),
+    values: valueScope(entries, definitions, today),
+  });
+  inner.set(key, { categories, tags, definitions, today, result });
+  return result;
+}
 
 /**
  * The entries a view shows, in its order — the same array until entries,
@@ -75,7 +103,9 @@ const EMPTY: Entry[] = [];
  * entries pass a filter on it), the custom blocks (what is offered to filter
  * by) or the day change. While the contents still load after the start, an
  * entry without its content has no block values yet; the list follows as
- * they come, since each load gives a new list of entries.
+ * they come, since each load gives a new list of entries. A page of several
+ * sections: the entries of all its entry sections, each once
+ * (`viewEntriesOfSections`).
  */
 export function entriesOfView(
   entries: readonly Entry[],
@@ -85,24 +115,18 @@ export function entriesOfView(
   definitions: ValueOfferContext['definitions'],
 ): Entry[] {
   if (!savedView) return EMPTY;
-  let inner = viewCache.get(entries);
-  if (!inner) {
-    inner = new WeakMap();
-    viewCache.set(entries, inner);
-  }
-  const today = localIsoDay();
-  const cached = inner.get(savedView);
-  if (cached && cached.categories === categories && cached.tags === tags && cached.definitions === definitions && cached.today === today) {
-    return cached.result;
-  }
-  // The first section is the one a view shows for now.
-  const result = viewEntries(entries, mainSection(savedView), {
-    categories: new Set(categories.map((c) => c.id)),
-    tags: new Set(tags.map((tag) => tag.id)),
-    values: valueScope(entries, definitions, today),
-  });
-  inner.set(savedView, { categories, tags, definitions, today, result });
-  return result;
+  return cached(entries, savedView, categories, tags, definitions, (live) => viewEntriesOfSections(entries, entrySections(savedView), live));
+}
+
+/** The entries one section of a page shows, in its order — cached like `entriesOfView`. */
+export function entriesOfSection(
+  entries: readonly Entry[],
+  section: EntrySection,
+  categories: readonly Category[],
+  tags: readonly Tag[],
+  definitions: ValueOfferContext['definitions'],
+): Entry[] {
+  return cached(entries, section, categories, tags, definitions, (live) => viewEntries(entries, section, live));
 }
 
 /** What the conditions and sorts on block values need: the catalog, today, and the entries' titles to sort links by. */

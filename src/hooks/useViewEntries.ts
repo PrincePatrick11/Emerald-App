@@ -3,8 +3,8 @@ import { viewById, useViewStore } from '../store/viewStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { useTagStore } from '../store/tagStore';
 import { useBlockDefinitionStore } from '../store/blockDefinitionStore';
-import { entriesOfView } from '../store/entryViews';
-import type { View, Entry } from '../types';
+import { entriesOfSection, entriesOfView } from '../store/entryViews';
+import type { EntrySection, View, Entry } from '../types';
 
 /** A live view by ID — `undefined` if it is gone. */
 function useView(id: string | undefined): View | undefined {
@@ -18,4 +18,12 @@ export function useViewEntries(id: string | undefined): Entry[] {
   const tags = useTagStore((s) => s.tags);
   const definitions = useBlockDefinitionStore((s) => s.definitions);
   return useEntryStore((s) => entriesOfView(s.entries, savedView, categories, tags, definitions));
+}
+
+/** The entries one section of a page shows, in its order. */
+export function useSectionEntries(section: EntrySection): Entry[] {
+  const categories = useCategoryStore((s) => s.categories);
+  const tags = useTagStore((s) => s.tags);
+  const definitions = useBlockDefinitionStore((s) => s.definitions);
+  return useEntryStore((s) => entriesOfSection(s.entries, section, categories, tags, definitions));
 }

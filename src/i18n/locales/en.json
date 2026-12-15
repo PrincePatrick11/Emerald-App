@@ -89,7 +89,8 @@
     "templateDeleted": "Template deleted",
     "languageDeleted": "Language deleted",
     "imageDeleted": "Image deleted",
-    "viewDeleted": "View deleted"
+    "viewDeleted": "View deleted",
+    "sectionRemoved": "Section removed"
   },
   "createItem": {
     "title": "Create new",
@@ -2097,7 +2098,20 @@
         "asc": "A → Z",
         "desc": "Z → A"
       }
-    }
+    },
+    "addSection": "Add section",
+    "sectionKind": {
+      "entries": "Entries"
+    },
+    "sectionName": "Section name",
+    "removeSection": "Remove section",
+    "sectionMenu": "More actions for the section",
+    "dragSection": "Drag to move",
+    "openOnly": "Open only",
+    "showAll": "Show all ({{count}})",
+    "sectionShows": "Shows",
+    "sectionEmpty": "Nothing here yet.",
+    "sectionNoResults": "Nothing matches the search or filter."
   },
   "importWindow": {
     "title": "Import",
