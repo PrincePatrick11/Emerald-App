@@ -39,6 +39,7 @@ import {
 import { isStoredImage } from './images';
 import { clearSearchTextCache } from './searchText';
 import { clearEntrySummaryCache } from './blocks/entrySummary';
+import { mapTreeConditions } from './blocks/valueConditions';
 import {
   DEFAULT_DEFINITION_ICON, definitionCategoryRefs, definitionImageRefs, isDefinitionId, parseDefinitionElements,
   remapDefinitionCategories, remapDefinitionDefaults, type LinkDefaultResolver,
@@ -1529,7 +1530,7 @@ async function importViews(
     const row = fromRow.view(raw);
     const sections = row.sections.map((section) => {
       const mapped = section.filter.categories?.map((id) => catMap.get(id) ?? id).filter((id) => categories.has(id));
-      const blocks = linkId && section.filter.blocks?.map((c) => {
+      const blocks = linkId && section.filter.blocks && mapTreeConditions(section.filter.blocks, (c) => {
         const arg = c.op === 'linksTo' && typeof c.arg === 'object' ? c.arg : undefined;
         const id = arg && linkId(arg.id);
         return arg && id ? { ...c, arg: { ...arg, id } } : c;

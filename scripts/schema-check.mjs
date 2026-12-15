@@ -1358,10 +1358,17 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     const valueSrc = await freshVault('backup-values-src.db');
     clearSavedBlocks();
     await insertWithStack(valueSrc, 'entries', { id: TARGET, title: 'Ziel der Bedingung', created_at: now, updated_at: now }, '<p>Ziel</p>'); // lang-ok
-    const blocks = [
-      { key: 'field:st', op: 'linksTo', arg: { id: TARGET, targetKind: 'entry', label: 'Ziel' } }, // lang-ok
-      { key: 'sigil.loaded', op: 'is', arg: true },
-    ];
+    // "And" over a group ("one is enough") with the link and a plain condition.
+    const blocks = {
+      mode: 'and',
+      items: [
+        { mode: 'or', items: [
+          { key: 'field:st', op: 'linksTo', arg: { id: TARGET, targetKind: 'entry', label: 'Ziel' } }, // lang-ok
+          { key: 'moon.phase', op: 'is', arg: 'full' },
+        ] },
+        { key: 'sigil.loaded', op: 'is', arg: true },
+      ],
+    };
     const sort = { by: 'block', key: 'sigil.targetDate', dir: 'asc' };
     await valueSrc.execute(
       `INSERT INTO views (id,name,sections,created_at,updated_at) VALUES ('dval','Werte',$1,$2,$2)`, // lang-ok
@@ -1376,7 +1383,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     const valueFile = asFile(valueBackup);
     await doReplace(valueReplace, valueFile.content, valueFile.files);
     const replaced = await sectionOf(valueReplace);
-    check('replace: a view keeps its conditions on block values and its sort by one',
+    check('replace: a view keeps its conditions on block values, with their groups and modes, and its sort by one',
       JSON.stringify(replaced?.filter.blocks) === JSON.stringify(blocks) && JSON.stringify(replaced?.sort) === JSON.stringify(sort), replaced);
     valueReplace.close();
 
@@ -1386,9 +1393,13 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     await doMerge(valueMerge, valueMergeFile.content, valueMergeFile.files);
     const mergedSection = await sectionOf(valueMerge);
     const [copy] = await valueMerge.select("SELECT id FROM entries WHERE title = 'Ziel der Bedingung'"); // lang-ok
-    const linkArg = mergedSection?.filter.blocks?.[0]?.arg;
-    check('merge: a "links to" condition points at the copy of its entry, the rest stays',
-      !!copy && copy.id !== TARGET && linkArg?.id === copy.id && JSON.stringify(mergedSection.filter.blocks[1]) === JSON.stringify(blocks[1])
+    const mergedTree = mergedSection?.filter.blocks;
+    const linkArg = mergedTree?.items?.[0]?.items?.[0]?.arg;
+    check('merge: a "links to" condition in a group points at the copy of its entry, the rest stays',
+      !!copy && copy.id !== TARGET && linkArg?.id === copy.id
+        && mergedTree.mode === 'and' && mergedTree.items[0].mode === 'or'
+        && JSON.stringify(mergedTree.items[0].items[1]) === JSON.stringify(blocks.items[0].items[1])
+        && JSON.stringify(mergedTree.items[1]) === JSON.stringify(blocks.items[1])
         && JSON.stringify(mergedSection.sort) === JSON.stringify(sort), { mergedSection, copy });
     valueMerge.close();
   }

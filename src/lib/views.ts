@@ -23,7 +23,10 @@ import type { SortMode } from '../store/uiStore';
 import type { BlockValueOffer } from './blocks/blockType';
 import type { LinkTitleOf } from './blocks/blockValue';
 import { entryBlockValue } from './blocks/entrySummary';
-import { compareFieldData, conditionComplete, isValueKey, parseConditions, testCondition, type ValueCondition } from './blocks/valueConditions';
+import {
+  compareFieldData, conditionComplete, evaluateTree, isValueKey, parseConditionTree, pruneTree, testCondition, treeConditions,
+  type ConditionTree, type ValueCondition,
+} from './blocks/valueConditions';
 import { asRecord, localIsoDay } from './helpers';
 
 const DEFAULT_SORT = { by: 'updated', dir: 'desc' } as const satisfies ViewSort;
@@ -65,8 +68,8 @@ export function parseViewFilter(raw: unknown): ViewFilter {
   const next: ViewFilter = {};
   if (Array.isArray(value.categories)) next.categories = idList(value.categories);
   if (Array.isArray(value.tags)) next.tags = idList(value.tags);
-  const blocks = parseConditions(value.blocks);
-  if (blocks.length) next.blocks = blocks;
+  const blocks = parseConditionTree(value.blocks);
+  if (blocks) next.blocks = blocks;
   return next;
 }
 
@@ -215,11 +218,17 @@ export interface ValueScope {
 }
 
 /**
- * The conditions of a filter that filter: the complete ones (`conditionComplete`).
- * Without the catalog (`offers`) a condition is judged by its form alone.
+ * The conditions of a filter as they filter: the complete ones
+ * (`conditionComplete`), in the groups that keep one — `undefined` when none
+ * is left. Without the catalog (`offers`) a condition is judged by its form alone.
  */
+export function activeTree(filter: Pick<ViewFilter, 'blocks'>, offers?: ReadonlyMap<string, BlockValueOffer>): ConditionTree | undefined {
+  return pruneTree(filter.blocks, (c) => conditionComplete(c, offers?.get(c.key)));
+}
+
+/** The conditions of a filter that filter, groups' included — what "N conditions" counts. */
 export function activeConditions(filter: Pick<ViewFilter, 'blocks'>, offers?: ReadonlyMap<string, BlockValueOffer>): ValueCondition[] {
-  return (filter.blocks ?? []).filter((c) => conditionComplete(c, offers?.get(c.key)));
+  return treeConditions(activeTree(filter, offers));
 }
 
 /**
@@ -233,12 +242,15 @@ export function ruleAlive(rule: readonly string[] | undefined, live: ReadonlySet
 
 /**
  * Can the filter show any entry at all — or are the categories or tags it
- * names all gone, or does a condition ask for a value no block offers any more?
+ * names all gone, or do its conditions hold for no entry because they ask for
+ * values no block offers any more?
  */
 export function filterCanMatch(filter: ViewFilter, live: LiveIds): boolean {
   const offers = live.values?.offers;
-  return ruleAlive(filter.categories, live.categories) && ruleAlive(filter.tags, live.tags)
-    && (!offers || activeConditions(filter, offers).every((c) => offers.has(c.key)));
+  if (!ruleAlive(filter.categories, live.categories) || !ruleAlive(filter.tags, live.tags)) return false;
+  // A condition on a value no longer offered is false; the others might hold.
+  const tree = offers && activeTree(filter, offers);
+  return !tree || evaluateTree(tree, (c) => offers.has(c.key));
 }
 
 /** The tags an entry carries: its own and those its blocks give it while they are there. */
@@ -247,7 +259,9 @@ export function entryTagIds(entry: Pick<Entry, 'tags' | 'block_tags'>): string[]
 }
 
 /**
- * Does the entry pass the filter? Tags count with those the blocks give
+ * Does the entry pass the filter? Categories, tags and the conditions on
+ * block values all hold together; the conditions among themselves combine
+ * as their tree says (`evaluateTree`). Tags count with those the blocks give
  * (`entryTagIds`). A missing rule does not narrow; a rule that names nothing
  * that still exists (gone, or in the trash — `live` lacks them) matches
  * nothing. Also the export menu's collection (`bulkEntries`).
@@ -262,16 +276,14 @@ export function matchesFilter(
     if (id === null || !filter.categories.includes(id) || !live.categories.has(id)) return false;
   }
   if (filter.tags && !entryTagIds(entry).some((tag) => filter.tags!.includes(tag) && live.tags.has(tag))) return false;
-  if (filter.blocks) {
-    const scope = live.values;
-    const today = scope?.today ?? localIsoDay();
-    for (const condition of activeConditions(filter, scope?.offers)) {
-      // A value no block offers any more: the condition can match nothing.
-      if (scope && !scope.offers.has(condition.key)) return false;
-      if (!testCondition(entryBlockValue(entry, condition.key, today), condition, today)) return false;
-    }
-  }
-  return true;
+  const scope = live.values;
+  const tree = activeTree(filter, scope?.offers);
+  if (!tree) return true;
+  const today = scope?.today ?? localIsoDay();
+  // A value no block offers any more: the condition matches nothing — under
+  // "and" the whole tree, under "or" only that branch.
+  return evaluateTree(tree, (condition) => (!scope || scope.offers.has(condition.key))
+    && testCondition(entryBlockValue(entry, condition.key, today), condition, today));
 }
 
 /** The comparison of a sort by the entry — ties fall back to the number, so the order is stable. */

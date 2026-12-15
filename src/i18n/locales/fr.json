@@ -2022,7 +2022,26 @@
     "sortEntry": "Entrée",
     "conditions": {
       "add": "Condition",
-      "allTogether": "Toutes les conditions s’appliquent ensemble.",
+      "addGroup": "Groupe",
+      "group": "Groupe de conditions",
+      "removeGroup": "Retirer le groupe",
+      "emptyGroup": "Groupe vide – ne s’applique qu’avec une condition",
+      "limit": "Pas plus de {{count}} conditions.",
+      "mode": {
+        "label": "Comment les conditions se combinent",
+        "top": {
+          "and": "Toutes les conditions s’appliquent",
+          "or": "Une seule suffit"
+        },
+        "group": {
+          "and": "Toutes",
+          "or": "Une suffit"
+        }
+      },
+      "connector": {
+        "and": "et",
+        "or": "ou"
+      },
       "pending": "ne s’applique qu’avec une valeur",
       "remove": "Retirer la condition",
       "value": "Valeur",

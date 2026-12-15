@@ -2833,6 +2833,14 @@ button.sidebar-section-title:focus-visible {
   font-size: 12px;
 }
 
+/* The small switch (`size="small"`): lower segments, closer padding. */
+.prop-segments--small .prop-segment { height: 20px; }
+.prop-segments--small .prop-segment--label {
+  min-width: 0;
+  padding: 0 0.5rem;
+  font-size: 12px;
+}
+
 .prop-segment:hover:not(:disabled) {
   background-color: var(--interactive-hover);
   color: var(--text-secondary);
@@ -2994,16 +3002,72 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
   width: 100%;
 }
 
+/* A condition: its controls on one line, a note on its state below. */
 .view-condition {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.view-condition-part { width: 112px; min-width: 0; }
-.view-condition-part--op { width: 136px; }
-.view-condition-part--wide { width: 164px; }
+/* The parts shrink from their width rather than wrap: the line stays one in
+   the narrow filter menu of the Entries collection and inside a group too. */
+.view-condition-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.view-condition-part { flex: 0 1 112px; min-width: 0; }
+/* The comparison's few words give way first, before the values. */
+.view-condition-part--op { flex-basis: 136px; flex-shrink: 3; }
+.view-condition-part--wide { flex-basis: 164px; }
+
+/* In the narrow filter menu: the comparison just wide enough for "in the
+   last", the value wide enough for "Astrology › Sun", the argument takes
+   the rest — wide enough to tell "🌖 Waning gibbous" from "🌘 Waning crescent".
+   A "links to" argument is a wide part too and keeps the value's width. */
+.view-conditions--compact .view-condition-part { flex: 1 1 150px; }
+.view-conditions--compact .view-condition-part--op { flex: 0 0 120px; }
+.view-conditions--compact .view-condition-part--wide { flex: 0 0 150px; }
+
+/* Z20, variant 2: a group lies on the inset surface, one level deep. */
+.view-condition-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 6px;
+  border-radius: 0.75rem; /* rounded-xl: a surface that carries rows */
+  background-color: var(--field-inset-bg);
+  /* In the light design the inset tone is close to the panel's: the soft edge keeps the surface clear. */
+  border: 1px solid var(--border-soft);
+}
+
+.view-condition-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.view-condition-mode { align-self: flex-start; }
+
+/* On the group's inset surface the switch's track takes the field's tone, to stand out from it. */
+.view-condition-group .view-condition-mode { background-color: var(--field-bg); }
+
+/* The quiet "and" / "or" between two items of a level. */
+.view-condition-connector {
+  margin: -4px 0 -4px 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-subtle);
+}
+
+.view-condition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
 
 /* A part still waiting for its value — and the field it holds — is dashed. */
 .view-condition-part--empty .op-prop-select,

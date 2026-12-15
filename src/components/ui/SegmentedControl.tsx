@@ -15,18 +15,20 @@ export interface SegmentOption<T extends string | number> {
  * and background panel. An option with an icon shows only the icon; one
  * without shows its label and takes the width it needs (`--label`).
  */
-export default function SegmentedControl<T extends string | number>({ options, value, onChange, ariaLabel, disabled = false, className }: {
+export default function SegmentedControl<T extends string | number>({ options, value, onChange, ariaLabel, disabled = false, size, className }: {
   options: readonly SegmentOption<T>[];
   /** `null` when none of the options holds (a value typed in elsewhere). */
   value: T | null;
   onChange: (value: T) => void;
   ariaLabel?: string;
   disabled?: boolean;
+  /** `small`: lower segments with closer padding — a switch inside a group of fields. */
+  size?: 'small';
   /** Appended to the track: its place in the caller's layout. */
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className={`prop-segments${className ? ` ${className}` : ''}`}>
+    <div role="group" aria-label={ariaLabel} className={`prop-segments${size ? ` prop-segments--${size}` : ''}${className ? ` ${className}` : ''}`}>
       {options.map((o) => {
         const active = o.value === value;
         return (

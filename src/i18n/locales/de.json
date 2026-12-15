@@ -2022,7 +2022,26 @@
     "sortEntry": "Eintrag",
     "conditions": {
       "add": "Bedingung",
-      "allTogether": "Alle Bedingungen gelten zusammen.",
+      "addGroup": "Gruppe",
+      "group": "Gruppe von Bedingungen",
+      "removeGroup": "Gruppe entfernen",
+      "emptyGroup": "Leere Gruppe – wirkt erst mit einer Bedingung",
+      "limit": "Höchstens {{count}} Bedingungen.",
+      "mode": {
+        "label": "Wie die Bedingungen zusammenwirken",
+        "top": {
+          "and": "Alle Bedingungen gelten",
+          "or": "Eine reicht"
+        },
+        "group": {
+          "and": "Alle gelten",
+          "or": "Eine reicht"
+        }
+      },
+      "connector": {
+        "and": "und",
+        "or": "oder"
+      },
       "pending": "wirkt erst mit Wert",
       "remove": "Bedingung entfernen",
       "value": "Wert",

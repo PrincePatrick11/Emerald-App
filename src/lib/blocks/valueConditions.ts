@@ -196,9 +196,109 @@ export function parseCondition(raw: unknown): ValueCondition | undefined {
   return arg === undefined ? { key: row.key, op: row.op as ConditionOp } : { key: row.key, op: row.op as ConditionOp, arg };
 }
 
-export function parseConditions(raw: unknown): ValueCondition[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.slice(0, MAX_CONDITIONS).flatMap((item) => parseCondition(item) ?? []);
+/** One condition from JSON while the budget lasts — the one count across the top level and the groups. */
+function takeCondition(raw: unknown, budget: { left: number }): ValueCondition | undefined {
+  if (budget.left <= 0) return undefined;
+  const condition = parseCondition(raw);
+  if (condition) budget.left -= 1;
+  return condition;
+}
+
+/* ---------------- Combination ---------------- */
+
+/** How the conditions of a level combine: all must hold, or one is enough. */
+export type ConditionMode = 'and' | 'or';
+
+/** A group of conditions with a mode of its own — one level only, no groups in groups. */
+export interface ConditionGroup {
+  mode: ConditionMode;
+  items: ValueCondition[];
+}
+
+export type ConditionItem = ValueCondition | ConditionGroup;
+
+/**
+ * A section's conditions on block values (`ViewFilter.blocks`): the top
+ * level's mode and its items, each a condition or a group. Stored as it is.
+ */
+export interface ConditionTree {
+  mode: ConditionMode;
+  items: ConditionItem[];
+}
+
+/** More groups than a section needs; the rest of a longer list from a file is cut. */
+export const MAX_GROUPS = 20;
+
+export function isConditionGroup(item: ConditionItem): item is ConditionGroup {
+  return 'items' in item;
+}
+
+function parseMode(raw: unknown): ConditionMode {
+  return raw === 'or' ? 'or' : 'and';
+}
+
+/**
+ * The conditions from JSON (row, backup, file). Only the tree's own form is
+ * read: anything else is no tree. A group inside a group, an unknown
+ * condition and what lies beyond `MAX_CONDITIONS` conditions or `MAX_GROUPS`
+ * groups drop out; an empty group stays — it is shown, and filters nothing.
+ */
+export function parseConditionTree(raw: unknown): ConditionTree | undefined {
+  const row = asRecord(raw);
+  if (!Array.isArray(row.items)) return undefined;
+  const budget = { left: MAX_CONDITIONS };
+  let groups = 0;
+  const items: ConditionItem[] = [];
+  for (const item of row.items) {
+    const record = asRecord(item);
+    if (Array.isArray(record.items)) {
+      if (groups >= MAX_GROUPS) continue;
+      groups += 1;
+      items.push({ mode: parseMode(record.mode), items: record.items.flatMap((c) => takeCondition(c, budget) ?? []) });
+    } else {
+      const condition = takeCondition(item, budget);
+      if (condition) items.push(condition);
+    }
+  }
+  return items.length ? { mode: parseMode(row.mode), items } : undefined;
+}
+
+/** Every condition of the tree, the groups' included, in order. */
+export function treeConditions(tree: ConditionTree | undefined): ValueCondition[] {
+  return (tree?.items ?? []).flatMap((item) => (isConditionGroup(item) ? item.items : [item]));
+}
+
+/** The tree with every condition passed through `map` (the merge points links at their copies). */
+export function mapTreeConditions(tree: ConditionTree, map: (c: ValueCondition) => ValueCondition): ConditionTree {
+  return {
+    mode: tree.mode,
+    items: tree.items.map((item) => (isConditionGroup(item) ? { mode: item.mode, items: item.items.map(map) } : map(item))),
+  };
+}
+
+/**
+ * The tree as it filters: only the conditions `keep` lets through (the
+ * complete ones), only the groups with one of them left. `undefined` when
+ * nothing filters.
+ */
+export function pruneTree(tree: ConditionTree | undefined, keep: (c: ValueCondition) => boolean): ConditionTree | undefined {
+  if (!tree) return undefined;
+  const items = tree.items.flatMap((item): ConditionItem[] => {
+    if (!isConditionGroup(item)) return keep(item) ? [item] : [];
+    const kept = item.items.filter(keep);
+    return kept.length ? [{ mode: item.mode, items: kept }] : [];
+  });
+  return items.length ? { mode: tree.mode, items } : undefined;
+}
+
+/** "And": `one` holds for every item; "or": for one — stopping as soon as the answer is known. */
+function holds<T>(mode: ConditionMode, items: readonly T[], one: (item: T) => boolean): boolean {
+  return mode === 'and' ? items.every(one) : items.some(one);
+}
+
+/** Does the tree hold with `test` for each condition? A group is one item with its own mode. */
+export function evaluateTree(tree: ConditionTree, test: (c: ValueCondition) => boolean): boolean {
+  return holds(tree.mode, tree.items, (item) => (isConditionGroup(item) ? holds(item.mode, item.items, test) : test(item)));
 }
 
 /* ---------------- Order ---------------- */

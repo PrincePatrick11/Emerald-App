@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { activeConditions, filterCanMatch, matchesFilter, parseViewFilter, parseViewSort, showsEverything, sortModeOf, viewEntries } from './views';
 import { serializeBlocks } from './blocks/blockHtml';
 import type { Entry } from '../types';
+import type { ConditionTree, ValueCondition } from './blocks/valueConditions';
 
+/** Conditions that must all hold. */
+const all = (...items: ValueCondition[]): ConditionTree => ({ mode: 'and', items });
 const live = { categories: new Set(['c1']), tags: new Set(['t1']) };
 const entry = (category_id: string | null, tags: string[]) => ({ id: 'e', content: '', created_at: '2026-01-01T12:00:00Z', category_id, tags });
 
@@ -50,37 +53,37 @@ describe('conditions and sorts on block values', () => {
   const live2 = { ...live, values: scope };
 
   it('lets through only entries whose value passes', () => {
-    const shown = viewEntries(entries, { filter: { blocks: [{ key: 'field:n', op: 'gt', arg: 4 }] }, sort: { by: 'updated', dir: 'desc' } }, live2);
+    const shown = viewEntries(entries, { filter: { blocks: all({ key: 'field:n', op: 'gt', arg: 4 }) }, sort: { by: 'updated', dir: 'desc' } }, live2);
     expect(shown.map((e) => e.id)).toEqual(['b']);
   });
 
   it('ignores a condition still waiting for its value — it neither narrows nor counts', () => {
-    const filter = { blocks: [{ key: 'field:n', op: 'gt' as const }] };
+    const filter = { blocks: all({ key: 'field:n', op: 'gt' as const }) };
     expect(viewEntries(entries, { filter, sort: { by: 'updated', dir: 'desc' } }, live2)).toHaveLength(4);
     expect(activeConditions(filter, offers)).toHaveLength(0);
     expect(showsEverything({ filter })).toBe(true);
   });
 
   it('matches nothing once no block offers the value any more', () => {
-    const shown = viewEntries(entries, { filter: { blocks: [{ key: 'field:gone', op: 'empty' }] }, sort: { by: 'updated', dir: 'desc' } }, live2);
+    const shown = viewEntries(entries, { filter: { blocks: all({ key: 'field:gone', op: 'empty' }) }, sort: { by: 'updated', dir: 'desc' } }, live2);
     expect(shown).toHaveLength(0);
   });
 
   it('judges "shows everything" and "can match" as the filter does', () => {
     const choices = new Map([['field:s', { key: 'field:s', label: 'Status', kind: 'choice' as const, options: [{ id: 'on', label: 'on' }], sortable: true }]]);
     // An option deleted since: incomplete — it narrows nothing.
-    const stale = { blocks: [{ key: 'field:s', op: 'is' as const, arg: 'gone' }] };
+    const stale = { blocks: all({ key: 'field:s', op: 'is' as const, arg: 'gone' }) };
     expect(showsEverything({ filter: stale }, choices)).toBe(true);
-    expect(showsEverything({ filter: { blocks: [{ key: 'field:s', op: 'is', arg: 'on' }] } }, choices)).toBe(false);
+    expect(showsEverything({ filter: { blocks: all({ key: 'field:s', op: 'is', arg: 'on' }) } }, choices)).toBe(false);
     // A value no longer offered narrows to nothing: a new entry cannot appear there.
-    const gone = { blocks: [{ key: 'field:x', op: 'empty' as const }] };
+    const gone = { blocks: all({ key: 'field:x', op: 'empty' as const }) };
     expect(showsEverything({ filter: gone }, choices)).toBe(false);
     expect(filterCanMatch(gone, { ...live, values: { offers: choices, today: '2026-12-14' } })).toBe(false);
     expect(filterCanMatch(stale, { ...live, values: { offers: choices, today: '2026-12-14' } })).toBe(true);
   });
 
   it('"is empty" takes entries without the block and with the field empty', () => {
-    const shown = viewEntries(entries, { filter: { blocks: [{ key: 'field:n', op: 'empty' }] }, sort: { by: 'updated', dir: 'desc' } }, live2);
+    const shown = viewEntries(entries, { filter: { blocks: all({ key: 'field:n', op: 'empty' }) }, sort: { by: 'updated', dir: 'desc' } }, live2);
     expect(shown.map((e) => e.id)).toEqual(['empty', 'plain']);
   });
 
@@ -91,9 +94,57 @@ describe('conditions and sorts on block values', () => {
     expect(desc.map((e) => e.id)).toEqual(['b', 'a', 'empty', 'plain']);
   });
 
+  describe('"and", "or" and groups', () => {
+    const sort = { by: 'updated', dir: 'desc' } as const;
+    const ids = (blocks: ConditionTree, extra: { categories?: string[] } = {}) =>
+      viewEntries(entries, { filter: { ...extra, blocks }, sort }, live2).map((e) => e.id).sort();
+    const low: ValueCondition = { key: 'field:n', op: 'lt', arg: 4 };
+    const high: ValueCondition = { key: 'field:n', op: 'gt', arg: 6 };
+    const none: ValueCondition = { key: 'field:n', op: 'empty' };
+
+    it('"one is enough" lets through what passes any condition', () => {
+      expect(ids({ mode: 'or', items: [low, high] })).toEqual(['a', 'b']);
+      expect(ids({ mode: 'and', items: [low, high] })).toEqual([]);
+    });
+
+    it('a group is one item with its own mode', () => {
+      // (low or high) and not empty → a, b; (low or high) or empty → all.
+      expect(ids({ mode: 'and', items: [{ mode: 'or', items: [low, high] }, { key: 'field:n', op: 'gt', arg: 0 }] })).toEqual(['a', 'b']);
+      expect(ids({ mode: 'or', items: [{ mode: 'or', items: [low, high] }, none] })).toEqual(['a', 'b', 'empty', 'plain']);
+      // (low and high) or empty → only the empty ones.
+      expect(ids({ mode: 'or', items: [{ mode: 'and', items: [low, high] }, none] })).toEqual(['empty', 'plain']);
+    });
+
+    it('an empty group and an incomplete condition neither narrow nor count', () => {
+      const tree: ConditionTree = { mode: 'or', items: [{ mode: 'and', items: [] }, { key: 'field:n', op: 'gt' }, high] };
+      expect(ids(tree)).toEqual(['b']);
+      expect(activeConditions({ blocks: tree }, offers)).toEqual([high]);
+      const idle: ConditionTree = { mode: 'and', items: [{ mode: 'or', items: [] }] };
+      expect(ids(idle)).toHaveLength(4);
+      expect(showsEverything({ filter: { blocks: idle } }, offers)).toBe(true);
+    });
+
+    it('counts the conditions of the groups too', () => {
+      expect(activeConditions({ blocks: { mode: 'and', items: [{ mode: 'or', items: [low, high] }, none] } }, offers)).toHaveLength(3);
+    });
+
+    it('a value no longer offered is false: it blocks "and", under "or" the rest still match', () => {
+      const gone: ValueCondition = { key: 'field:gone', op: 'empty' };
+      expect(ids({ mode: 'and', items: [high, gone] })).toEqual([]);
+      expect(ids({ mode: 'or', items: [high, gone] })).toEqual(['b']);
+      expect(filterCanMatch({ blocks: { mode: 'or', items: [high, gone] } }, live2)).toBe(true);
+      expect(filterCanMatch({ blocks: { mode: 'and', items: [high, { mode: 'or', items: [gone] }] } }, live2)).toBe(false);
+    });
+
+    it('holds together with the other rules of the filter', () => {
+      const tree: ConditionTree = { mode: 'or', items: [low, high] };
+      expect(ids(tree, { categories: ['c1'] })).toEqual([]);
+    });
+  });
+
   it('stores conditions and a block sort, and reads them back', () => {
-    const filter = parseViewFilter(JSON.stringify({ blocks: [{ key: 'sigil.loaded', op: 'is', arg: true }] }));
-    expect(filter).toEqual({ blocks: [{ key: 'sigil.loaded', op: 'is', arg: true }] });
+    const filter = parseViewFilter(JSON.stringify({ blocks: all({ key: 'sigil.loaded', op: 'is', arg: true }) }));
+    expect(filter).toEqual({ blocks: all({ key: 'sigil.loaded', op: 'is', arg: true }) });
     expect(parseViewSort({ by: 'block', key: 'sigil.targetDate', dir: 'asc' })).toEqual({ by: 'block', key: 'sigil.targetDate', dir: 'asc' });
     expect(parseViewSort({ by: 'block', dir: 'asc' })).toEqual({ by: 'updated', dir: 'asc' });
     expect(sortModeOf({ by: 'block', key: 'x', dir: 'asc' })).toBe('manual');

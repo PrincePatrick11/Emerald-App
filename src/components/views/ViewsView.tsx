@@ -331,11 +331,11 @@ function SectionCard({ savedView, section }: { savedView: View; section: ViewSec
       </SectionRow>
       <SectionRow label={t('views.filterBlocks')} top>
         <SectionConditions
-          filter={section.filter}
+          tree={section.filter.blocks}
           matchCount={matchCount}
-          onChange={(conditions) => {
+          onChange={(tree) => {
             const { blocks: _dropped, ...rest } = section.filter;
-            change({ filter: conditions.length ? { ...rest, blocks: conditions } : rest });
+            change({ filter: tree ? { ...rest, blocks: tree } : rest });
           }}
         />
       </SectionRow>

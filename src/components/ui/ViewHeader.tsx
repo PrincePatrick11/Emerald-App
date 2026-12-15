@@ -10,8 +10,8 @@ import type { ListExtraAction, ListPrimaryAction } from './ListPage';
 
 /** The width of a head menu; the view switch's menu is as wide as it needs. */
 const MENU_WIDTH = 264;
-/** A filter menu with conditions on block values: room for a condition's row. */
-const MENU_WIDTH_ROOMY = 400;
+/** A filter menu with conditions on block values: room for a condition's row at its full width, and in a group nearly so. */
+const MENU_WIDTH_ROOMY = 540;
 const MENU_GAP = 4;
 const EDGE = 8;
 /** Less room than this below the button opens the menu above it, if there is more there. */
@@ -76,7 +76,8 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, roomy
   useLayoutEffect(() => {
     if (!open || !buttonRef.current) return;
     const box = buttonRef.current.getBoundingClientRect();
-    const width = wide ? undefined : roomy ? MENU_WIDTH_ROOMY : MENU_WIDTH;
+    // Never wider than the window: in a narrow one the rows shrink instead.
+    const width = wide ? undefined : Math.min(roomy ? MENU_WIDTH_ROOMY : MENU_WIDTH, window.innerWidth - 2 * EDGE);
     // Flush with the button's left edge; where that would run out of the window, with its right edge.
     const fits = width === undefined || box.left + width <= window.innerWidth - EDGE;
     const left = Math.max(EDGE, fits ? box.left : box.right - (width ?? box.width));

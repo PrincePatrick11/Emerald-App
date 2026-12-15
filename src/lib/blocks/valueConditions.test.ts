@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BlockValueOffer } from './blockType';
-import { CONDITION_OPS, compareFieldData, conditionComplete, parseConditions, shiftDay, testCondition } from './valueConditions';
+import {
+  CONDITION_OPS, MAX_CONDITIONS, compareFieldData, conditionComplete, evaluateTree, mapTreeConditions, parseConditionTree,
+  pruneTree, shiftDay, testCondition, treeConditions, type ConditionTree, type ValueCondition,
+} from './valueConditions';
 
 const TODAY = '2026-12-14';
 const date = (iso: string) => ({ kind: 'date' as const, iso });
@@ -72,16 +75,72 @@ describe('a condition without its value', () => {
 
 describe('stored form', () => {
   it('drops unknown comparisons and foreign keys, keeps a half-made condition', () => {
-    expect(parseConditions([
+    expect(parseConditionTree({ mode: 'and', items: [
       { key: 'sigil.loaded', op: 'is' },
       { key: 'sigil.loaded', op: 'drop table' },
       { key: 'bad key!', op: 'is', arg: true },
       { key: 'field:x', op: 'linksTo', arg: { id: 'e1', targetKind: 'evil', label: 7 } },
       'nonsense',
-    ])).toEqual([
+    ] })).toEqual({ mode: 'and', items: [
       { key: 'sigil.loaded', op: 'is' },
       { key: 'field:x', op: 'linksTo', arg: { id: 'e1', targetKind: 'entry', label: '' } },
-    ]);
+    ] });
+  });
+
+  it('reads groups one level deep, keeps an empty one, and reads nothing but the tree', () => {
+    const loaded = { key: 'sigil.loaded', op: 'is', arg: true };
+    expect(parseConditionTree({ mode: 'or', items: [
+      { mode: 'or', items: [loaded, { mode: 'and', items: [loaded] }] },
+      { mode: 'and', items: [] },
+      loaded,
+    ] })).toEqual({ mode: 'or', items: [
+      { mode: 'or', items: [loaded] },
+      { mode: 'and', items: [] },
+      loaded,
+    ] });
+    // The list of conditions alone is not the stored form.
+    expect(parseConditionTree([loaded])).toBeUndefined();
+    expect(parseConditionTree({ mode: 'and', items: [] })).toBeUndefined();
+    expect(parseConditionTree({ mode: 'xor', items: [loaded] })).toEqual({ mode: 'and', items: [loaded] });
+  });
+
+  it('caps conditions across the groups', () => {
+    const many = Array.from({ length: MAX_CONDITIONS }, () => ({ key: 'n', op: 'empty' }));
+    const tree = parseConditionTree({ mode: 'and', items: [{ mode: 'or', items: many }, { key: 'n', op: 'empty' }] });
+    expect(treeConditions(tree)).toHaveLength(MAX_CONDITIONS);
+  });
+});
+
+describe('combination', () => {
+  const a: ValueCondition = { key: 'a', op: 'empty' };
+  const b: ValueCondition = { key: 'b', op: 'empty' };
+  const c: ValueCondition = { key: 'c', op: 'empty' };
+  const holds = (keys: string[]) => (cond: ValueCondition) => keys.includes(cond.key);
+
+  it('"all" needs every item, "one is enough" any', () => {
+    expect(evaluateTree({ mode: 'and', items: [a, b] }, holds(['a']))).toBe(false);
+    expect(evaluateTree({ mode: 'and', items: [a, b] }, holds(['a', 'b']))).toBe(true);
+    expect(evaluateTree({ mode: 'or', items: [a, b] }, holds(['b']))).toBe(true);
+    expect(evaluateTree({ mode: 'or', items: [a, b] }, holds([]))).toBe(false);
+  });
+
+  it('a group counts as one item with its own mode', () => {
+    // (a or b) and c
+    const tree: ConditionTree = { mode: 'and', items: [{ mode: 'or', items: [a, b] }, c] };
+    expect(evaluateTree(tree, holds(['b', 'c']))).toBe(true);
+    expect(evaluateTree(tree, holds(['a', 'b']))).toBe(false);
+    // (a and b) or c
+    const other: ConditionTree = { mode: 'or', items: [{ mode: 'and', items: [a, b] }, c] };
+    expect(evaluateTree(other, holds(['a']))).toBe(false);
+    expect(evaluateTree(other, holds(['a', 'b']))).toBe(true);
+    expect(evaluateTree(other, holds(['c']))).toBe(true);
+  });
+
+  it('pruning drops what does not filter, and groups left empty', () => {
+    const tree: ConditionTree = { mode: 'or', items: [{ mode: 'and', items: [a] }, { mode: 'and', items: [] }, b] };
+    expect(pruneTree(tree, (cond) => cond.key !== 'a')).toEqual({ mode: 'or', items: [b] });
+    expect(pruneTree(tree, () => false)).toBeUndefined();
+    expect(mapTreeConditions(tree, (cond) => ({ ...cond, key: cond.key.toUpperCase() })).items[2]).toEqual({ key: 'B', op: 'empty' });
   });
 });
 

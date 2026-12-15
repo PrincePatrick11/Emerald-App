@@ -1,5 +1,5 @@
 import type { TrashKind, ViewId } from '../lib/modules';
-import type { ValueCondition } from '../lib/blocks/valueConditions';
+import type { ConditionTree } from '../lib/blocks/valueConditions';
 
 /**
  * What a link points at (`task_links.target_type`, the chip's
@@ -59,11 +59,12 @@ export interface ViewFilter {
   /** The entry carries at least one of these tags. */
   tags?: string[];
   /**
-   * Conditions on the values of the entry's blocks, all of which must hold
-   * (`lib/blocks/valueConditions.ts`). An incomplete one is kept, but does
-   * not narrow.
+   * Conditions on the values of the entry's blocks, combined with "and" or
+   * "or", with groups one level deep (`ConditionTree` in
+   * `lib/blocks/valueConditions.ts`). An incomplete condition and an empty
+   * group are kept, but do not narrow.
    */
-  blocks?: ValueCondition[];
+  blocks?: ConditionTree;
 }
 
 /**

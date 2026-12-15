@@ -19,7 +19,7 @@ import { categoriesUsedBy, categoryLabel, hasUncategorized, lookupCategory } fro
 import { groupByCategory, UNCATEGORIZED_KEY } from '../../lib/groupBy';
 import { activeConditions, entryTagIds, matchesFilter, startViewOf, type LiveIds } from '../../lib/views';
 import { localIsoDay } from '../../lib/helpers';
-import type { ValueCondition } from '../../lib/blocks/valueConditions';
+import type { ConditionTree } from '../../lib/blocks/valueConditions';
 import CollectionList, { useCollectionState } from './CollectionList';
 import { SectionConditions, useValueCatalog } from './SectionValueRules';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
@@ -52,7 +52,7 @@ export default function EntriesView() {
   const newItemArea = useNewItemArea();
   const state = useCollectionState('entries');
   const { offers } = useValueCatalog();
-  const [conditions, setConditions] = useSessionState<ValueCondition[]>('collection:entries.conditions', []);
+  const [conditionTree, setConditionTree] = useSessionState<ConditionTree | undefined>('collection:entries.conditionTree', undefined);
   const { isCollapsed, toggle } = useCollapsedSet('entries');
   // `keyboard`: opened with Enter or Space — the first row takes the focus.
   const [menu, setMenu] = useState<{ kind: 'category' | 'tags'; x: number; y: number; keyboard: boolean } | null>(null);
@@ -79,7 +79,7 @@ export default function EntriesView() {
   // As in the other collections, the chips offer only what the entries use.
   const usedCategories = categoriesUsedBy(categories, entries);
   const usedTags = visibleTags([...new Set(entries.flatMap(entryTagIds))], tagMap).sort((a, b) => a.name.localeCompare(b.name));
-  const activeCount = activeConditions({ blocks: conditions }, offers).length;
+  const activeCount = activeConditions({ blocks: conditionTree }, offers).length;
 
   const onNew = () => {
     if (!startView) return;
@@ -180,9 +180,9 @@ export default function EntriesView() {
         extraFilter={{
           label: t('views.filterBlocks'),
           active: activeCount,
-          test: (e) => matchesFilter(e, { blocks: conditions }, live),
-          clear: () => setConditions([]),
-          content: (shown) => <SectionConditions filter={{ blocks: conditions }} matchCount={shown} onChange={setConditions} />,
+          test: (e) => matchesFilter(e, { blocks: conditionTree }, live),
+          clear: () => setConditionTree(undefined),
+          content: (shown) => <SectionConditions tree={conditionTree} matchCount={shown} onChange={setConditionTree} compact />,
         }}
         groupings={[
           { value: 'flat', label: t('tasks.grouping.none'), icon: List },
