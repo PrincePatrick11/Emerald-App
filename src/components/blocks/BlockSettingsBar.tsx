@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ToolbarBtn, ToolbarDivider, ToolbarGroup } from '../editors/shared/toolbarParts';
 import type { BlockSettingDef, BlockSettingValue } from '../../lib/blocks/blockType';
+import IconSwitchGroup from './IconSwitchGroup';
 
 type ToggleDef = Extract<BlockSettingDef, { kind: 'toggle' }>;
 type SelectDef = Extract<BlockSettingDef, { kind: 'select' }>;
@@ -9,11 +10,12 @@ type SelectDef = Extract<BlockSettingDef, { kind: 'select' }>;
 /** The bar's groups in the order of the settings: each choice alone, switches side by side. */
 type SettingGroup = { kind: 'toggles'; defs: ToggleDef[] } | { kind: 'select'; def: SelectDef };
 
-const hasSymbol = (def: ToggleDef) => !!def.symbol;
+/** How a switch shows: its icon, its symbol or its label. */
+const switchLook = (def: ToggleDef) => (def.icon ? 'icon' : def.symbol ? 'symbol' : 'word');
 
 /**
- * Consecutive switches share one group; a run of switches with symbols and
- * one with words are two groups, so symbols and words do not mix.
+ * Consecutive switches share one group; runs of switches with icons, with
+ * symbols and with words are groups of their own, so the looks do not mix.
  */
 function groupSettings(defs: readonly BlockSettingDef[]): SettingGroup[] {
   const groups: SettingGroup[] = [];
@@ -23,7 +25,7 @@ function groupSettings(defs: readonly BlockSettingDef[]): SettingGroup[] {
       continue;
     }
     const last = groups[groups.length - 1];
-    if (last?.kind === 'toggles' && hasSymbol(last.defs[0]) === hasSymbol(def)) last.defs.push(def);
+    if (last?.kind === 'toggles' && switchLook(last.defs[0]) === switchLook(def)) last.defs.push(def);
     else groups.push({ kind: 'toggles', defs: [def] });
   }
   return groups;
@@ -35,7 +37,9 @@ function groupSettings(defs: readonly BlockSettingDef[]): SettingGroup[] {
  * editor's formatting bar and built from its parts (`toolbarParts.tsx`):
  * groups apart by a divider, a switch a button that is active while on — its
  * `symbol` if it has one, with the label as tooltip and accessible name,
- * otherwise the label —, a choice a group with one button per option. The
+ * otherwise the label —, switches with an `icon` the icon switches of a
+ * field's uses in the builder (`IconSwitchGroup`), a choice a group with one
+ * button per option. The
  * same for every type. The bar only reports the new value; the stack writes
  * it into the live block, so Cancel rolls it back like any change.
  */
@@ -83,13 +87,30 @@ function ChoiceGroup({ def, value, onChange }: {
   );
 }
 
-/** Switches side by side, each active while on: its symbol (label as tooltip and name) or its label. */
+/** Switches side by side, each active while on: its icon, its symbol (label as tooltip and name) or its label. */
 function SwitchGroup({ defs, values, onChange }: {
   defs: readonly ToggleDef[];
   values: Record<string, BlockSettingValue>;
   onChange: (def: BlockSettingDef, value: BlockSettingValue) => void;
 }) {
   const { t } = useTranslation();
+  if (defs[0].icon) {
+    return (
+      <IconSwitchGroup
+        label={t('blocks.settings')}
+        switches={defs.map((def) => ({
+          key: def.key,
+          icon: def.icon!,
+          title: def.hintKey ? `${t(def.labelKey)} — ${t(def.hintKey)}` : t(def.labelKey),
+          on: values[def.key] === true,
+        }))}
+        onToggle={(key, on) => {
+          const def = defs.find((d) => d.key === key);
+          if (def) onChange(def, on);
+        }}
+      />
+    );
+  }
   return (
     <ToolbarGroup>
       {defs.map((def) => {

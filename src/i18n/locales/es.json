@@ -211,7 +211,7 @@
       },
       "moon": {
         "label": "Fase lunar",
-        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio, a elegir en la barra superior del bloque.",
+        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio. Por defecto solo aparece en las propiedades; también puede mostrarse en el texto.",
         "outsideEntry": "En la entrada muestra la fase lunar del día de su creación."
       },
       "astro": {
@@ -340,6 +340,14 @@
       "created": "Creación de la entrada",
       "custom": "Momento propio",
       "missing": "Aún no se ha elegido un momento."
+    },
+    "placement": {
+      "text": "En el texto",
+      "textHint": "Mostrar el bloque en el texto de la entrada",
+      "properties": "En las propiedades",
+      "propertiesHint": "Mostrar el bloque en las propiedades de la entrada",
+      "onlyProperties": "Solo se muestra en las propiedades.",
+      "nowhere": "No se muestra."
     },
     "runes": {
       "elder": {
@@ -988,8 +996,7 @@
   "properties": {
     "noEntry": "Abre una entrada para ver sus propiedades.",
     "title": "Propiedades",
-    "collapse": "Contraer propiedades",
-    "show": "Mostrar propiedades",
+    "general": "General",
     "category": "Categoría",
     "noCategory": "Ninguna",
     "tags": "Etiquetas",
@@ -1494,7 +1501,6 @@
     "import": "Importar",
     "rail": "Barra de navegación",
     "entryList": "Lista de entradas",
-    "properties": "Propiedades",
     "resetLayout": "Restablecer disposición",
     "lockView": "Bloquear vista",
     "showSplash": "Mostrar pantalla de carga",

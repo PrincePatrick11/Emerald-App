@@ -2,8 +2,10 @@ import type { ComponentType } from 'react';
 import type { BlockAttrName, BlockInstance } from '../../lib/blocks/types';
 import { FIELDS_BLOCK_TYPE } from '../../lib/blocks/fields';
 import { ALTAR_BLOCK_TYPE, CANVAS_BLOCK_TYPE } from '../../lib/blocks/canvas';
+import { MOON_BLOCK_TYPE } from '../../lib/blocks/moon';
 import FieldsSidebarEdit from './FieldsSidebarEdit';
 import CanvasSidebarEdit from './CanvasSidebarEdit';
+import MomentSidebarEdit from './MomentSidebarEdit';
 
 /**
  * Settings that a block type brings into the properties window: one
@@ -16,7 +18,8 @@ import CanvasSidebarEdit from './CanvasSidebarEdit';
  * The text block registers nothing: title and visibility apply to every
  * block and are in the management list. The field block brings its
  * settings along (labels, options, display rules), the canvas block the
- * parts it offers.
+ * parts it offers, the moon phase — which shows only in the properties —
+ * its own moment.
  *
  * Import rule: only `BlockSidebarArea` imports this file, and it must not
  * pull in anything that loads TipTap, since the sidebar is loaded eagerly.
@@ -46,4 +49,5 @@ export const BLOCK_SIDEBAR_VIEWS: ReadonlyMap<string, BlockSidebarViews> = new M
   [FIELDS_BLOCK_TYPE, { Edit: FieldsSidebarEdit }],
   [CANVAS_BLOCK_TYPE, { Edit: CanvasSidebarEdit }],
   [ALTAR_BLOCK_TYPE, { Edit: CanvasSidebarEdit }],
+  [MOON_BLOCK_TYPE, { Edit: MomentSidebarEdit }],
 ]);

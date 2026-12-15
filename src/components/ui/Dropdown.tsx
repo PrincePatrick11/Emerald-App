@@ -35,13 +35,15 @@ interface Props<T extends string> {
   portal?: boolean;
   /** Replaces the default chip trigger (EmojiPicker convention: the popover is unified, the trigger is not). */
   trigger?: (args: { open: boolean; toggle: () => void; selectedLabel: string }) => ReactNode;
+  /** Classes of the wrapper around the trigger, e.g. to let it fill a row. */
+  className?: string;
 }
 
 /** Space below which the menu opens upwards instead of being clipped at the bottom. */
 const MENU_MAX_HEIGHT = 240;
 
 export default function Dropdown<T extends string>({
-  label, value, options, onChange, align = 'left', portal = false, trigger,
+  label, value, options, onChange, align = 'left', portal = false, trigger, className,
 }: Props<T>) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -100,7 +102,7 @@ export default function Dropdown<T extends string>({
   );
 
   return (
-    <div className="relative" ref={wrapRef}>
+    <div className={className ? `relative ${className}` : 'relative'} ref={wrapRef}>
       {trigger ? (
         trigger({ open, toggle, selectedLabel: selected })
       ) : (

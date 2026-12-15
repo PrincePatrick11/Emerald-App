@@ -166,8 +166,8 @@ where one only clicks, right-clicks or types, the tool is now the shorter way.
 
 **An entry page** (and a block, template or language page) takes the full width: its
 Properties, Linked entries and Tags float in `aside.properties-float`, top right in the page's
-area. The window's chevron (`.properties-float-collapse`) folds it away; the "Properties" button
-that then appears in the head, or View → Properties, brings it back. Edit, Done
+area, always shown. Below 900px of area width it is a strip of icons instead
+(`nav.properties-strip`, one `.properties-strip-btn` per section); a click opens that section. Edit, Done
 (`button.edit-bar-done`), Delete and Cancel sit in the entry's header row.
 
 **Tabs:** `.tab-button` per open view, `button.tab-add` for a new one, `button.tab-close`.

@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, Plus, Puzzle } from 'lucide-react';
+import { CopyPlus, Eye, EyeOff, Plus, Puzzle } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import {
   appendEntryLink, editorHas, findEntryLinkPos, removeEntryLink, revealEntryLink, TextEditorHostContext, useTextEditorHost,
@@ -20,8 +20,10 @@ import { REORDER_SPRING } from '../../lib/motion';
 import { flashReveal, scrollIntoViewCentered } from '../../lib/reveal';
 import { createTextBlock, neutralizeSectionTags, parseBlocks, serializeBlocks } from '../../lib/blocks/blockHtml';
 import {
-  blockCountsLinks, blockLayoutOf, blockReadState, blockSettingsOf, blockTextEditors, blockWithoutLink, entryEffects, resolveBlockType, upgradeBlock, withDuplicatedBlock, type BlockTypeDef,
+  blockCountsLinks, blockLayoutOf, blockReadState, blockSettingsOf, blockTextEditors, blockWithoutLink, entryEffects, isOutOfText, resolveBlockType,
+  upgradeBlock, withDuplicatedBlock, type BlockTypeDef,
 } from '../../lib/blocks/blockTypes';
+import type { BlockSettingDef, BlockSettingValue } from '../../lib/blocks/blockType';
 import { blockLinksTo } from '../../lib/blocks/blockRefs';
 import { blockContext, readBlockSettings, textEditorKey, withBlockSetting } from '../../lib/blocks/toolkit';
 import { findEntry, useEntryStore } from '../../store/entryStore';
@@ -31,7 +33,6 @@ import { blockIcon, blockLabel, hiddenAttrValue, isBlockHidden, showsTitleInRead
 import { BLOCK_ATTR, type BlockAttrName, type BlockInstance } from '../../lib/blocks/types';
 import { useBlockSessionStore, type BlockStackApi } from '../../store/blockSessionStore';
 import { useTemplateNoticeStore } from '../../store/templateStore';
-import { isPropertiesPanelOpen } from '../../store/layoutStore';
 import { useAreaId } from '../layout/areas/AreaContext';
 import { getAreaView, setAreaView } from '../../store/tabStore';
 import { startTagsOf } from '../../lib/createItem';
@@ -43,6 +44,8 @@ import { BlockStackContext, type BlockActionHandler, type BlockStackContextValue
 import { addBlockActions, commonBlockActions, typeBlockActions } from './blockActions';
 import BlockFrame from './BlockFrame';
 import BlockSettingsBar from './BlockSettingsBar';
+import { BLOCK_SIDEBAR_VIEWS } from './blockSidebarViews';
+import { blockPlacement } from '../../lib/blocks/placement';
 import UnreadableBlock from './UnreadableBlock';
 import BlockErrorBoundary from './BlockErrorBoundary';
 
@@ -279,10 +282,7 @@ export default function BlockStack({
    */
   const pendingRevealRef = useRef<string | null>(null);
   const selectNew = (id: string) => {
-    // With the properties window folded away the block is still selected, but
-    // its section is not forced open later: someone may have collapsed it on purpose.
-    const revealInSidebar = isPropertiesPanelOpen(areaId);
-    useBlockSessionStore.getState().select({ sessionId, blockId: id, revealInSidebar });
+    useBlockSessionStore.getState().select({ sessionId, blockId: id, revealInSidebar: true });
     pendingRevealRef.current = id;
   };
   useEffect(() => {
@@ -419,6 +419,13 @@ export default function BlockStack({
 
   /* ---------------- Session for the sidebar ---------------- */
 
+  /** Into the live block: a setting must not write back a text block's HTML from the last structural change.
+   *  The active option clicked again is no change: no save, and the template notice stays. */
+  const setSetting = (id: string, def: BlockSettingDef, value: BlockSettingValue) => {
+    const live = blocksRef.current.find((b) => b.id === id);
+    if (live && readBlockSettings(live, [def])[def.key] !== value) updateBlock(id, withBlockSetting(live, def, value));
+  };
+
   // The handles change on every render (they read the current closure); the
   // sidebar gets a stable object that forwards to the latest ones.
   // Stable means: `clear` on unmount recognises "its" session.
@@ -426,9 +433,8 @@ export default function BlockStack({
   // arrive via `onChange` in the entry that is now open.
   const apiRef = useRef<BlockStackApi>(null!);
   apiRef.current = {
-    insert: insertAt, duplicate, remove, reorder, setAttr, update: updateBlock, reveal, runAction,
+    insert: insertAt, duplicate, remove, reorder, setAttr, update: updateBlock, setSetting, reveal, runAction,
     liveBlocks: () => blocksRef.current,
-    openTemplatePicker: () => setTemplatePickerOpen(true),
   };
   const mountedRef = useRef(false);
   const api = useMemo<BlockStackApi>(() => {
@@ -440,18 +446,15 @@ export default function BlockStack({
       reorder: (ids) => live()?.reorder(ids),
       setAttr: (id, name, value) => live()?.setAttr(id, name, value),
       update: (id, next) => live()?.update(id, next),
+      setSetting: (id, def, value) => live()?.setSetting(id, def, value),
       reveal: (id) => live()?.reveal(id),
       runAction: (id, actionId) => live()?.runAction(id, actionId),
       liveBlocks: () => live()?.liveBlocks() ?? [],
-      openTemplatePicker: () => live()?.openTemplatePicker(),
     };
   }, []);
-  // The views pass `templateTarget` as a new object on every render; the session only needs "yes/no".
-  const offersTemplates = !!templateTarget;
-
   useEffect(() => {
-    useBlockSessionStore.getState().publish(areaId, { sessionId, entryId, blocks, isEditing, templates: offersTemplates, api });
-  }, [areaId, sessionId, entryId, blocks, isEditing, offersTemplates, api]);
+    useBlockSessionStore.getState().publish(areaId, { sessionId, entryId, blocks, isEditing, api });
+  }, [areaId, sessionId, entryId, blocks, isEditing, api]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -496,12 +499,7 @@ export default function BlockStack({
       <BlockSettingsBar
         defs={defs}
         values={readBlockSettings(block, defs)}
-        // Into the live block: a setting must not write back a text block's HTML from the last structural change.
-        onChange={(def, value) => {
-          const live = blocksRef.current.find((b) => b.id === block.id);
-          // The active option clicked again is no change: no save, and the template notice stays.
-          if (live && readBlockSettings(live, [def])[def.key] !== value) updateBlock(block.id, withBlockSetting(live, def, value));
-        }}
+        onChange={(def, value) => setSetting(block.id, def, value)}
       />
     );
   };
@@ -538,9 +536,29 @@ export default function BlockStack({
     );
   };
 
+  // What the text shows: every block while editing; while reading, not the ones kept out of the text.
+  const shown = isEditing ? blocks : blocks.filter((b) => !isOutOfText(b));
+
+  /** A block kept out of the text, while editing: a quiet note where it shows, and the type's own editing view from the properties (an own moment). */
+  const renderOutOfText = (block: BlockInstance, meta: ReturnType<typeof resolveBlockType>) => {
+    const Edit = meta ? BLOCK_SIDEBAR_VIEWS.get(meta.id)?.Edit : undefined;
+    return (
+      <>
+        <p className="block-field-hint">{t(blockPlacement(block).inProperties ? 'blocks.placement.onlyProperties' : 'blocks.placement.nowhere')}</p>
+        {Edit && (
+          <Edit
+            block={block}
+            setAttr={(name, value) => setAttr(block.id, name, value)}
+            update={(next) => updateBlock(block.id, next)}
+          />
+        )}
+      </>
+    );
+  };
+
   const stackClass = [
     'block-stack',
-    blocks.length > 1 && 'block-stack--multi',
+    shown.length > 1 && 'block-stack--multi',
     textHost.dropActive && 'block-stack--drop-target',
   ].filter(Boolean).join(' ');
 
@@ -565,15 +583,17 @@ export default function BlockStack({
         ref={stackRef}
         as="div"
         axis="y"
-        values={blocks.map((b) => b.id)}
+        values={shown.map((b) => b.id)}
         onReorder={reorder}
         className={stackClass}
       >
-        {blocks.map((block, index) => {
+        {shown.map((block, index) => {
           const meta = resolveBlockType(block);
           const label = blockLabel(t, block);
+          // Kept out of the text: only reaches here while editing, as a quiet line that never bleeds wide.
+          const outOfText = isOutOfText(block);
           return (
-            <StackItem key={`${block.id}:${resetEpoch}`} id={block.id} wide={!!blockLayoutOf(block).wide}>
+            <StackItem key={`${block.id}:${resetEpoch}`} id={block.id} wide={!outOfText && !!blockLayoutOf(block).wide}>
               {(startDrag) => (
                 <>
                   <BlockFrame
@@ -586,10 +606,11 @@ export default function BlockStack({
                     onOpenMenu={(e) => openBlockMenu(e, block, meta)}
                     settings={renderSettings(block)}
                   >
-                    {renderBody(block, meta)}
+                    {outOfText ? renderOutOfText(block, meta) : renderBody(block, meta)}
                   </BlockFrame>
-                  {isEditing && (
-                    <InsertLine always={index === blocks.length - 1} onAdd={(e) => openAddMenu(e, index + 1)} />
+                  {/* Between this block and the next one; after the last, the row below offers it. */}
+                  {isEditing && index < shown.length - 1 && (
+                    <InsertLine onAdd={(e) => openAddMenu(e, index + 1)} />
                   )}
                 </>
               )}
@@ -597,8 +618,22 @@ export default function BlockStack({
           );
         })}
       </Reorder.Group>
-      {isEditing && blocks.length === 0 && <InsertLine always onAdd={(e) => openAddMenu(e, 0)} />}
-      {textHost.wordCount}
+      {/* The end of the text while editing: adding a block or a template, quietly, and the word count. */}
+      {isEditing && (
+        <div className="block-stack-footer">
+          <button type="button" className="block-insert-btn" onClick={(e) => openAddMenu(e, blocks.length)}>
+            <Plus size={12} />
+            <span>{t('blocks.add')}</span>
+          </button>
+          {templateTarget && (
+            <button type="button" className="block-insert-btn" onClick={() => setTemplatePickerOpen(true)}>
+              <CopyPlus size={12} />
+              <span>{t('templates.insert.button')}</span>
+            </button>
+          )}
+          {textHost.wordCount}
+        </div>
+      )}
 
       {menu && <ContextMenu x={menu.x} y={menu.y} actions={menu.actions} onClose={() => setMenu(null)} />}
       {textHost.overlays}
@@ -706,16 +741,14 @@ function StackItem({ id, wide, children }: { id: string; wide: boolean; children
   );
 }
 
-/** The insertion line between blocks. Deliberately not a `Button`: it is part of the
- *  document, not an action button in a bar; between two blocks only a
- *  "+" that appears on hover, at the end a quiet line of text. */
-function InsertLine({ always = false, onAdd }: { always?: boolean; onAdd: (e: MouseEvent) => void }) {
+/** The insertion line between two blocks: a "+" that appears on hover, with a
+ *  hairline on both sides. Deliberately not a `Button`: it is part of the document. */
+function InsertLine({ onAdd }: { onAdd: (e: MouseEvent) => void }) {
   const { t } = useTranslation();
   return (
-    <div className={always ? 'block-insert block-insert--always' : 'block-insert'}>
+    <div className="block-insert">
       <button type="button" className="block-insert-btn" onClick={onAdd} title={t('blocks.add')} aria-label={t('blocks.add')}>
         <Plus size={12} />
-        {always && <span>{t('blocks.add')}</span>}
       </button>
     </div>
   );

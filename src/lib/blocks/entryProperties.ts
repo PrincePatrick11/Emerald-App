@@ -1,6 +1,6 @@
 import { isBlockHidden } from './blockAttrs';
 import type { BlockContext, BlockPropertyRow } from './blockType';
-import { resolveBlockType } from './blockTypes';
+import { resolveBlockType, showsInProperties } from './blockTypes';
 import type { BlockInstance } from './types';
 
 /**
@@ -84,7 +84,8 @@ export function blockSuggestions(blocks: readonly BlockInstance[], ctx: BlockCon
       const value = properties.cover?.(block, ctx);
       if (value) cover = { value, blockId: block.id, overridable: properties.overridable.cover };
     }
-    for (const row of properties.rows?.(block, ctx) ?? []) rows.push({ ...row, blockId: block.id });
+    // Kept out of the properties by its switch (`PLACEMENT_SETTINGS`): no rows; what else it suggests stays.
+    if (showsInProperties(block)) for (const row of properties.rows?.(block, ctx) ?? []) rows.push({ ...row, blockId: block.id });
   }
   return icon || cover || rows.length ? { icon, cover, rows } : NO_SUGGESTIONS;
 }

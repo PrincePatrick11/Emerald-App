@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { usePersistedFlag } from '../../../hooks/usePersistedFlag';
 import SidebarSectionHeader from './SidebarSectionHeader';
+import { useStripSection } from '../../ui/PropertiesFrame';
 
 /**
  * A collapsible section of the properties window, reading and editing alike:
@@ -30,12 +31,27 @@ export default function SidebarSection({ storageKey, label, count, children }: {
   count?: number;
   children: ReactNode;
 }) {
-  const [open, toggle] = usePersistedFlag(storageKey, true);
+  const [storedOpen, toggle] = usePersistedFlag(storageKey, true);
+  // Opened on its own from the strip of a narrow area, a section is always open: folding it would leave an empty box.
+  const alone = useStripSection() !== null;
+  const open = alone || storedOpen;
   return (
     <section aria-label={label}>
-      <SidebarSectionHeader label={label} open={open} onToggle={toggle} count={count} className="w-full pl-1 pr-1.5" />
+      {alone
+        ? <StripSectionTitle label={label} count={count} />
+        : <SidebarSectionHeader label={label} open={open} onToggle={toggle} count={count} className="w-full pl-1 pr-1.5" />}
       {open && <div className={`${SECTION_BODY_CLASS} mt-1.5`}>{children}</div>}
     </section>
+  );
+}
+
+/** The heading of a section opened from the strip: the section header's label and counter, without folding. */
+export function StripSectionTitle({ label, count }: { label: string; count?: number }) {
+  return (
+    <div className="sidebar-section-title w-full pl-1 pr-1.5">
+      {label}
+      {count !== undefined && <span className="sidebar-section-count">{count}</span>}
+    </div>
   );
 }
 
@@ -57,12 +73,12 @@ export function SidebarPropertyRow({ icon, label, value, muted = false }: {
   return (
     <div className="flex items-center gap-1.5 pl-[9px] pr-3 py-1.5 text-[13px] min-w-0">
       <RowIcon>{icon}</RowIcon>
-      {/* When space gets tight, the name truncates first; the value is what gets read.
-          It takes at most 65 %, beyond that it truncates too. */}
-      <span className="sidebar-prop-label min-w-0 truncate" title={label}>{label}</span>
+      {/* The name stays whole up to half the row ("Moon phase" beside a long
+          phase); only a longer one truncates. The value takes the rest. */}
+      <span className="sidebar-prop-label flex-shrink-0 max-w-[50%] truncate" title={label}>{label}</span>
       {/* No `truncate` on the flex container itself: with `justify-end` it would cut
           off on the left. A text truncates at its end within its own span. */}
-      <span className={`ml-auto flex-shrink-0 max-w-[65%] flex items-center justify-end gap-1.5 ${muted ? 'sidebar-prop-value--muted' : 'sidebar-prop-value'}`}>
+      <span className={`ml-auto min-w-0 flex items-center justify-end gap-1.5 ${muted ? 'sidebar-prop-value--muted' : 'sidebar-prop-value'}`}>
         {typeof value === 'string' ? <span className="min-w-0 truncate" title={value}>{value}</span> : value}
       </span>
     </div>

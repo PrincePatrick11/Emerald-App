@@ -211,7 +211,7 @@
       },
       "moon": {
         "label": "Moon phase",
-        "description": "The moon phase at a moment — the day the entry was created or one of your own, chosen in the bar at the top of the block.",
+        "description": "The moon phase at a moment — the day the entry was created or one of your own. By default it shows only in the properties; it can show in the text too.",
         "outsideEntry": "Shows the moon phase of the entry's creation day."
       },
       "astro": {
@@ -340,6 +340,14 @@
       "created": "Entry created",
       "custom": "Own moment",
       "missing": "No moment chosen yet."
+    },
+    "placement": {
+      "text": "In the text",
+      "textHint": "Show the block in the entry's text",
+      "properties": "In the properties",
+      "propertiesHint": "Show the block in the entry's properties",
+      "onlyProperties": "Shown only in the properties.",
+      "nowhere": "Not shown."
     },
     "runes": {
       "elder": {
@@ -988,8 +996,7 @@
   "properties": {
     "noEntry": "Open an entry to see its properties.",
     "title": "Properties",
-    "collapse": "Collapse properties",
-    "show": "Show properties",
+    "general": "General",
     "category": "Category",
     "noCategory": "None",
     "tags": "Tags",
@@ -1494,7 +1501,6 @@
     "import": "Import",
     "rail": "Navigation Rail",
     "entryList": "Entry List",
-    "properties": "Properties",
     "resetLayout": "Reset Layout",
     "lockView": "Lock View",
     "showSplash": "Show Loading Screen",

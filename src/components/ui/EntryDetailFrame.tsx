@@ -6,10 +6,9 @@ import { displayTitle } from '../../lib/entryTitle';
 import { viewLabel } from '../../lib/views';
 import type { View } from '../../types';
 import TagInput from './TagInput';
-import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
+import PropertiesFrame from './PropertiesFrame';
 import { EntryEditActions } from './EditActions';
-import EntryPropertiesPanel from '../sidebar/panels/EntryPropertiesPanel';
-import BlockSidebarArea, { BlockAddActions } from '../blocks/BlockSidebarArea';
+import { useEntryPropertiesSections } from '../sidebar/panels/EntryPropertiesPanel';
 
 /** The page title as a heading: entries and views
  *  (`View`) are deliberately the same size. One class chain. */
@@ -23,8 +22,7 @@ export const ENTRY_TITLE_INPUT_CLASSES =
  * The head of a page, above the title: on the left the way back to the
  * overview (chevron and view name), on the right the date, or when
  * editing the status (`EntryStatus`) instead, and after it the page's actions
- * — Edit, or Done/Delete/Cancel, and the button that brings the folded
- * properties window back. Shared by `EntryDetailFrame` and `LibraryPageFrame`.
+ * — Edit, or Done/Delete/Cancel. Shared by `EntryDetailFrame` and `LibraryPageFrame`.
  */
 export function EntryHeaderRow({ back, meta, actions }: {
   back: { label: string; onClick: () => void };
@@ -33,7 +31,7 @@ export function EntryHeaderRow({ back, meta, actions }: {
 }) {
   return (
     // Wraps in a narrow area (two entries side by side): the buttons go to a further line, at the right.
-    <div className="entry-header-row px-8 pt-4 flex flex-wrap items-center gap-x-3 gap-y-2 flex-shrink-0 min-w-0">
+    <div className="entry-header-row page-inset pt-4 flex flex-wrap items-center gap-x-3 gap-y-2 flex-shrink-0 min-w-0">
       <button type="button" onClick={back.onClick} className="entry-back-link">
         <ChevronLeft size={14} className="flex-shrink-0" />
         <span className="truncate">{back.label}</span>
@@ -83,8 +81,8 @@ interface EntryDetailFrameProps {
  * optional tag row, body container. Above it the header row
  * (`EntryHeaderRow`): back to the view's list, on the right the date
  * (`meta`) or, when editing, the status, and the editing buttons. Beside it
- * the floating properties window (`PropertiesFrame`): the blocks to add while
- * editing, the properties and the blocks' outline. `useEntryEditor`,
+ * the floating properties window (`PropertiesFrame`), in a narrow area its
+ * strip: the entry's properties and its blocks. `useEntryEditor`,
  * `setEditActions` and the `editorEpoch` key stay in the view; the frame only
  * shows.
  */
@@ -94,9 +92,10 @@ export default function EntryDetailFrame({
 }: EntryDetailFrameProps) {
   const { t } = useTranslation();
   const setActiveView = useShowHere();
+  const sections = useEntryPropertiesSections();
 
   return (
-    <PropertiesFrame panel={ENTRY_PANEL}>
+    <PropertiesFrame sections={sections}>
       <div className="h-full flex flex-col">
         <EntryHeaderRow
           back={{
@@ -110,7 +109,7 @@ export default function EntryDetailFrame({
         {aboveTitle}
 
         {/* Title */}
-        <div className="px-8 pt-4 pb-4 flex-shrink-0">
+        <div className="page-inset pt-4 pb-4 flex-shrink-0">
           {isEditing ? (
             <input
               autoFocus
@@ -128,33 +127,20 @@ export default function EntryDetailFrame({
         </div>
 
         {tags && (
-          <div className="px-8 pb-3 flex-shrink-0">
+          <div className="page-inset pb-3 flex-shrink-0">
             <TagInput tags={tags} onChange={() => {}} readOnly={true} />
           </div>
         )}
 
-        {/* Wide blocks (the altar's scene) reach half the side margin further out. */}
-        <div className="flex-1 overflow-y-auto px-8 pb-8" style={BODY_STYLE}>{children}</div>
+        {/* Clear of the properties inside the scroll area, so its scrollbar stays at the area's edge; wide blocks (the altar's scene) reach half the side margin further out. */}
+        <div className="flex-1 overflow-y-auto page-inset pb-8" style={BODY_STYLE}>{children}</div>
       </div>
     </PropertiesFrame>
   );
 }
 
-/** How far a wide block passes the body's `px-8` (`.block-stack-item--wide`): 16px from the area's edge. */
+/** How far a wide block passes the body's side padding (`.page-inset`, `.block-stack-item--wide`): half of its 2rem base. */
 const BODY_STYLE = { '--block-bleed': '1rem' } as CSSProperties;
 
 /** Without props, made once: each part reads the open entry itself. */
-const ENTRY_ACTIONS = (
-  <>
-    <PropertiesToggle />
-    <EntryEditActions />
-  </>
-);
-
-const ENTRY_PANEL = (
-  <>
-    <BlockAddActions />
-    <EntryPropertiesPanel />
-    <BlockSidebarArea />
-  </>
-);
+const ENTRY_ACTIONS = <EntryEditActions />;

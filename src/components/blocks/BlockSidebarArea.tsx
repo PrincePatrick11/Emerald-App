@@ -1,32 +1,53 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, CopyPlus, GripVertical, MoreHorizontal, Pencil, Plus, Puzzle } from 'lucide-react';
+import { Eye, EyeOff, GripVertical, MoreHorizontal, Pencil, Puzzle } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import { fromBlockTitle } from '../ui/FromBlockMark';
 import SidebarSection, { SidebarItemRow } from '../sidebar/fields/SidebarSection';
 import { useAreaId, useOwnView } from '../layout/areas/AreaContext';
 import { useAreaBlockSession, useBlockSessionStore, useSelectedBlockId, type BlockSession } from '../../store/blockSessionStore';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
-import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import BlockGlyph from './BlockGlyph';
 import { usePointerReorder } from '../../hooks/usePointerReorder';
 import { sidebarRowStateClasses } from '../../lib/styleClasses';
-import { blockActionsOf, resolveBlockType, type BlockTypeDef } from '../../lib/blocks/blockTypes';
+import { blockActionsOf, blockSettingsOf, isOutOfText, resolveBlockType, type BlockTypeDef } from '../../lib/blocks/blockTypes';
+import { readBlockSettings } from '../../lib/blocks/toolkit';
+import { offersPlacement } from '../../lib/blocks/placement';
+import { useStripSection } from '../ui/PropertiesFrame';
+import BlockSettingsBar from './BlockSettingsBar';
 import {
   blockIcon, blockLabel, blockTypeLabel, customBlockTitle, hiddenAttrValue, isBlockHidden, showsTitleInRead, showTitleAttrValue,
 } from '../../lib/blocks/blockAttrs';
 import { BLOCK_ATTR, type BlockInstance } from '../../lib/blocks/types';
 import { BLOCK_SIDEBAR_VIEWS } from './blockSidebarViews';
-import { addBlockActions, commonBlockActions, typeBlockActions } from './blockActions';
+import { commonBlockActions, typeBlockActions } from './blockActions';
 
 /** Open/closed state of the blocks; outline (reading) and management (editing) share it. */
 const OPEN_KEY = 'blocks-sidebar-open';
 /** Open/closed state of the blocks' actions while reading. */
 const ACTIONS_OPEN_KEY = 'blocks-sidebar-actions-open';
 
-/** What the outline shows in read mode: only what can be read. */
+/** What the outline shows in read mode: only what can be read in the text. */
 function readableBlocks(session: BlockSession): BlockInstance[] {
-  return session.blocks.filter((b) => !isBlockHidden(b));
+  return session.blocks.filter((b) => !isBlockHidden(b) && !isOutOfText(b));
+}
+
+/** The read actions of the visible blocks, one per action and block. */
+function readActionsOf(session: BlockSession) {
+  return readableBlocks(session)
+    .flatMap((block) => blockActionsOf(block, { reading: true }).map((action) => ({ block, action })));
+}
+
+/**
+ * Whether the Blocks section has anything to show for the open entry: always
+ * while editing, while reading only with a visible block or an action. The
+ * strip leaves its icon out otherwise, so it never opens an empty section.
+ */
+export function useBlocksSectionShows(): boolean {
+  const activeViewId = useOwnView().id;
+  const session = useAreaBlockSession(useAreaId());
+  if (!session || session.entryId !== activeViewId) return false;
+  return session.isEditing || readableBlocks(session).length > 0 || readActionsOf(session).length > 0;
 }
 
 /** The expanded settings of a block below its row. */
@@ -48,12 +69,15 @@ function BlockSettingsBox({ children, className = '' }: { children: ReactNode; c
  */
 export default function BlockSidebarArea() {
   const activeViewId = useOwnView().id;
+  const strip = useStripSection() !== null;
   const session = useAreaBlockSession(useAreaId());
   if (!session || session.entryId !== activeViewId) return null;
   // Both are new per mount of the stack (`key`): an open menu, a rename or
   // a selection must not survive a cancel remount, since it belonged to the previous stack.
   if (!session.isEditing) {
-    if (readableBlocks(session).length < 2) return null;
+    // One block needs no outline in the window; opened on its own from the strip, the section shows even so — but never empty.
+    const readable = readableBlocks(session).length;
+    if (readable === 0 || (readable < 2 && !strip)) return null;
     return <BlockOutline key={session.sessionId} session={session} />;
   }
   return <BlockManager key={session.sessionId} session={session} />;
@@ -71,9 +95,7 @@ export function BlockReadActions() {
   const activeViewId = useOwnView().id;
   const session = useAreaBlockSession(useAreaId());
   if (!session || session.entryId !== activeViewId || session.isEditing) return null;
-  const rows = readableBlocks(session).flatMap((block) => blockActionsOf(block, { reading: true }).map((action) => ({
-    block, action, name: blockLabel(t, block),
-  })));
+  const rows = readActionsOf(session).map(({ block, action }) => ({ block, action, name: blockLabel(t, block) }));
   if (rows.length === 0) return null;
   return (
     <SidebarSection storageKey={ACTIONS_OPEN_KEY} label={t('blocks.actionsTitle')} count={rows.length}>
@@ -97,47 +119,6 @@ export function BlockReadActions() {
         );
       })}
     </SidebarSection>
-  );
-}
-
-/**
- * "Add block" and "Insert template" while editing, at the top of the sidebar
- * body right under the action bar, apart from the block list further down.
- */
-export function BlockAddActions() {
-  const activeViewId = useOwnView().id;
-  const session = useAreaBlockSession(useAreaId());
-  if (!session || session.entryId !== activeViewId || !session.isEditing) return null;
-  // As in `BlockSidebarArea`: an open menu belongs to this stack and this edit.
-  return <BlockAddButtons key={session.sessionId} session={session} />;
-}
-
-function BlockAddButtons({ session }: { session: BlockSession }) {
-  const { t } = useTranslation();
-  const definitions = useBlockDefinitionStore((s) => s.definitions);
-  const [menu, setMenu] = useState<{ x: number; y: number; actions: ContextMenuAction[] } | null>(null);
-  const { api } = session;
-
-  const openAddMenu = (e: MouseEvent) => setMenu({
-    x: e.clientX,
-    y: e.clientY,
-    actions: addBlockActions(t, (presetId) => api.insert(session.blocks.length, presetId), definitions),
-  });
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      {session.templates && (
-        <button type="button" className="sidebar-section-button" onClick={api.openTemplatePicker}>
-          <CopyPlus size={14} className="flex-shrink-0" />
-          <span className="min-w-0 truncate">{t('templates.insert.button')}</span>
-        </button>
-      )}
-      <button type="button" className="sidebar-section-button" onClick={openAddMenu}>
-        <Plus size={14} className="flex-shrink-0" />
-        <span className="min-w-0 truncate">{t('blocks.add')}</span>
-      </button>
-      {menu && <ContextMenu x={menu.x} y={menu.y} actions={menu.actions} onClose={() => setMenu(null)} />}
-    </div>
   );
 }
 
@@ -327,7 +308,7 @@ function ManagerRow({
               onBlur={(e) => onRenamed(cancelledRef.current ? undefined : e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
-                if (e.key === 'Escape') { cancelledRef.current = true; e.currentTarget.blur(); }
+                if (e.key === 'Escape') { e.preventDefault(); cancelledRef.current = true; e.currentTarget.blur(); }
               }}
               className="block-row-rename flex-1 min-w-0 bg-transparent text-[13px] text-secondary outline-none selectable"
             />
@@ -364,22 +345,38 @@ function ManagerRow({
 
 /**
  * The settings that a block type brings into the sidebar
- * (`blockSidebarViews.ts`); `null` if it has none for this mode.
+ * (`blockSidebarViews.ts`); `null` if it has none for this mode. A block
+ * whose type offers where it shows (`PLACEMENT_SETTINGS`)
+ * shows its settings bar here too while editing, above the type's own view —
+ * its row in the properties is where its value shows.
  */
 function blockSettings(session: BlockSession, block: BlockInstance, meta: BlockTypeDef | undefined): ReactNode {
   const { isEditing, api } = session;
   const views = meta ? BLOCK_SIDEBAR_VIEWS.get(meta.id) : undefined;
-  if (isEditing && views?.Edit) {
-    const Edit = views.Edit;
+  if (isEditing) {
+    const Edit = views?.Edit;
+    const defs = offersPlacement(blockSettingsOf(block)) ? blockSettingsOf(block) : [];
+    if (!Edit && defs.length === 0) return null;
     return (
-      <Edit
-        block={block}
-        setAttr={(name, value) => api.setAttr(block.id, name, value)}
-        update={(next) => api.update(block.id, next)}
-      />
+      <>
+        {defs.length > 0 && (
+          <BlockSettingsBar
+            defs={defs}
+            values={readBlockSettings(block, defs)}
+            onChange={(def, value) => api.setSetting(block.id, def, value)}
+          />
+        )}
+        {Edit && (
+          <Edit
+            block={block}
+            setAttr={(name, value) => api.setAttr(block.id, name, value)}
+            update={(next) => api.update(block.id, next)}
+          />
+        )}
+      </>
     );
   }
-  if (!isEditing && views?.Read) {
+  if (views?.Read) {
     const Read = views.Read;
     return <Read block={block} />;
   }

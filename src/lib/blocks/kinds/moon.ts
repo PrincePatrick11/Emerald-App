@@ -8,7 +8,8 @@ import { blockTypeTextKey } from '../toolkit';
 /**
  * The moon phase block (`lib/blocks/moon.ts`) through its interfaces: the
  * phase of the entry's day suggested as the entry's icon (the user's own
- * icon comes first), as a row of the properties panel, in the info line
+ * icon comes first), as a row of the properties panel — by default only
+ * there, in the text as well or instead if its switches say so (`PLACEMENT_SETTINGS`) — in the info line
  * (short: the phase's symbol and name, which say what it is without the
  * block's icon; long: "Moon phase: …") and the export, and as
  * a value to filter by. All it stores is an own moment, if its setting asks

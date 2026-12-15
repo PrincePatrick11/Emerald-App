@@ -281,7 +281,6 @@ export default function AppShell() {
       showSplash:      t('menu.showSplash'),
       rail:            t('menu.rail'),
       entryList:       t('menu.entryList'),
-      properties:      t('menu.properties'),
       tabBar:          t('menu.tabBar'),
       switchVault:     t('menu.switchVault'),
       about:           t('menu.about'),
@@ -295,7 +294,7 @@ export default function AppShell() {
   useEffect(() => {
     invoke('set_view_menu_checked', { ...viewChecks })
       .catch(() => {/* desktop-only, ignore in browser preview */});
-  }, [viewChecks.rail, viewChecks.leftList, viewChecks.properties, viewChecks.propertiesAvailable, viewChecks.tabBar, viewChecks.viewLocked]);
+  }, [viewChecks.rail, viewChecks.leftList, viewChecks.tabBar, viewChecks.viewLocked]);
 
   useMouseNavigation();
 

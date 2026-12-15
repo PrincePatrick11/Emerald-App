@@ -177,7 +177,7 @@ export default function EntryView() {
         </>
       )}
       aboveTitle={!isEditing && cover && (
-        <div className="flex-shrink-0 px-8 pt-5">
+        <div className="flex-shrink-0 page-inset pt-5">
           <img
             src={imageSrc(cover)}
             alt=""

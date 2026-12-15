@@ -60,7 +60,8 @@ export function BlockPropertyRows({ sources }: { sources: EntryBlockSources }) {
             key={`${row.blockId}:${row.key}`}
             icon={<Icon size={14} />}
             label={valueLabel(row, t)}
-            value={<><span className="min-w-0 truncate" title={value}>{value}</span><FromBlockMark name={sources.blockName(row.blockId)} /></>}
+            // Wraps rather than truncates: in a narrow window the moon phase's name would lose its end.
+            value={<><span className="min-w-0 text-right [overflow-wrap:anywhere]" title={value}>{value}</span><FromBlockMark name={sources.blockName(row.blockId)} /></>}
           />
         );
       })}

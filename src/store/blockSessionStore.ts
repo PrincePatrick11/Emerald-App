@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { BlockSettingDef, BlockSettingValue } from '../lib/blocks/blockType';
 import type { BlockAttrName, BlockInstance } from '../lib/blocks/types';
 
 /**
@@ -27,10 +28,10 @@ export interface BlockStackApi {
   reveal: (id: string) => void;
   /** Carry out an action of the block's type (`BlockTypeDef.actions`) — through its mounted view. */
   runAction: (id: string, actionId: string) => void;
+  /** Set one of the type's settings (`BlockTypeDef.settings`) in the live block; the active option again is no change. */
+  setSetting: (id: string, def: BlockSettingDef, value: BlockSettingValue) => void;
   /** The blocks with the live HTML of the text blocks — the session's `blocks` lags behind while typing. */
   liveBlocks: () => BlockInstance[];
-  /** Open the stack's template picker — only in a stack with templates (`BlockSession.templates`). */
-  openTemplatePicker: () => void;
 }
 
 export interface BlockSession {
@@ -41,8 +42,6 @@ export interface BlockSession {
   /** Structure state; the `html` in it is the state at the last structural change. */
   blocks: BlockInstance[];
   isEditing: boolean;
-  /** Can the stack insert templates? Only entries, not a template's page. */
-  templates: boolean;
   /** Ineffective after the stack is torn down — a stale call does not reach a foreign entry. */
   api: BlockStackApi;
 }

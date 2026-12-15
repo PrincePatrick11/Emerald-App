@@ -4,6 +4,7 @@ import { MOON_PHASE_SYMBOLS, moonPhaseAt, moonPhaseOfDay } from '../moonPhase';
 import type { MoonPhase } from '../../types';
 import type { BlockContext, BlockValue } from './blockType';
 import { blockMoment, MOMENT_SETTING, momentSource } from './moment';
+import { PLACEMENT_SETTINGS } from './placement';
 import { blockTypeTextKey } from './toolkit';
 import type { BlockInstance, BlockTypeId } from './types';
 
@@ -29,8 +30,8 @@ export function moonBlockSet(): BlockInstance[] {
   return [createMoonBlock(), createTextBlock()];
 }
 
-/** The block's settings: which moment it shows the phase of. */
-export const MOON_SETTINGS = [MOMENT_SETTING] as const;
+/** The block's settings: which moment it shows the phase of, and where it shows (in the text, in the properties). */
+export const MOON_SETTINGS = [MOMENT_SETTING, ...PLACEMENT_SETTINGS] as const;
 
 /** The block's phase — `null` without a moment (outside an entry, an own moment not filled in). */
 export function moonPhaseIn(block: BlockInstance, ctx: Pick<BlockContext, 'entryDate' | 'entryCreatedAt'>): MoonPhase | null {

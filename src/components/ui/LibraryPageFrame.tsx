@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EditActionButtons, EditButton } from './EditActions';
-import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
+import PropertiesFrame, { type PropertiesSectionDef } from './PropertiesFrame';
 import { ENTRY_TITLE_HEADING_CLASSES, ENTRY_TITLE_INPUT_CLASSES, EntryHeaderRow, EntryStatus } from './EntryDetailFrame';
 
 /**
@@ -45,8 +45,8 @@ interface Props {
   draft?: LibraryPageDraft;
   /** The read view; the title is then a heading and the head carries "Edit". */
   read?: LibraryPageRead;
-  /** What the floating properties window shows. */
-  sidebar: ReactNode;
+  /** The sections of the floating properties window, one icon each in the strip of a narrow area. */
+  sections: PropertiesSectionDef[];
   /** The scrolling body of the page. */
   children: ReactNode;
 }
@@ -56,7 +56,7 @@ interface Props {
  * language of the lexicon. Built like `EntryDetailFrame`: the name
  * as title, above it back link, status and the actions, below it the
  * scrolling body, and beside it the floating properties window
- * (`PropertiesFrame`) with what the page passes as `sidebar`.
+ * (`PropertiesFrame`) with the sections the page passes.
  *
  * Which actions are there is up to the page: draft pages pass in
  * `draft` and get Done/Delete/Cancel along with their status; a page with
@@ -66,14 +66,14 @@ interface Props {
  */
 export default function LibraryPageFrame({
   backLabel, onBack, name, nameLabel, namePlaceholder, onNameChange,
-  draft, read, sidebar, children,
+  draft, read, sections, children,
 }: Props) {
   const { t } = useTranslation();
 
   const showUnsaved = !!draft && draft.markUnsaved !== false && draft.dirty;
 
   return (
-    <PropertiesFrame panel={sidebar}>
+    <PropertiesFrame sections={sections}>
       <div className="h-full flex flex-col">
         <EntryHeaderRow
           back={{ label: backLabel, onClick: onBack }}
@@ -82,17 +82,12 @@ export default function LibraryPageFrame({
             : showUnsaved
               ? <EntryStatus tone="warning">{t('editor.unsaved')}</EntryStatus>
               : <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus>}
-          actions={(
-            <>
-              <PropertiesToggle />
-              {draft
-                ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
-                : read && <EditButton onEdit={read.onEdit} />}
-            </>
-          )}
+          actions={draft
+            ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
+            : read && <EditButton onEdit={read.onEdit} />}
         />
 
-        <div className="px-8 pt-4 pb-4 flex-shrink-0">
+        <div className="page-inset pt-4 pb-4 flex-shrink-0">
           {read ? (
             <h1 className={ENTRY_TITLE_HEADING_CLASSES}>{name.trim() || namePlaceholder}</h1>
           ) : (
@@ -107,11 +102,11 @@ export default function LibraryPageFrame({
         </div>
 
         {/* Wide blocks (an altar in a template) reach half the side margin further out, as on the entry page. */}
-        <div className="flex-1 overflow-y-auto px-8 pb-8" style={BODY_STYLE}>{children}</div>
+        <div className="flex-1 overflow-y-auto page-inset pb-8" style={BODY_STYLE}>{children}</div>
       </div>
     </PropertiesFrame>
   );
 }
 
-/** How far a wide block passes the body's `px-8` (`.block-stack-item--wide`), as `EntryDetailFrame`'s. */
+/** How far a wide block passes the body's side padding (`.page-inset`, `.block-stack-item--wide`): half of its 2rem base, as `EntryDetailFrame`'s. */
 const BODY_STYLE = { '--block-bleed': '1rem' } as CSSProperties;

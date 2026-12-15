@@ -3,37 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Folder } from 'lucide-react';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
-import { SECTION_BODY_CLASS, SidebarPropertyRow } from './SidebarSection';
-import { LinkedEntriesSection } from './LinkedEntriesField';
-import { TagsSection } from './TagsField';
-import type { BlockTagChip } from '../../ui/TagInput';
-import { BlockReadActions } from '../../blocks/BlockSidebarArea';
-
-/**
- * The read view of an entry in its properties window: properties, links, tasks, tags,
- * and the actions its blocks offer while reading. A fragment, so that
- * the blocks below (`BlockSidebarArea`) follow at the same spacing.
- * Without `properties` the properties section is omitted.
- */
-export default function EntryReadSections({ properties, content, tasks, tags, blockTags }: {
-  properties?: ReactNode;
-  content: string;
-  /** Between links and tags: an entry's tasks (`LinkedTasksSection`). */
-  tasks?: ReactNode;
-  tags: string[];
-  /** The tags the entry's blocks give, marked as theirs. */
-  blockTags?: readonly BlockTagChip[];
-}) {
-  return (
-    <>
-      {properties && <PropertiesSection>{properties}</PropertiesSection>}
-      <LinkedEntriesSection content={content} />
-      {tasks}
-      <TagsSection tags={tags} blockTags={blockTags} />
-      <BlockReadActions />
-    </>
-  );
-}
+import { SECTION_BODY_CLASS, SidebarPropertyRow, StripSectionTitle } from './SidebarSection';
+import { useStripSection } from '../../ui/PropertiesFrame';
 
 /**
  * The properties rows at the top of the properties window, also used by the
@@ -43,6 +14,16 @@ export default function EntryReadSections({ properties, content, tasks, tags, bl
  */
 export function PropertiesSection({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  // Opened on its own from the strip of a narrow area, it is named like its icon there.
+  const alone = useStripSection();
+  if (alone !== null) {
+    return (
+      <section aria-label={alone}>
+        <StripSectionTitle label={alone} />
+        <div className={`${SECTION_BODY_CLASS} mt-1.5`}>{children}</div>
+      </section>
+    );
+  }
   return <section aria-label={t('properties.title')} className={SECTION_BODY_CLASS}>{children}</section>;
 }
 

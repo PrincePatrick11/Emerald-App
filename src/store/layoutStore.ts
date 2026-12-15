@@ -36,10 +36,6 @@ export function usePropertiesPanel(areaId: string): PropertiesPanel {
   return useLayoutStore((s) => panelOf(s.layout, areaId));
 }
 
-export function isPropertiesPanelOpen(areaId: string): boolean {
-  return panelOf(get(), areaId).open;
-}
-
 export function toggleRail(): void {
   setLayout({ ...get(), rail: !get().rail });
 }
@@ -79,16 +75,11 @@ export function setPropertiesPanel(areaId: string, patch: Partial<PropertiesPane
   const layout = get();
   const current = panelOf(layout, areaId);
   const next: PropertiesPanel = {
-    open: patch.open ?? current.open,
     width: patch.width === undefined ? current.width : clampPanelWidth(patch.width),
     height: patch.height === undefined ? current.height : patch.height === null ? null : clampPanelHeight(patch.height),
   };
-  if (next.open === current.open && next.width === current.width && next.height === current.height) return;
+  if (next.width === current.width && next.height === current.height) return;
   setLayout({ ...layout, panels: { ...layout.panels, [areaId]: next } });
-}
-
-export function togglePropertiesPanel(areaId: string): void {
-  setPropertiesPanel(areaId, { open: !isPropertiesPanelOpen(areaId) });
 }
 
 /** The id of the main area. */
@@ -161,7 +152,7 @@ export function restoreLayout(layout: Layout): void {
 
 /**
  * "Reset layout": the default — one area with tabs, rail and side area shown,
- * default widths, the properties windows open, no locks. The tabs of the areas that go
+ * default widths, the properties windows at their default size, no locks. The tabs of the areas that go
  * are the tab store's to move (`resetAreas`).
  */
 export function resetLayout(): void {

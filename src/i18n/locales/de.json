@@ -211,7 +211,7 @@
       },
       "moon": {
         "label": "Mondphase",
-        "description": "Die Mondphase zu einem Zeitpunkt – dem Erstellungstag des Eintrags oder einem eigenen, in der Leiste oben im Block wählbar.",
+        "description": "Die Mondphase zu einem Zeitpunkt – dem Erstellungstag des Eintrags oder einem eigenen. Standardmäßig steht sie nur in den Eigenschaften, auf Wunsch auch im Text.",
         "outsideEntry": "Zeigt im Eintrag die Mondphase seines Erstellungstags."
       },
       "astro": {
@@ -340,6 +340,14 @@
       "created": "Erstellung des Eintrags",
       "custom": "Eigener Zeitpunkt",
       "missing": "Noch kein Zeitpunkt gewählt."
+    },
+    "placement": {
+      "text": "Im Text",
+      "textHint": "Den Baustein im Text des Eintrags zeigen",
+      "properties": "In den Eigenschaften",
+      "propertiesHint": "Den Baustein in den Eigenschaften des Eintrags zeigen",
+      "onlyProperties": "Wird nur in den Eigenschaften angezeigt.",
+      "nowhere": "Wird nicht angezeigt."
     },
     "runes": {
       "elder": {
@@ -988,8 +996,7 @@
   "properties": {
     "noEntry": "Öffne einen Eintrag, um seine Eigenschaften zu sehen.",
     "title": "Eigenschaften",
-    "collapse": "Eigenschaften einklappen",
-    "show": "Eigenschaften einblenden",
+    "general": "Allgemein",
     "category": "Kategorie",
     "noCategory": "Keine",
     "tags": "Tags",
@@ -1494,7 +1501,6 @@
     "import": "Importieren",
     "rail": "Navigationsleiste",
     "entryList": "Eintragsliste",
-    "properties": "Eigenschaften",
     "resetLayout": "Aufteilung zurücksetzen",
     "lockView": "Ansicht sperren",
     "showSplash": "Ladebildschirm anzeigen",

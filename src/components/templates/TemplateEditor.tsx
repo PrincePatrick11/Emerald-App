@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
-import { Smile } from 'lucide-react';
+import type { PropertiesSectionDef } from '../ui/PropertiesFrame';
+import { Box, FolderOpen, Link, SlidersHorizontal, Smile, Tag } from 'lucide-react';
 import LinkedEntriesField from '../sidebar/fields/LinkedEntriesField';
 import TagsField from '../sidebar/fields/TagsField';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
-import { EditSidebarBody, MediaPropertyRow } from '../sidebar/fields/EditProperties';
+import { MediaPropertyRow } from '../sidebar/fields/EditProperties';
 import BlockStack from '../blocks/BlockStack';
-import BlockSidebarArea, { BlockAddActions } from '../blocks/BlockSidebarArea';
+import BlockSidebarArea from '../blocks/BlockSidebarArea';
 import { useTemplateStore } from '../../store/templateStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import TemplateCategoriesField from './TemplateCategoriesField';
@@ -69,30 +70,34 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
   const [initialContent] = useState(draft.content);
   const setIcon = useShrunkIcon((icon) => patch({ icon }), 'TemplateEditor');
 
-  const sidebar = (
-    <EditSidebarBody>
-      <BlockAddActions />
-
-      <PropertiesSection>
-        <MediaPropertyRow
-          rowIcon={<Smile size={14} />}
-          label={t('properties.icon')}
-          kind="icon"
-          value={draft.icon}
-          onChange={(icon) => void setIcon(icon)}
-          fallback={DEFAULT_TEMPLATE_ICON}
-        />
-      </PropertiesSection>
-
-      <TemplateCategoriesField templateId={template.id} changes={draft.categories} onChange={(categories) => patch({ categories })} />
-
-      <LinkedEntriesField content={draft.content} />
-
-      <TagsField tags={draft.tags} onChange={(tags) => patch({ tags })} />
-
-      <BlockSidebarArea />
-    </EditSidebarBody>
-  );
+  const sections: PropertiesSectionDef[] = [
+    {
+      id: 'general',
+      icon: SlidersHorizontal,
+      label: t('properties.general'),
+      content: (
+        <PropertiesSection>
+          <MediaPropertyRow
+            rowIcon={<Smile size={14} />}
+            label={t('properties.icon')}
+            kind="icon"
+            value={draft.icon}
+            onChange={(icon) => void setIcon(icon)}
+            fallback={DEFAULT_TEMPLATE_ICON}
+          />
+        </PropertiesSection>
+      ),
+    },
+    {
+      id: 'categories',
+      icon: FolderOpen,
+      label: t('templates.startsIn'),
+      content: <TemplateCategoriesField templateId={template.id} changes={draft.categories} onChange={(categories) => patch({ categories })} />,
+    },
+    { id: 'links', icon: Link, label: t('properties.linkedEntries'), content: <LinkedEntriesField content={draft.content} /> },
+    { id: 'tags', icon: Tag, label: t('properties.tags'), content: <TagsField tags={draft.tags} onChange={(tags) => patch({ tags })} /> },
+    { id: 'blocks', icon: Box, label: t('blocks.sidebarTitle'), content: <BlockSidebarArea /> },
+  ];
 
   return (
     <LibraryPageFrame
@@ -103,7 +108,7 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
       nameLabel={t('templates.name')}
       namePlaceholder={t('templates.namePlaceholder')}
       onNameChange={(name) => patch({ name })}
-      sidebar={sidebar}
+      sections={sections}
     >
       <div className="max-w-3xl mb-6">
         <p className="label-xs mb-2">{t('templates.entryTitle')}</p>

@@ -292,10 +292,12 @@ export interface BlockCopyContext {
  * its start value through `readBlockSettings`.
  *
  * A switch may carry a `symbol` (a character such as "☉"): the bar shows it
- * instead of the label, which becomes its tooltip and accessible name.
+ * instead of the label, which becomes its tooltip and accessible name. Or an
+ * `icon`: the bar shows it as an icon switch (`IconSwitchGroup`), its tooltip
+ * the label and the `hintKey`.
  */
 export type BlockSettingDef =
-  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string }
+  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string; icon?: LucideIcon; hintKey?: string }
   | { key: string; labelKey: string; kind: 'select'; options: readonly { value: string; labelKey: string }[]; initial: string };
 
 export type BlockSettingValue = boolean | string;

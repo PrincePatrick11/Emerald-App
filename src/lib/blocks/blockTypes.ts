@@ -3,6 +3,7 @@ import { blockDataVersion, withDataVersion, type RefReporter } from './toolkit';
 import type { BlockInstance } from './types';
 import { localIsoDay } from '../helpers';
 import { isBlockHidden } from './blockAttrs';
+import { blockPlacement, offersPlacement } from './placement';
 import { textBlockType } from './kinds/text';
 import { fieldsBlockType } from './kinds/fields';
 import { altarBlockType, canvasBlockType } from './kinds/canvas';
@@ -233,6 +234,20 @@ export function entryEffects(blocks: readonly BlockInstance[], ctx: ReadContext)
 /** The settings the block's type describes (none for an unknown type). */
 export function blockSettingsOf(block: BlockInstance): readonly BlockSettingDef[] {
   return resolveBlockType(block)?.settings ?? [];
+}
+
+/**
+ * Is the block kept out of the text (`PLACEMENT_SETTINGS` among its settings,
+ * "In the text" off)? While editing it stands there as a quiet line; while
+ * reading it is left out.
+ */
+export function isOutOfText(block: BlockInstance): boolean {
+  return offersPlacement(blockSettingsOf(block)) && !blockPlacement(block).inText;
+}
+
+/** Does the block add its rows to the entry's properties ("In the properties" on, or a type without the switches)? */
+export function showsInProperties(block: BlockInstance): boolean {
+  return !offersPlacement(blockSettingsOf(block)) || blockPlacement(block).inProperties;
 }
 
 /* ---------------- 13 Data version ---------------- */

@@ -155,7 +155,7 @@ describe('layout per vault', () => {
     toggleArea('left');
     setSideView({ type: 'view', id: 'journal' });
     toggleRail();
-    setPropertiesPanel('main', { open: false, width: 400, height: 300 });
+    setPropertiesPanel('main', { width: 400, height: 300 });
     loadVaultWorkspace('B');
     expect(findArea(layout().root, 'left')?.width).toBe(226);
     expect(findArea(layout().root, 'left')?.view).toEqual({ type: 'view', id: 'all' });
@@ -165,7 +165,7 @@ describe('layout per vault', () => {
     expect(findArea(layout().root, 'left')?.open).toBe(false);
     expect(findArea(layout().root, 'left')?.view).toEqual({ type: 'view', id: 'journal' });
     expect(layout().rail).toBe(false);
-    expect(panelOf(layout(), 'main')).toEqual({ open: false, width: 400, height: 300 });
+    expect(panelOf(layout(), 'main')).toEqual({ width: 400, height: 300 });
   });
 
   it('bundles a layout change with the tabs into one write', () => {
