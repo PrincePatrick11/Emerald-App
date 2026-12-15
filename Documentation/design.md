@@ -99,8 +99,8 @@ Colour is inherited from the surrounding text colour, not set through a `color` 
 **Bar heights:**
 
 - `h-10` (40px) — window chrome: the title bar, which also holds the tab strip.
-- A list's head (`.view-header`, see [Shell Layout](#shell-layout)) is no fixed bar: at least 44px (36px in the left side area, and in an area stacked under 480px high), growing with its 30px buttons.
-- An area's own strip head (`.area-head`) is 40px like the title bar, also in a low area.
+- A list's head (`.view-header`, see [Shell Layout](#shell-layout)) is no fixed bar: at least 44px (36px in the left side area), growing with its 30px buttons.
+- An area's own strip head (`.area-head`) is 40px like the title bar.
 
 The split is deliberate: the title bar is window chrome, the list's head a slim tool row inside the sheet; neither borrows the other's height.
 
@@ -125,7 +125,7 @@ Size tokens in both theme files: `--tab-pill-h` (30px, `TabBar`) and `--control-
 The exceptions, each for a reason:
 
 - **Tasks** have no layout choice, since subtasks and inline editing have no card to live on; the view section holds only "Show completed". The checkbox and the subtask chevron come before the name. Add subtask and link appear on hover, because a task is worked on from its row — placed after the line of tags and links, so appearing they make that line give way to "+N" — down to "+N" alone — while the title keeps its full room; the priority flag stays visible. Rename and delete stay in the menu.
-- **Categories** have a drag handle under the sort "Custom order", because that order is the hand-dragged one; with a search or a filter on, the handle stays away, and a hint line above the list says that dragging needs "Custom order". **Tags** have a chevron and a colour dot in the list, because a tag opens in place and its colour is its value.
+- **Categories** have a drag handle under the sort "Custom order", because that order is the hand-dragged one; with a search or a filter on, the handle stays away. **Tags** have a chevron and a colour dot in the list, because a tag opens in place and its colour is its value.
 - **Trash** rows carry a checkbox and select on click, and a jade Restore button, since restoring is what the page is for. Deleting for good stays in the menu.
 - **Built-in blocks** are rows without hover, since nothing opens from them.
 - The **"+"** in a group heading stays visible: it is jade, creates rather than alters, and belongs to the group.
@@ -258,8 +258,6 @@ Global search opens as `SearchModal` (`w-[560px]`, fixed `h-[70vh]`, matching `L
 **Window buttons** (`WindowControls.tsx`, Windows and Linux only): 46×40px, square, no gap, flush into the window corner — the Windows Fluent geometry. The glyphs are inline SVG on a 10×10 grid with a 1px stroke rather than lucide icons, because lucide has no correct "restore" symbol (two offset squares, the rear one clipped).
 
 **View header** (`ViewHeader.tsx`, `.view-header` in `index.css`; behaviour in [View Header](architecture/editing.md#view-header)). One slim row at the top of every list, on the sheet, divided from the list by a 1px `--sheet-border` line: `6px 32px` padding (the list's `px-8` inset) and at least 44px high on a page, `4px 6px` and 36px without a line in the left side area (`--side`, icons only). The search (`ListSearchField`) grows up to 260px; the tools sit at the right edge with a 4px gap. A menu button (`.view-header-button`) is 30px high like `Button` beside it, `text-xs`, `--text-secondary` with a 14px icon, label and a 12px chevron at 60% opacity; hover and open (`data-open`) take `--menu-item-hover-bg`/`--menu-item-hover-text`, a deviating menu (`data-active`) colours it `--accent-text`, focus shows the 2px `--focus-ring`. The filter count is a 16px round badge (`.view-header-badge`, 10px mono). The head is a size container (`container-name: view-header`): under 520px its labels and chevrons go and the icons stay. The exception is the red primary action (`.view-header-label--kept`), which keeps its text. The menus are `.menu-surface` with `.view-header-menu` (`py-1`, scrolling); their sections (`.view-menu-section`) are separated by a `--menu-border` line and headed by `.context-menu-label`; rows are `.menu-item`, the current one in `--text-primary` with a check (`.menu-item--checked`); toggles and the layout bar sit in `px-3 py-1.5`, the filter panel in `px-3 py-2`. The left side area's view switch (`.view-header-button--named`) fills the row and shows the view's name in `text-sm font-medium` `--text-primary`, truncated.
-
-In an area stacked with others (`.area-stacked`, a size container named `area`) under 480px high, the head is 36px with 2px vertical padding, the list's top padding is 8px and the list's big title (`.list-page-title`) is hidden, since the tab names the view; the area's strip head stays 40px. The rule is an unlayered `@container area` block at the end of `index.css`, after the `.view-header` rules it overrides. A single area is no size container, so a low window at a large UI size keeps its heads.
 
 **Left sidebar** (see [Left Sidebar](architecture/navigation.md#left-sidebar-rail--entry-list)): the 44px rail is part of the frame, with no divider against the entry list. `RAIL_WIDTH` is defined once in `lib/areaLayout.ts` and never repeated as a literal — the title bar's logo box derives from it, so a mismatch would produce a clipped rail *and* wrong widths elsewhere. `.app-sidebar-left-with-rail` trims the entry list's left padding next to the rail, which already carries 6px of breathing room; otherwise the list's icons would sit further from the rail's icons than the title bar's alignment suggests.
 

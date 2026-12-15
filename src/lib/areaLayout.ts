@@ -163,8 +163,7 @@ export function tabAreaIds(root: AreaNode): string[] {
 /**
  * How many areas with tabs are on screen: those of `root` not folded away for
  * a narrow window, plus the folded one floating over them — it is worked in
- * like the others. More than one: the area worked in is marked, and windows
- * that act on it name it.
+ * like the others. More than one: the area worked in is marked.
  */
 export function drawnTabAreaCount(root: AreaNode, folded: readonly string[], floating: string | null): number {
   return tabAreaIds(root).filter((id) => !folded.includes(id) || id === floating).length;

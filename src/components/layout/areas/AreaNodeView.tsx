@@ -6,7 +6,6 @@ import { sizesOf } from '../../../lib/areaTree';
 import { setSplitSizes } from '../../../store/layoutStore';
 import { focusArea, useTabStore } from '../../../store/tabStore';
 import { useUIStore } from '../../../store/uiStore';
-import { useFoldStore } from '../../../store/foldStore';
 import MainAreaBase from '../MainArea';
 import TabBar from '../tabs/TabBar';
 import AreaMenu from './AreaMenu';
@@ -24,8 +23,6 @@ interface Props {
   top: boolean;
   /** More than one area with tabs is drawn: the focused one is marked. */
   several: boolean;
-  /** Inside a column split: it shares the height with others and tightens its heads when low. */
-  stacked?: boolean;
 }
 
 /**
@@ -39,15 +36,15 @@ interface Props {
  * divider drag — it moves the children's `flex-grow` in the DOM and stores
  * the shares once, on release.
  */
-const AreaNodeView = memo(function AreaNodeView({ node, top, several, stacked = false }: Props) {
-  if (node.kind === 'split') return <SplitView node={node} top={top} several={several} stacked={stacked} />;
+const AreaNodeView = memo(function AreaNodeView({ node, top, several }: Props) {
+  if (node.kind === 'split') return <SplitView node={node} top={top} several={several} />;
   if (node.content !== 'tabs') return null;
-  return <AreaSheet id={node.id} tabBar={node.tabBar !== false} top={top} several={several} stacked={stacked} />;
+  return <AreaSheet id={node.id} tabBar={node.tabBar !== false} top={top} several={several} />;
 });
 
 export default AreaNodeView;
 
-function SplitView({ node, top, several, stacked }: Props & { node: AreaSplit }) {
+function SplitView({ node, top, several }: Props & { node: AreaSplit }) {
   const ref = useRef<HTMLDivElement>(null);
   const row = node.direction === 'row';
   const sizes = sizesOf(node);
@@ -61,7 +58,6 @@ function SplitView({ node, top, several, stacked }: Props & { node: AreaSplit })
               node={child}
               top={top && (row || index === 0)}
               several={several}
-              stacked={stacked || !row}
             />
           </div>
         </Fragment>
@@ -135,20 +131,18 @@ function Divider({ split, index, container }: { split: AreaSplit; index: number;
 }
 
 /** One area with tabs: its sheet, its own tab strip unless that stands in the title bar, its page. */
-function AreaSheet({ id, tabBar, top, several, stacked }: { id: string; tabBar: boolean; top: boolean; several: boolean; stacked: boolean }) {
+function AreaSheet({ id, tabBar, top, several }: { id: string; tabBar: boolean; top: boolean; several: boolean }) {
   const focused = useTabStore((s) => s.focused === id);
   const hasTabs = useTabStore((s) => (s.areas[id]?.order.length ?? 0) > 0);
-  // Too narrow for its strip in the title bar — beside the window buttons — it carries it itself.
-  const squeezed = useFoldStore((s) => s.squeezed.includes(id));
   // An area alone without tabs needs no empty head; beside others it keeps its "+" and menu.
-  const ownHead = tabBar && (!top || squeezed) && (hasTabs || several);
+  const ownHead = tabBar && !top && (hasTabs || several);
   return (
     // The sheet. Pressing or focusing anything in it makes it the area worked in.
     <main
       data-area-id={id}
       data-focused={several && focused ? '' : undefined}
       data-idle={several && !focused ? '' : undefined}
-      className={`app-main app-sheet-main relative flex-1 min-w-0 overflow-hidden flex flex-col${stacked ? ' area-stacked' : ''}`}
+      className="app-main app-sheet-main relative flex-1 min-w-0 overflow-hidden flex flex-col"
       onPointerDownCapture={() => focusArea(id)}
       onFocusCapture={() => focusArea(id)}
     >

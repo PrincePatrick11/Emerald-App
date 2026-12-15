@@ -10,7 +10,6 @@ import { createViewAndOpen } from '../../store/viewActions';
 import { getFocusedArea } from '../../store/tabStore';
 import ViewGlyph from '../ui/ViewGlyph';
 import Modal from '../ui/Modal';
-import AreaTargetNote from './areas/AreaTargetNote';
 import SearchField from '../ui/SearchField';
 import type { Category, View } from '../../types';
 
@@ -46,9 +45,9 @@ function categoryIcon(category: Category): ReactNode {
  * per category of its filter (in the categories' own order; "All entries"
  * with one for an entry without a category, a view filtering by tags
  * alone with one for an entry there), the categories no view names, and
- * last everything else that can be created.
+ * last everything else that can be created. What they create opens in
+ * `areaId`, the area worked in as the window opened.
  */
-/** The tiles; what they create opens in `areaId`, the area named in the window's header. */
 function useGroups(areaId: string): Group[] {
   const { t } = useTranslation();
   const savedViews = useViewStore((s) => s.savedViews);
@@ -113,7 +112,7 @@ function tileInNextRow(tiles: HTMLElement[], from: HTMLElement, down: boolean): 
  */
 export default function CreateItemModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  // The area what is created opens in, as the window opened — named in its header.
+  // The area what is created opens in: the one worked in as the window opened.
   const [areaId] = useState(getFocusedArea);
   const [search, setSearch] = useState('');
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -189,7 +188,6 @@ export default function CreateItemModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title={t('createItem.title')}
-      headerNote={<AreaTargetNote areaId={areaId} />}
       onClose={onClose}
       widthClassName="w-[620px] max-w-full"
       maxHeightClassName="max-h-[85vh]"

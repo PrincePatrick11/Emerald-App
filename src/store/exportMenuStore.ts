@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { getActiveView, getFocusedArea } from './tabStore';
+import { getActiveView } from './tabStore';
 
 /** What "This entry" means when the menu opens: the entry or template on screen, if any. */
 export type ExportTarget = { kind: 'entry' | 'template'; id: string } | null;
@@ -10,8 +10,7 @@ export type ExportTarget = { kind: 'entry' | 'template'; id: string } | null;
  * afresh with the view on screen then.
  */
 interface ExportMenuStore {
-  /** `area`: the area worked in as the menu opened, which `target` comes from. */
-  request: { seq: number; target: ExportTarget; area: string } | null;
+  request: { seq: number; target: ExportTarget } | null;
   open: () => void;
   close: () => void;
 }
@@ -27,7 +26,7 @@ export const useExportMenuStore = create<ExportMenuStore>((set, get) => ({
     const target: ExportTarget = view.type === 'entry' && view.id ? { kind: 'entry', id: view.id }
       : view.type === 'templates' && view.id ? { kind: 'template', id: view.id }
       : null;
-    set({ request: { seq: ++seq, target, area: getFocusedArea() } });
+    set({ request: { seq: ++seq, target } });
   },
   close: () => set({ request: null }),
 }));

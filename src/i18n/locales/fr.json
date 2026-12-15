@@ -32,7 +32,6 @@
     "uncategorized": "Sans catégorie",
     "nameTaken": "Cette catégorie existe déjà",
     "dragHint": "Glissez pour réordonner.",
-    "dragOnlyManual": "Pour réordonner par glisser-déposer, choisissez « Ordre personnalisé », sans recherche ni filtre.",
     "builtinHint": "Intégrée — ne peut être ni renommée ni supprimée. Son modèle de départ peut être changé.",
     "builtin": {
       "sigils": "Sigils",
@@ -2167,11 +2166,7 @@
     "folded": "Zone repliée : {{title}}",
     "lock": "Verrouiller contre les nouveaux onglets",
     "unlock": "Déverrouiller",
-    "lockedHint": "Verrouillée : les nouveaux onglets s’ouvrent dans la zone principale",
-    "isMain": "Zone principale",
-    "mainHint": "Zone principale : les clics dans la liste de gauche s’ouvrent ici",
-    "target": "Zone :",
-    "targetHint": "S’applique à la zone qui affiche « {{title}} »"
+    "lockedHint": "Verrouillée : les nouveaux onglets s’ouvrent dans la zone principale"
   },
   "viewHeader": {
     "filter": "Filtre",
