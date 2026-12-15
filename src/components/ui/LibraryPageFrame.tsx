@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EditActionButtons, EditButton } from './EditActions';
 import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
@@ -106,8 +106,12 @@ export default function LibraryPageFrame({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-8 pb-8">{children}</div>
+        {/* Wide blocks (an altar in a template) reach half the side margin further out, as on the entry page. */}
+        <div className="flex-1 overflow-y-auto px-8 pb-8" style={BODY_STYLE}>{children}</div>
       </div>
     </PropertiesFrame>
   );
 }
+
+/** How far a wide block passes the body's `px-8` (`.block-stack-item--wide`), as `EntryDetailFrame`'s. */
+const BODY_STYLE = { '--block-bleed': '1rem' } as CSSProperties;

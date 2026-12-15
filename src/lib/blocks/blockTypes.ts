@@ -1,4 +1,4 @@
-import type { BlockActionDef, BlockCopyContext, BlockInstanceName, BlockPreset, BlockSettingDef, BlockTypeDef, ReadContext } from './blockType';
+import type { BlockActionDef, BlockCopyContext, BlockLayout, BlockInstanceName, BlockPreset, BlockSettingDef, BlockTypeDef, ReadContext } from './blockType';
 import { blockDataVersion, withDataVersion, type RefReporter } from './toolkit';
 import type { BlockInstance } from './types';
 import { localIsoDay } from '../helpers';
@@ -267,6 +267,15 @@ export function blockStorageTag(block: BlockInstance): { id: string; name: strin
 /** The commands the block offers now; `reading` leaves out those only meant while editing. */
 export function blockActionsOf(block: BlockInstance, { reading }: { reading: boolean }): BlockActionDef[] {
   return (resolveBlockType(block)?.actions ?? []).filter((a) => (!reading || a.inRead) && (a.available?.(block) ?? true));
+}
+
+/* ---------------- 16 Layout ---------------- */
+
+const NO_LAYOUT: BlockLayout = {};
+
+/** How a block sits in the stack (`BlockTypeDef.layout`); an unreadable one like any other. */
+export function blockLayoutOf(block: BlockInstance): BlockLayout {
+  return resolveBlockType(block)?.layout ?? NO_LAYOUT;
 }
 
 /* ---------------- 12 Copy ---------------- */

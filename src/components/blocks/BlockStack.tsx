@@ -20,7 +20,7 @@ import { REORDER_SPRING } from '../../lib/motion';
 import { flashReveal, scrollIntoViewCentered } from '../../lib/reveal';
 import { createTextBlock, neutralizeSectionTags, parseBlocks, serializeBlocks } from '../../lib/blocks/blockHtml';
 import {
-  blockCountsLinks, blockReadState, blockSettingsOf, blockTextEditors, blockWithoutLink, entryEffects, resolveBlockType, upgradeBlock, withDuplicatedBlock, type BlockTypeDef,
+  blockCountsLinks, blockLayoutOf, blockReadState, blockSettingsOf, blockTextEditors, blockWithoutLink, entryEffects, resolveBlockType, upgradeBlock, withDuplicatedBlock, type BlockTypeDef,
 } from '../../lib/blocks/blockTypes';
 import { blockLinksTo } from '../../lib/blocks/blockRefs';
 import { blockContext, readBlockSettings, textEditorKey, withBlockSetting } from '../../lib/blocks/toolkit';
@@ -573,7 +573,7 @@ export default function BlockStack({
           const meta = resolveBlockType(block);
           const label = blockLabel(t, block);
           return (
-            <StackItem key={`${block.id}:${resetEpoch}`} id={block.id}>
+            <StackItem key={`${block.id}:${resetEpoch}`} id={block.id} wide={!!blockLayoutOf(block).wide}>
               {(startDrag) => (
                 <>
                   <BlockFrame
@@ -680,7 +680,7 @@ function useExternalContentReset(
 
 /** A list slot in the stack. Dragging happens only at the handle; otherwise no text
  *  could be selected in the text block any more. */
-function StackItem({ id, children }: { id: string; children: (startDrag: (e: PointerEvent) => void) => ReactNode }) {
+function StackItem({ id, wide, children }: { id: string; wide: boolean; children: (startDrag: (e: PointerEvent) => void) => ReactNode }) {
   const controls = useDragControls();
   // Only for the look: a dragged block gets an opaque surface (index.css),
   // until it has sprung back into its slot after release. The ref keeps the
@@ -698,7 +698,7 @@ function StackItem({ id, children }: { id: string; children: (startDrag: (e: Poi
       onDragEnd={() => { draggingRef.current = false; }}
       onDragTransitionEnd={() => { if (!draggingRef.current) setDragging(false); }}
       style={{ position: 'relative' }}
-      className={dragging ? 'block-stack-item block-stack-item--dragging' : 'block-stack-item'}
+      className={['block-stack-item', wide && 'block-stack-item--wide', dragging && 'block-stack-item--dragging'].filter(Boolean).join(' ')}
       data-block-item={id}
     >
       {children((e) => controls.start(e))}

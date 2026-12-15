@@ -75,6 +75,8 @@ const canvasLike = {
   export: canvasExport,
   refs: canvasRefs,
   actions: CANVAS_ACTIONS,
+  // The scene takes the area's width.
+  layout: { wide: true },
 } satisfies Partial<BlockTypeDef>;
 
 export const canvasBlockType: BlockTypeDef = {

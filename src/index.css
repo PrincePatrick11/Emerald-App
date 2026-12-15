@@ -3196,6 +3196,18 @@ html[data-theme] .prop-segment--active {
   min-height: 1.75rem;
 }
 
+/* A wide block (`BlockLayout.wide`, the altar's scene) reaches past the text
+   column's margins by the stack's bleed, which the page sets (`--block-bleed`). */
+.block-stack-item--wide {
+  margin-inline: calc(-1 * var(--block-bleed, 0px));
+}
+/* Its own surface marks it: no hover tint, no outline of the frame around it. */
+.block-stack-item--wide:not(.block-stack-item--dragging) > .block-frame--editing:hover,
+.block-stack-item--wide:not(.block-stack-item--dragging) > .block-frame--editing:focus-within {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 /* Around the frames, which stand out of the stack by their overhang
    (.block-frame--editing), not around the stack itself. */
 .block-stack--drop-target::after {
@@ -3375,6 +3387,61 @@ html[data-theme] .color-swatch.color-swatch--active {
 .canvas-block-stage {
   min-width: 0;
 }
+/* Editing: bar, stage and "Images" as one piece on a surface of its own,
+   without an outline — the stage sunk into it, bar and strip lying on it
+   without dividing lines, all of one width and rounding. Measured by its own
+   width: "Save as picture" shows its words only where the block is wide. */
+.canvas-block--editing {
+  container-type: inline-size;
+  gap: 0;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--well);
+}
+.canvas-block--editing .canvas-editor-inline {
+  gap: 0;
+}
+/* Only the gap under the bar: the bar itself is the text editor's own
+   (`.editor-toolbar`), unchanged. `.canvas-editor-inline` in the selectors
+   because the inline editor's own bar and stage rules stand further below
+   and would win otherwise. */
+.canvas-block--editing .canvas-editor-inline .canvas-toolbar-strip {
+  padding: 0 0 6px;
+}
+.canvas-block--editing .canvas-editor-inline .canvas-viewport {
+  /* At most about half the window high, so the strip below stays in sight;
+     the artboard fits into the wider stage. */
+  max-height: 55vh;
+  border: none;
+  border-radius: 10px;
+  background: var(--well-deep);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.canvas-block--editing .image-strip {
+  padding: 12px 6px 4px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.canvas-bar-tools {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.canvas-bar-picker {
+  z-index: 6;
+  padding: 6px;
+}
+.canvas-block-save {
+  display: inline-flex;
+}
+@container (max-width: 760px) {
+  .canvas-block-save .editor-toolbar-btn-label {
+    display: none;
+  }
+}
 .image-strip {
   display: flex;
   flex-direction: column;
@@ -3464,18 +3531,13 @@ html[data-theme] .color-swatch.color-swatch--active {
 .image-strip-tag-clear:hover {
   opacity: 1;
 }
-/* Two rows, filled column by column, scrolling sideways. */
+/* Rows that wrap: no scroll bar in the middle of the area, the page scrolls. */
 .image-strip-grid {
   display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-columns: 76px;
+  grid-template-columns: repeat(auto-fill, 76px);
   gap: 6px;
-  overflow-x: auto;
-  overflow-y: hidden;
   min-width: 0;
-  /* Room for the app's slim bar; the wheel scrolls sideways too (ImageStrip). */
-  padding: 2px 2px 8px;
+  padding: 2px 2px 4px;
 }
 .image-picker-grid {
   display: grid;

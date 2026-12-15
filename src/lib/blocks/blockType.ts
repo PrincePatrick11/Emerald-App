@@ -392,4 +392,15 @@ export interface BlockTypeDef {
   copy?: (block: BlockInstance, ctx: BlockCopyContext) => BlockInstance;
   /** 14 — the settings the block offers. */
   settings?: readonly BlockSettingDef[];
+  /** 16 — how the block sits in the stack; missing: in the text column like any other. */
+  layout?: BlockLayout;
+}
+
+/**
+ * 16 — a block's place in the stack, beyond the text column's rules:
+ * `wide` reaches past the column's side margins towards the area's edges
+ * (the stack's `--block-bleed`), in reading and editing alike.
+ */
+export interface BlockLayout {
+  wide?: boolean;
 }

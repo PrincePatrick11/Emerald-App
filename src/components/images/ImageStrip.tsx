@@ -1,16 +1,16 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Images, Plus, Tag as TagIcon, X } from 'lucide-react';
 import { searchPictures, useVaultPictures, type PictureItem } from '../../hooks/useVaultPictures';
 import { useTagStore } from '../../store/tagStore';
-import { useHorizontalWheel } from '../../hooks/useHorizontalWheel';
 import { ListSearchField } from '../ui/ListToolbar';
 import Dropdown from '../ui/Dropdown';
 import ImageTile from './ImageTile';
 
 /**
  * "Images" below a canvas: a head with the tag filter, "+" and the search,
- * over two rows of pictures that scroll sideways. A picture is dragged out
+ * over the pictures in rows that wrap — no scroll bar of its own, the page
+ * scrolls. A picture is dragged out
  * (the `imageDragState` channel) or clicked to be placed in the middle. The
  * tag narrows them down (`tag`, '' for all); pictures "+" adds carry it (the
  * canvas owns the dialog, `onAdd`).
@@ -26,14 +26,11 @@ export default function ImageStrip({ onPick, tag, onTagChange, onAdd }: {
   const tags = useTagStore((s) => s.tags);
   const [search, setSearch] = useState('');
   const shown = searchPictures(pictures, search).filter((item) => !tag || item.image?.tags.includes(tag));
-  const gridRef = useRef<HTMLDivElement>(null);
   const tagOptions = useMemo(() => [
     { value: '', label: t('images.allTags') },
     ...[...tags].sort((a, b) => a.name.localeCompare(b.name)).map((x) => ({ value: x.id, label: x.name })),
   ], [tags, t]);
 
-  // The grid is only rendered while there are pictures.
-  useHorizontalWheel(gridRef, [shown.length > 0]);
   return (
     <div className="image-strip">
       <div className="image-strip-head">
@@ -79,7 +76,7 @@ export default function ImageStrip({ onPick, tag, onTagChange, onAdd }: {
       {shown.length === 0 ? (
         <p className="text-xs text-subtle py-6 text-center">{!loaded ? null : pictures.length ? t('images.noMatch') : t('images.stripEmpty')}</p>
       ) : (
-        <div ref={gridRef} className="image-strip-grid">
+        <div className="image-strip-grid">
           {shown.map((item) => (
             <ImageTile key={item.file} file={item.file} image={item.image} compact draggable onClick={() => onPick(item)} />
           ))}
