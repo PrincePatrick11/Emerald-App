@@ -49,19 +49,22 @@ export default function TemplateCategoriesField({ templateId, changes, onChange 
     <SidebarSection storageKey="template-sidebar-categories-open" label={t('templates.startsIn')} count={count}>
       <p className="px-3 pb-1 text-xs text-subtle">{t('templates.startsInHint')}</p>
       {categories.length === 0 && <SidebarEmpty>{t('templates.startsInNoCategories')}</SidebarEmpty>}
-      {categories.map((cat) => {
-        const active = ticked(cat.id, cat.template_id);
-        return (
-          <FilterRow
-            key={cat.id}
-            active={active}
-            onClick={() => toggle(cat.id, cat.template_id)}
-            lead={<span className="text-sm">{cat.emoji}</span>}
-            label={categoryLabel(t, cat)}
-            detail={active ? undefined : otherOf(cat.template_id)}
-          />
-        );
-      })}
+      {/* Many categories must not push the sections below out of sight: the list scrolls in itself. */}
+      <div className="flex flex-col max-h-48 overflow-y-auto">
+        {categories.map((cat) => {
+          const active = ticked(cat.id, cat.template_id);
+          return (
+            <FilterRow
+              key={cat.id}
+              active={active}
+              onClick={() => toggle(cat.id, cat.template_id)}
+              lead={<span className="text-sm">{cat.emoji}</span>}
+              label={categoryLabel(t, cat)}
+              detail={active ? undefined : otherOf(cat.template_id)}
+            />
+          );
+        })}
+      </div>
     </SidebarSection>
   );
 }

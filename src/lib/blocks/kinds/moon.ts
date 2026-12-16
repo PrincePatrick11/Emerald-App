@@ -8,8 +8,10 @@ import { blockTypeTextKey } from '../toolkit';
 /**
  * The moon phase block (`lib/blocks/moon.ts`) through its interfaces: the
  * phase of the entry's day suggested as the entry's icon (the user's own
- * icon comes first), as a row of the properties panel, in the long info
- * line (the short one already shows it as the icon) and the export, and as
+ * icon comes first), as a row of the properties panel — by default only
+ * there, in the text as well or instead if its switches say so (`PLACEMENT_SETTINGS`) — in the info line
+ * (short: the phase's symbol and name, which say what it is without the
+ * block's icon; long: "Moon phase: …") and the export, and as
  * a value to filter by. All it stores is an own moment, if its setting asks
  * for one — nothing to copy or point at.
  */
@@ -39,7 +41,13 @@ export const moonBlockType: BlockTypeDef = {
     mayContribute: mayHold,
     parts: (block, ctx) => {
       const phase = moonPhaseIn(block, ctx);
-      return phase ? [{ ...PHASE, rank: 0, value: moonPhaseValue(phase), forms: ['long'] }] : [];
+      if (!phase) return [];
+      const value = moonPhaseValue(phase);
+      return [
+        // Short: no icon — the phase's own symbol says it.
+        { key: PHASE.key, labelKey: PHASE.labelKey, rank: 0, value, forms: ['short'] as const },
+        { ...PHASE, rank: 0, value, forms: ['long'] as const },
+      ];
     },
   },
   properties: {

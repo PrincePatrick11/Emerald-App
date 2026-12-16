@@ -16,6 +16,7 @@ import { CATEGORY_NAME_TAKEN, useCategoryStore } from '../../store/categoryStore
 import { useViewStore } from '../../store/viewStore';
 import { useTemplateStore } from '../../store/templateStore';
 import { useSettingsStore } from '../../store/settingsStore';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import type { Category } from '../../types';
 
 /**
@@ -23,7 +24,8 @@ import type { Category } from '../../types';
  * entry in it begins with, and — for orientation — the views it shows up
  * in. Which views those are is the views' business (their filter);
  * this only shows it. A built-in keeps its name and emoji; only its start
- * template changes. Saved on "Save"; "Cancel" changes nothing.
+ * template changes. Saved on "Save"; Cancel, the X and Escape ask before
+ * they let go of unsaved changes (`useDiscardGuard`).
  */
 export default function CategoryEditModal({ category, onClose, onDelete, onCreated }: {
   /** `undefined`: a new category. */
@@ -52,6 +54,9 @@ export default function CategoryEditModal({ category, onClose, onDelete, onCreat
   // A start template in the Trash or gone counts as none — as `resolveStartTemplate` sees it.
   const activeTemplateId = templateId && templates.some((tpl) => tpl.id === templateId) ? templateId : null;
   const [error, setError] = useState<string | null>(null);
+  const dirty = name !== (category?.name ?? '') || emoji !== (category?.emoji ?? DEFAULT_CATEGORY_EMOJI)
+    || templateId !== (category?.template_id ?? null);
+  const { close, question } = useDiscardGuard(dirty, onClose);
 
   const defaultTemplate = defaultTemplateId ? templates.find((tpl) => tpl.id === defaultTemplateId) : undefined;
   const filtering = category ? savedViews.filter((d) => d.filter.categories?.includes(category.id)) : [];
@@ -90,15 +95,16 @@ export default function CategoryEditModal({ category, onClose, onDelete, onCreat
   return (
     <Modal
       title={category ? t('categories.editTitle') : t('categories.add')}
-      onClose={onClose}
+      onClose={close}
       widthClassName="w-full max-w-md"
       bodyClassName="modal-body space-y-4"
       footer={(
         <EditDialogFooter
           onDelete={category && !builtin && onDelete ? () => { onClose(); onDelete(category); } : undefined}
-          onCancel={onClose}
+          onCancel={close}
           onSave={() => void save()}
           saveDisabled={!builtin && !name.trim()}
+          discard={question}
         />
       )}
     >

@@ -28,8 +28,8 @@ const loaded: Record<string, Locale> = { en: enUS };
  * (`'language'`) or chosen on this device (Settings → General). The choices
  * are laid over the language's locale (`dateLocaleWith`), so the date-fns
  * helpers below and the start of the week follow them without knowing them.
- * The two built on `Intl` instead (`formatDateRange`, `formatIsoDateShort`)
- * cannot see that locale and check `dateOptions` themselves.
+ * The one built on `Intl` instead (`formatDateRange`)
+ * cannot see that locale and checks `dateOptions` itself.
  */
 export const DATE_FORMATS = ['language', 'dmy-dot', 'mdy-slash', 'dmy-slash', 'ymd-dash'] as const;
 export type DateFormatChoice = (typeof DATE_FORMATS)[number];
@@ -174,19 +174,57 @@ export function formatDateRange(from: Date | number, to: Date | number): string 
 }
 
 /**
- * The same as short as it gets, for the narrow left list: day and month
- * ("Dec 12", de "12. Dez."), the year only when it is not this one.
+ * The day and month without the year in the app language's order, written
+ * with date-fns like the medium form, so the month reads the same in both
+ * ("Sep." in German, not "Sept." as `Intl` writes it). A language without a
+ * pattern here falls back to the English order.
+ */
+const DAY_MONTH_PATTERNS: Record<string, string> = { de: 'd. MMM', en: 'MMM d', es: 'd MMM', fr: 'd MMM' };
+
+/**
+ * The same as short as it gets, for narrow places (a task's due date, the
+ * blocks' short info): day and month ("Dec 12", de "12. Dez."), the full
+ * medium form (`formatEntryDate`) when it is not this year.
  */
 export function formatIsoDateShort(iso: string): string {
   const date = isoLocalDate(iso);
   if (!date) return iso;
-  const thisYear = date.getFullYear() === new Date().getFullYear();
-  if (dateOptions.dateFormat !== 'language') {
-    const pattern = DATE_PATTERNS[dateOptions.dateFormat];
-    return format(date, thisYear ? pattern.dayMonth : pattern.full);
+  if (date.getFullYear() !== new Date().getFullYear()) return formatEntryDate(date);
+  const pattern = dateOptions.dateFormat === 'language'
+    ? DAY_MONTH_PATTERNS[(activeLocale.code ?? 'en').slice(0, 2)] ?? DAY_MONTH_PATTERNS.en
+    : DATE_PATTERNS[dateOptions.dateFormat].dayMonth;
+  return format(date, pattern, { locale: activeLocale });
+}
+
+/** A time of day alone ('p', enUS: "9:30 PM", de "21:30") — under the chosen clock. */
+export function formatTimeOfDay(date: Date): string {
+  return format(date, 'p', { locale: activeLocale });
+}
+
+/**
+ * A time of day as typed: the way `formatTimeOfDay` writes it, or plainly —
+ * "21:30", "21.30", "2130", "9", "9:30 pm", "9pm". `null` when it is none.
+ */
+export function parseTimeOfDay(text: string): { hours: number; minutes: number } | null {
+  const typed = text.trim().toLowerCase().replace(/\s+/g, ' ');
+  // German and English day periods ("PM", "nachm.", "vorm."), with or without dots.
+  const pm = /(?:^|[^a-z])(pm|p\.? ?m\.?|nachm\.?|p)$/.test(typed);
+  const am = /(?:^|[^a-z])(am|a\.? ?m\.?|vorm\.?|a)$/.test(typed);
+  const digits = typed.replace(/[^0-9:.]/g, ' ').trim().split(' ')[0] ?? '';
+  const m = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(digits);
+  if (!m) return null;
+  let hours = Number(m[1]);
+  const minutes = m[2] ? Number(m[2]) : 0;
+  if (am || pm) {
+    if (hours < 1 || hours > 12) return null;
+    hours = (hours % 12) + (pm ? 12 : 0);
   }
-  const year = thisYear ? undefined : 'numeric';
-  return new Intl.DateTimeFormat(activeLocale.code, { day: 'numeric', month: 'short', year }).format(date);
+  return hours < 24 && minutes < 60 ? { hours, minutes } : null;
+}
+
+/** The date-fns locale every helper here formats with — the language's, under the chosen options (a calendar's month and weekdays). */
+export function activeDateLocale(): Locale {
+  return activeLocale;
 }
 
 /**
@@ -194,7 +232,7 @@ export function formatIsoDateShort(iso: string): string {
  * midnight and thus, west of Greenwich, the previous day. An impossible date
  * (31 February) gives `null` instead of silently rolling over into March.
  */
-function isoLocalDate(iso: string): Date | null {
+export function isoLocalDate(iso: string): Date | null {
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(y, m - 1, d);
   return !y || date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d ? null : date;

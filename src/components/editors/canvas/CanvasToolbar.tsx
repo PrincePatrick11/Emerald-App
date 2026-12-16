@@ -30,7 +30,8 @@ const ALIGN_ICONS: Record<AlignEdge, ReactNode> = {
  * selected elements' types; aligning the selection, and — without the
  * element list, which has them — stacking, grouping, duplicating and
  * removing; at the far end the background, the rulers, the element list and
- * saving as a picture. Zoom
+ * saving as a picture. With `toolsInBar` the tools follow undo, each kind
+ * of addition a group (`CanvasBarTools`). Zoom
  * sits on the stage itself (`CanvasZoom`), so the bar stays one row.
  */
 export default function CanvasToolbar({ controller: c, end }: { controller: CanvasController; end?: ReactNode }) {
@@ -49,6 +50,11 @@ export default function CanvasToolbar({ controller: c, end }: { controller: Canv
       {f.history && (<>
         <UndoRedoGroup undo={c.undo} redo={c.redo} canUndo={c.canUndo} canRedo={c.canRedo} />
         <ToolbarDivider />
+      </>)}
+
+      {c.toolsInBar && (<>
+        <CanvasBarTools controller={c} />
+        {(selectedTypes.length > 0 || hasSelection) && <ToolbarDivider />}
       </>)}
 
       {selectedTypes.map((type) => {
@@ -138,57 +144,89 @@ export default function CanvasToolbar({ controller: c, end }: { controller: Canv
 }
 
 /**
- * The tools in a column over the stage's left edge, like the paint mode's:
- * selecting, then what each type can add (each type a group). A picked tool
- * draws its element on the stage and hands back to selecting.
+ * What the tools offer, in the column or in the bar alike: selecting, the
+ * place's picture insertion, then what each type can add (each type a group).
+ * A picked tool draws its element on the stage and hands back to selecting;
+ * an addition with a `picker` (a symbol) first opens its choice, beside the
+ * column or under the bar, one at a time.
  */
-export function CanvasToolRail({ controller: c }: { controller: CanvasController }) {
+function useCanvasTools(c: CanvasController, iconSize: number) {
   const { t } = useTranslation();
   const groups = Object.values(c.types).filter((type) => type.additions?.length);
-  /** The tool whose choice (`picker`) is open beside the column. */
+  /** The tool whose choice (`picker`) is open. */
   const [picking, setPicking] = useState<{ type: string; key: string } | null>(null);
-  const railRef = useRef<HTMLDivElement>(null);
-  useOutsideClick(!!picking, () => setPicking(null), { refs: [railRef], escape: true });
+  const ref = useRef<HTMLDivElement>(null);
+  // Escape in the capture phase: the picker's own search field keeps its keys to itself.
+  useOutsideClick(!!picking, () => setPicking(null), { refs: [ref], escape: 'capture' });
   const open = picking && groups.find((type) => type.type === picking.type)?.additions?.find((a) => a.key === picking.key);
   const Picker = open ? open.picker : undefined;
   const label = (title: string, shortcut?: string) => (shortcut ? `${title} (${shortcut.toUpperCase()})` : title);
+
+  const select = (
+    <ToolbarBtn onClick={() => c.setTool(null)} active={!c.tool} title={label(t('editor.paint.tools.select'), 'v')}>
+      <MousePointer2 size={iconSize} />
+    </ToolbarBtn>
+  );
+  const insert = c.insertImage ? (
+    <ToolbarBtn onClick={() => { c.setTool(null); c.insertImage!(); }} title={t('canvas.insertImage')}>
+      <ImagePlus size={iconSize} />
+    </ToolbarBtn>
+  ) : null;
+  const additions = groups.map((type) => ({
+    type: type.type,
+    buttons: type.additions!.map((addition) => (
+      <ToolbarBtn
+        key={addition.key}
+        onClick={() => {
+          if (addition.picker) setPicking((p) => (p?.type === type.type && p.key === addition.key ? null : { type: type.type, key: addition.key }));
+          else c.setTool({ type: type.type, key: addition.key });
+        }}
+        active={c.tool?.type === type.type && c.tool.key === addition.key}
+        title={label(addition.label(t), addition.shortcut)}
+      >
+        {addition.icon}
+      </ToolbarBtn>
+    )),
+  }));
+  const picker = picking && Picker
+    ? (className: string) => (
+      <div className={`editor-selection-menu ${className}`}>
+        <Picker onPicked={() => { c.setTool(picking); setPicking(null); }} />
+      </div>
+    )
+    : null;
+  return { ref, select, insert, additions, picker };
+}
+
+/** The tools in a column over the stage's left edge, like the paint mode's. */
+export function CanvasToolRail({ controller: c }: { controller: CanvasController }) {
+  const { t } = useTranslation();
+  const tools = useCanvasTools(c, 15);
   return (
-    <ToolRail railRef={railRef} label={t('canvas.tools')}>
-      <ToolRailGroup>
-        <ToolbarBtn onClick={() => c.setTool(null)} active={!c.tool} title={label(t('editor.paint.tools.select'), 'v')}>
-          <MousePointer2 size={15} />
-        </ToolbarBtn>
-      </ToolRailGroup>
-      {c.insertImage && (
-        <ToolRailGroup divider>
-          <ToolbarBtn onClick={() => { c.setTool(null); c.insertImage!(); }} title={t('canvas.insertImage')}>
-            <ImagePlus size={15} />
-          </ToolbarBtn>
-        </ToolRailGroup>
-      )}
-      {groups.map((type) => (
-        <ToolRailGroup key={type.type} divider>
-          {type.additions!.map((addition) => (
-            <ToolbarBtn
-              key={addition.key}
-              onClick={() => {
-                if (addition.picker) setPicking((p) => (p?.type === type.type && p.key === addition.key ? null : { type: type.type, key: addition.key }));
-                else c.setTool({ type: type.type, key: addition.key });
-              }}
-              active={c.tool?.type === type.type && c.tool.key === addition.key}
-              title={label(addition.label(t), addition.shortcut)}
-            >
-              {addition.icon}
-            </ToolbarBtn>
-          ))}
-        </ToolRailGroup>
-      ))}
-      {picking && Picker && (
-        <div className="editor-selection-menu canvas-rail-picker">
-          <Picker onPicked={() => { c.setTool(picking); setPicking(null); }} />
-        </div>
-      )}
+    <ToolRail railRef={tools.ref} label={t('canvas.tools')}>
+      <ToolRailGroup>{tools.select}</ToolRailGroup>
+      {tools.insert && <ToolRailGroup divider>{tools.insert}</ToolRailGroup>}
+      {tools.additions.map((group) => <ToolRailGroup key={group.type} divider>{group.buttons}</ToolRailGroup>)}
+      {tools.picker?.('canvas-rail-picker')}
     </ToolRail>
+  );
+}
+
+/** The same tools in a row of the bar (`toolsInBar`): selecting and inserting a group, then each type's. */
+function CanvasBarTools({ controller: c }: { controller: CanvasController }) {
+  // The bar's size, as the text editor's buttons.
+  const tools = useCanvasTools(c, 14);
+  return (
+    <div ref={tools.ref} className="canvas-bar-tools">
+      <ToolbarGroup>{tools.select}{tools.insert}</ToolbarGroup>
+      {tools.additions.map((group) => (
+        <Fragment key={group.type}>
+          <ToolbarDivider />
+          <ToolbarGroup>{group.buttons}</ToolbarGroup>
+        </Fragment>
+      ))}
+      {tools.picker?.('editor-toolbar-popover canvas-bar-picker')}
+    </div>
   );
 }
 

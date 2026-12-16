@@ -43,6 +43,8 @@ export default function AddImagesModal({ dropped, dragOver, initialTags, onClose
   const [tags, setTags] = useState<string[]>(() => initialTags ?? []);
   // Tags typed here are created on adding, not before.
   const [draftTags, setDraftTags] = useState<DraftTag[]>([]);
+  // A tag name typed but not confirmed; "Add" takes it where Enter would.
+  const [pendingTag, setPendingTag] = useState('');
   const [busy, setBusy] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -77,7 +79,7 @@ export default function AddImagesModal({ dropped, dragOver, initialTags, onClose
 
   const add = async () => {
     const store = useImageStore.getState();
-    const finalTags = await commitDraftTags(tags, draftTags);
+    const finalTags = await commitDraftTags(tags, draftTags, pendingTag);
     for (const item of staged) {
       const row = await store.takeIn(item.file, { name: item.name, tags: finalTags });
       // A name typed over the one it was staged with.
@@ -146,7 +148,7 @@ export default function AddImagesModal({ dropped, dragOver, initialTags, onClose
       {(staged.length > 0 || !!initialTags?.length) && (
         <div>
           <p className="label-xs mb-1">{t('images.tagsForAll')}</p>
-          <TagInput tags={tags} onChange={setTags} drafts={draftTags} onDraftsChange={setDraftTags} flush />
+          <TagInput tags={tags} onChange={setTags} drafts={draftTags} onDraftsChange={setDraftTags} pending={pendingTag} onPendingChange={setPendingTag} flush />
         </div>
       )}
     </Modal>

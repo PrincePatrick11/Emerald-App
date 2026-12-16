@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { de } from 'date-fns/locale/de';
 import { enUS } from 'date-fns/locale/en-US';
 import {
-  LANGUAGE_DATE_OPTIONS, formatDateTime, formatEntryDate, formatIsoDate, formatIsoDateShort, setDateLocale, setDateOptions,
+  LANGUAGE_DATE_OPTIONS, formatDateTime, formatEntryDate, formatIsoDate, formatIsoDateShort, formatTimeOfDay, parseTimeOfDay, setDateLocale, setDateOptions,
   weekdaysInLocaleOrder, type DateOptions,
 } from './formatDate';
 import { currentDueFrame } from './tasks';
@@ -25,6 +25,31 @@ describe('dates, times and weeks by language or by choice', () => {
     setDateLocale(enUS);
     expect(formatEntryDate(moment)).toBe('Dec 6, 2026');
     expect(weekdaysInLocaleOrder()[0]).toBe(0);
+  });
+
+  it('write the short day and month with the same month names as the medium form', () => {
+    const year = new Date().getFullYear();
+    setDateLocale(de);
+    expect(formatIsoDateShort(`${year}-09-20`)).toBe('20. Sep.');
+    expect(formatIsoDateShort('2020-09-20')).toBe('20. Sep. 2020');
+    setDateLocale(enUS);
+    expect(formatIsoDateShort(`${year}-09-20`)).toBe('Sep 20');
+  });
+
+  it('read a time of day as written or typed plainly', () => {
+    setDateLocale(enUS);
+    with_({ timeFormat: '12' });
+    expect(parseTimeOfDay(formatTimeOfDay(moment))).toEqual({ hours: 21, minutes: 5 });
+    setDateLocale(de);
+    with_({ timeFormat: '24' });
+    expect(formatTimeOfDay(moment)).toBe('21:05');
+    expect(parseTimeOfDay('21:05')).toEqual({ hours: 21, minutes: 5 });
+    expect(parseTimeOfDay('7.30')).toEqual({ hours: 7, minutes: 30 });
+    expect(parseTimeOfDay('0930')).toEqual({ hours: 9, minutes: 30 });
+    expect(parseTimeOfDay('9pm')).toEqual({ hours: 21, minutes: 0 });
+    expect(parseTimeOfDay('12 am')).toEqual({ hours: 0, minutes: 0 });
+    expect(parseTimeOfDay('25:00')).toBeNull();
+    expect(parseTimeOfDay('abends')).toBeNull();
   });
 
   it('take a chosen date format over the language', () => {

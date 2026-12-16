@@ -23,7 +23,8 @@
     "percentValue": "{{value}} %",
     "pixelValue": "{{value}} px",
     "unsupportedImageFormatTitle": "Format non supporté",
-    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG"
+    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG",
+    "discardChanges": "Abandonner les modifications ?"
   },
   "categories": {
     "add": "Nouvelle catégorie",
@@ -52,7 +53,7 @@
     "startTemplateDefaultNone": "Modèle par défaut (aucun)",
     "startTemplateMeta": "Modèle de départ : {{name}}",
     "shownIn": "Apparaît dans",
-    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie dans les réglages de la vue.",
+    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie par un clic droit sur la vue.",
     "shownInNone": "Aucune vue ne filtre sur cette catégorie.",
     "shownEverywhere": "Aussi dans toutes les vues sans filtre de catégories :"
   },
@@ -104,7 +105,8 @@
       "template": "Modèle",
       "block": "Brique",
       "language": "Langue",
-      "image": "Image"
+      "image": "Image",
+      "symbol": "Symbole"
     }
   },
   "nav": {
@@ -245,7 +247,7 @@
       },
       "moon": {
         "label": "Phase lunaire",
-        "description": "La phase lunaire à un moment — le jour de création de l’entrée ou un moment choisi, dans la barre de la brique.",
+        "description": "La phase lunaire à un moment — le jour de création de l’entrée ou un moment choisi. Par défaut, elle n’apparaît que dans les propriétés ; elle peut aussi s’afficher dans le texte.",
         "outsideEntry": "Affiche dans l’entrée la phase lunaire de son jour de création.",
         "viewShort": "Court",
         "viewLarge": "Grand"
@@ -358,6 +360,14 @@
       "created": "Création de l’entrée",
       "custom": "Moment choisi",
       "missing": "Aucun moment choisi pour l’instant."
+    },
+    "placement": {
+      "text": "Dans le texte",
+      "textHint": "Afficher la brique dans le texte de l’entrée",
+      "properties": "Dans les propriétés",
+      "propertiesHint": "Afficher la brique dans les propriétés de l’entrée",
+      "onlyProperties": "Affiché uniquement dans les propriétés.",
+      "nowhere": "Non affiché."
     },
     "runes": {
       "elder": {
@@ -580,12 +590,15 @@
   "symbols": {
     "remove": "Retirer de mes symboles",
     "removed": "Symbole retiré",
-    "ownEmpty": "Encore vide. Sélectionnez un dessin sur la toile et enregistrez-le comme symbole depuis la barre.",
+    "ownEmpty": "Rien pour l’instant. Dessinez un nouveau symbole, ou sélectionnez un dessin sur une toile et enregistrez-le comme symbole depuis la barre.",
     "saveAs": "Enregistrer comme symbole",
     "namePlaceholder": "Nom",
     "saveHint": "Une seule couleur ; les traits de gomme et les images sont omis.",
     "save": "Enregistrer",
     "emptyDrawing": "Le dessin est vide.",
+    "new": "Nouveau symbole",
+    "newTitle": "Nouveau symbole",
+    "drawHint": "Dessinez le symbole d’une seule couleur ; l’aperçu montre son rendu.",
     "ownDefault": "Mon symbole",
     "title": "Symbole",
     "search": "Rechercher des symboles…",
@@ -971,7 +984,9 @@
     "pickEmpty": "Pas encore d’images – prenez-en sur le disque ou déposez-les ici.",
     "stripEmpty": "Pas encore d’images – déposez des fichiers sur la toile pour en ajouter.",
     "allTags": "Toutes les étiquettes",
-    "clearTag": "Afficher toutes les étiquettes"
+    "clearTag": "Afficher toutes les étiquettes",
+    "window": "Image",
+    "added": "Ajoutée"
   },
   "tags": {
     "new": "Nouvelle étiquette",
@@ -1001,8 +1016,7 @@
   "properties": {
     "noEntry": "Ouvrez une entrée pour voir ses propriétés.",
     "title": "Propriétés",
-    "collapse": "Réduire les propriétés",
-    "show": "Afficher les propriétés",
+    "general": "Général",
     "category": "Catégorie",
     "noCategory": "Aucune",
     "tags": "Étiquettes",
@@ -1509,7 +1523,6 @@
     "import": "Importer",
     "rail": "Barre de navigation",
     "entryList": "Liste des entrées",
-    "properties": "Propriétés",
     "resetLayout": "Réinitialiser la disposition",
     "lockView": "Verrouiller la vue",
     "showSplash": "Afficher l'écran de chargement",
@@ -1582,7 +1595,7 @@
       "removeParent": "Ne plus subordonner",
       "fromDescription": "Dans la description – disparaît avec le texte",
       "created": "Créée le {{date}}",
-      "autosave": "Les modifications sont enregistrées aussitôt"
+      "inDescription": "Dans la description"
     }
   },
   "tabBar": {
@@ -1768,7 +1781,7 @@
     },
     "symbols": {
       "title": "Pas encore de symboles",
-      "description": "Dessinez sur une toile, sélectionnez le dessin et enregistrez-le comme symbole dans la barre latérale."
+      "description": "Dessinez un symbole avec « Nouveau symbole » ou enregistrez un dessin d’une toile comme symbole."
     }
   },
   "start": {
@@ -2162,10 +2175,14 @@
   },
   "preview": {
     "tagTitle": "Étiquette",
-    "tagUsage_one": "Utilisée une fois",
-    "tagUsage_other": "Utilisée {{count}} fois",
+    "tagUsage_one": "Une fois",
+    "tagUsage_other": "{{count}} fois",
     "tagEmpty": "Aucune entrée, tâche ou image ne porte cette étiquette.",
-    "openTag": "Voir {{name}}"
+    "openTag": "Voir {{name}}",
+    "tagColor": "Couleur",
+    "tagUsed": "Utilisée",
+    "tagUsedBy": "Portée par",
+    "tagUnused": "Non utilisée"
   },
   "areas": {
     "menu": "Zone",
@@ -2183,5 +2200,15 @@
   "viewHeader": {
     "filter": "Filtre",
     "switchView": "Changer de vue"
+  },
+  "dateField": {
+    "choose": "Choisir une date",
+    "date": "Date",
+    "none": "Aucune date",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "today": "Aujourd’hui",
+    "clear": "Effacer",
+    "time": "Heure"
   }
 }

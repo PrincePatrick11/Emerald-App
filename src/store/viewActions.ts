@@ -35,10 +35,11 @@ export async function deleteViewWithUndo(id: string): Promise<void> {
 
 /**
  * A new view: created, opened, and its settings shown for name and
- * filter. The question about an open edit comes first, as in `createItem`.
+ * filter, in `areaId` or else the focused area. The question about an open
+ * edit comes first, as in `createItem`.
  */
-export async function createViewAndOpen(): Promise<void> {
-  const areaId = getFocusedArea();
+export async function createViewAndOpen(options: { areaId?: string } = {}): Promise<void> {
+  const areaId = options.areaId ?? getFocusedArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const savedView = await useViewStore.getState().createView(i18n.t('views.defaultName'));
   if (!savedView) return;

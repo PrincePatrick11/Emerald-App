@@ -23,7 +23,8 @@
     "percentValue": "{{value}}%",
     "pixelValue": "{{value}} px",
     "unsupportedImageFormatTitle": "Unsupported format",
-    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG"
+    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG",
+    "discardChanges": "Discard changes?"
   },
   "categories": {
     "add": "New category",
@@ -52,7 +53,7 @@
     "startTemplateDefaultNone": "Default template (none set)",
     "startTemplateMeta": "Start template: {{name}}",
     "shownIn": "Shown in",
-    "shownInHint": "Views whose filter includes this category. Change that in a view's settings.",
+    "shownInHint": "Views whose filter includes this category. Change that by right-clicking the view.",
     "shownInNone": "No view filters by this category.",
     "shownEverywhere": "Also in every view without a category filter:"
   },
@@ -104,7 +105,8 @@
       "template": "Template",
       "block": "Building block",
       "language": "Language",
-      "image": "Image"
+      "image": "Image",
+      "symbol": "Symbol"
     }
   },
   "nav": {
@@ -245,7 +247,7 @@
       },
       "moon": {
         "label": "Moon phase",
-        "description": "The moon phase at a moment — the day the entry was created or one of your own, chosen in the building block's bar.",
+        "description": "The moon phase at a moment — the day the entry was created or one of your own. By default it shows only in the properties; it can show in the text too.",
         "outsideEntry": "Shows the moon phase of the entry's creation day.",
         "viewShort": "Short",
         "viewLarge": "Large"
@@ -358,6 +360,14 @@
       "created": "Entry created",
       "custom": "Own moment",
       "missing": "No moment chosen yet."
+    },
+    "placement": {
+      "text": "In the text",
+      "textHint": "Show the building block in the entry's text",
+      "properties": "In the properties",
+      "propertiesHint": "Show the building block in the entry's properties",
+      "onlyProperties": "Shown only in the properties.",
+      "nowhere": "Not shown."
     },
     "runes": {
       "elder": {
@@ -580,12 +590,15 @@
   "symbols": {
     "remove": "Remove from my symbols",
     "removed": "Symbol removed",
-    "ownEmpty": "Nothing here yet. Select a drawing on the canvas and save it as a symbol from the bar.",
+    "ownEmpty": "Nothing here yet. Draw a new symbol, or select a drawing on a canvas and save it as a symbol from the bar.",
     "saveAs": "Save as symbol",
     "namePlaceholder": "Name",
     "saveHint": "One colour; eraser strokes and pictures are left out.",
     "save": "Save",
     "emptyDrawing": "The drawing is empty.",
+    "new": "New symbol",
+    "newTitle": "New symbol",
+    "drawHint": "Draw the symbol in one colour; the preview shows how it will look.",
     "ownDefault": "My symbol",
     "title": "Symbol",
     "search": "Search symbols…",
@@ -971,7 +984,9 @@
     "pickEmpty": "No images yet – take some from the disk, or drop them here.",
     "stripEmpty": "No images yet – drop files on the canvas to add some.",
     "allTags": "All tags",
-    "clearTag": "Show all tags"
+    "clearTag": "Show all tags",
+    "window": "Image",
+    "added": "Added"
   },
   "tags": {
     "new": "New tag",
@@ -1001,8 +1016,7 @@
   "properties": {
     "noEntry": "Open an entry to see its properties.",
     "title": "Properties",
-    "collapse": "Collapse properties",
-    "show": "Show properties",
+    "general": "General",
     "category": "Category",
     "noCategory": "None",
     "tags": "Tags",
@@ -1509,7 +1523,6 @@
     "import": "Import",
     "rail": "Navigation Rail",
     "entryList": "Entry List",
-    "properties": "Properties",
     "resetLayout": "Reset Layout",
     "lockView": "Lock View",
     "showSplash": "Show Loading Screen",
@@ -1582,7 +1595,7 @@
       "removeParent": "Make it a top-level task",
       "fromDescription": "In the description – goes with the text",
       "created": "Created {{date}}",
-      "autosave": "Changes are saved right away"
+      "inDescription": "In the description"
     }
   },
   "tabBar": {
@@ -1768,7 +1781,7 @@
     },
     "symbols": {
       "title": "No symbols yet",
-      "description": "Draw on a canvas, select the drawing and save it as a symbol in the sidebar."
+      "description": "Draw a symbol with “New symbol”, or save a drawing from a canvas as a symbol."
     }
   },
   "start": {
@@ -2162,10 +2175,14 @@
   },
   "preview": {
     "tagTitle": "Tag",
-    "tagUsage_one": "Used once",
-    "tagUsage_other": "Used {{count}} times",
+    "tagUsage_one": "Once",
+    "tagUsage_other": "{{count}} times",
     "tagEmpty": "No entry, task or image carries this tag.",
-    "openTag": "View {{name}}"
+    "openTag": "View {{name}}",
+    "tagColor": "Colour",
+    "tagUsed": "Used",
+    "tagUsedBy": "Carried by",
+    "tagUnused": "Not used"
   },
   "areas": {
     "menu": "Area",
@@ -2183,5 +2200,15 @@
   "viewHeader": {
     "filter": "Filter",
     "switchView": "Switch view"
+  },
+  "dateField": {
+    "choose": "Choose a date",
+    "date": "Date",
+    "none": "No date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "clear": "Clear",
+    "time": "Time"
   }
 }

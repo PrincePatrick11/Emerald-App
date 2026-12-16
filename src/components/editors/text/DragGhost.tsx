@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { subscribeDrag } from '../../../lib/dragState';
 import type { SuggestionItem } from './SuggestionList';
 
@@ -6,7 +7,9 @@ import type { SuggestionItem } from './SuggestionList';
  * The floating tag at the mouse pointer while an entry from the left
  * list is dragged into the editor. Once per opened
  * entry (at the `BlockStack`), not per text block; otherwise several
- * congruent tags would lie on top of each other.
+ * congruent tags would lie on top of each other. Portalled to the body,
+ * so no ancestor with a transform or containment becomes the box its
+ * fixed position is measured from.
  */
 export default function DragGhost() {
   const [linkItem, setLinkItem] = useState<SuggestionItem | null>(null);
@@ -27,7 +30,7 @@ export default function DragGhost() {
 
   if (!linkItem || !pos) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed pointer-events-none z-50 flex items-center gap-1.5 px-2 py-1
                  bg-well-solid border border-edge-strong rounded-md shadow-menu opacity-90"
@@ -36,6 +39,7 @@ export default function DragGhost() {
       {/* `category` carries the category emoji in every module. */}
       {linkItem.category ? <span className="text-sm">{linkItem.category}</span> : null}
       <span className="text-xs text-accent">{linkItem.label}</span>
-    </div>
+    </div>,
+    document.body,
   );
 }

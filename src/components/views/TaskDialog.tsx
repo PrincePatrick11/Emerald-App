@@ -1,30 +1,38 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, Flag, Search, Square } from 'lucide-react';
 import { useTaskStore, type TaskFields } from '../../store/taskStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
+import { reportSaveError } from '../../store/saveNoticeStore';
+import { viewOfLinkTarget } from '../../store/entryViews';
+import { useShowHere } from '../layout/areas/AreaContext';
 import { useLinkItems } from '../../hooks/useLinkItems';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import { displayTitle } from '../../lib/entryTitle';
 import { isImeComposing } from '../../lib/helpers';
-import { formatEntryDateLong } from '../../lib/formatDate';
-import { linkItemKey, linkItemsByKey } from '../../lib/linkItems';
-import { useLinkSources } from '../../hooks/useLinkSources';
-import { linkTargetKindOf } from '../../lib/internalLinkHtml';
+import { formatEntryDate } from '../../lib/formatDate';
+import { linkItemKey, linkItemsByKey, resolveLink } from '../../lib/linkItems';
+import { isValidLinkTarget, linkTargetKindOf } from '../../lib/internalLinkHtml';
 import {
-  currentDueFrame, linksOfTask, PRIORITIES_HIGH_FIRST, subtasksOf, subtreeIds, TASK_PRIORITY_COLORS, taskLinkKey, taskLinkTarget, type TaskLinkTarget,
+  currentDueFrame, linksOfTask, PRIORITIES_HIGH_FIRST, subtasksOf, subtreeIds, TASK_PRIORITY_COLORS, taskLinkKey, type TaskLinkTarget,
 } from '../../lib/tasks';
-import type { LinkTargetKind, Task, TaskPriority } from '../../types';
-import Modal from '../ui/Modal';
+import type { LinkTargetKind, Task, TaskLink, TaskPriority } from '../../types';
+import ItemWindow from '../ui/ItemWindow';
 import AddField from '../ui/AddField';
+import DateField from '../ui/DateField';
 import { ENTRY_TITLE_INPUT_CLASSES } from '../ui/EntryDetailFrame';
 import EditDialogFooter from '../ui/EditDialogFooter';
-import TagInput, { commitDraftTags, type DraftTag } from '../ui/TagInput';
+import { commitDraftTags, type DraftTag } from '../ui/TagInput';
+import { DraftTagsField } from '../sidebar/fields/TagsField';
 import { SidebarGroup } from '../ui/SidebarColumn';
-import { EditPropertyRow, PropertySelect } from '../sidebar/fields/EditProperties';
+import { EditPropertyRow, EditSidebarBody, PropertySelect } from '../sidebar/fields/EditProperties';
 import { CategoryEditRow } from '../sidebar/fields/CategoryIconCoverRows';
+import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
+import LinkedFromSection from '../sidebar/fields/LinkedFromSection';
+import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarRowRemove } from '../sidebar/fields/SidebarSection';
 import TaskCheck from './TaskCheck';
 import CompactTaskRow from './CompactTaskRow';
-import LinkedEntryPicker, { LinkedEntryChip, LinkItemIcon, LinkTarget } from '../sidebar/fields/LinkedEntryPicker';
+import LinkedEntryPicker, { LinkItemIcon } from '../sidebar/fields/LinkedEntryPicker';
 import { TARGET_KIND_ICONS, TARGET_KIND_LABEL_KEYS, type SuggestionItem } from '../editors/text/SuggestionList';
 import { TextEditor, TextEditorHostContext, useTextEditorHost } from '../editors/text';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -34,29 +42,38 @@ export type TaskDialogTarget =
   | { mode: 'new'; init: Partial<TaskFields> }
   | { mode: 'edit'; id: string };
 
-const logSaveError = (e: unknown) => console.error('[TaskDialog] saving failed:', e);
-/** How long typing in the title or description waits before it is written. */
-const SAVE_DELAY_MS = 400;
 /** As many hits as the search fields list; the menu scrolls. */
 const RESULT_LIMIT = 50;
 /** The key the description's editor reports to its host under. */
 const DESCRIPTION_KEY = 'task-description';
+/** Open/closed state of the parent section; the links share theirs with an entry's properties. */
+const PARENT_OPEN_KEY = 'task-window-parent-open';
+const LINKS_OPEN_KEY = 'entry-sidebar-links-open';
 
-/** A link chosen in the new-task dialog, before the task exists. */
+/** The fields the dialog edits, tags apart. */
+type Fields = Omit<TaskFields, 'tags'>;
+const FIELD_KEYS = ['title', 'description', 'category_id', 'priority', 'due_date', 'parent_task_id'] as const satisfies readonly (keyof Fields)[];
+type FieldKey = (typeof FIELD_KEYS)[number];
+/** A description with nothing in it — never written, or emptied in the editor. */
+const isEmptyHtml = (html: string | null | undefined) => !html || html === '<p></p>';
+
+/** A link chosen in the dialog, written on Save. */
 interface DraftLink { target_id: string; target_type: LinkTargetKind }
 
 /**
- * The Tasks module's one dialog, for a new task and for an existing one —
- * the same layout either way: title and description (the app's text editor)
- * on the left, with the subtasks below for an existing task; category,
- * priority, due date, parent task, tags, links and — for an existing task —
- * who links to it on the right.
+ * The Tasks module's one dialog, for a new task and for an existing one, in
+ * the collections' window (`ItemWindow`): the title as the heading, the
+ * description and the subtasks on the left; category, priority, due date,
+ * parent task, links, who links to it (an existing task) and tags on the
+ * right, built like an entry's properties.
  *
- * A new task is created only by "Create"; Cancel and Escape leave nothing
- * behind. An existing task saves every change at once (title and
- * description after a short pause, and on closing), like an entry, with no
- * button of its own. Links come in two kinds (`linksOfTask`): set by hand,
- * with "×", and those in the description, marked and removed with the text.
+ * Every change is a draft until "Save" ("Create" for a new task); Cancel, the
+ * X and Escape ask before they let go of unsaved changes (`useDiscardGuard`),
+ * and so does opening another task in the dialog or following a link. Two
+ * things act at once, because they are tasks of their own, not fields of this
+ * one: the tick, and a subtask added below. Links come in two kinds
+ * (`linksOfTask`): set by hand, with "×", and those in the description,
+ * marked and removed with the text.
  */
 export default function TaskDialog({ target, onClose, onOpenTask, onCreated }: {
   target: TaskDialogTarget;
@@ -66,239 +83,242 @@ export default function TaskDialog({ target, onClose, onOpenTask, onCreated }: {
   onCreated?: (task: Task) => void;
 }) {
   return target.mode === 'new'
-    ? <NewTaskDialog init={target.init} onClose={onClose} onCreated={onCreated} />
-    : <EditTaskDialog key={target.id} id={target.id} onClose={onClose} onOpenTask={onOpenTask} />;
+    ? <TaskWindow init={target.init} onClose={onClose} onOpenTask={onOpenTask} onCreated={onCreated} />
+    : <ExistingTask key={target.id} id={target.id} onClose={onClose} onOpenTask={onOpenTask} />;
 }
 
-// ── The two modes ──────────────────────────────────────────────────────
+/** An existing task: its window, as long as the task is there. */
+function ExistingTask({ id, onClose, onOpenTask }: { id: string; onClose: () => void; onOpenTask: (id: string) => void }) {
+  const task = useTaskStore((s) => s.tasks.find((x) => x.id === id));
+  // Gone (deleted here, from the list, or by an undo of its creation): nothing left to show.
+  useEffect(() => { if (!task) onClose(); }, [task, onClose]);
+  return task ? <TaskWindow task={task} onClose={onClose} onOpenTask={onOpenTask} /> : null;
+}
 
-function NewTaskDialog({ init, onClose, onCreated }: {
-  init: Partial<TaskFields>;
+function TaskWindow({ task, init = {}, onClose, onOpenTask, onCreated }: {
+  /** The task being edited; absent for a new one. */
+  task?: Task;
+  /** What a new task starts with. */
+  init?: Partial<TaskFields>;
   onClose: () => void;
+  onOpenTask: (id: string) => void;
   onCreated?: (task: Task) => void;
 }) {
   const { t } = useTranslation();
   const createTask = useTaskStore((s) => s.createTask);
-  const addLink = useTaskStore((s) => s.addLink);
-  const [fields, setFields] = useState<Omit<TaskFields, 'tags'>>({
-    title: init.title ?? '',
-    category_id: init.category_id ?? null,
-    parent_task_id: init.parent_task_id ?? null,
-    priority: init.priority ?? useSettingsStore.getState().settings.tasks.defaultPriority,
-    description: init.description ?? '',
-    due_date: init.due_date ?? null,
-  });
-  const [tags, setTags] = useState<string[]>(init.tags ?? []);
-  const [draftTags, setDraftTags] = useState<DraftTag[]>([]);
-  const [links, setLinks] = useState<DraftLink[]>([]);
-  const [busy, setBusy] = useState(false);
-  const patch = (next: Partial<TaskFields>) => setFields((prev) => ({ ...prev, ...next }));
-
-  const create = async () => {
-    if (busy) return;
-    setBusy(true);
-    let task: Task;
-    try {
-      task = await createTask({ ...fields, title: fields.title.trim(), tags: await commitDraftTags(tags, draftTags) });
-    } catch (e) {
-      console.error('[TaskDialog] creating the task failed:', e);
-      setBusy(false);
-      return;
-    }
-    // The task exists now: a link that cannot be written is logged, and the
-    // dialog closes anyway - a second "Create" would make a second task.
-    for (const link of links) {
-      await addLink(task.id, link.target_id, link.target_type)
-        .catch((e: unknown) => console.error('[TaskDialog] adding a link failed:', e));
-    }
-    onCreated?.(task);
-    onClose();
-  };
-  // While the task is being written, Cancel and Escape wait: the dialog closes when it is done.
-  const cancel = () => { if (!busy) onClose(); };
-
-  // The draft's links, shown like those of a task (the description's included);
-  // a chosen one stands in as a hand-set row, so it gets its "×". '' as both ids:
-  // the draft has none yet, and the shared '' is what ties the stand-in rows to it.
-  const shown = linksOfTask({ id: '', description: fields.description }, links.map((l) => ({ ...l, id: '', task_id: '' })));
-
-  return (
-    <TaskDialogFrame
-      title={t('tasks.newTask')}
-      onClose={cancel}
-      footer={<EditDialogFooter onCancel={cancel} onSave={() => void create()} saveDisabled={busy} saveLabel={t('tasks.dialog.create')} />}
-      main={(
-        <>
-          <TitleRow value={fields.title} onChange={(title) => patch({ title })} onEnter={() => void create()} autoFocus />
-          {/* No chip navigation: a middle click would open a tab over the unsaved task. */}
-          <DescriptionEditor contentKey="new" initial={fields.description} onChange={(description) => patch({ description })} navigate={false} />
-        </>
-      )}
-      side={(
-        <TaskProperties
-          taskId={null}
-          fields={fields}
-          onChange={patch}
-          tags={<TagInput tags={tags} onChange={setTags} drafts={draftTags} onDraftsChange={setDraftTags} flush />}
-          // No `onLinkOpened`: opening a link would leave the unsaved task behind.
-          links={shown}
-          onAddLink={(item) => setLinks((prev) => [...prev, { target_id: item.id, target_type: linkTargetKindOf(item.targetKind) }])}
-          onRemoveLink={(link) => setLinks((prev) => prev.filter((l) => !(l.target_id === link.target_id && l.target_type === link.target_type)))}
-        />
-      )}
-    />
-  );
-}
-
-function EditTaskDialog({ id, onClose, onOpenTask }: { id: string; onClose: () => void; onOpenTask: (id: string) => void }) {
-  const { t } = useTranslation();
-  const task = useTaskStore((s) => s.tasks.find((x) => x.id === id));
-  const links = useTaskStore((s) => s.links);
   const updateTask = useTaskStore((s) => s.updateTask);
   const addLink = useTaskStore((s) => s.addLink);
   const removeLink = useTaskStore((s) => s.removeLink);
-  const save = useDelayedSave(id);
+  const storeLinks = useTaskStore((s) => s.links);
+  const showHere = useShowHere();
 
-  // Typed text lives here until it is written, so the store's echo never moves the cursor.
-  const [title, setTitle] = useState(task?.title ?? '');
-  const [description, setDescription] = useState(task?.description ?? '');
+  // What the dialog started from — what "unsaved" is measured against. Kept
+  // as it was when the dialog opened, so a change made elsewhere meanwhile
+  // is not reported as the user's.
+  const [start] = useState<Fields & { tags: string[] }>(() => ({
+    title: task?.title ?? init.title ?? '',
+    description: task?.description ?? init.description ?? '',
+    category_id: task?.category_id ?? init.category_id ?? null,
+    priority: task?.priority ?? init.priority ?? useSettingsStore.getState().settings.tasks.defaultPriority,
+    due_date: task?.due_date ?? init.due_date ?? null,
+    parent_task_id: task?.parent_task_id ?? init.parent_task_id ?? null,
+    tags: task?.tags ?? init.tags ?? [],
+  }));
+  const [fields, setFields] = useState<Fields>(start);
+  const [tags, setTags] = useState<string[]>(start.tags);
+  const [draftTags, setDraftTags] = useState<DraftTag[]>([]);
+  // A tag name typed but not confirmed: an unsaved change; Save takes it where Enter would.
+  const [pendingTag, setPendingTag] = useState('');
+  const [added, setAdded] = useState<DraftLink[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  // The task a first Create made, so a retry after a failed link adds the links instead of a second task.
+  const createdRef = useRef<Task | null>(null);
+  const patch = (next: Partial<Fields>) => setFields((prev) => ({ ...prev, ...next }));
 
-  // Gone (deleted here, from the list, or by an undo of its creation): nothing left to show.
-  useEffect(() => { if (!task) onClose(); }, [task, onClose]);
-  if (!task) return null;
+  // An emptied description reads `<p></p>` from the editor: as empty as one never written.
+  const same = (key: FieldKey) => fields[key] === start[key]
+    || (key === 'description' && isEmptyHtml(fields.description) && isEmptyHtml(start.description));
+  const changed = FIELD_KEYS.filter((key) => !same(key));
+  const hasPendingTag = !!pendingTag.trim();
+  const tagsChanged = hasPendingTag || tags.length !== start.tags.length || tags.some((id, i) => id !== start.tags[i]);
+  const dirty = changed.length > 0 || tagsChanged || added.length > 0 || removed.length > 0;
+  const { guard, close: askClose, question } = useDiscardGuard(dirty, onClose);
+  // While Save runs nothing closes: a failed save keeps the draft, a late close cannot hit another task.
+  const close = () => { if (!busy) askClose(); };
 
-  const close = () => { save.flush(); onClose(); };
-  const open = (other: string) => { save.flush(); onOpenTask(other); };
-  const remove = () => { save.flush(); void deleteTaskWithUndo(task.id); onClose(); };
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const finalTags = await commitDraftTags(tags, draftTags, pendingTag);
+      let id: string;
+      if (task) {
+        const update: Partial<TaskFields> = Object.fromEntries(changed.map((key) => [key, fields[key]]));
+        if (changed.includes('title')) update.title = fields.title.trim();
+        if (tagsChanged) update.tags = finalTags;
+        if (Object.keys(update).length) await updateTask(task.id, update);
+        id = task.id;
+        for (const linkId of removed) await removeLink(linkId);
+      } else {
+        let created = createdRef.current;
+        if (!created) {
+          created = await createTask({ ...fields, title: fields.title.trim(), tags: finalTags });
+          createdRef.current = created;
+          onCreated?.(created);
+        }
+        id = created.id;
+      }
+      for (const link of added) {
+        await addLink(id, link.target_id, link.target_type);
+        setAdded((prev) => prev.filter((l) => l !== link));
+      }
+    } catch (e) {
+      reportSaveError(e, '[TaskDialog] saving the task');
+      setBusy(false);
+      return;
+    }
+    onClose();
+  };
+
+  // The links as they will be once saved: the stored ones not removed, the chosen ones, the description's.
+  const draftLinks: TaskLink[] = [
+    ...storeLinks.filter((l) => l.task_id === task?.id && !removed.includes(l.id)),
+    ...added.map((l) => ({ ...l, id: '', task_id: task?.id ?? '' })),
+  ];
+  const links = linksOfTask({ id: task?.id ?? '', description: fields.description }, draftLinks);
+  const removeDraftLink = (link: TaskLinkTarget) => {
+    if (!link.link) return;
+    if (link.link.id) setRemoved((prev) => [...prev, link.link!.id]);
+    else setAdded((prev) => prev.filter((l) => taskLinkKey(l) !== taskLinkKey(link)));
+  };
+
+  // Leaving for another task or a link's target asks first, like closing.
+  const openTask = (id: string) => guard(() => onOpenTask(id));
+  const openLink = task
+    ? (link: TaskLinkTarget) => guard(() => { showHere(viewOfLinkTarget(link.target_type, link.target_id)); onClose(); })
+    : undefined;
 
   return (
-    <TaskDialogFrame
-      title={t('tasks.dialog.title')}
+    <ItemWindow
+      title={task ? t('tasks.dialog.title') : t('tasks.newTask')}
       onClose={close}
       footer={(
         <EditDialogFooter
-          onDelete={remove}
-          note={`${t('tasks.dialog.created', { date: formatEntryDateLong(task.created_at) })} · ${t('tasks.dialog.autosave')}`}
+          onDelete={task ? () => { void deleteTaskWithUndo(task.id); onClose(); } : undefined}
+          note={task && t('tasks.dialog.created', { date: formatEntryDate(task.created_at) })}
+          onCancel={close}
+          onSave={() => void save()}
+          saveDisabled={busy}
+          saveLabel={task ? undefined : t('tasks.dialog.create')}
+          discard={question}
+        />
+      )}
+      heading={(
+        <TitleRow
+          value={fields.title}
+          onChange={(title) => patch({ title })}
+          onEnter={() => void save()}
+          autoFocus={!task}
+          task={task}
         />
       )}
       main={(
         <>
-          <TitleRow
-            value={title}
-            onChange={(next) => { setTitle(next); save.schedule({ title: next }); }}
-            task={task}
-          />
+          {/* No chip navigation in the description: a click or middle click would leave the unsaved draft
+              behind without the question. The side column lists the same links, and opens them guarded. */}
           <DescriptionEditor
-            contentKey={task.id}
-            initial={task.description}
-            onChange={(next) => { setDescription(next); save.schedule({ description: next }); }}
+            contentKey={task?.id ?? 'new'}
+            initial={start.description}
+            onChange={(description) => patch({ description })}
+            navigate={false}
           />
-          <Subtasks parent={task} onOpen={open} />
+          {task && <Subtasks parent={task} onOpen={openTask} />}
         </>
       )}
       side={(
-        <TaskProperties
-          taskId={task.id}
-          fields={task}
-          onChange={(patch) => void updateTask(task.id, patch).catch(logSaveError)}
-          tags={<TagInput tags={task.tags} onChange={(tags) => void updateTask(task.id, { tags }).catch(logSaveError)} flush onTagOpened={close} />}
-          // The description as typed, not as last written: a chip shows at once.
-          links={linksOfTask({ id: task.id, description }, links)}
-          onLinkOpened={close}
-          onOpenParent={open}
-          onAddLink={(item) => void addLink(task.id, item.id, linkTargetKindOf(item.targetKind))}
-          onRemoveLink={(link) => { if (link.link) void removeLink(link.link.id); }}
-          linkedFrom={<LinkedFromField taskId={task.id} onLinkOpened={close} />}
-        />
+        <EditSidebarBody>
+          <PropertiesSection>
+            <CategoryEditRow value={fields.category_id} onChange={(category_id) => patch({ category_id })} />
+            <EditPropertyRow icon={<Flag size={14} />} label={t('tasks.filter.priority')}>
+              <PropertySelect<TaskPriority>
+                value={fields.priority}
+                options={PRIORITIES_HIGH_FIRST.map((p) => ({
+                  value: p,
+                  label: t('tasks.priority.' + p),
+                  icon: <Flag size={12} className={TASK_PRIORITY_COLORS[p]} />,
+                }))}
+                onChange={(priority) => patch({ priority })}
+                text={t('tasks.priority.' + fields.priority)}
+                ariaLabel={t('tasks.filter.priority')}
+              />
+            </EditPropertyRow>
+            <EditPropertyRow icon={<CalendarDays size={14} />} label={t('tasks.dueDate')}>
+              <DateField
+                value={fields.due_date}
+                onChange={(iso) => patch({ due_date: iso || null })}
+                placeholder={t('dateField.none')}
+                ariaLabel={t('tasks.dueDate')}
+              />
+            </EditPropertyRow>
+          </PropertiesSection>
+          <SidebarSection storageKey={PARENT_OPEN_KEY} label={t('tasks.dialog.parent')}>
+            <ParentField
+              taskId={task?.id ?? null}
+              parentId={fields.parent_task_id}
+              onChange={(parent_task_id) => patch({ parent_task_id })}
+              onOpen={task ? openTask : undefined}
+            />
+          </SidebarSection>
+          <LinksField
+            taskId={task?.id ?? null}
+            links={links}
+            onOpen={openLink}
+            onAdd={(item) => setAdded((prev) => [...prev, { target_id: item.id, target_type: linkTargetKindOf(item.targetKind) }])}
+            onRemove={removeDraftLink}
+          />
+          {task && (
+            <LinkedFromSection
+              target={{ kind: 'task', id: task.id }}
+              onOpen={openLink && ((item) => openLink({ target_id: item.id, target_type: linkTargetKindOf(item.targetKind), label: item.label }))}
+            />
+          )}
+          <DraftTagsField tags={tags} onChange={setTags} drafts={draftTags} onDraftsChange={setDraftTags} pending={pendingTag} onPendingChange={setPendingTag} />
+        </EditSidebarBody>
       )}
     />
   );
-}
-
-/**
- * Title and description written a moment after the last keystroke, and at
- * once on `flush` (closing, opening another task) and on unmount. `updateTask`
- * is serialized per task, so a late write cannot overtake an earlier one.
- */
-function useDelayedSave(id: string) {
-  const updateTask = useTaskStore((s) => s.updateTask);
-  const pending = useRef<Partial<TaskFields>>({});
-  const timer = useRef<number | undefined>(undefined);
-
-  const flush = useCallback(() => {
-    window.clearTimeout(timer.current);
-    timer.current = undefined;
-    const patch = pending.current;
-    pending.current = {};
-    if (Object.keys(patch).length) {
-      void updateTask(id, patch).catch(logSaveError);
-    }
-  }, [id, updateTask]);
-
-  const schedule = useCallback((patch: Partial<TaskFields>) => {
-    pending.current = { ...pending.current, ...patch };
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(flush, SAVE_DELAY_MS);
-  }, [flush]);
-
-  useEffect(() => flush, [flush]);
-  return useMemo(() => ({ schedule, flush }), [schedule, flush]);
 }
 
 // ── The parts ──────────────────────────────────────────────────────────
 
-/** The modal with the two columns: title, description and subtasks; the properties beside them. */
-function TaskDialogFrame({ title, onClose, footer, main, side }: {
-  title: string;
-  onClose: () => void;
-  footer: ReactNode;
-  main: ReactNode;
-  side: ReactNode;
-}) {
-  return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      widthClassName="w-full max-w-[800px]"
-      // A fixed height: the dialog stays put while links and subtasks are added; the columns scroll.
-      maxHeightClassName="h-[min(640px,90vh)]"
-      bodyClassName="task-dialog-body"
-      footer={footer}
-    >
-      <div className="task-dialog-main">{main}</div>
-      <div className="task-dialog-side">{side}</div>
-    </Modal>
-  );
-}
-
-/** The title as the dialog's heading — with the tick in front for an existing task. */
+/** The title as the window's heading — with the tick in front for an existing task. */
 function TitleRow({ value, onChange, onEnter, autoFocus, task }: {
   value: string;
   onChange: (value: string) => void;
-  onEnter?: () => void;
+  onEnter: () => void;
   autoFocus?: boolean;
   /** The task whose tick stands in front; none while it is being created. */
   task?: Task;
 }) {
   const { t } = useTranslation();
-  const completed = task?.completed;
   return (
-    <div className="flex items-center gap-3">
+    <>
       {task && <TaskCheck task={task} />}
       <input
         autoFocus={autoFocus}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key !== 'Enter' || isImeComposing(e) || !onEnter) return;
+          if (e.key !== 'Enter' || isImeComposing(e)) return;
           e.preventDefault();
           onEnter();
         }}
         placeholder={t('tasks.untitled')}
         aria-label={t('tasks.dialog.taskTitle')}
-        className={`${ENTRY_TITLE_INPUT_CLASSES}${completed ? ' line-through' : ''}`}
+        className={`${ENTRY_TITLE_INPUT_CLASSES}${task?.completed ? ' line-through' : ''}`}
       />
-    </div>
+    </>
   );
 }
 
@@ -307,12 +327,12 @@ function TitleRow({ value, onChange, onEnter, autoFocus, task }: {
  * needs for its toolbar, link picker and drops (`useTextEditorHost`). Always
  * editable; a middle click on a chip opens its target in a new tab, unless `navigate` is off.
  */
-function DescriptionEditor({ contentKey, initial, onChange, navigate = true }: {
+function DescriptionEditor({ contentKey, initial, onChange, navigate }: {
   contentKey: string;
   initial: string;
   onChange: (html: string) => void;
   /** Whether a chip click may open its target (`useTextEditorHost`). */
-  navigate?: boolean;
+  navigate: boolean;
 }) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -338,7 +358,10 @@ function DescriptionEditor({ contentKey, initial, onChange, navigate = true }: {
   );
 }
 
-/** The direct subtasks: tick, title (a click shows it in the dialog), due date; a field adds one. */
+/**
+ * The direct subtasks: tick, title (a click shows it in the dialog), due
+ * date; a field adds one. Both act at once — a subtask is a task of its own.
+ */
 function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const tasks = useTaskStore((s) => s.tasks);
@@ -367,78 +390,14 @@ function Subtasks({ parent, onOpen }: { parent: Task; onOpen: (id: string) => vo
       <AddField
         asRow
         placeholder={t('tasks.dialog.addSubtask')}
-        onAdd={(title) => createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
-          .catch((e: unknown) => console.error('[TaskDialog] creating the subtask failed:', e))}
+        onAdd={(title) => void createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
+          .catch((e: unknown) => reportSaveError(e, '[TaskDialog] creating the subtask'))}
       />
     </SidebarGroup>
   );
 }
 
-/** The right column: category, priority, due date, parent task, tags, links, who links here. */
-function TaskProperties({
-  taskId, fields, onChange, tags, links, onLinkOpened, onOpenParent, onAddLink, onRemoveLink, linkedFrom,
-}: {
-  /** `null` while the task is being created. */
-  taskId: string | null;
-  fields: Pick<TaskFields, 'category_id' | 'priority' | 'due_date' | 'parent_task_id'>;
-  onChange: (patch: Partial<TaskFields>) => void;
-  tags: ReactNode;
-  links: TaskLinkTarget[];
-  /** Given, a click on a link opens its target and this runs after (the dialog closes). */
-  onLinkOpened?: () => void;
-  onOpenParent?: (id: string) => void;
-  onAddLink: (item: SuggestionItem) => void;
-  onRemoveLink: (link: TaskLinkTarget) => void;
-  /** Who links to the task (`LinkedFromField`) — none while it is being created. */
-  linkedFrom?: ReactNode;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <CategoryEditRow value={fields.category_id} onChange={(category_id) => onChange({ category_id })} />
-        <EditPropertyRow icon={<Flag size={14} />} label={t('tasks.filter.priority')}>
-          <PropertySelect<TaskPriority>
-            value={fields.priority}
-            options={PRIORITIES_HIGH_FIRST.map((p) => ({
-              value: p,
-              label: t('tasks.priority.' + p),
-              icon: <Flag size={12} className={TASK_PRIORITY_COLORS[p]} />,
-            }))}
-            onChange={(priority) => onChange({ priority })}
-            text={t('tasks.priority.' + fields.priority)}
-            ariaLabel={t('tasks.filter.priority')}
-          />
-        </EditPropertyRow>
-        <EditPropertyRow icon={<CalendarDays size={14} />} label={t('tasks.dueDate')}>
-          <input
-            type="date"
-            value={fields.due_date ?? ''}
-            data-empty={!fields.due_date || undefined}
-            onChange={(e) => onChange({ due_date: e.target.value || null })}
-            aria-label={t('tasks.dueDate')}
-            className="input-field task-dialog-date"
-          />
-        </EditPropertyRow>
-      </div>
-
-      <SidebarGroup label={t('tasks.dialog.parent')}>
-        <ParentField taskId={taskId} parentId={fields.parent_task_id} onChange={(parent_task_id) => onChange({ parent_task_id })} onOpen={onOpenParent} />
-      </SidebarGroup>
-
-      <SidebarGroup label={t('nav.tags')}>{tags}</SidebarGroup>
-
-      {/* The same name as the entry sidebar's section for the same thing. */}
-      <SidebarGroup label={t('properties.linkedEntries')}>
-        <LinksField taskId={taskId} links={links} onLinkOpened={onLinkOpened} onAdd={onAddLink} onRemove={onRemoveLink} />
-      </SidebarGroup>
-
-      {linkedFrom && <SidebarGroup label={t('properties.linkedFrom')}>{linkedFrom}</SidebarGroup>}
-    </div>
-  );
-}
-
-/** The parent task: its chip (a click shows it, "×" makes the task a top-level one), else a search over the tasks. */
+/** The parent task: its row (a click shows it, "×" makes the task a top-level one), else a search over the tasks. */
 function ParentField({ taskId, parentId, onChange, onOpen }: {
   taskId: string | null;
   parentId: string | null;
@@ -461,48 +420,53 @@ function ParentField({ taskId, parentId, onChange, onOpen }: {
 
   if (parent) {
     return (
-      <div className="flex flex-wrap gap-1.5">
-        <LinkedEntryChip
-          icon={<Square size={12} className="text-subtle flex-shrink-0" />}
-          label={displayTitle(t, 'task', parent.title)}
-          labelMaxWidth="max-w-[200px]"
-          // Shown in this dialog — not through the list's deep link, which would reset its filters.
-          onClick={onOpen ? () => onOpen(parent.id) : undefined}
-          onRemove={() => onChange(null)}
-          removeTitle={t('tasks.dialog.removeParent')}
-        />
-      </div>
+      <SidebarItemRow
+        icon={<Square size={14} />}
+        label={displayTitle(t, 'task', parent.title)}
+        done={parent.completed}
+        // Shown in this dialog — not through the list's deep link, which would reset its filters.
+        onClick={() => onOpen?.(parent.id)}
+        action={<SidebarRowRemove title={t('tasks.dialog.removeParent')} onClick={() => onChange(null)} />}
+      />
     );
   }
   return (
-    <LinkedEntryPicker<Task>
-      results={results}
-      resultKey={(x) => x.id}
-      onSelect={(x) => onChange(x.id)}
-      query={query}
-      onQueryChange={setQuery}
-      placeholder={t('tasks.dialog.parentPlaceholder')}
-      fieldIcon={<Search size={14} />}
-      renderResult={(x) => (
-        <>
-          <Square size={12} className="text-subtle flex-shrink-0" />
-          <span className="flex-1 truncate">{displayTitle(t, 'task', x.title)}</span>
-        </>
-      )}
-    />
+    <div className="pl-[9px] pr-3">
+      <LinkedEntryPicker<Task>
+        results={results}
+        resultKey={(x) => x.id}
+        onSelect={(x) => onChange(x.id)}
+        query={query}
+        onQueryChange={setQuery}
+        placeholder={t('tasks.dialog.parentPlaceholder')}
+        fieldIcon={<Search size={14} />}
+        renderResult={(x) => (
+          <>
+            <Square size={12} className="text-subtle flex-shrink-0" />
+            <span className="flex-1 truncate">{displayTitle(t, 'task', x.title)}</span>
+          </>
+        )}
+      />
+    </div>
   );
 }
 
-/** The task's links: hand-set ones with "×", those of the description marked; a click opens the target (#133). */
-function LinksField({ taskId, links, onLinkOpened, onAdd, onRemove }: {
+/**
+ * The task's links, as an entry's properties list them: a row each, its
+ * category (or kind) on the right; hand-set ones with "×", those of the
+ * description marked as such. A click opens the target (`onOpen`), the
+ * search field below adds one.
+ */
+function LinksField({ taskId, links, onOpen, onAdd, onRemove }: {
   taskId: string | null;
   links: TaskLinkTarget[];
-  onLinkOpened?: () => void;
+  onOpen?: (link: TaskLinkTarget) => void;
   onAdd: (item: SuggestionItem) => void;
   onRemove: (link: TaskLinkTarget) => void;
 }) {
   const { t } = useTranslation();
   const items = useLinkItems();
+  const byKey = linkItemsByKey(items);
   const [query, setQuery] = useState('');
 
   const results = useMemo(() => {
@@ -516,71 +480,49 @@ function LinksField({ taskId, links, onLinkOpened, onAdd, onRemove }: {
   }, [items, links, query, taskId]);
 
   return (
-    <>
-      {links.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {links.map((link) => (
-            <LinkTarget
-              key={taskLinkKey(link)}
-              target={taskLinkTarget(link, t('properties.linkGone'))}
-              // Set by hand: "×". Only in the description: marked, it goes with the text.
-              onRemove={link.link ? () => onRemove(link) : undefined}
-              openable={!!onLinkOpened}
-              onOpen={onLinkOpened}
-              fromText={link.link ? undefined : t('tasks.dialog.fromDescription')}
-            />
-          ))}
-        </div>
-      )}
-      <LinkedEntryPicker
-        results={results}
-        resultKey={linkItemKey}
-        onSelect={onAdd}
-        query={query}
-        onQueryChange={setQuery}
-        placeholder={t('properties.linkEntry')}
-        fieldIcon={<Search size={14} />}
-        renderResult={(item) => {
-          const TypeIcon = TARGET_KIND_ICONS[item.targetKind];
-          return (
-            <>
-              <LinkItemIcon item={item} />
-              <span className="flex-1 truncate">{item.label}</span>
-              <TypeIcon size={12} className="text-subtle flex-shrink-0" />
-              <span className="text-subtle flex-shrink-0">{t(TARGET_KIND_LABEL_KEYS[item.targetKind])}</span>
-            </>
-          );
-        }}
-      />
-    </>
-  );
-}
-
-/**
- * The entries and tasks outside the trash that link to the task — in a text,
- * a link field, a description or by hand (the link directory,
- * `useLinkSources`) —, as chips like the task's own links; a click opens one
- * and closes the dialog.
- */
-function LinkedFromField({ taskId, onLinkOpened }: { taskId: string; onLinkOpened: () => void }) {
-  const { t } = useTranslation();
-  const sources = useLinkSources('task', taskId);
-  const byKey = linkItemsByKey(useLinkItems());
-  const items = useMemo(() => sources
-    .flatMap((s) => byKey.get(linkItemKey({ id: s.id, targetKind: s.kind })) ?? [])
-    .sort((a, b) => a.label.localeCompare(b.label)), [sources, byKey]);
-
-  if (!items.length) return <p className="sidebar-empty text-[13px]">{t('properties.noLinkedFrom')}</p>;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((item) => (
-        <LinkTarget
-          key={linkItemKey(item)}
-          target={{ id: item.id, targetKind: item.targetKind, label: item.label }}
-          openable
-          onOpen={onLinkOpened}
+    <SidebarSection storageKey={LINKS_OPEN_KEY} label={t('properties.linkedEntries')} count={links.length}>
+      {links.length === 0 && <SidebarEmpty>{t('properties.noLinkedEntries')}</SidebarEmpty>}
+      {links.map((link) => {
+        const { item, gone } = resolveLink(byKey, { id: link.target_id, targetKind: link.target_type, label: link.label }, t);
+        const meta = gone
+          ? t('properties.linkGone')
+          : link.link ? item.categoryLabel || t(TARGET_KIND_LABEL_KEYS[item.targetKind]) : t('tasks.dialog.inDescription');
+        return (
+          <SidebarItemRow
+            key={taskLinkKey(link)}
+            icon={<LinkItemIcon item={item} />}
+            label={item.label}
+            meta={meta}
+            title={link.link ? item.label : t('tasks.dialog.fromDescription')}
+            gone={gone}
+            onClick={() => { if (onOpen && !gone && isValidLinkTarget({ id: link.target_id, targetKind: link.target_type })) onOpen(link); }}
+            // Set by hand: "×". Only in the description: it goes with the text, the space stays.
+            action={<SidebarRowRemove title={t('properties.removeLink')} onClick={link.link ? () => onRemove(link) : undefined} />}
+          />
+        );
+      })}
+      <div className="mt-1 pl-[9px] pr-3">
+        <LinkedEntryPicker
+          results={results}
+          resultKey={linkItemKey}
+          onSelect={onAdd}
+          query={query}
+          onQueryChange={setQuery}
+          placeholder={t('properties.linkEntry')}
+          fieldIcon={<Search size={14} />}
+          renderResult={(item) => {
+            const TypeIcon = TARGET_KIND_ICONS[item.targetKind];
+            return (
+              <>
+                <LinkItemIcon item={item} />
+                <span className="flex-1 truncate">{item.label}</span>
+                <TypeIcon size={12} className="text-subtle flex-shrink-0" />
+                <span className="text-subtle flex-shrink-0">{t(TARGET_KIND_LABEL_KEYS[item.targetKind])}</span>
+              </>
+            );
+          }}
         />
-      ))}
-    </div>
+      </div>
+    </SidebarSection>
   );
 }

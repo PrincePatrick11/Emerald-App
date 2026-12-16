@@ -38,6 +38,7 @@ import {
   saveExportPrefs, type ExportFormat, type ExportPeriod, type ExportPrefs, type ExportScope,
 } from '../../../lib/exportMenu';
 import type { Entry } from '../../../types';
+import DateField from '../../ui/DateField';
 import { withoutAutoLock } from '../../../lib/autoLock';
 
 const SCOPES: readonly ExportScope[] = ['entry', 'bulk', 'vault'];
@@ -253,12 +254,11 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
   const dateField = (key: 'from' | 'to') => (
     <div className="flex-1">
       <label className="label-xs block mb-2">{t(key === 'from' ? 'settings.dateFrom' : 'settings.dateTo')}</label>
-      <input
-        type="date"
+      <DateField
         value={prefs[key]}
-        data-empty={prefs[key] === '' || undefined}
-        onChange={(e) => update({ [key]: e.target.value })}
-        className="input-field settings-field"
+        onChange={(iso) => update({ [key]: iso })}
+        ariaLabel={t(key === 'from' ? 'settings.dateFrom' : 'settings.dateTo')}
+        className="input-field settings-field w-full"
       />
     </div>
   );

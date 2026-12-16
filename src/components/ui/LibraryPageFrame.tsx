@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../../store/settingsStore';
 import { EditActionButtons, EditButton } from './EditActions';
-import PropertiesFrame, { PropertiesToggle } from './PropertiesFrame';
+import PropertiesFrame, { type PropertiesSectionDef } from './PropertiesFrame';
 import { ENTRY_TITLE_HEADING_CLASSES, ENTRY_TITLE_INPUT_CLASSES, EntryHeaderRow, EntryStatus } from './EntryDetailFrame';
 
 /**
@@ -46,8 +46,8 @@ interface Props {
   draft?: LibraryPageDraft;
   /** The read view; the title is then a heading and the head carries "Edit". */
   read?: LibraryPageRead;
-  /** What the floating properties window shows. */
-  sidebar: ReactNode;
+  /** The sections of the floating properties window, one icon each in the strip of a narrow area. */
+  sections: PropertiesSectionDef[];
   /** The scrolling body of the page. */
   children: ReactNode;
 }
@@ -57,7 +57,7 @@ interface Props {
  * language of the lexicon. Built like `EntryDetailFrame`: the name
  * as title, above it back link, status and the actions, below it the
  * scrolling body, and beside it the floating properties window
- * (`PropertiesFrame`) with what the page passes as `sidebar`.
+ * (`PropertiesFrame`) with the sections the page passes.
  *
  * Which actions are there is up to the page: draft pages pass in
  * `draft` and get Done/Delete/Cancel along with their status; a page with
@@ -68,7 +68,7 @@ interface Props {
  */
 export default function LibraryPageFrame({
   backLabel, onBack, name, nameLabel, namePlaceholder, onNameChange,
-  draft, read, sidebar, children,
+  draft, read, sections, children,
 }: Props) {
   const { t } = useTranslation();
 
@@ -77,7 +77,7 @@ export default function LibraryPageFrame({
   const showUnsaved = !!draft && draft.markUnsaved !== false && draft.dirty;
 
   return (
-    <PropertiesFrame panel={sidebar}>
+    <PropertiesFrame sections={sections}>
       <div className="entry-page h-full flex flex-col" data-readable={readable || undefined}>
         <EntryHeaderRow
           back={{ label: backLabel, onClick: onBack }}
@@ -86,17 +86,12 @@ export default function LibraryPageFrame({
             : showUnsaved
               ? <EntryStatus tone="warning">{t('editor.unsaved')}</EntryStatus>
               : <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus>}
-          actions={(
-            <>
-              <PropertiesToggle />
-              {draft
-                ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
-                : read && <EditButton onEdit={read.onEdit} />}
-            </>
-          )}
+          actions={draft
+            ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
+            : read && <EditButton onEdit={read.onEdit} />}
         />
 
-        <div className="entry-column pt-4 pb-4 flex-shrink-0">
+        <div className="page-inset entry-column pt-4 pb-4 flex-shrink-0">
           {read ? (
             <h1 className={ENTRY_TITLE_HEADING_CLASSES}>{name.trim() || namePlaceholder}</h1>
           ) : (
@@ -110,10 +105,12 @@ export default function LibraryPageFrame({
           )}
         </div>
 
+        {/* The scroll area spans the whole area, so its scrollbar stays at the area's edge; the column keeps clear of the properties inside it. */}
         <div className="entry-page-scroll flex-1 overflow-y-auto">
-          <div className="entry-column pb-8">{children}</div>
+          <div className="page-inset entry-column pb-8">{children}</div>
         </div>
       </div>
     </PropertiesFrame>
   );
 }
+

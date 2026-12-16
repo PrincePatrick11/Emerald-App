@@ -183,7 +183,7 @@
     position: absolute;
     inset: 0;
     border-radius: calc(var(--sheet-radius) - 1px);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow: inset 0 0 0 1px var(--area-focus-frame);
     z-index: 25;
     pointer-events: none;
   }
@@ -196,12 +196,7 @@
   }
 
   html[data-area-focus='recede'] .app-sheet-main[data-focused]::before {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
-  }
-
-  /* On Parchment's light sheet 30% all but vanishes. */
-  html[data-theme='emerald-parchment'][data-area-focus='recede'] .app-sheet-main[data-focused]::before {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+    box-shadow: inset 0 0 0 1px var(--area-focus-frame-faint);
   }
 
   html[data-area-focus='recede'] .app-sheet-main[data-idle] > * {
@@ -269,15 +264,17 @@
     @apply absolute top-2 right-2 z-10;
   }
 
-  /* An area folded away for a narrow window, floating over the others. */
+  /* An area folded away for a narrow window, floating over the others: kept
+     clear of the title bar and the window's bottom edge, and lifted by a
+     shadow of its own (`--float-shadow`, stronger on a light theme). */
   .area-floating {
     position: absolute;
-    top: 0;
-    bottom: var(--sheet-inset);
+    top: 12px;
+    bottom: calc(var(--sheet-inset) + 12px);
     z-index: 30;
     display: flex;
     border-radius: var(--sheet-radius);
-    box-shadow: var(--menu-shadow);
+    box-shadow: var(--float-shadow);
   }
 
   .area-floating--side {
@@ -708,6 +705,11 @@
     text-overflow: ellipsis;
   }
 
+  /* Next to a free part the date does not shrink at all: even the fraction of a pixel a weighted shrink leaves it would cut its last digit. */
+  .entry-list-date > .truncate:has(+ .entry-list-info--free) {
+    flex-shrink: 0;
+  }
+
   /* Next to the rail, the list on the left needs little margin of its own — the rail
      brings its 6px of room along. Search icon and row icons sit 14px after the
      rail on one line, directly under the menu icon of the title bar (there
@@ -725,12 +727,13 @@
 
   /* The floating properties window of an entry or a library page
      (`PropertiesFrame`): a sheet of its own in the area's top right corner,
-     raised like a menu. The page beside it keeps clear of it through
-     `--properties-space`, which the frame sets while the window is open.
-     In a narrow area the window takes at most half of it, so the page
-     beside it never shrinks to nothing. */
-  .properties-frame-page {
-    padding-right: min(var(--properties-space, 0px), 50%);
+     raised like a menu. The page keeps clear of it, or of the strip of a
+     narrow area, through `--properties-space`, which the frame sets: every
+     part of the page with `.page-inset` — inside its scroll area, so the
+     scrollbar stays at the area's right edge. At most half the area. */
+  .page-inset {
+    padding-left: 2rem;
+    padding-right: calc(2rem + min(var(--properties-space, 0px), 50%));
   }
 
   .properties-float {
@@ -748,18 +751,8 @@
   }
 
   .properties-float-header {
-    @apply flex items-center justify-between gap-2 flex-shrink-0 h-9 pl-3 pr-1.5;
+    @apply flex items-center gap-2 flex-shrink-0 h-9 px-3;
     border-bottom: 1px solid var(--sheet-border);
-  }
-
-  .properties-float-collapse {
-    @apply flex items-center justify-center w-6 h-6 rounded-md transition-colors;
-    color: var(--text-subtle);
-  }
-
-  .properties-float-collapse:hover {
-    background: var(--field-bg-hover);
-    color: var(--text-secondary);
   }
 
   .properties-float-body {
@@ -809,6 +802,62 @@
 
   .properties-float--dragging {
     user-select: none;
+  }
+
+  /* The properties of a narrow area (Z23, way A): a strip of icons at its
+     right edge, one per section; the one clicked opens beside it, over the
+     page but below its head, so date, Edit and Done stay in sight. */
+  .properties-strip {
+    position: absolute;
+    z-index: 20;
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+  }
+
+  .properties-strip-btn {
+    @apply flex items-center justify-center w-[30px] h-[30px] rounded-md transition-colors;
+    color: var(--text-muted);
+  }
+
+  .properties-strip-btn:hover {
+    background: var(--field-bg-hover);
+    color: var(--text-secondary);
+  }
+
+  .properties-strip-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  /* Pressed like a button of the text toolbar, in both themes a soft jade. */
+  .properties-strip-btn--on,
+  .properties-strip-btn--on:hover {
+    background: var(--editor-toolbar-active-bg);
+    color: var(--editor-toolbar-active-text);
+  }
+
+  .properties-strip-pop {
+    position: absolute;
+    z-index: 20;
+    /* top and max-height from `PropertiesFrame`: below the page's head. */
+    right: 58px;
+    width: 280px;
+    max-width: calc(100% - 70px);
+    overflow-y: auto;
+    padding: 10px 12px 10px 8px;
+    background: var(--menu-bg);
+    border: 1px solid var(--menu-border);
+    border-radius: 10px;
+    box-shadow: var(--menu-shadow);
   }
 
   /* The row above the title (`EntryHeaderRow`): chevron and module name
@@ -2081,42 +2130,6 @@
     font-family: inherit;
   }
 
-  /* A date field is a native control: its digit fields, the
-     calendar icon and the picker popup come with the WebView. Whatever of this
-     can be coloured, we colour — the rest follows the theme via `color-scheme`
-     further down, at least light/dark.
-
-     The empty field shows its format (e.g. DD.MM.YYYY) instead of a date.
-     That is a placeholder and should be as subdued as any other;
-     `data-empty` is set by the caller, CSS cannot see the value. */
-  .input-field[data-empty]::-webkit-datetime-edit {
-    color: var(--text-muted);
-  }
-
-  /* The digit field currently being edited — otherwise the WebView highlights it in
-     its own blue. */
-  .input-field::-webkit-datetime-edit-day-field:focus,
-  .input-field::-webkit-datetime-edit-month-field:focus,
-  .input-field::-webkit-datetime-edit-year-field:focus {
-    background-color: color-mix(in srgb, var(--accent) 24%, transparent);
-    color: var(--text-primary);
-    border-radius: 3px;
-    outline: none;
-  }
-
-  /* The calendar icon: the same restraint as the other icons in
-     fields, and fully there only on hover. */
-  .input-field::-webkit-calendar-picker-indicator {
-    opacity: 0.5;
-    cursor: pointer;
-    transition: opacity 150ms;
-  }
-
-  .input-field:hover::-webkit-calendar-picker-indicator,
-  .input-field::-webkit-calendar-picker-indicator:hover {
-    opacity: 0.9;
-  }
-
   /* The same focus as `.emoji-picker-search`, so that every field in the app
      shows it — until now each caller brought it along itself, or not. */
   .input-field:focus {
@@ -2125,14 +2138,8 @@
   }
 
   /* Disabled (the date fields of the data backup while the whole
-     period applies): the caller makes them pale there, the field takes away
-     its own grip — the calendar icon would otherwise keep inviting a click. */
+     period applies): the caller makes them pale there. */
   .input-field:disabled {
-    cursor: not-allowed;
-  }
-
-  .input-field:disabled::-webkit-calendar-picker-indicator {
-    opacity: 0.25;
     cursor: not-allowed;
   }
 }
@@ -2206,18 +2213,17 @@
 }
 
 /* The column of an entry's page (`EntryDetailFrame`: cover, title, tags,
-   blocks) and of a library page (`LibraryPageFrame`: title, body). Its
-   padding lies outside the text measure; the blocks' edge handles stand in it. With the readable line length on (`editor.readableLineLength`)
-   it is centred at 38 × the editor text size plus that padding, so a line
-   holds about 80 characters at every text size (see design.md, Typography);
-   a narrower area, or the setting off, gives it the area's width. "Wide" of a
+   blocks) and of a library page (`LibraryPageFrame`: title, body), always
+   together with `.page-inset`, whose padding keeps it clear of the properties
+   window and lies outside the text measure; the blocks' edge handles stand in
+   it. With the readable line length on (`editor.readableLineLength`) it is
+   centred at 38 × the editor text size plus that padding, so a line holds
+   about 80 characters at every text size (see design.md, Typography); a
+   narrower area, or the setting off, gives it the area's width. "Wide" of a
    figure is this column's width. */
-.entry-column {
-  padding-inline: 2rem;
-}
 .entry-page[data-readable] .entry-column {
   width: 100%;
-  max-width: calc(var(--editor-font-size) * 38 + 4rem);
+  max-width: calc(var(--editor-font-size) * 38 + 4rem + min(var(--properties-space, 0px), 50%));
   margin-inline: auto;
 }
 /* The scrollbar's room kept whether the body scrolls or not, so its column
@@ -2734,6 +2740,15 @@ button.sidebar-section-title:focus-visible {
   background-color: var(--field-bg-hover);
 }
 
+.prop-value-btn--fill {
+  width: 100%;
+  max-width: none;
+}
+
+.prop-value-btn--fill > svg {
+  margin-left: auto;
+}
+
 .prop-value-btn--media {
   padding: 0 0.25rem;
 }
@@ -2750,6 +2765,84 @@ button.sidebar-section-title:focus-visible {
 
 .prop-value-btn--muted > svg {
   color: var(--text-muted);
+}
+
+/* The date field (`DateField`): a button in the place's field look showing
+   the day in the chosen format, a month calendar in its popover. */
+.date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  text-align: left;
+}
+.date-field > svg {
+  flex-shrink: 0;
+  color: var(--text-subtle);
+}
+.date-field--empty {
+  color: var(--text-subtle);
+  font-weight: 400;
+}
+.date-field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.date-calendar {
+  width: 16rem;
+  padding: 0.625rem;
+}
+.date-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.date-calendar-weekday {
+  padding: 0.125rem 0 0.25rem;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+.date-calendar-day {
+  height: 1.875rem;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  transition: background-color 150ms, color 150ms;
+}
+.date-calendar-day:hover {
+  background: var(--interactive-hover);
+  color: var(--text-primary);
+}
+.date-calendar-day:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.date-calendar-day--outside {
+  color: var(--text-muted);
+}
+.date-calendar-day--today {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.date-calendar-day--chosen,
+.date-calendar-day--chosen:hover {
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+.date-calendar-time {
+  width: 6.5rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--field-border);
+  background-color: var(--field-bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+  outline: none;
+}
+.date-calendar-time:focus {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .prop-value-thumb {
@@ -3047,43 +3140,6 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
 .panel-add-row:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--focus-ring);
-}
-
-/* Full width, centred: "Add block" and "Insert template" (`BlockAddActions`). */
-.sidebar-section-button {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  height: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  padding: 0 0.625rem;
-  border-radius: 6px;
-  border: 1px solid var(--field-border);
-  background-color: var(--field-bg);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  transition: border-color 150ms, background-color 150ms;
-}
-
-.sidebar-section-button:hover {
-  border-color: var(--field-border-hover);
-  background-color: var(--field-bg-hover);
-}
-
-.sidebar-section-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus-ring);
-}
-
-html[data-theme] .sidebar-section-button {
-  border-color: var(--field-border);
-}
-
-html[data-theme] .sidebar-section-button:hover {
-  border-color: var(--field-border-hover);
 }
 
 /* Theme bridges give every input border, fill and focus — here they belong
@@ -3422,11 +3478,13 @@ html[data-theme] .tab-color-add:focus-visible {
   cursor: default;
 }
 
-/* "Images" (ImagesView, ImageTile): a grid of square pictures with their
-   name below; the compact tile is for a strip beside a canvas. */
+/* "Images" (ImagesView, ImageTile): a grid of pictures in a 4:3 frame with
+   their name below; the compact tile is for a strip beside a canvas. The
+   columns stop growing at 180px, so a tile keeps its size in a narrow area
+   (fewer of them fit) instead of growing taller than it is wide. */
 .images-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 180px));
   gap: 0.75rem;
 }
 .image-tile {
@@ -3448,7 +3506,7 @@ html[data-theme] .tab-color-add:focus-visible {
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 .image-tile-picture {
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3534,6 +3592,61 @@ html[data-theme] .tab-color-add:focus-visible {
 }
 .canvas-block-stage {
   min-width: 0;
+}
+/* Editing: bar, stage and "Images" as one piece on a surface of its own,
+   without an outline — the stage sunk into it, bar and strip lying on it
+   without dividing lines, all of one width and rounding. Measured by its own
+   width: "Save as picture" shows its words only where the block is wide. */
+.canvas-block--editing {
+  container-type: inline-size;
+  gap: 0;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--well);
+}
+.canvas-block--editing .canvas-editor-inline {
+  gap: 0;
+}
+/* Only the gap under the bar: the bar itself is the text editor's own
+   (`.editor-toolbar`), unchanged. `.canvas-editor-inline` in the selectors
+   because the inline editor's own bar and stage rules stand further below
+   and would win otherwise. */
+.canvas-block--editing .canvas-editor-inline .canvas-toolbar-strip {
+  padding: 0 0 6px;
+}
+.canvas-block--editing .canvas-editor-inline .canvas-viewport {
+  /* At most about half the window high, so the strip below stays in sight;
+     the artboard fits into the wider stage. */
+  max-height: 55vh;
+  border: none;
+  border-radius: 10px;
+  background: var(--well-deep);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.canvas-block--editing .image-strip {
+  padding: 12px 6px 4px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.canvas-bar-tools {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.canvas-bar-picker {
+  z-index: 6;
+  padding: 6px;
+}
+.canvas-block-save {
+  display: inline-flex;
+}
+@container (max-width: 760px) {
+  .canvas-block-save .editor-toolbar-btn-label {
+    display: none;
+  }
 }
 .image-strip {
   display: flex;
@@ -3624,18 +3737,13 @@ html[data-theme] .tab-color-add:focus-visible {
 .image-strip-tag-clear:hover {
   opacity: 1;
 }
-/* Two rows, filled column by column, scrolling sideways. */
+/* Rows that wrap: no scroll bar in the middle of the area, the page scrolls. */
 .image-strip-grid {
   display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-columns: 76px;
+  grid-template-columns: repeat(auto-fill, 76px);
   gap: 6px;
-  overflow-x: auto;
-  overflow-y: hidden;
   min-width: 0;
-  /* Room for the app's slim bar; the wheel scrolls sideways too (ImageStrip). */
-  padding: 2px 2px 8px;
+  padding: 2px 2px 4px;
 }
 .image-picker-grid {
   display: grid;
@@ -3673,47 +3781,6 @@ html[data-theme] .tab-color-add:focus-visible {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
   background: var(--accent-wash);
-}
-
-/* The places a picture is used, in its edit dialog: each a row that opens it. */
-.image-uses {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 160px;
-  overflow-y: auto;
-}
-.image-use-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 4px 8px;
-  border-radius: 0.375rem;
-  font-size: 13px;
-  color: var(--text-soft);
-  text-align: left;
-  transition: background-color 150ms, color 150ms;
-}
-.image-use-row:hover {
-  background: var(--interactive-hover);
-  color: var(--text-primary);
-}
-.image-use-row:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus-ring);
-}
-.image-edit-preview {
-  display: flex;
-  justify-content: center;
-  max-height: 220px;
-  border-radius: 0.5rem;
-  background: var(--well-deep);
-  overflow: hidden;
-}
-.image-edit-preview img {
-  max-height: 220px;
-  object-fit: contain;
 }
 
 /* The find bar above the toolbar (FindBar), the small inline field it shares with
@@ -3809,9 +3876,9 @@ html[data-theme] .tab-color-add:focus-visible {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-/* Words and characters under the text while editing (WordCount). */
+/* Words and characters at the end of the text while editing (WordCount), at the right of its row. */
 .editor-word-count {
-  margin-top: 0.5rem;
+  margin-left: auto;
   text-align: right;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -3873,43 +3940,31 @@ html[data-theme] .tab-color-add:focus-visible {
   top: 0;
   z-index: 10;
   /* Stands a little out of the text column on both sides, as the flash ring
-     and the drop outline do. */
+     and the drop outline do, so text scrolling beneath it disappears there too. */
   margin: 0 -0.75rem 0.5rem;
-  padding: 0.25rem 0 0.375rem;
+  padding: 0.25rem 0.75rem 0.375rem;
   background: var(--sheet-bg);
 }
 
-/* The preview window (`PreviewModal`): what it previews at the top, what
-   belongs to it below, all of it scrolling in one column on the sheet. */
-.preview-body {
+/* The window of one thing of a collection (`ItemWindow`: a task, a picture, a
+   tag): two columns on the modal's sheet, each scrolling on its own — the
+   name and the content; the properties beside them, divided by the quiet
+   border of the sheet. In a narrow window the properties move below and the
+   sheet scrolls as one. */
+.item-window-body {
   display: flex;
   flex: 1;
   min-height: 0;
-  flex-direction: column;
-  overflow-y: auto;
+  container-type: inline-size;
 }
 
-.preview-head {
-  padding: 1.25rem 1.375rem 0;
-}
-
-.preview-content {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  padding: 1.25rem 1.375rem;
-}
-
-/* The task dialog (`TaskDialog`): two columns on the modal's sheet, each
-   scrolling on its own — title, description and subtasks; the properties
-   beside them, divided by the quiet border of the sheet. */
-.task-dialog-body {
+.item-window-columns {
   display: flex;
   flex: 1;
-  min-height: 0;
+  min-width: 0;
 }
 
-.task-dialog-main {
+.item-window-main {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -3919,12 +3974,57 @@ html[data-theme] .tab-color-add:focus-visible {
   padding: 1.25rem 1.375rem;
 }
 
-.task-dialog-side {
+.item-window-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.item-window-side {
   width: 280px;
   flex-shrink: 0;
   overflow-y: auto;
   padding: 0.75rem;
   border-left: 1px solid var(--sheet-border);
+}
+
+@container (max-width: 599px) {
+  .item-window-columns {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .item-window-main,
+  .item-window-side {
+    overflow-y: visible;
+  }
+  .item-window-side {
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid var(--sheet-border);
+  }
+}
+
+/* A tag's colour before its name, the heading of the tag window. */
+.tag-window-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+
+/* The picture in its window: as large as the column allows, never cut off. */
+.image-window-picture {
+  display: flex;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--well-deep);
+  overflow: hidden;
+}
+.image-window-picture img {
+  max-height: 300px;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 /* The description: the text sits in a field, so where it can be typed into
@@ -3940,20 +4040,6 @@ html[data-theme] .tab-color-add:focus-visible {
 .task-dialog-description .block-stack-toolbar {
   margin: 0 0 0.375rem;
   padding: 0;
-}
-
-/* A link chip that stands in a text (a task's description): dashed, like a tag a block gives. */
-.linked-entry-chip--from-text {
-  border-style: dashed;
-}
-
-/* The due date beside the value buttons: their height and type size. */
-.task-dialog-date {
-  height: 1.75rem;
-  border-radius: 6px;
-  padding: 0 0.375rem 0 0.5rem;
-  font-size: 12px;
-  outline: none;
 }
 
 /* The formatting bar: a rounded surface of its own (design.md → Border Radius, Depth). */
@@ -4763,11 +4849,6 @@ html[data-theme] .tab-color-add:focus-visible {
   z-index: 9 !important;
 }
 
-/* "+ Add block" under the dragged last block stays behind until it has settled. */
-.block-stack-item--dragging > .block-insert {
-  visibility: hidden;
-}
-
 /* The edge handles and the "⋯" button take no room and stay out of sight
    until the pointer is over the block — or, while the pointer is over no
    block, until the block holds the focus (typing in it): one block shows
@@ -4939,17 +5020,53 @@ html[data-theme] .tab-color-add:focus-visible {
   display: inline-flex;
 }
 
+/* A block's settings under its row in the properties' block list
+   (`BlockSettingsRow`): the formatting bar's surface, as wide as its buttons. */
+.block-settings-bar {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Under its row in the block list (a block of the properties only): the
+   panel is the frame, and a choice wraps between its options rather than
+   inside a label. Narrow, so the groups wrap too: space between them
+   instead of dividers, which would be left hanging at a line's end. */
+.block-settings-panel > .block-settings-bar {
+  margin: 0;
+  column-gap: 0.75rem;
+}
+
+.block-settings-panel > .block-settings-bar .editor-toolbar-btn-label {
+  white-space: nowrap;
+}
+
+.block-settings-panel > .block-settings-bar [role='group'] > div {
+  flex-wrap: wrap;
+}
+
+.block-settings-panel > .block-settings-bar > .editor-toolbar-divider {
+  display: none;
+}
+
+.block-settings-panel > .block-settings-bar + * {
+  margin-top: 0.5rem;
+}
+
 /* A switch shown as its symbol (☉, ☽ …): the size of the bar's icons. */
 .block-settings-symbol {
   font-size: 14px;
   line-height: 1;
 }
 
-/* "+ Add block" under the last block while editing: a quiet line of text,
-   the "+" flush with the text above, the padding only around its hover surface. */
-.block-insert {
+/* The end of the text while editing (`BlockStack`): "Add block" and "Insert
+   template" as two quiet buttons (each "+" flush with what is before it,
+   `.block-insert-btn`), the word count at the right. */
+.block-stack-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.25rem;
   padding: 0.5rem 0;
 }
 
@@ -6708,40 +6825,6 @@ html[data-theme='emerald-parchment'] .task-priority-pill-low {
   background: rgba(18, 145, 92, 0.14);
   color: #0b6e48;
   border-color: rgba(18, 145, 92, 0.3);
-}
-
-html[data-theme='emerald-parchment'] .input-field[type="date"] {
-  color-scheme: light;
-}
-
-html[data-theme='emerald-noctis'] .input-field[type="date"] {
-  color-scheme: dark;
-}
-
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"],
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"] {
-  color-scheme: light;
-}
-
-html[data-theme='emerald-noctis'] .op-prop-select[type="date"],
-html[data-theme='emerald-noctis'] .op-prop-select[type="datetime-local"] {
-  color-scheme: dark;
-}
-
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit,
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-text,
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-month-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-day-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="date"]::-webkit-datetime-edit-year-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-text,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-month-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-day-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-year-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-hour-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-minute-field,
-html[data-theme='emerald-parchment'] .op-prop-select[type="datetime-local"]::-webkit-datetime-edit-ampm-field {
-  color: #3a2918;
 }
 
 html[data-theme='emerald-parchment'] .editor-toolbar-btn-idle:hover {

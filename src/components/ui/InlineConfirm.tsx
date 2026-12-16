@@ -9,6 +9,8 @@ interface InlineConfirmProps {
   message?: ReactNode;
   /** Label of the confirm button. Default: "Yes, delete". */
   confirmLabel?: ReactNode;
+  /** Label of the button that says no. Default: "Cancel". */
+  cancelLabel?: ReactNode;
   /** Tone of the confirm button. Default `danger`; `jade` for a confirmation that
    *  deletes nothing (updating a block in all entries). Only
    *  `inline`; the `banner` is a delete strip. */
@@ -30,13 +32,13 @@ interface InlineConfirmProps {
  * caller, usually a `confirmingId` state that the first click sets.
  */
 export default function InlineConfirm({
-  onConfirm, onCancel, message, confirmLabel, tone = 'danger', variant = 'inline', small, wrap,
+  onConfirm, onCancel, message, confirmLabel, cancelLabel, tone = 'danger', variant = 'inline', small, wrap,
 }: InlineConfirmProps) {
   const { t } = useTranslation();
   const buttons = (
     <span className="flex items-center gap-1.5 flex-shrink-0">
       <Button tone={tone} small={small} onClick={onConfirm}>{confirmLabel ?? t('common.confirmYes')}</Button>
-      <Button tone="neutral" small={small} onClick={onCancel}>{t('common.confirmNo')}</Button>
+      <Button tone="neutral" small={small} onClick={onCancel}>{cancelLabel ?? t('common.confirmNo')}</Button>
     </span>
   );
 

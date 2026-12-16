@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaLeaves, type AreaLeaf, type AreaNode } from './areaLayout';
+import { areaLeaves, drawnTabAreaCount, type AreaLeaf, type AreaNode } from './areaLayout';
 import {
   areasToFold, insertBeside, minWidthOf, removeLeaf, sizesOf, topEdgeLeaves, withSizes, withoutLeaves,
 } from './areaTree';
@@ -116,5 +116,18 @@ describe('folding', () => {
   it('draws the tree without the folded areas', () => {
     const tree = insertBeside(leaf('a'), 'a', 'right', leaf('b'), 's');
     expect(withoutLeaves(tree, ['b'])).toEqual(leaf('a'));
+  });
+});
+
+describe('drawnTabAreaCount', () => {
+  const row: AreaNode = { kind: 'split', id: 's', direction: 'row', sizes: [0.5, 0.5], children: [leaf('a'), leaf('b')] };
+
+  it('counts the areas with tabs on screen, not those folded away', () => {
+    expect(drawnTabAreaCount(row, [], null)).toBe(2);
+    expect(drawnTabAreaCount(row, ['b'], null)).toBe(1);
+  });
+
+  it('counts a folded area that floats', () => {
+    expect(drawnTabAreaCount(row, ['b'], 'b')).toBe(2);
   });
 });

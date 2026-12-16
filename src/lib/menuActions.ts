@@ -1,5 +1,5 @@
-import { hasPropertiesFrame, useUIStore } from '../store/uiStore';
-import { resetLayout, setTabBarShown, toggleArea, togglePropertiesPanel, toggleRail, useLayoutStore } from '../store/layoutStore';
+import { useUIStore } from '../store/uiStore';
+import { resetLayout, setTabBarShown, toggleArea, toggleRail, useLayoutStore } from '../store/layoutStore';
 import { resetAreas, useTabStore } from '../store/tabStore';
 import { centreOf, defaultLayout, findArea, LEFT_AREA, tabAreaIds } from './areaLayout';
 import { hasActiveVault, useVaultStore } from '../store/vaultStore';
@@ -19,7 +19,6 @@ type MenuActionId =
   | 'reset-layout'
   | 'toggle-rail'
   | 'toggle-left-list'
-  | 'toggle-properties'
   | 'toggle-tab-bar'
   | 'toggle-view-lock'
   | 'show-splash'
@@ -41,7 +40,6 @@ const NATIVE_EVENTS: Record<Exclude<MenuActionId, TitleBarOnlyMenuActionId>, tru
   'reset-layout': true,
   'toggle-rail': true,
   'toggle-left-list': true,
-  'toggle-properties': true,
   'toggle-tab-bar': true,
   'toggle-view-lock': true,
   'show-splash': true,
@@ -67,12 +65,6 @@ export async function runMenuAction(id: MenuActionId): Promise<void> {
     case 'toggle-left-list':
       toggleArea(LEFT_AREA);
       return;
-    // The properties window of the area one works in — if it shows one.
-    case 'toggle-properties': {
-      const { focused } = useTabStore.getState();
-      if (hasPropertiesFrame(useUIStore.getState(), focused)) togglePropertiesPanel(focused);
-      return;
-    }
     // The tab strip of the area one works in.
     case 'toggle-tab-bar': {
       const { focused } = useTabStore.getState();

@@ -61,9 +61,8 @@ export interface AreaSplit {
 
 export type AreaNode = AreaLeaf | AreaSplit;
 
-/** The floating properties window of an area that shows tabs. `height: null` = as tall as its content. */
+/** The floating properties window of an area that shows tabs: always there, only its size is kept. `height: null` = as tall as its content. */
 export interface PropertiesPanel {
-  open: boolean;
   width: number;
   height: number | null;
 }
@@ -99,7 +98,7 @@ export const LEFT_DEFAULT_WIDTH = 226;
 export const PANEL_MIN_WIDTH = 220;
 export const PANEL_MAX_WIDTH = 560;
 export const PANEL_MIN_HEIGHT = 120;
-export const DEFAULT_PANEL: PropertiesPanel = { open: true, width: 288, height: null };
+export const DEFAULT_PANEL: PropertiesPanel = { width: 288, height: null };
 
 /** The narrowest an area with tabs is drawn before areas fold away to the rail. */
 export const AREA_MIN_WIDTH = 320;
@@ -158,6 +157,15 @@ export const isTabArea = (layout: Layout, id: string): boolean => findArea(layou
 /** The ids of the areas that hold tabs. */
 export function tabAreaIds(root: AreaNode): string[] {
   return areaLeaves(root).filter((leaf) => leaf.content === 'tabs').map((leaf) => leaf.id);
+}
+
+/**
+ * How many areas with tabs are on screen: those of `root` not folded away for
+ * a narrow window, plus the folded one floating over them — it is worked in
+ * like the others. More than one: the area worked in is marked.
+ */
+export function drawnTabAreaCount(root: AreaNode, folded: readonly string[], floating: string | null): number {
+  return tabAreaIds(root).filter((id) => !folded.includes(id) || id === floating).length;
 }
 
 /** `root` with area `id` changed by `patch`; `root` itself if nothing changes. */
@@ -243,9 +251,10 @@ export function withCentre(layout: Layout, centre: AreaNode): Layout {
 }
 
 function savedPanel(raw: unknown): PropertiesPanel | null {
-  if (!isRecord(raw) || typeof raw.open !== 'boolean' || !isFiniteNumber(raw.width)) return null;
+  // An `open` an older version saved is left behind: the window has no folded state any more.
+  if (!isRecord(raw) || !isFiniteNumber(raw.width)) return null;
   const height = isFiniteNumber(raw.height) ? clampPanelHeight(raw.height) : null;
-  return { open: raw.open, width: clampPanelWidth(raw.width), height };
+  return { width: clampPanelWidth(raw.width), height };
 }
 
 /** A saved layout, checked rather than trusted; anything this version cannot show means the default. */

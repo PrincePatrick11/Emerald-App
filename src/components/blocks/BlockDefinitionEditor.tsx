@@ -1,12 +1,13 @@
 import { useState, type MouseEvent } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { EyeOff, GripVertical, Lock, Plus, Smile, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Smile, Trash2 } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
+import type { PropertiesSectionDef } from '../ui/PropertiesFrame';
 import SidebarSection from '../sidebar/fields/SidebarSection';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
-import { EditSidebarBody, MediaPropertyRow } from '../sidebar/fields/EditProperties';
+import { MediaPropertyRow } from '../sidebar/fields/EditProperties';
 import { SwitchRow } from '../ui/Switch';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import { useBlockDraftStore, type DefinitionDraft } from '../../store/draftStore';
@@ -35,7 +36,8 @@ interface Props {
    *  shows it as unsaved); "Done" and "Cancel" settle it first. */
   onClose: () => void;
   onDelete: () => void;
-  /** Just created with "New": "Cancel" moves it to the trash (`onDelete`). */
+  /** Just created with "New": "Cancel" deletes it for good, quietly (`onDiscard`). */
+  onDiscard: () => void;
   isNew?: boolean;
 }
 
@@ -47,7 +49,7 @@ interface Props {
  * A draft is edited (`useDraftPage`); only "Done" writes it. Nothing here
  * reaches an entry: what is already inserted is a copy of its own.
  */
-export default function BlockDefinitionEditor({ definition, onClose, onDelete, isNew }: Props) {
+export default function BlockDefinitionEditor({ definition, onClose, onDelete, onDiscard, isNew }: Props) {
   const { t } = useTranslation();
   const updateDefinition = useBlockDefinitionStore((s) => s.updateDefinition);
   const { draft, setDraft, patch, dirty, busy, finish, cancel } = useDraftPage({
@@ -58,7 +60,7 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, i
     saved: draftOf(definition),
     save: updateDefinition,
     onClose,
-    onCancelNew: isNew ? onDelete : undefined,
+    onCancelNew: isNew ? onDiscard : undefined,
     logTag: 'BlockDefinitionEditor',
   });
   const [menu, setMenu] = useState<{ x: number; y: number; actions: ContextMenuAction[] } | null>(null);
@@ -88,39 +90,50 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, i
 
   const setIcon = useShrunkIcon((icon) => patch({ icon }), 'BlockDefinitionEditor');
 
-  const sidebar = (
-    <EditSidebarBody>
-      <PropertiesSection>
-        {/* The fallback is the default icon: without one the block would appear in menus without a glyph. */}
-        <MediaPropertyRow
-          rowIcon={<Smile size={14} />}
-          label={t('properties.icon')}
-          kind="icon"
-          value={draft.icon}
-          onChange={(icon) => void setIcon(icon)}
-          fallback={DEFAULT_DEFINITION_ICON}
-        />
-      </PropertiesSection>
-
-      <SidebarSection storageKey="block-display-open" label={t('blocks.library.display')}>
-        <SwitchRow
-          variant="sidebar"
-          icon={EyeOff}
-          label={t('blocks.fields.hideEmpty')}
-          checked={draft.display.readHideEmpty}
-          onChange={(v) => patchDisplay({ readHideEmpty: v })}
-        />
-        <SwitchRow
-          variant="sidebar"
-          icon={Lock}
-          label={t('blocks.fields.readOnly')}
-          hint={t('blocks.fields.readOnlyHint')}
-          checked={draft.display.readOnly}
-          onChange={(v) => patchDisplay({ readOnly: v })}
-        />
-      </SidebarSection>
-    </EditSidebarBody>
-  );
+  const sections: PropertiesSectionDef[] = [
+    {
+      id: 'general',
+      icon: SlidersHorizontal,
+      label: t('properties.general'),
+      content: (
+        <PropertiesSection>
+          {/* The fallback is the default icon: without one the block would appear in menus without a glyph. */}
+          <MediaPropertyRow
+            rowIcon={<Smile size={14} />}
+            label={t('properties.icon')}
+            kind="icon"
+            value={draft.icon}
+            onChange={(icon) => void setIcon(icon)}
+            fallback={DEFAULT_DEFINITION_ICON}
+          />
+        </PropertiesSection>
+      ),
+    },
+    {
+      id: 'display',
+      icon: Eye,
+      label: t('blocks.library.display'),
+      content: (
+        <SidebarSection storageKey="block-display-open" label={t('blocks.library.display')}>
+          <SwitchRow
+            variant="sidebar"
+            icon={EyeOff}
+            label={t('blocks.fields.hideEmpty')}
+            checked={draft.display.readHideEmpty}
+            onChange={(v) => patchDisplay({ readHideEmpty: v })}
+          />
+          <SwitchRow
+            variant="sidebar"
+            icon={Lock}
+            label={t('blocks.fields.readOnly')}
+            hint={t('blocks.fields.readOnlyHint')}
+            checked={draft.display.readOnly}
+            onChange={(v) => patchDisplay({ readOnly: v })}
+          />
+        </SidebarSection>
+      ),
+    },
+  ];
 
   return (
     <LibraryPageFrame
@@ -131,7 +144,7 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, i
       nameLabel={t('blocks.library.name')}
       namePlaceholder={t('blocks.library.namePlaceholder')}
       onNameChange={(name) => patch({ name })}
-      sidebar={sidebar}
+      sections={sections}
     >
       <div className="max-w-3xl space-y-6">
         {/* Fields */}

@@ -23,7 +23,8 @@
     "percentValue": "{{value}} %",
     "pixelValue": "{{value}} px",
     "unsupportedImageFormatTitle": "Formato no compatible",
-    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG"
+    "acceptedImageFormats": "PNG, JPEG, GIF, WebP, SVG",
+    "discardChanges": "¿Descartar los cambios?"
   },
   "categories": {
     "add": "Nueva categoría",
@@ -52,7 +53,7 @@
     "startTemplateDefaultNone": "Plantilla predeterminada (ninguna)",
     "startTemplateMeta": "Plantilla inicial: {{name}}",
     "shownIn": "Aparece en",
-    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia en los ajustes de la vista.",
+    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia con clic derecho en la vista.",
     "shownInNone": "Ninguna vista filtra por esta categoría.",
     "shownEverywhere": "También en todas las vistas sin filtro de categorías:"
   },
@@ -104,7 +105,8 @@
       "template": "Plantilla",
       "block": "Pieza",
       "language": "Idioma",
-      "image": "Imagen"
+      "image": "Imagen",
+      "symbol": "Símbolo"
     }
   },
   "nav": {
@@ -245,7 +247,7 @@
       },
       "moon": {
         "label": "Fase lunar",
-        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio, a elegir en la barra de la pieza.",
+        "description": "La fase lunar en un momento: el día en que se creó la entrada o uno propio. Por defecto solo aparece en las propiedades; también puede mostrarse en el texto.",
         "outsideEntry": "En la entrada muestra la fase lunar del día de su creación.",
         "viewShort": "Breve",
         "viewLarge": "Grande"
@@ -358,6 +360,14 @@
       "created": "Creación de la entrada",
       "custom": "Momento propio",
       "missing": "Aún no se ha elegido un momento."
+    },
+    "placement": {
+      "text": "En el texto",
+      "textHint": "Mostrar la pieza en el texto de la entrada",
+      "properties": "En las propiedades",
+      "propertiesHint": "Mostrar la pieza en las propiedades de la entrada",
+      "onlyProperties": "Solo se muestra en las propiedades.",
+      "nowhere": "No se muestra."
     },
     "runes": {
       "elder": {
@@ -580,12 +590,15 @@
   "symbols": {
     "remove": "Quitar de mis símbolos",
     "removed": "Símbolo eliminado",
-    "ownEmpty": "Aún vacío. Selecciona un dibujo en el lienzo y guárdalo como símbolo desde la barra.",
+    "ownEmpty": "Aún no hay nada. Dibuja un símbolo nuevo o selecciona un dibujo en un lienzo y guárdalo como símbolo desde la barra.",
     "saveAs": "Guardar como símbolo",
     "namePlaceholder": "Nombre",
     "saveHint": "Un solo color; los trazos de borrador y las imágenes se omiten.",
     "save": "Guardar",
     "emptyDrawing": "El dibujo está vacío.",
+    "new": "Nuevo símbolo",
+    "newTitle": "Nuevo símbolo",
+    "drawHint": "Dibuja el símbolo en un solo color; la vista previa muestra cómo quedará.",
     "ownDefault": "Mi símbolo",
     "title": "Símbolo",
     "search": "Buscar símbolos…",
@@ -971,7 +984,9 @@
     "pickEmpty": "Aún no hay imágenes: toma algunas del disco o suéltalas aquí.",
     "stripEmpty": "Aún no hay imágenes: suelta archivos en el lienzo para añadirlas.",
     "allTags": "Todas las etiquetas",
-    "clearTag": "Mostrar todas las etiquetas"
+    "clearTag": "Mostrar todas las etiquetas",
+    "window": "Imagen",
+    "added": "Añadida"
   },
   "tags": {
     "new": "Nueva etiqueta",
@@ -1001,8 +1016,7 @@
   "properties": {
     "noEntry": "Abre una entrada para ver sus propiedades.",
     "title": "Propiedades",
-    "collapse": "Contraer propiedades",
-    "show": "Mostrar propiedades",
+    "general": "General",
     "category": "Categoría",
     "noCategory": "Ninguna",
     "tags": "Etiquetas",
@@ -1509,7 +1523,6 @@
     "import": "Importar",
     "rail": "Barra de navegación",
     "entryList": "Lista de entradas",
-    "properties": "Propiedades",
     "resetLayout": "Restablecer disposición",
     "lockView": "Bloquear vista",
     "showSplash": "Mostrar pantalla de carga",
@@ -1582,7 +1595,7 @@
       "removeParent": "Dejar de subordinar",
       "fromDescription": "Está en la descripción – se va con el texto",
       "created": "Creada el {{date}}",
-      "autosave": "Los cambios se guardan al instante"
+      "inDescription": "En la descripción"
     }
   },
   "tabBar": {
@@ -1768,7 +1781,7 @@
     },
     "symbols": {
       "title": "Aún no hay símbolos",
-      "description": "Dibuja en un lienzo, selecciona el dibujo y guárdalo como símbolo en la barra lateral."
+      "description": "Dibuja un símbolo con «Nuevo símbolo» o guarda un dibujo de un lienzo como símbolo."
     }
   },
   "start": {
@@ -2162,10 +2175,14 @@
   },
   "preview": {
     "tagTitle": "Etiqueta",
-    "tagUsage_one": "Usada una vez",
-    "tagUsage_other": "Usada {{count}} veces",
+    "tagUsage_one": "Una vez",
+    "tagUsage_other": "{{count}} veces",
     "tagEmpty": "Ninguna entrada, tarea ni imagen lleva esta etiqueta.",
-    "openTag": "Ver {{name}}"
+    "openTag": "Ver {{name}}",
+    "tagColor": "Color",
+    "tagUsed": "Usada",
+    "tagUsedBy": "La llevan",
+    "tagUnused": "Sin usar"
   },
   "areas": {
     "menu": "Área",
@@ -2183,5 +2200,15 @@
   "viewHeader": {
     "filter": "Filtro",
     "switchView": "Cambiar de vista"
+  },
+  "dateField": {
+    "choose": "Elegir fecha",
+    "date": "Fecha",
+    "none": "Sin fecha",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "today": "Hoy",
+    "clear": "Borrar",
+    "time": "Hora"
   }
 }

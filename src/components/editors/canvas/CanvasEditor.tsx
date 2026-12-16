@@ -44,6 +44,8 @@ const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
 /** Space around the artboard while editing. */
 const EDIT_PADDING = 32;
+/** The same with the tools in the bar: nothing floats over the stage's edges, so the artboard can come closer. */
+const BAR_EDIT_PADDING = 16;
 /** More on the left while editing, where the tool column lies. */
 const RAIL_PADDING = 48;
 const PASTE_OFFSET = 24;
@@ -112,7 +114,7 @@ export interface CanvasEditorProps {
    */
   onExport?: (options: CanvasExportOptions) => void;
   /**
-   * Inserting a picture, offered in the tool column when given: the place
+   * Inserting a picture, offered among the tools when given: the place
    * lets the user choose one and adds it (in the middle, `visibleCentre`).
    */
   onInsertImage?: () => void;
@@ -120,6 +122,12 @@ export interface CanvasEditorProps {
   overlay?: ReactNode;
   /** Extra controls at the end of the toolbar. */
   toolbarEnd?: ReactNode;
+  /**
+   * The tools in the toolbar, after undo, instead of a column over the
+   * stage's left edge — one bar for tools and commands (a block in an entry);
+   * the stage then fits the artboard with a slimmer margin.
+   */
+  toolsInBar?: boolean;
   /**
    * The guides pulled out of the rulers, in artboard pixels, when the place
    * keeps them (with `onGuidesChange`); otherwise the editor keeps them while
@@ -186,7 +194,7 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
   width, height, elements, onChange, selectedIds, onSelectionChange, editable,
   types = BUILTIN_CANVAS_TYPES, features = FULL_CANVAS_FEATURES, background, canvasBackground = null, onCanvasBackgroundChange,
   backgroundImages, symbolLibrary, grid = null, rotationSnap = null,
-  historyKey = '', readAlign = 'center', createId = () => crypto.randomUUID(), onEditElement, onExport, onInsertImage, overlay, toolbarEnd,
+  historyKey = '', readAlign = 'center', createId = () => crypto.randomUUID(), onEditElement, onExport, onInsertImage, overlay, toolbarEnd, toolsInBar = false,
   elementLabel, guides: placeGuides, onGuidesChange, guidesLocked: placeLocked, onGuidesLockedChange, paint = DEFAULT_PAINT, paintElementId, layout = 'fill',
 }, ref) {
   const { t } = useTranslation();
@@ -220,9 +228,10 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
   const [spaceDown, setSpaceDown] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [gesture, setGesture] = useState(false);
-  /** The tool picked in the tool column: an addition to draw on the stage, or `null` for selecting. */
+  /** The tool picked among the tools (column or bar): an addition to draw on the stage, or `null` for selecting. */
   const [addTool, setAddTool] = useState<{ type: string; key: string } | null>(null);
-  const hasRail = !paintElementId && (!!onInsertImage || Object.values(types).some((type) => type.additions?.length));
+  const hasTools = !paintElementId && (!!onInsertImage || Object.values(types).some((type) => type.additions?.length));
+  const hasRail = hasTools && !toolsInBar;
   const [rulers, setRulers] = useState(rulersShown);
   // The guides as shown; while one is dragged they run ahead of the place's, which hears of the result.
   const [rulerGuides, setRulerGuides] = useState<RulerGuide[]>(() => placeGuides ?? guideMemory.get(historyKey) ?? []);
@@ -282,13 +291,15 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
   // ── View ──────────────────────────────────────────────────────────────
 
   const fitView = useCallback((viewport: { width: number; height: number }, isEditing: boolean): View => {
-    const pad = isEditing && !paintElementId ? EDIT_PADDING : 0;
-    const rail = isEditing && hasRail ? RAIL_PADDING : 0;
+    const pad = isEditing && !paintElementId ? (toolsInBar ? BAR_EDIT_PADDING : EDIT_PADDING) : 0;
+    // Room for a column on the left: the tools' own, or the paint tools' while
+    // a drawing is painted in a block whose tools sit in the bar.
+    const rail = isEditing && (hasRail || (toolsInBar && paintingIdState)) ? RAIL_PADDING : 0;
     const zoom = clamp(Math.min((viewport.width - 2 * pad - rail) / width, (viewport.height - 2 * pad) / height), MIN_ZOOM, MAX_ZOOM);
     const x = rail + (viewport.width - rail - width * zoom) / 2;
     const y = !isEditing && readAlign === 'top' ? 0 : (viewport.height - height * zoom) / 2;
     return { zoom: zoom > 0 ? zoom : 1, x, y };
-  }, [width, height, readAlign, paintElementId, hasRail]);
+  }, [width, height, readAlign, paintElementId, hasRail, toolsInBar, paintingIdState]);
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -977,8 +988,8 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
       return;
     }
     if (e.code === 'Space' && !mod) { setSpaceDown(true); handled(); return; }
-    // The tool column's letters: V selects, the others pick what to draw.
-    if (!mod && !e.altKey && hasRail) {
+    // The tools' letters: V selects, the others pick what to draw.
+    if (!mod && !e.altKey && hasTools) {
       if (key === 'v') { handled(); setAddTool(null); return; }
       for (const type of Object.values(live.current.types)) {
         const addition = type.additions?.find((a) => a.shortcut === key);
@@ -1095,7 +1106,7 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
     undo: history.undo, redo: history.redo, tool: addTool, setTool: setAddTool, removeSelected, duplicate,
     arrange: doArrange, align: doAlign, distribute: doDistribute, update: updateSelected,
     zoom: view.zoom, zoomIn: () => zoomTo(view.zoom * 1.25), zoomOut: () => zoomTo(view.zoom / 1.25), fit,
-    insertImage: onInsertImage, rulers: showRulers, canRulers: editable && features.guides && !paintingId,
+    insertImage: onInsertImage, toolsInBar: toolsInBar && hasTools, rulers: showRulers, canRulers: editable && features.guides && !paintingId,
     toggleRulers: () => setRulers((v) => { rulersShown = !v; return !v; }), guidesLocked, toggleGuidesLocked,
     background: canvasBackground, setBackground: editable && !paintingId ? onCanvasBackgroundChange : undefined, backgroundImages,
     group: doGroup, ungroup: doUngroup, listOpen, toggleList: () => setListOpen((v) => !v),
@@ -1428,9 +1439,11 @@ export interface CanvasController {
   canRedo: boolean;
   undo: () => void;
   redo: () => void;
-  /** The place's picture insertion (`onInsertImage`), a button in the tool column. */
+  /** The place's picture insertion (`onInsertImage`), a button among the tools. */
   insertImage?: () => void;
-  /** The tool column's pick: an addition to draw, or `null` for selecting. */
+  /** The tools sit in the bar (`toolsInBar`), not in a column over the stage. */
+  toolsInBar: boolean;
+  /** The tools' pick: an addition to draw, or `null` for selecting. */
   tool: { type: string; key: string } | null;
   setTool: (tool: { type: string; key: string } | null) => void;
   removeSelected: () => void;

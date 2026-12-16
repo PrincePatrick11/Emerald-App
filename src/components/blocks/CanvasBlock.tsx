@@ -25,7 +25,8 @@ import { reportImageError } from '../../store/imageNoticeStore';
 import { useTagStore } from '../../store/tagStore';
 import ImageStrip from '../images/ImageStrip';
 import AddImagesModal from '../images/AddImagesModal';
-import { resolveBlockType } from '../../lib/blocks/blockTypes';
+import { blockActionsOf, resolveBlockType } from '../../lib/blocks/blockTypes';
+import { ToolbarBtn } from '../editors/shared/toolbarParts';
 import { SAVE_PICTURE_ACTION } from '../../lib/blocks/kinds/canvas';
 import { blockTypeTextKey } from '../../lib/blocks/toolkit';
 import { BLOCK_BACKGROUND_IMAGES, storeBlockPicture, useBlockAction, useBlockStorage } from './toolkit';
@@ -98,14 +99,20 @@ async function exportedScene(scene: CanvasScene, types: CanvasTypes, options: Ca
 /**
  * The canvas block (`core.canvas`) and the altar (`core.altar`): pictures
  * from "Images", shapes, text, symbols and drawings on an artboard, in the
- * canvas editor. Pictures come in by the tool column's button (the picture
+ * canvas editor. While editing it is one piece on a surface of its own: the
+ * bar on top with the tools and the commands alike (`toolsInBar`), ending in
+ * "Save as picture", the stage sunk into it, "Images" below — as wide as
+ * the text column like every block; the entry's text toolbar stays above
+ * as ever. Pictures come in by the bar's button (the picture
  * picker); with the part `images` on — an altar's default — "Images" stands
  * below in edit mode to drag from (or click, for the middle), and
  * files from the disk dropped on it go into "Images" and onto the canvas.
  * The strip starts on the type's storage tag (the altar's "Altar Library",
  * `BlockTypeDef.storage`). Read mode shows the scene itself, not the
- * rendered picture. "Save as picture" is the type's action, in the block's
- * menu and the properties panel; it opens the canvas editor's export dialog.
+ * rendered picture. "Save as picture" is the type's action — at the bar's
+ * end while editing (worded where the block is wide, an icon where it is
+ * narrow), in the block's menu, and in the properties panel while reading; it
+ * opens the canvas editor's export dialog.
  *
  * Saving: every change goes into the block at once; the rendered picture
  * for the export is made on "Done" if the scene changed, and goes into the
@@ -319,10 +326,15 @@ export default function CanvasBlock({ block, isEditing, onBlockChange, onPersist
     })();
   });
 
+  // The type's own action, as the block's menu offers it: its icon, its words, and whether there is anything to save.
+  const saveAction = resolveBlockType(block)?.actions?.find((action) => action.id === SAVE_PICTURE_ACTION);
+  const canSave = blockActionsOf(block, { reading: false }).some((action) => action.id === SAVE_PICTURE_ACTION);
+  const SaveIcon = saveAction?.icon;
+
   if (!isEditing && !elements.length && !background) return <p className="block-field-hint">{t('blocks.canvas.empty')}</p>;
 
   return (
-    <div ref={rootRef} className="canvas-block" data-file-drop={editable ? '' : undefined}>
+    <div ref={rootRef} className={editable ? 'canvas-block canvas-block--editing' : 'canvas-block'} data-file-drop={editable ? '' : undefined}>
       <div className="canvas-block-stage">
         <CanvasEditor
           ref={editorRef}
@@ -350,6 +362,15 @@ export default function CanvasBlock({ block, isEditing, onBlockChange, onPersist
           symbolLibrary={symbolLibrary}
           onInsertImage={editable ? () => void insertImages() : undefined}
           onExport={exportPicture}
+          toolsInBar
+          toolbarEnd={saveAction && SaveIcon && (
+            <span className="canvas-block-save">
+              <ToolbarBtn onClick={() => editorRef.current?.openExport()} disabled={!canSave} title={t(saveAction.labelKey)}>
+                <SaveIcon size={14} />
+                <span className="editor-toolbar-btn-label">{t(saveAction.labelKey)}</span>
+              </ToolbarBtn>
+            </span>
+          )}
           background={background ? undefined : <div className="h-full w-full canvas-paper" />}
           overlay={editable && dragItem ? (
             <>

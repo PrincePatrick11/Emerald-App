@@ -62,6 +62,8 @@ writeFileSync(
    export { createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS } from '${root}/src/lib/blocks/astro';
    export { bodyPosition, weekdayPlanet, zodiacOf } from '${root}/src/lib/astro';
    export { MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment } from '${root}/src/lib/blocks/moment';
+   export { IN_TEXT_SETTING, IN_PROPERTIES_SETTING } from '${root}/src/lib/blocks/placement';
+   export { isOutOfText, showsInProperties } from '${root}/src/lib/blocks/blockTypes';
    export { blockDisplayOf, blockDisplaySettingsOf, displaySettingDefs, DISPLAY_KEY_PREFIX, DISPLAY_KEYS } from '${root}/src/lib/blocks/display';`
 );
 
@@ -105,6 +107,7 @@ const {
   createMoonBlock, moonBlockSet, MOON_BLOCK_TYPE, moonPhaseOfDay, moonPhaseAt,
   createAstroBlock, astroRows, ASTRO_BLOCK_TYPE, ASTRO_SETTINGS, bodyPosition, weekdayPlanet, zodiacOf,
   MOMENT_SETTING, withStoredMoment, storedMoment, blockMoment, blockContext, blockTypePresets,
+  IN_TEXT_SETTING, IN_PROPERTIES_SETTING, isOutOfText, showsInProperties,
   createBindruneBlock, bindruneBlockSet, parseBindrune, withBindrune, bindruneSigns, bindruneDrawing, withBindruneDrawing, BINDRUNE_BLOCK_TYPE, ELDER_FUTHARK, BINDRUNE_DEFAULT_WEIGHT, SYMBOLS_BY_ID,
   createPaintBlock, PAINT_BLOCK_TYPE, resolveBlockType,
   registerBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects,
@@ -1923,8 +1926,10 @@ console.log('\n9. Moon phase block (lib/blocks/moon.ts, kinds/moon.ts)\n');
   check('one row for the panel, worded as symbol and name',
     summary.properties.rows.length === 1 && summary.properties.rows[0].value.key === 'moonPhase.full'
       && summary.properties.rows[0].value.symbol === '🌕', summary.properties.rows);
-  check('the long info line carries it, the short one not (the icon shows it)',
-    summary.info.long.length === 1 && summary.info.short.length === 0, summary.info);
+  check('both info lines carry it: short as symbol and name without the block icon, long with its label',
+    summary.info.long.length === 1 && summary.info.long[0].icon !== undefined
+      && summary.info.short.length === 1 && summary.info.short[0].icon === undefined
+      && summary.info.short[0].value.symbol === '🌕', summary.info);
   check('a value to filter by', entryBlockValue(entry, 'moon.phase')?.key === 'moonPhase.full');
   const later = entryBlockSummary({ ...entry, created_at: new Date(2025, 0, 29, 9).toISOString() }, '2026-11-25');
   check('another creation day, another phase — the summary follows the date', later.properties.icon?.value === '🌑', later.properties.icon);
@@ -1936,6 +1941,19 @@ console.log('\n9. Moon phase block (lib/blocks/moon.ts, kinds/moon.ts)\n');
   const template = { entryId: null, entryDate: null, entryCreatedAt: null, today: '2026-11-25' };
   const iconOf = (block, ctx) => resolveBlockType(block)?.properties?.icon?.(block, ctx);
   check('a template\'s block shows no phase', iconOf(moon, template) === null);
+
+  // Where it shows: two switches, by default only in the properties; a type without them always in the text and the properties.
+  check('a new moon phase shows only in the properties', isOutOfText(moon) && showsInProperties(moon));
+  const both = withBlockSetting(moon, IN_TEXT_SETTING, true);
+  check('switched into the text, it shows in both', !isOutOfText(both) && showsInProperties(both) && both.attrs['data-block-settings'] !== undefined);
+  check('switched back, nothing is stored', withBlockSetting(both, IN_TEXT_SETTING, false).attrs['data-block-settings'] === undefined);
+  const textOnly = withBlockSetting(both, IN_PROPERTIES_SETTING, false);
+  check('only in the text: no row in the properties', !isOutOfText(textOnly) && !showsInProperties(textOnly));
+  const nowhere = withBlockSetting(moon, IN_PROPERTIES_SETTING, false);
+  check('both off is allowed: it shows nowhere', isOutOfText(nowhere) && !showsInProperties(nowhere));
+  const nowhereEntry = { id: 'moon-n', content: serializeBlocks([nowhere]), created_at: new Date(2025, 0, 14, 22, 30).toISOString() };
+  check('switched out of the properties, it adds no row there', entryBlockSummary(nowhereEntry, '2026-11-25').properties.rows.length === 0);
+  check('a type without the switches is in the text and the properties', !isOutOfText(createTextBlock('<p>x</p>')) && showsInProperties(createTextBlock('<p>x</p>')));
 
   // An own moment: the phase at that date and time, kept in the block's data.
   const own = withBlockSetting(moon, MOMENT_SETTING, 'custom');

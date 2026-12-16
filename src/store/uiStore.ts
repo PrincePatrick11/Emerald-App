@@ -43,11 +43,6 @@ export interface EditActions {
  * wide is the layout's (`layoutStore`).
  */
 interface UIState {
-  /** How many properties windows (`PropertiesFrame`) are mounted per area —
-   *  they register themselves. The View menu's "Properties" is only enabled
-   *  where one is: an entry or a library page, not a list. A count, since a
-   *  page swap mounts the next frame before the last one unmounts. */
-  propertiesFrames: Readonly<Record<string, number>>;
   /** Per area: Save/Cancel/Delete of the page being edited there (`useEditActions`). */
   editActions: Readonly<Record<string, EditActions>>;
   /** A Cancel is writing the entry back right now (`withEditLock`): Done,
@@ -78,7 +73,6 @@ interface UIState {
   /** Puts the ids into the set of a scope — the counterpart to removeCollapsedGroups. */
   addCollapsedGroups: (scope: string, ids: string[]) => void;
   setFlag: (key: string, value: boolean) => void;
-  countPropertiesFrame: (areaId: string, delta: 1 | -1) => void;
   setEditActions: (areaId: string, actions: EditActions | null) => void;
   toggleViewLock: () => void;
   setSearchQuery: (q: string) => void;
@@ -91,7 +85,6 @@ const VIEW_LOCKED_KEY = 'view-locked';
 
 
 export const useUIStore = create<UIState>((set) => ({
-  propertiesFrames: {},
   editActions: {},
   editLocked: false,
   // Off as long as nothing is saved.
@@ -130,10 +123,6 @@ export const useUIStore = create<UIState>((set) => ({
     return { collapsedGroups: { ...s.collapsedGroups, [scope]: next } };
   }),
 
-  countPropertiesFrame: (areaId, delta) => set((s) => {
-    const count = Math.max(0, (s.propertiesFrames[areaId] ?? 0) + delta);
-    return { propertiesFrames: { ...s.propertiesFrames, [areaId]: count } };
-  }),
   setEditActions: (areaId, actions) => set((s) => {
     const { [areaId]: _was, ...rest } = s.editActions;
     return { editActions: actions ? { ...rest, [areaId]: actions } : rest };
@@ -179,6 +168,3 @@ export async function withEditLock<T>(run: () => Promise<T>): Promise<T> {
     if (--editLocks === 0) useUIStore.setState({ editLocked: false });
   }
 }
-
-/** Does area `areaId` show a properties window (`PropertiesFrame`) right now? */
-export const hasPropertiesFrame = (s: UIState, areaId: string): boolean => (s.propertiesFrames[areaId] ?? 0) > 0;

@@ -5,6 +5,7 @@ import { MOON_PHASE_SYMBOLS, moonPhaseAt, moonPhaseOfDay } from '../moonPhase';
 import type { MoonPhase } from '../../types';
 import type { BlockContext, BlockDisplayCaps, BlockValue } from './blockType';
 import { blockMoment, MOMENT_SETTING, momentSource } from './moment';
+import { PLACEMENT_SETTINGS } from './placement';
 import { blockTypeTextKey } from './toolkit';
 import type { BlockInstance, BlockTypeId } from './types';
 
@@ -30,8 +31,8 @@ export function moonBlockSet(): BlockInstance[] {
   return [createMoonBlock(), createTextBlock()];
 }
 
-/** The block's settings: which moment it shows the phase of. */
-export const MOON_SETTINGS = [MOMENT_SETTING] as const;
+/** The block's settings: which moment it shows the phase of, and where it shows (in the text, in the properties). */
+export const MOON_SETTINGS = [MOMENT_SETTING, ...PLACEMENT_SETTINGS] as const;
 
 /** The read views (interface 16): the phase as a short line, or large — its symbol big, its name below. */
 export const MOON_VIEWS = { short: 'short', large: 'large' } as const;

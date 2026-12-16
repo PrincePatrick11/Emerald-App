@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookA, CaseSensitive, Smile } from 'lucide-react';
+import { BookA, CaseSensitive, SlidersHorizontal, Smile } from 'lucide-react';
 import { useLexiconStore } from '../../store/lexiconStore';
 import { useLanguageDraftStore } from '../../store/draftStore';
 import { useDraftPage } from '../../hooks/useDraftPage';
@@ -9,7 +9,7 @@ import { formatEntryDate } from '../../lib/formatDate';
 import { DEFAULT_LANGUAGE_ICON, entriesOfLanguage, isFilledPair, languageDraftOf, wordDraftOf } from '../../lib/lexicon';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
-import { EditSidebarBody, MediaPropertyRow } from '../sidebar/fields/EditProperties';
+import { MediaPropertyRow } from '../sidebar/fields/EditProperties';
 import { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
 import { FaviconGlyph } from '../sidebar/fields/Favicon';
 import VocabularyTable from './VocabularyTable';
@@ -49,14 +49,17 @@ export function LanguagePage({ language, onClose, onEdit }: {
       name={language.name}
       nameLabel={t('lexicon.name')}
       namePlaceholder={t('lexicon.namePlaceholder')}
-      sidebar={(
-        <EditSidebarBody>
+      sections={[{
+        id: 'general',
+        icon: SlidersHorizontal,
+        label: t('properties.general'),
+        content: (
           <PropertiesSection>
             <SidebarPropertyRow icon={<Smile size={14} />} label={t('properties.icon')} value={<FaviconGlyph value={language.icon} className="w-4 h-4 text-sm" />} />
             <CountRows words={words.length} alphabet={language.alphabet} />
           </PropertiesSection>
-        </EditSidebarBody>
-      )}
+        ),
+      }]}
     >
       <VocabularyTable words={words} />
       <AlphabetTable alphabet={language.alphabet} />
@@ -71,14 +74,15 @@ export function LanguagePage({ language, onClose, onEdit }: {
  * title "Editing…", on the tab the dot, as with an entry; leaving with
  * changes any other way asks.
  */
-export function LanguageEditor({ language, onClose, onDone, onDelete, isNew }: {
+export function LanguageEditor({ language, onClose, onDone, onDelete, onDiscard, isNew }: {
   language: Language;
   /** Back to the list (the link above the title); asks if something changed. */
   onClose: () => void;
   /** Back to the read view, after "Done" or "Cancel". */
   onDone: () => void;
   onDelete: () => void;
-  /** Just created with "New": "Cancel" moves it to the trash (`onDelete`). */
+  /** Just created with "New": "Cancel" deletes it for good, quietly (`onDiscard`). */
+  onDiscard: () => void;
   isNew?: boolean;
 }) {
   const { t } = useTranslation();
@@ -94,7 +98,7 @@ export function LanguageEditor({ language, onClose, onDone, onDelete, isNew }: {
     saved: languageDraftOf(language, entries),
     save: (id, changes) => saveLanguage(id, changes, openedWith.current),
     onClose: onDone,
-    onCancelNew: isNew ? onDelete : undefined,
+    onCancelNew: isNew ? onDiscard : undefined,
     logTag: 'LanguageEditor',
   });
   openedWith.current = base.words.map((word) => word.id);
@@ -109,8 +113,11 @@ export function LanguageEditor({ language, onClose, onDone, onDelete, isNew }: {
       nameLabel={t('lexicon.name')}
       namePlaceholder={t('lexicon.namePlaceholder')}
       onNameChange={(name) => patch({ name })}
-      sidebar={(
-        <EditSidebarBody>
+      sections={[{
+        id: 'general',
+        icon: SlidersHorizontal,
+        label: t('properties.general'),
+        content: (
           <PropertiesSection>
             <MediaPropertyRow
               rowIcon={<Smile size={14} />}
@@ -122,8 +129,8 @@ export function LanguageEditor({ language, onClose, onDone, onDelete, isNew }: {
             />
             <CountRows words={draft.words.length} alphabet={draft.alphabet} />
           </PropertiesSection>
-        </EditSidebarBody>
-      )}
+        ),
+      }]}
     >
       <VocabularyTable words={draft.words} onChange={(words) => patch({ words })} />
       <AlphabetTable alphabet={draft.alphabet} onChange={(alphabet) => patch({ alphabet })} />

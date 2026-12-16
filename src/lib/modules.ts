@@ -76,10 +76,9 @@ export function isLibraryView(viewType: string): viewType is LibraryViewId {
 
 /**
  * What can be newly created besides entries (`createEntryIn`): tasks, the
- * libraries, and the collections whose view has a "New" of its own. Symbols are
- * not among them: they are only made from a drawing.
+ * libraries, and the collections whose view has a "New" of its own.
  */
-export type CreatableViewId = 'tasks' | LibraryViewId | 'categories' | 'tags' | 'images';
+export type CreatableViewId = 'tasks' | LibraryViewId | 'categories' | 'tags' | 'images' | 'symbols';
 
 /** The rail's "All entries" — the one view that cannot go. */
 export const ALL_ENTRIES_ICON: LucideIcon = LayoutList;
@@ -126,6 +125,7 @@ export const CREATABLE_VIEWS: ReadonlyArray<{ id: CreatableViewId; icon: LucideI
   { id: 'blocks', icon: AUX_VIEWS.blocks.icon, labelKey: 'createItem.kind.block' },
   { id: 'lexicon', icon: AUX_VIEWS.lexicon.icon, labelKey: 'createItem.kind.language' },
   { id: 'images', icon: AUX_VIEWS.images.icon, labelKey: 'createItem.kind.image' },
+  { id: 'symbols', icon: AUX_VIEWS.symbols.icon, labelKey: 'createItem.kind.symbol' },
 ];
 
 /**
