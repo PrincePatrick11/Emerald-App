@@ -22,7 +22,7 @@ export const imageFieldView: FieldKindView = {
       <div className="block-image-field">
         {filename && <VaultPicture file={filename} alt="" className="block-field-image" />}
         <div className="flex items-center gap-2">
-          {/* "Change"/"Remove" like the other image pickers (Favicon, MediaPropertyRow);
+          {/* "Change"/"Remove" like the other image pickers (MediaPropertyRow);
               only the empty state says "Choose image"; "Add cover image"
               would be wrong here. */}
           <button type="button" className="block-insert-btn" onClick={() => void pick()}>

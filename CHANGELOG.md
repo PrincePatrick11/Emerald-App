@@ -181,6 +181,10 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **Sync is not in this version;** it comes back in v0.3.0, rebuilt.
 
 ### Fixed
+- **Bulk changes in the Entries collection respect a loaded sigil.** Changing the category or adding or removing a tag for several entries leaves out entries a loaded sigil locks, with its own notice ("N locked entries were skipped"), and Undo leaves out entries edited or locked since. Moving to the trash is not blocked, as for a single entry.
+- **A second Create in the task window no longer loses edits.** If creating a task worked but adding its link failed, Create again also saves fields and tags changed meanwhile, without making a second task.
+- **A view the database still holds as the start view is no longer dropped from the list** when deleted.
+- **Keyboard focus on the view page in Noctis.** "Add condition/group" and the dashed "+ Category" chip show the accent focus ring.
 - **A half-typed name in an add field is kept.** A task or subtask name still in an add field when the vault locks (by hand or by itself), the window closes, an update installs, you open the settings or the vault picker, switch vaults or replace by an import is added first, as Enter would, instead of being lost.
 - **Deleting a vault with its files no longer needs a database in its folder.** A vault created but never opened is deleted too; it fails only when the folder cannot be reached (gone, access refused) or is not a vault folder.
 - **A tag could vanish or come back while editing.** A tag added or removed in the properties window right as the entry autosaved could be undone by that save. Tags are now saved only by the properties window, so autosave and Done leave them alone.

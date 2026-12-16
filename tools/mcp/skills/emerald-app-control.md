@@ -255,16 +255,14 @@ A block this version cannot read (`.block-unreadable`) shows only a notice inste
 | On | Items |
 | --- | --- |
 | an entry (list row) | Open in New Tab, Duplicate, Save as template, Rename, Delete |
-| a rail view | View settings, Move up, Move down, Delete |
-| a view in the left list's view switch | View settings, Delete |
+| a rail view | Edit, Move up, Move down, Duplicate, Delete (greyed out on the start view) |
+| a view in the left list's view switch | Edit, Duplicate, Delete |
 | a tag | Rename, Delete |
 
-**Delete does not ask.** An entry or tag goes to the trash at once, and an "Undo" toast (`button.btn-primary` in the corner) stays for a while. A deleted view is gone; its entries stay. Only the Trash's "Empty trash" and "Delete selected" ask (the button turns into "Yes, …").
+**Delete does not ask.** An entry or tag goes to the trash at once, and an "Undo" toast (`button.btn-primary` in the corner) stays for a while. A deleted view goes to the trash too, its entries stay; the start view cannot be deleted. Only the Trash's "Empty trash" and "Delete selected" ask (the button turns into "Yes, …").
 
 ### Create new modal and views
-The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). The View tile opens **View settings**: name, icon/emoji, a category filter (`.filter-row`, "All" or ticked categories, an inline "New category" field) and a tag filter (`TagInput`, placeholder "Add tag …"; Enter or a comma adds a chip, `Remove tag: …` removes it). Buttons: Delete, Cancel, Save. The same dialog opens from "View settings" in a view's context menu — on its rail button or its row in the left list's view switch. Save puts the view in the rail and opens it.
-
-Note: a tag typed into the filter that does not exist yet is created at that moment — it shows in Tags as "unused", even if the view is cancelled or deleted afterwards. Delete such a tag when you are done.
+The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). The View tile creates a view at once and opens its **page** in the Views collection: name, icon, colour, description and its section(s) with their filters — category chips, tag chips and building-block conditions (`.view-condition-add`), saved as you go, no Save button. "Edit" in a view's context menu (rail button or its row in the left list's view switch) opens the same page; the page's ⋯ offers Open, Duplicate and Delete. One view is the start view (a badge in the collection); it opens on a new tab and cannot be deleted.
 
 ### Categories, tags, templates
 - **Categories** — the collection lists them as `.panel-interactive` with the entry/task counts; a click opens **Edit category** (`.modal-card`): name and icon, START TEMPLATE (the "Default template" or one of the templates), SHOWN IN (read only: the views that include it). Delete / Cancel / Save.
@@ -321,7 +319,7 @@ document.documentElement.lang || localStorage.getItem('i18nextLng')
 (`await sleep(); ({a: 1})`), or return `JSON.stringify(...)` from a synchronous expression.
 
 ### Dialogs are modals
-Create new, View settings and Edit category are a `.modal-card` above the app. The rail
+Create new and Edit category are a `.modal-card` above the app. The rail
 stays in the DOM and visible, but `click` fails with "covered by div" — close the modal first:
 `press_key` `Escape` (reliable). Escape closes a dialog without saving.
 

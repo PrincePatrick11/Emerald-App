@@ -54,6 +54,11 @@ const LINKS_OPEN_KEY = 'entry-sidebar-links-open';
 type Fields = Omit<TaskFields, 'tags'>;
 const FIELD_KEYS = ['title', 'description', 'category_id', 'priority', 'due_date', 'parent_task_id'] as const satisfies readonly (keyof Fields)[];
 type FieldKey = (typeof FIELD_KEYS)[number];
+
+/** The same ids in the same order. */
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id, i) => id === b[i]);
+
 /** A description with nothing in it — never written, or emptied in the editor. */
 const isEmptyHtml = (html: string | null | undefined) => !html || html === '<p></p>';
 
@@ -141,7 +146,7 @@ function TaskWindow({ task, init = {}, onClose, onOpenTask, onCreated }: {
     || (key === 'description' && isEmptyHtml(fields.description) && isEmptyHtml(start.description));
   const changed = FIELD_KEYS.filter((key) => !same(key));
   const hasPendingTag = !!pendingTag.trim();
-  const tagsChanged = hasPendingTag || tags.length !== start.tags.length || tags.some((id, i) => id !== start.tags[i]);
+  const tagsChanged = hasPendingTag || !sameIds(tags, start.tags);
   const dirty = changed.length > 0 || tagsChanged || added.length > 0 || removed.length > 0;
   const { guard, close: askClose, question } = useDiscardGuard(dirty, onClose);
   // While Save runs nothing closes: a failed save keeps the draft, a late close cannot hit another task.
@@ -162,10 +167,21 @@ function TaskWindow({ task, init = {}, onClose, onOpenTask, onCreated }: {
         for (const linkId of removed) await removeLink(linkId);
       } else {
         let created = createdRef.current;
+        const draft = { ...fields, title: fields.title.trim(), tags: finalTags };
         if (!created) {
-          created = await createTask({ ...fields, title: fields.title.trim(), tags: finalTags });
+          created = await createTask(draft);
           createdRef.current = created;
           onCreated?.(created);
+        } else {
+          // A retry after a failed link: what was edited since the first Create is saved too.
+          const before = created;
+          const update: Partial<TaskFields> = Object.fromEntries(
+            FIELD_KEYS.filter((key) => draft[key] !== before[key]).map((key) => [key, draft[key]]));
+          if (!sameIds(draft.tags, before.tags)) update.tags = draft.tags;
+          if (Object.keys(update).length) {
+            await updateTask(before.id, update);
+            createdRef.current = { ...before, ...update };
+          }
         }
         id = created.id;
       }

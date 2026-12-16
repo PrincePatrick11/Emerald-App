@@ -187,7 +187,9 @@ export const useViewStore = create<ViewState>((set, get) => ({
     if (!savedView || savedView.is_start) return false;
     try {
       const db = await getDb();
-      await db.execute('UPDATE views SET deleted_at=$1 WHERE id=$2 AND is_start = 0', [nowIso(), id]);
+      const { rowsAffected } = await db.execute('UPDATE views SET deleted_at=$1 WHERE id=$2 AND is_start = 0', [nowIso(), id]);
+      // The database refused it (it holds this view as the start view): it stays.
+      if (!rowsAffected) return false;
       set((s) => ({ savedViews: s.savedViews.filter((d) => d.id !== id) }));
       return true;
     } catch (err) {

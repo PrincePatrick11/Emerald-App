@@ -12,9 +12,9 @@ import { useTaskStore } from '../../store/taskStore';
 import { useViewStore } from '../../store/viewStore';
 import { useEntriesByTag } from '../../hooks/useEntriesByTag';
 import { categoriesUsedBy, categoryLabel, hasUncategorized } from '../../lib/categories';
-import { UNCATEGORIZED_KEY } from '../../lib/groupBy';
+import { UNCATEGORIZED_EMOJI, UNCATEGORIZED_KEY } from '../../lib/groupBy';
 import { DUE_GROUPS, dueGroupOf, PRIORITIES_HIGH_FIRST, TASK_PRIORITY_COLORS, type DueFrame, type DueGroup } from '../../lib/tasks';
-import { CATEGORY_CHIP, TAG_CHIP, viewLabel, viewTagIds } from '../../lib/views';
+import { CATEGORY_CHIP, NO_CATEGORY_CHIP, TAG_CHIP, viewLabel, viewTagIds } from '../../lib/views';
 import type { FilterGroup } from '../ui/FilterPanel';
 import type { PictureItem } from '../../hooks/useVaultPictures';
 import type { Tag, Task } from '../../types';
@@ -126,7 +126,7 @@ export function useTaskFilters(roots: readonly Task[], showCompleted: boolean, f
           value: CATEGORY_CHIP + c.id, label: categoryLabel(t, c), emoji: c.emoji, test: (task: Task) => task.category_id === c.id,
         })),
         ...(hasUncategorized(categories, roots) ? [{
-          value: CATEGORY_CHIP + UNCATEGORIZED_KEY, label: t('categories.uncategorized'), emoji: '📄',
+          value: NO_CATEGORY_CHIP, label: t('categories.uncategorized'), emoji: UNCATEGORIZED_EMOJI,
           test: (task: Task) => categoryKey(task) === UNCATEGORIZED_KEY,
         }] : []),
       ],

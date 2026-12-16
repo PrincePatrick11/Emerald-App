@@ -105,7 +105,7 @@ Top-level keys of `en.json`, with the conventions worth knowing:
 | `backupKey` | `BackupUnlockDialog`: opening a `.emerald` file protected with a vault key |
 | `emptyState` | Per-view and per-collection empty states (`title`, `description`, `action`), including `allEntries`, `view` (every view made by hand), `categories` and `symbols` |
 | `contextMenu` | Context menu actions, including `openInNewTab` |
-| `entriesCollection` | Entries collection (`EntriesView`): the head's buttons (`select`, `done`, `changeCategory`, `changeTags`, `trash` with a count), `tagPartial` ("on n of m") and the Undo notice's texts, one plural pair per action plus `skippedEditing` for entries left out |
+| `entriesCollection` | Entries collection (`EntriesView`): the head's buttons (`select`, `done`, `changeCategory`, `changeTags`, `trash` with a count), `tagPartial` ("on n of m") and the Undo notice's texts, one plural pair per action plus `skippedEditing` / `skippedLocked` for entries left out |
 | `trash` | Trash view: section labels per kind (`entries`, `views`, `categories`, …), `confirmEmptyAction`/`confirmDeleteSelected` (the primary button's own in-place confirmation label) |
 | `tabBar` | Tab strip (`editing`, `closeTab`, `newTab`) and the tab menu (`pin` … `closeRight`, `color`, `noColor`, `colors.*`); tab titles fall back to `nav.*` and the modules' `untitled` keys |
 | `areas` | The area menu (main area, tab strip, lock, splits, close) and the lock in the strip (`lockedHint`) |

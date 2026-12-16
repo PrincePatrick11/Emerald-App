@@ -1,11 +1,12 @@
 import i18n from '../i18n';
 import { generateId } from '../lib/helpers';
-import { useEntryStore, type EntryBulkPatch } from './entryStore';
+import { findEntry, useEntryStore, type EntryBulkPatch } from './entryStore';
 import { getDb } from '../lib/db';
 import { useUndoStore } from './undoStore';
 import { baselineOf } from './entryEdit';
 import { reportSaveError } from './saveNoticeStore';
 import { leaveEntryPages } from './entryActions';
+import { entryBlockSummary } from '../lib/blocks/entrySummary';
 import type { Entry } from '../types';
 
 /**
@@ -16,33 +17,56 @@ import type { Entry } from '../types';
  * An entry being edited somewhere is left out — by the action and by its
  * Undo: Cancel there would bring the old category or tags back, and the trash
  * would get it without the edit. The notice says how many were left out;
- * they stay selected.
+ * they stay selected. An entry a block locks (a loaded sigil) is left out
+ * too when its category or tags would change — nothing else may change them
+ * while it is locked. Trashing it is allowed, as a single delete is.
  */
 
-/** The selected entries being edited somewhere, and the rest. */
-function split(ids: Iterable<string>): { free: string[]; editing: number } {
+interface Skipped { editing: number; locked: number }
+
+function isLocked(id: string): boolean {
+  const entry = findEntry(useEntryStore.getState().entries, id);
+  return !!entry && !!entryBlockSummary(entry).effects.lockEntry;
+}
+
+/**
+ * Loads the content of selected entries still waiting for it (startup loads
+ * it in the background): the lock lives in the blocks, and an entry without
+ * them would pass as unlocked.
+ */
+async function loadPendingContent(ids: readonly string[]): Promise<void> {
+  const { pendingContent, ensureEntryContent } = useEntryStore.getState();
+  if (pendingContent) await Promise.all(ids.filter((id) => pendingContent.has(id)).map((id) => ensureEntryContent(id)));
+}
+
+/** The selected entries being edited somewhere (or, with `respectLock`, locked), and the rest. */
+function split(ids: Iterable<string>, { respectLock }: { respectLock: boolean }): { free: string[]; skipped: Skipped } {
   const free: string[] = [];
-  let editing = 0;
+  const skipped: Skipped = { editing: 0, locked: 0 };
   for (const id of ids) {
-    if (baselineOf(id)) editing++; else free.push(id);
+    if (baselineOf(id)) skipped.editing++;
+    else if (respectLock && isLocked(id)) skipped.locked++;
+    else free.push(id);
   }
-  return { free, editing };
+  return { free, skipped };
 }
 
 /** The notice's words: what was done (if anything), and how many were left out. */
-function describe(key: string, count: number, editing: number): string {
-  const skipped = editing ? i18n.t('entriesCollection.skippedEditing', { count: editing }) : '';
-  if (!count) return skipped;
-  const done = i18n.t(key, { count });
-  return skipped ? `${done} · ${skipped}` : done;
+function describe(key: string, count: number, { editing, locked }: Skipped): string {
+  const parts = [
+    count ? i18n.t(key, { count }) : '',
+    editing ? i18n.t('entriesCollection.skippedEditing', { count: editing }) : '',
+    locked ? i18n.t('entriesCollection.skippedLocked', { count: locked }) : '',
+  ];
+  return parts.filter(Boolean).join(' · ');
 }
 
 /** Tells what happened: with an Undo when something changed, else only that entries were left out. */
-function notify(key: string, count: number, editing: number, undo: () => Promise<void>): void {
-  if (!count && !editing) return;
+function notify(key: string, count: number, skipped: Skipped, undo: () => Promise<void>): void {
+  if (!count && !skipped.editing && !skipped.locked) return;
   useUndoStore.getState().push({
     id: generateId(),
-    description: describe(key, count, editing),
+    description: describe(key, count, skipped),
     undo: count ? undo : undefined,
   });
 }
@@ -58,7 +82,14 @@ async function applyWithUndo(
   plan: (entry: Entry) => Omit<EntryBulkPatch, 'touch'> | null,
   noticeKey: string,
 ): Promise<void> {
-  const { free, editing } = split(ids);
+  const list = [...ids];
+  try {
+    await loadPendingContent(list);
+  } catch (err) {
+    reportSaveError(err, 'entries');
+    return;
+  }
+  const { free, skipped } = split(list, { respectLock: true });
   let before: Map<string, EntryBulkPatch>;
   try {
     before = await useEntryStore.getState().updateEntries(free, plan);
@@ -66,8 +97,9 @@ async function applyWithUndo(
     reportSaveError(err, 'entries');
     return;
   }
-  notify(noticeKey, before.size, editing, async () => {
-    const back = [...before.keys()].filter((id) => !baselineOf(id));
+  notify(noticeKey, before.size, skipped, async () => {
+    // Not onto an entry edited or locked since: the same rule as the action.
+    const back = [...before.keys()].filter((id) => !baselineOf(id) && !isLocked(id));
     try {
       // Every stored category, trashed ones too: an entry keeps pointing at a
       // category in the trash and comes back with it when it is restored.
@@ -111,7 +143,7 @@ export function removeTagFrom(ids: Iterable<string>, tagId: string): Promise<voi
 
 /** The entries into the trash, with one Undo; pages showing them go back to their view. */
 export async function trashEntries(ids: Iterable<string>): Promise<void> {
-  const { free, editing } = split(ids);
+  const { free, skipped } = split(ids, { respectLock: false });
   if (free.length) {
     try {
       await useEntryStore.getState().deleteEntries(free);
@@ -121,7 +153,7 @@ export async function trashEntries(ids: Iterable<string>): Promise<void> {
     }
     leaveEntryPages(free);
   }
-  notify('entriesCollection.trashed', free.length, editing, async () => {
+  notify('entriesCollection.trashed', free.length, skipped, async () => {
     try {
       await useEntryStore.getState().restoreEntries(free);
     } catch (err) {

@@ -13,7 +13,7 @@ import { DEFAULT_DISPLAY, mainSection, viewDateField } from '../../lib/views';
 import { categoriesUsedBy, categoryLabel, hasUncategorized, lookupCategory } from '../../lib/categories';
 import { sortItems } from '../../lib/sortItems';
 import { isCardView } from '../../lib/viewMode';
-import { countByCategory, groupByCategory, groupByMonth, UNCATEGORIZED_KEY } from '../../lib/groupBy';
+import { countByCategory, groupByCategory, groupByMonth, UNCATEGORIZED_EMOJI, UNCATEGORIZED_KEY } from '../../lib/groupBy';
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useSessionState } from '../../store/sessionStore';
@@ -74,7 +74,7 @@ export function useEntryFilters(scope: string, entries: readonly Entry[]) {
   const catCounts = countByCategory(searchFiltered, (id) => !!lookupCategory(catById, id), (e) => e.category_id);
   const catChips = [
     ...usedCategories.map((c) => ({ value: c.id, label: categoryLabel(t, c), emoji: c.emoji, count: catCounts.get(c.id) ?? 0 })),
-    ...(showUncatChip ? [{ value: UNCATEGORIZED_KEY, label: t('categories.uncategorized'), emoji: '📄', count: catCounts.get(UNCATEGORIZED_KEY) ?? 0 }] : []),
+    ...(showUncatChip ? [{ value: UNCATEGORIZED_KEY, label: t('categories.uncategorized'), emoji: UNCATEGORIZED_EMOJI, count: catCounts.get(UNCATEGORIZED_KEY) ?? 0 }] : []),
   ];
 
   return {
@@ -173,7 +173,7 @@ export function useEntryBody({
         <CollapsibleGroupHeader
           collapsed={isCatCollapsed(UNCATEGORIZED_KEY)}
           onToggleCollapse={() => toggleCatCollapse(UNCATEGORIZED_KEY)}
-          emoji="📄"
+          emoji={UNCATEGORIZED_EMOJI}
           label={group.label}
           count={group.items.length}
         />

@@ -3226,7 +3226,7 @@ html[data-theme] .view-condition-field input:focus {
   height: 26px;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -3304,11 +3304,13 @@ html[data-theme] .view-section-name::placeholder,
   border-color: var(--text-subtle);
 }
 
-/* Noctis has no generic focus ring (design.md, Open Point 8): the section's
-   name and the add button bring the accent ring the other controls use. */
+/* Noctis has no generic button focus ring: the section's name and the add
+   buttons of a view page bring the accent ring the other controls use. */
 html[data-theme] .view-section-name:focus-visible,
 .view-section-name:focus-visible,
-.view-section-add:focus-visible {
+.view-section-add:focus-visible,
+.view-condition-add:focus-visible,
+.view-chip--add:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
 }

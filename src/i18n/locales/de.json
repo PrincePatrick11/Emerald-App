@@ -1045,11 +1045,8 @@
     "linkGone": "Gelöscht",
     "linkGoneHint": "Gelöscht oder im Papierkorb",
     "icon": "Icon",
-    "image": "Bild",
     "symbol": "Symbol",
-    "chooseSymbol": "Symbol wählen…",
     "emoji": "Emoji",
-    "chooseEmoji": "Emoji wählen…",
     "coverImage": "Titelbild",
     "change": "Ändern",
     "remove": "Entfernen",
@@ -1058,9 +1055,6 @@
     "linkEntry": "Eintrag verknüpfen …",
     "addTag": "Tag hinzufügen …",
     "removeTag": "Tag entfernen",
-    "addIcon": "Icon hinzufügen",
-    "changeIcon": "Icon ändern",
-    "removeIcon": "Icon entfernen",
     "cropIcon": "Icon zuschneiden",
     "cropArea": "Bildausschnitt",
     "cropZoom": "Zoom",
@@ -2346,7 +2340,9 @@
     "trashed": "Ein Eintrag in den Papierkorb gelegt",
     "trashed_other": "{{count}} Einträge in den Papierkorb gelegt",
     "skippedEditing": "1 Eintrag in Bearbeitung übersprungen",
-    "skippedEditing_other": "{{count}} Einträge in Bearbeitung übersprungen"
+    "skippedEditing_other": "{{count}} Einträge in Bearbeitung übersprungen",
+    "skippedLocked": "1 gesperrter Eintrag übersprungen",
+    "skippedLocked_other": "{{count}} gesperrte Einträge übersprungen"
   },
   "dateField": {
     "choose": "Datum wählen",

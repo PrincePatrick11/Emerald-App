@@ -13,7 +13,7 @@ import { hasOwnTitle } from '../../lib/entryTitle';
 import { TASKS_VIEW } from '../../lib/modules';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
 import { categoriesUsedBy, categoryLabel } from '../../lib/categories';
-import { groupByCategory, UNCATEGORIZED_KEY } from '../../lib/groupBy';
+import { groupByCategory, UNCATEGORIZED_EMOJI, UNCATEGORIZED_KEY } from '../../lib/groupBy';
 import { sortItems } from '../../lib/sortItems';
 import { DUE_GROUPS, currentDueFrame, dueGroupOf, groupByDue, type DueGroup } from '../../lib/tasks';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
@@ -25,7 +25,7 @@ import { useNewFormRequest } from '../../hooks/useNewFormRequest';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import { LinkPickerModal } from '../editors/text';
 import CollectionList, { useCollectionState } from './CollectionList';
-import { CATEGORY_CHIP } from '../../lib/views';
+import { CATEGORY_CHIP, NO_CATEGORY_CHIP } from '../../lib/views';
 import { TASK_DUE, useTaskFilters } from './collectionFilters';
 import TaskRow, { type TaskRowContext } from './TaskRow';
 import TaskDialog, { type TaskDialogTarget } from './TaskDialog';
@@ -105,7 +105,7 @@ export default function TasksView() {
     // last task ticked or moved) filters nothing and must not pick the category.
     const shownChips = new Set(categoryFilter.chips.map((chip) => chip.value));
     const chosen = state.filter.filter((v) => v.startsWith(CATEGORY_CHIP) && shownChips.has(v));
-    const categoryId = chosen.length === 1 && chosen[0] !== CATEGORY_CHIP + UNCATEGORIZED_KEY ? chosen[0].slice(CATEGORY_CHIP.length) : null;
+    const categoryId = chosen.length === 1 && chosen[0] !== NO_CATEGORY_CHIP ? chosen[0].slice(CATEGORY_CHIP.length) : null;
     setDialog({ mode: 'new', init: { category_id: categoryId } });
   };
 
@@ -232,7 +232,7 @@ export default function TasksView() {
   };
 
   const categoryEmoji = (key: string) =>
-    (key === UNCATEGORIZED_KEY ? '📄' : usedCategories.find((c) => c.id === key)?.emoji);
+    (key === UNCATEGORIZED_KEY ? UNCATEGORIZED_EMOJI : usedCategories.find((c) => c.id === key)?.emoji);
 
   return (
     <>

@@ -46,7 +46,7 @@ export async function deleteViewWithUndo(id: string): Promise<void> {
   const store = useViewStore.getState();
   const savedView = store.savedViews.find((d) => d.id === id);
   if (!savedView || savedView.is_start) return;
-  // The write failed and the store kept it: nothing to undo, nothing to leave.
+  // The write failed or the database refused it (its start view): it stays, nothing to undo.
   if (!(await store.deleteView(id))) return;
   useUndoStore.getState().push({
     id: generateId(),

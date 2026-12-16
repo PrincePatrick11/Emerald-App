@@ -17,7 +17,9 @@ jobs:
   # Decides which of the expensive jobs below have anything to check. The filter
   # sits on the job, not on the workflow: a job that is skipped counts as
   # fulfilled, while a workflow that never starts leaves the required checks of
-  # a pull request pending forever.
+  # a pull request pending forever. Not so for a matrix job: skipped, it reports
+  # one check under its unexpanded name, so a required "(macos-15)" stays
+  # expected — harmless for pull requests to `main`, where everything always runs.
   #
   # Everything runs when in doubt: a pull request to `main` (before a release
   # everything should have been checked), a new branch (the old state is all

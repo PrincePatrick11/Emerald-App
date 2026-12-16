@@ -1045,11 +1045,8 @@
     "linkGone": "Deleted",
     "linkGoneHint": "Deleted or in the trash",
     "icon": "Icon",
-    "image": "Image",
     "symbol": "Symbol",
-    "chooseSymbol": "Choose symbol…",
     "emoji": "Emoji",
-    "chooseEmoji": "Choose emoji…",
     "coverImage": "Cover Image",
     "change": "Change",
     "remove": "Remove",
@@ -1058,9 +1055,6 @@
     "linkEntry": "Link entry …",
     "addTag": "Add tag …",
     "removeTag": "Remove tag",
-    "addIcon": "Add icon",
-    "changeIcon": "Change icon",
-    "removeIcon": "Remove icon",
     "cropIcon": "Crop icon",
     "cropArea": "Crop area",
     "cropZoom": "Zoom",
@@ -2346,7 +2340,9 @@
     "trashed": "Moved one entry to the trash",
     "trashed_other": "Moved {{count}} entries to the trash",
     "skippedEditing": "1 entry being edited was skipped",
-    "skippedEditing_other": "{{count}} entries being edited were skipped"
+    "skippedEditing_other": "{{count}} entries being edited were skipped",
+    "skippedLocked": "1 locked entry was skipped",
+    "skippedLocked_other": "{{count}} locked entries were skipped"
   },
   "dateField": {
     "choose": "Choose a date",

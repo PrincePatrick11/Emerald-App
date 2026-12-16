@@ -29,6 +29,8 @@ export function groupByMonth<T>(items: readonly T[], date: (item: T) => string):
 
 /** Group key of the orphan bucket — never assigned as a category id. */
 export const UNCATEGORIZED_KEY = '__uncategorized__';
+/** The glyph of "Uncategorized" wherever it stands as a chip or a group. */
+export const UNCATEGORIZED_EMOJI = '📄';
 
 /** How many entries per key — the counts of the filter list. */
 export function countBy<T>(items: readonly T[], keyFn: (item: T) => string): Map<string, number> {

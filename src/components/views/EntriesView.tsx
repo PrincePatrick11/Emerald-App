@@ -16,8 +16,8 @@ import { useListSelection } from '../../hooks/useListSelection';
 import { AUX_VIEWS } from '../../lib/modules';
 import { createEntryIn } from '../../lib/createItem';
 import { categoriesUsedBy, categoryLabel, hasUncategorized, lookupCategory } from '../../lib/categories';
-import { groupByCategory, UNCATEGORIZED_KEY } from '../../lib/groupBy';
-import { activeConditions, entryTagIds, matchesFilter, startViewOf, type LiveIds } from '../../lib/views';
+import { groupByCategory, UNCATEGORIZED_EMOJI } from '../../lib/groupBy';
+import { activeConditions, CATEGORY_CHIP, entryTagIds, matchesFilter, NO_CATEGORY_CHIP, startViewOf, TAG_CHIP, type LiveIds } from '../../lib/views';
 import { localIsoDay } from '../../lib/helpers';
 import type { ConditionTree } from '../../lib/blocks/valueConditions';
 import CollectionList, { useCollectionState } from './CollectionList';
@@ -27,11 +27,6 @@ import CardTags from '../ui/CardTags';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import type { ListExtraAction } from '../ui/ListPage';
 import type { Entry } from '../../types';
-
-/** The filter chip of entries without a category (or with one in the trash). */
-const NO_CATEGORY = `category:${UNCATEGORIZED_KEY}`;
-/** The glyph of "Uncategorized", as in the views and Tasks. */
-const NO_CATEGORY_EMOJI = '📄';
 
 /**
  * The rail view "Entries": every entry as a collection, to look after them —
@@ -160,18 +155,18 @@ export default function EntriesView() {
             label: t('filters.category'),
             chips: [
               ...usedCategories.map((c) => ({
-                value: `category:${c.id}`, label: categoryLabel(t, c), emoji: c.emoji,
+                value: CATEGORY_CHIP + c.id, label: categoryLabel(t, c), emoji: c.emoji,
                 test: (e: Entry) => e.category_id === c.id,
               })),
               ...(hasUncategorized(categories, entries) ? [{
-                value: NO_CATEGORY, label: t('categories.uncategorized'), emoji: NO_CATEGORY_EMOJI, test: isUncategorized,
+                value: NO_CATEGORY_CHIP, label: t('categories.uncategorized'), emoji: UNCATEGORIZED_EMOJI, test: isUncategorized,
               }] : []),
             ],
           },
           {
             label: t('filters.tags'),
             chips: usedTags.map((tag) => ({
-              value: `tag:${tag.id}`, label: tag.name,
+              value: TAG_CHIP + tag.id, label: tag.name,
               icon: <span className="block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: tag.color }} />,
               test: (e: Entry) => entryTagIds(e).includes(tag.id),
             })),
@@ -195,7 +190,7 @@ export default function EntriesView() {
           const cat = catById[group.key!];
           return (
             <CollapsibleGroupHeader
-              emoji={cat?.emoji ?? NO_CATEGORY_EMOJI}
+              emoji={cat?.emoji ?? UNCATEGORIZED_EMOJI}
               label={group.label}
               count={group.items.length}
               collapsed={isCollapsed(group.key!)}

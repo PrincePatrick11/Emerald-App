@@ -25,7 +25,10 @@ const initial = [savedView('a', 0), savedView('b', 1), savedView('c', 2)];
 
 beforeEach(() => {
   db.fail = false;
-  const write = async () => { if (db.fail) throw new Error('disk full'); };
+  const write = async () => {
+    if (db.fail) throw new Error('disk full');
+    return { rowsAffected: 1, lastInsertId: 0 };
+  };
   db.execute.mockImplementation(write);
   db.batch.mockImplementation(write);
   db.select.mockResolvedValue([{ max: 2 }]);
@@ -86,6 +89,12 @@ describe('the start view', () => {
     expect(starts).toEqual(['c']);
     // Then the old one can go.
     expect(await useViewStore.getState().deleteView('a')).toBe(true);
+  });
+
+  it('stays when the database refuses the delete', async () => {
+    db.execute.mockResolvedValueOnce({ rowsAffected: 0, lastInsertId: 0 });
+    expect(await useViewStore.getState().deleteView('b')).toBe(false);
+    expect(useViewStore.getState().savedViews.map((d) => d.id)).toContain('b');
   });
 
   it('stays where it was when the write fails', async () => {

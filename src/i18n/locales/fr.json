@@ -1045,11 +1045,8 @@
     "linkGone": "Supprimé",
     "linkGoneHint": "Supprimé ou dans la corbeille",
     "icon": "Icône",
-    "image": "Image",
     "symbol": "Symbole",
-    "chooseSymbol": "Choisir un symbole…",
     "emoji": "Emoji",
-    "chooseEmoji": "Choisir un emoji…",
     "coverImage": "Image de couverture",
     "change": "Modifier",
     "remove": "Supprimer",
@@ -1058,9 +1055,6 @@
     "linkEntry": "Lier une entrée …",
     "addTag": "Ajouter un tag …",
     "removeTag": "Retirer le tag",
-    "addIcon": "Ajouter une icône",
-    "changeIcon": "Changer l'icône",
-    "removeIcon": "Supprimer l'icône",
     "cropIcon": "Recadrer l'icône",
     "cropArea": "Zone de recadrage",
     "cropZoom": "Zoom",
@@ -2346,7 +2340,9 @@
     "trashed": "Une entrée mise à la corbeille",
     "trashed_other": "{{count}} entrées mises à la corbeille",
     "skippedEditing": "1 entrée en cours de modification ignorée",
-    "skippedEditing_other": "{{count}} entrées en cours de modification ignorées"
+    "skippedEditing_other": "{{count}} entrées en cours de modification ignorées",
+    "skippedLocked": "1 entrée verrouillée ignorée",
+    "skippedLocked_other": "{{count}} entrées verrouillées ignorées"
   },
   "dateField": {
     "choose": "Choisir une date",

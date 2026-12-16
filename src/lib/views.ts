@@ -110,7 +110,7 @@ export function newCollectionSection(id: string, collection: SectionCollection):
 export const TAG_CHIP = 'tag:';
 export const CATEGORY_CHIP = 'cat:';
 /** The chip of tasks without a category: names no category's ID. */
-const NO_CATEGORY_CHIP = CATEGORY_CHIP + UNCATEGORIZED_KEY;
+export const NO_CATEGORY_CHIP = CATEGORY_CHIP + UNCATEGORIZED_KEY;
 
 /** A collection section's chosen chips from JSON: strings only, each once. */
 function chipValues(value: unknown): string[] {
