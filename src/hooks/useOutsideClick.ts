@@ -20,6 +20,11 @@ interface UseOutsideClickOptions {
   capture?: boolean;
   /** Delay registration to skip the opening mousedown itself (ContextMenu). */
   delay?: number;
+  /**
+   * A selector for what counts as inside wherever it is: popups that a control
+   * inside the popover opens into `body` of their own (a `Dropdown` with `portal`).
+   */
+  inside?: string;
 }
 
 /**
@@ -35,18 +40,19 @@ export function useOutsideClick(
   opts: UseOutsideClickOptions,
 ): void {
   const { escape = false, capture = false, delay } = opts;
-  const stateRef = useRef({ refs: opts.refs, onDismiss });
+  const stateRef = useRef<{ refs: RefObject<HTMLElement | null>[]; onDismiss: () => void; inside?: string }>({ refs: opts.refs, onDismiss, inside: opts.inside });
   // Deliberate ref latching during render (the same pattern as useEntryEditor):
   // the handlers stay current without changing inline closures re-registering
   // the listeners. At worst, a discarded render latches a closure that the
   // commit overwrites right afterwards.
-  stateRef.current = { refs: opts.refs, onDismiss };
+  stateRef.current = { refs: opts.refs, onDismiss, inside: opts.inside };
 
   useEffect(() => {
     if (!active) return;
     const onMouse = (e: MouseEvent) => {
       const target = e.target as Node;
       if (stateRef.current.refs.some((r) => r.current?.contains(target))) return;
+      if (stateRef.current.inside && target instanceof Element && target.closest(stateRef.current.inside)) return;
       stateRef.current.onDismiss();
     };
     const escCapture = escape === 'capture';

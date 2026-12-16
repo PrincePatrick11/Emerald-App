@@ -46,6 +46,13 @@ interface Props {
   draft?: LibraryPageDraft;
   /** The read view; the title is then a heading and the head carries "Edit". */
   read?: LibraryPageRead;
+  /**
+   * A page that saves every change at once (a view) passes neither `draft`
+   * nor `read`, and its own buttons here (Open, a ⋯ menu).
+   */
+  actions?: ReactNode;
+  /** Left of the title, e.g. the page's icon in a frame. */
+  titleIcon?: ReactNode;
   /** The sections of the floating properties window, one icon each in the strip of a narrow area. */
   sections: PropertiesSectionDef[];
   /** The scrolling body of the page. */
@@ -54,7 +61,7 @@ interface Props {
 
 /**
  * The frame of the library pages: a custom block, a template, a
- * language of the lexicon. Built like `EntryDetailFrame`: the name
+ * language of the lexicon, a view. Built like `EntryDetailFrame`: the name
  * as title, above it back link, status and the actions, below it the
  * scrolling body, and beside it the floating properties window
  * (`PropertiesFrame`) with the sections the page passes.
@@ -62,13 +69,14 @@ interface Props {
  * Which actions are there is up to the page: draft pages pass in
  * `draft` and get Done/Delete/Cancel along with their status; a page with
  * a read view (a language) passes `read` there and gets "Edit", like an
- * entry. The frame itself (back link, title, scrolling, the window) is
- * the same for both. Title and body stand in the entry page's column
+ * entry; a page that saves every change at once (a view) passes neither
+ * and brings its own buttons in `actions`, its icon in `titleIcon`. The
+ * frame itself (back link, title, scrolling, the window) is the same for all. Title and body stand in the entry page's column
  * (`.entry-column`), so the setting "Readable line length" applies here too.
  */
 export default function LibraryPageFrame({
   backLabel, onBack, name, nameLabel, namePlaceholder, onNameChange,
-  draft, read, sections, children,
+  draft, read, actions, titleIcon, sections, children,
 }: Props) {
   const { t } = useTranslation();
 
@@ -86,12 +94,18 @@ export default function LibraryPageFrame({
             : showUnsaved
               ? <EntryStatus tone="warning">{t('editor.unsaved')}</EntryStatus>
               : <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus>}
-          actions={draft
-            ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
-            : read && <EditButton onEdit={read.onEdit} />}
+          actions={(
+            <>
+              {actions}
+              {draft
+                ? <EditActionButtons onDone={draft.onDone} onDelete={draft.onDelete} onCancel={draft.onCancel} busy={draft.busy} />
+                : read && <EditButton onEdit={read.onEdit} />}
+            </>
+          )}
         />
 
-        <div className="page-inset entry-column pt-4 pb-4 flex-shrink-0">
+        <div className={`page-inset entry-column pt-4 pb-4 flex-shrink-0${titleIcon ? ' flex items-center gap-3' : ''}`}>
+          {titleIcon}
           {read ? (
             <h1 className={ENTRY_TITLE_HEADING_CLASSES}>{name.trim() || namePlaceholder}</h1>
           ) : (

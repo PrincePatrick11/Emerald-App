@@ -1,6 +1,6 @@
 ---
 name: emerald-app-control
-description: Drives the Emerald Tauri/journal app through the emerald-devtools MCP server. Covers the rail with its views (All entries, Journal, Practice, Knowledge, own ones), the collections (Templates, Blocks, Symbols, Images, Categories, Tags), Tasks, Lexicon, Trash, the start page with every setting, the one entry page, theme and language switching, and what to do when a native message stops the page.
+description: Drives the Emerald Tauri/journal app through the emerald-devtools MCP server. Covers the rail with its views (All entries, Journal, Practice, Knowledge, own ones — all ordinary, one of them the start view), the collections (Views, Templates, Blocks, Symbols, Images, Categories, Tags), Tasks, Lexicon, Trash, the start page with every setting, the one entry page, theme and language switching, and what to do when a native message stops the page.
 version: 1.0.0
 platforms: [windows, macos, linux]
 metadata:
@@ -189,10 +189,11 @@ Top to bottom the rail holds:
 
 | Target | Icon class | Kind |
 | --- | --- | --- |
-| Create new | `lucide-plus` | opens the "Create new" modal: a search field (focused; typing filters, Enter takes the first tile left), then one group per view in rail order with a tile per category ("All entries": "Uncategorized"), "More categories", and "Collections" (Task, Category, Tag, Template, Block, Language, Image, View). Tiles are `.create-item-tile`, headings `.create-item-group`; pick a tile by its icon (`.create-item-tile:has(.lucide-tag)`) or its emoji, not by text |
-| All entries | `lucide-layout-list` | view, `[data-view-id="all"]` |
-| Journal / Practice / Knowledge | `lucide-book-open` / `lucide-wand-sparkles` / `lucide-library` | views, `[data-view-id="journal"]` etc. |
-| own views | any (default `lucide-layout-dashboard`) | views, placed after Knowledge |
+| Create new | `lucide-plus` | opens the "Create new" modal: a search field (focused; typing filters, Enter takes the first tile left), then one group per view in rail order with a tile per category (a view without rules: "Uncategorized"), "More categories", and "Collections" (Task, Category, Tag, Template, Block, Language, Image, View). Tiles are `.create-item-tile`, headings `.create-item-group`; pick a tile by its icon (`.create-item-tile:has(.lucide-tag)`) or its emoji, not by text |
+| Views | `lucide-layout-grid` | collection of every view; a row opens the view's page (section card, properties) |
+| Entries | `lucide-files` | collection of every entry; "Select" (or Ctrl- or Shift-click) shows tick boxes and the bulk actions: category, tags, select all, move to trash |
+| All entries / Journal / Practice / Knowledge | `lucide-layout-list` / `lucide-book-open` / `lucide-wand-sparkles` / `lucide-library` | views marked "In the rail"; `data-view-id` is a UUID, so select by icon |
+| own views | any (default `lucide-layout-dashboard`) | views with "In the rail" on, in their order |
 | Tasks | `lucide-square-check-big` | list of tasks |
 | Lexicon | `lucide-languages` | collection |
 | Templates | `lucide-copy-plus` | collection |
@@ -206,9 +207,9 @@ Top to bottom the rail holds:
 
 `:has()` is supported by WebView2 — verified against the running build.
 
-Every view button also carries `data-view-id` — the only stable handle for a user-made view, whose icon can be anything. A built-in given its own icon loses its lucide class (renaming keeps it); the attribute stays. The active rail button has the class `active` (and `[active]` in `snapshot`).
+Every view button also carries `data-view-id` — the only stable handle for a user-made view, whose icon can be anything. A view given another icon loses its lucide class (renaming keeps it); the attribute stays, but it is a UUID that differs per vault. The active rail button has the class `active` (and `[active]` in `snapshot`).
 
-**`.sidebar-item` is not navigation.** It denotes the rows of the *left* list (the view switched at its top — All entries by default, every entry and task of the vault). View and collection items in the main area are `.panel-interactive`.
+**`.sidebar-item` is not navigation.** It denotes the rows of the *left* list (the view switched at its top — the start view by default; a view without rules lists every entry and task of the vault). View and collection items in the main area are `.panel-interactive`.
 
 **Collections** (Templates, Building blocks, Symbols, Images, Categories, Tags, Lexicon) share one layout: heading `h1.entry-view-title`, search `input.list-toolbar-input`, items as `.panel-interactive` (Images: `.image-tile`), and in the list's head (`.view-header`) the primary button (`button.view-header-primary`: "New template", "New building block", "Add images", "New category", "New language") and the Display, Sort and Filter buttons (`button.view-header-button`, each opening a `.view-header-menu` portalled to the body: layout toggle List / Cards / Timeline, sort rows as `menuitemradio`, `.filter-row` chips for tags or categories). Find a head button by its lucide icon (`.lucide-panels-top-left`, `.lucide-arrow-up-down`, `.lucide-filter`) — its label is translated and hidden in narrow areas.
 
@@ -219,7 +220,7 @@ Every view button also carries `data-view-id` — the only stable handle for a u
 ### Create an entry
 ```js
 // 1. Open a view, press "New entry"
-await mcp.call_tool("click", { selector: '.left-sidebar-rail [data-view-id="journal"]' });
+await mcp.call_tool("click", { selector: '.left-sidebar-rail button:has(.lucide-book-open)' });
 await mcp.call_tool("click", { selector: "main .view-header-primary" });   // the view's "New entry"
 // The entry exists at once (it is already in the left list as "Untitled Entry") and is open in
 // edit mode: title input, editor toolbar, .ProseMirror, a "+ Add building block" button.

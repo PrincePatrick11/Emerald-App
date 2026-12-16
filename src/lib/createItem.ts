@@ -8,12 +8,13 @@ import { useTemplateStore } from '../store/templateStore';
 import { useUIStore } from '../store/uiStore';
 import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
-import { viewById, useViewStore } from '../store/viewStore';
-import { entryView } from '../store/entryViews';
+import { viewById, viewOrStart, useViewStore } from '../store/viewStore';
+import { entryView, valueCatalogOf } from '../store/entryViews';
 import type { ActiveView } from '../types';
 import type { CreatableViewId } from './modules';
-import { filterCanMatch, firstCategoryOf, firstTagOf } from './views';
+import { entrySections, filterCanMatch, firstCategoryOf, firstTagOf, mainSection, showsEverything, startViewOf } from './views';
 import { useTagStore } from '../store/tagStore';
+import { localIsoDay } from './helpers';
 
 /**
  * The collection view that should open its own "New" — the category dialog,
@@ -43,42 +44,58 @@ function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images' | 'symb
  * Where a new entry opens: for editing — unless its template brought a block
  * that locks the entry (a loaded sigil), which can only be read until it is lifted.
  */
-function newEntryView(savedView: string, entry: { id: string; content: string; created_at: string }): ActiveView {
+function newEntryView(savedView: string | undefined, entry: { id: string; content: string; created_at: string }): ActiveView {
   return entryBlockSummary(entry).effects.lockEntry
     ? entryView(entry.id, savedView, 'view')
     : { ...entryView(entry.id, savedView, 'edit'), isNew: true };
 }
 
-/**
- * The category a new entry created in a view starts in: the first one
- * of the view's filter that is live — the Journal for the journal.
- * `null` if there is none (the view filters by no category, or is gone).
- * The built-ins' IDs are their keys, so `'journal'` works as well.
- */
-export function startCategoryOf(viewId: string): string | null {
-  const live = new Set(useCategoryStore.getState().categories.map((c) => c.id));
-  return firstCategoryOf(viewById(useViewStore.getState().savedViews, viewId), live);
+/** The entries section a new entry is made for: `sectionId`'s, else the view's first. */
+function startSectionOf(viewId: string | undefined, sectionId?: string) {
+  const savedView = viewOrStart(useViewStore.getState().savedViews, viewId);
+  if (!savedView) return undefined;
+  return (sectionId && entrySections(savedView).find((section) => section.id === sectionId)) || mainSection(savedView);
 }
 
-/** The tags a new entry created in a view starts with: the first live one of its filter. */
-export function startTagsOf(viewId: string): string[] {
+/**
+ * The category a new entry created in a view starts in: the first one
+ * of the view's filter that is live — the Journal for the journal. On a page
+ * of several sections, of the section it is made in (`sectionId`).
+ * `null` if there is none (the view filters by no category, or is gone).
+ */
+export function startCategoryOf(viewId: string | undefined, sectionId?: string): string | null {
+  const live = new Set(useCategoryStore.getState().categories.map((c) => c.id));
+  return firstCategoryOf(startSectionOf(viewId, sectionId), live);
+}
+
+/** The tags a new entry created in a view starts with: the first live one of its (section's) filter. */
+export function startTagsOf(viewId: string | undefined, sectionId?: string): string[] {
   const live = new Set(useTagStore.getState().tags.map((t) => t.id));
-  const tag = firstTagOf(viewById(useViewStore.getState().savedViews, viewId), live);
+  const tag = firstTagOf(startSectionOf(viewId, sectionId), live);
   return tag ? [tag] : [];
 }
 
 /**
  * The view a new entry made in `viewId` opens in: that one — unless its
- * filter names only categories or tags that are gone. Such a view shows
- * nothing, so the entry would not appear in it: it opens in "All entries".
+ * filter names only categories or tags that are gone, or a block value no
+ * longer offered (`filterCanMatch`). Such a view shows
+ * nothing, so the entry would not appear in it: it opens in a view that
+ * shows every entry — the start view if it does, else the first such.
  */
-export function viewShowing(viewId: string): string {
-  const savedView = viewById(useViewStore.getState().savedViews, viewId);
+export function viewShowing(viewId: string): string | undefined {
+  const { savedViews } = useViewStore.getState();
+  const savedView = viewById(savedViews, viewId);
+  const { offers } = valueCatalogOf(useBlockDefinitionStore.getState().definitions);
   const live = {
     categories: new Set(useCategoryStore.getState().categories.map((c) => c.id)),
     tags: new Set(useTagStore.getState().tags.map((tag) => tag.id)),
+    values: { offers, today: localIsoDay() },
   };
-  return !savedView || filterCanMatch(savedView.filter, live) ? viewId : 'all';
+  // A page of several sections shows the entry if one of them does.
+  if (!savedView || entrySections(savedView).some((section) => filterCanMatch(section.filter, live))) return viewId;
+  const start = startViewOf(savedViews);
+  if (start && showsEverything(mainSection(start), offers)) return start.id;
+  return savedViews.find((d) => showsEverything(mainSection(d), offers))?.id ?? start?.id;
 }
 
 /**
@@ -86,10 +103,10 @@ export function viewShowing(viewId: string): string {
  * in its first category, and with the first tag of its filter. It opens on the
  * entry page inside that view (`viewShowing`).
  */
-async function createInView(viewId: string, categoryId?: string): Promise<ActiveView> {
+async function createInView(viewId: string, categoryId?: string, sectionId?: string): Promise<ActiveView> {
   const entry = await useEntryStore.getState().createEntry({
-    categoryId: categoryId ?? startCategoryOf(viewId),
-    tagIds: startTagsOf(viewId),
+    categoryId: categoryId ?? startCategoryOf(viewId, sectionId),
+    tagIds: startTagsOf(viewId, sectionId),
   });
   return newEntryView(viewShowing(viewId), entry);
 }
@@ -132,10 +149,10 @@ export async function createItem(view: CreatableViewId, options: { categoryId?: 
   setAreaView(areaId, target, { focus: true });
 }
 
-/** "New entry" in a view: the rail's plus, its own button and its category headers' "+". */
-export async function createEntryIn(viewId: string, options: { categoryId?: string; areaId?: string } = {}): Promise<void> {
+/** "New entry" in a view: the rail's plus, its own button, its category headers' and its sections' "+". */
+export async function createEntryIn(viewId: string, options: { categoryId?: string; sectionId?: string; areaId?: string } = {}): Promise<void> {
   const areaId = options.areaId ?? getFocusedArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
-  const target = await createInView(viewId, options.categoryId);
+  const target = await createInView(viewId, options.categoryId, options.sectionId);
   setAreaView(areaId, target, { focus: true });
 }

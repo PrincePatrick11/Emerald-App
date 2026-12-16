@@ -16,7 +16,7 @@ export const numberFieldKind: FieldKindDef = {
   isEmpty: ({ stored }) => typeof stored !== 'number',
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],
-  sortable: true,
+  filter: { kind: 'number', sortable: true, value: ({ stored }) => ({ kind: 'number', value: stored as number }) },
   fallbackHtml: ({ stored }) => String(stored),
   value: ({ stored }) => ({ kind: 'number', value: stored as number }),
   prefill: plainPrefill(parseNumber),

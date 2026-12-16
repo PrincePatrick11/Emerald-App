@@ -3,7 +3,8 @@ import { create } from 'zustand';
 export interface UndoAction {
   id: string;
   description: string;
-  undo: () => Promise<void>;
+  /** Without it the notice only tells (a bulk action that changed nothing, all left out). */
+  undo?: () => Promise<void>;
 }
 
 /**
@@ -26,7 +27,7 @@ export const useUndoStore = create<UndoState>((set, get) => ({
     const { active } = get();
     if (!active) return;
     set({ active: null });
-    await active.undo();
+    await active.undo?.();
   },
 
   /** Also on vault switch: the action restores rows by ID in the currently open DB. */

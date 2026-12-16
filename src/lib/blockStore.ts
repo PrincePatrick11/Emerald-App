@@ -3,6 +3,7 @@ import { blockSectionHtml, isPlainTextBlock, parseBlocks, serializeBlocks } from
 import { blockRefs, blockTagsOf } from './blocks/blockRefs';
 import { fromBlockRow, toBlockRow, type StoredBlockRow } from './blocks/blockRows';
 import { remapBlock } from './blocks/blockRemap';
+import { blockReadState } from './blocks/blockTypes';
 import { isPositionKey, positionsFor } from './blocks/position';
 import { STORED_REF_KINDS } from './blocks/toolkit';
 import type { BlockInstance } from './blocks/types';
@@ -58,7 +59,10 @@ const savedByOwner = new Map<string, SavedBlocks>();
  * (`replaceOwnerBlocks`) is the case this guards against: a save planned
  * against the state before it would otherwise be remembered as what the rows
  * hold, and later saves would never delete the blocks only the other write
- * added. Today only seeds write that way, for owners nothing has saved yet.
+ * added. Seeds write that way, for owners nothing has saved yet; a tag merge
+ * (`retagBlocks`) and a definition's switch taken into its copies
+ * (`rewriteBlocksOfType`) do for any owner and forget its saved state
+ * (`forgetSaved`).
  */
 const generations = new Map<string, number>();
 
@@ -364,6 +368,22 @@ export function copyBlockStatements(owner: BlockOwner, copies: readonly CopiedBl
 
 /* ---------------- Tags the blocks give ---------------- */
 
+/** The owner of a block row. */
+const ownerOfRow = (row: { entry_id: string | null; template_id: string | null }): BlockOwner =>
+  (row.entry_id ? { kind: 'entry', id: row.entry_id } : { kind: 'template', id: row.template_id! });
+
+/**
+ * After a write outside the stores' save queue: a save planned before it must
+ * not be remembered as what the rows hold (`committer`), so the owners' next
+ * save reads the rows again.
+ */
+function forgetSaved(owners: Iterable<string>): void {
+  for (const key of owners) {
+    savedByOwner.delete(key);
+    generations.set(key, (generations.get(key) ?? 0) + 1);
+  }
+}
+
 /**
  * One tag merging into another (`replaceTagId`): every block that gives
  * `from` gives `to` instead — its data rewritten by its type's own account of
@@ -380,19 +400,55 @@ export async function retagBlocks(db: Database, from: string, to: string): Promi
   const owners = new Map<string, BlockOwner>();
   const statements: Statement[] = [];
   for (const row of rows) {
-    const owner: BlockOwner = row.entry_id ? { kind: 'entry', id: row.entry_id } : { kind: 'template', id: row.template_id! };
+    const owner = ownerOfRow(row);
     const block = remapBlock(fromBlockRow(row), { tags: (id) => (id === from ? to : undefined) });
     statements.push(...blockStatements(owner, block, row.position, row.updated_at));
     owners.set(ownerKey(owner), owner);
   }
   if (statements.length) await db.batch(statements);
-  // A write outside the stores' save queue: a save planned before it must not
-  // be remembered as what the rows hold (`committer`).
-  for (const key of owners.keys()) {
-    savedByOwner.delete(key);
-    generations.set(key, (generations.get(key) ?? 0) + 1);
-  }
+  forgetSaved(owners.keys());
   return [...owners.values()];
+}
+
+/**
+ * Every readable block of `type` that `rewrite` changes (`null`: leave it),
+ * written back in place — position kept, stamped `now` — with its references;
+ * with `dryRun` only counted. A block this version cannot read (`newer`,
+ * `broken`) is never rewritten: it would lose what it does not know. `skip`
+ * leaves an owner's blocks alone (one being edited) and counts them apart.
+ * Like `retagBlocks` a write outside the stores' save queue (`forgetSaved`).
+ */
+export async function rewriteBlocksOfType(
+  db: Database,
+  type: string,
+  rewrite: (block: BlockInstance) => BlockInstance | null,
+  { now, dryRun = false, skip }: { now?: string; dryRun?: boolean; skip?: (owner: BlockOwner) => boolean },
+): Promise<{ blocks: number; skipped: number; owners: BlockOwner[] }> {
+  const rows = await db.select<(ReadRow & { entry_id: string | null; template_id: string | null })[]>(
+    `SELECT ${ROW_COLUMNS}, entry_id, template_id, '' AS owner FROM blocks WHERE type = $1`,
+    [type],
+  );
+  const owners = new Map<string, BlockOwner>();
+  const statements: Statement[] = [];
+  let blocks = 0;
+  let skipped = 0;
+  for (const row of rows) {
+    const block = fromBlockRow(row);
+    if (blockReadState(block) !== 'readable') continue;
+    const next = rewrite(block);
+    if (!next) continue;
+    const owner = ownerOfRow(row);
+    if (skip?.(owner)) {
+      skipped++;
+      continue;
+    }
+    blocks++;
+    owners.set(ownerKey(owner), owner);
+    if (!dryRun) statements.push(...blockStatements(owner, next, row.position, now ?? new Date().toISOString()));
+  }
+  if (statements.length) await db.batch(statements);
+  if (!dryRun) forgetSaved(owners.keys());
+  return { blocks, skipped, owners: [...owners.values()] };
 }
 
 /** Tags deleted for good: the blocks that give them give them no more — their references go (the blocks keep the IDs, which name no tag now). */

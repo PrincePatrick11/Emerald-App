@@ -1,9 +1,9 @@
 import { Orbit } from 'lucide-react';
-import type { CelestialBody } from '../../astro';
+import { ZODIAC_SIGNS, type CelestialBody } from '../../astro';
 import {
-  ASTRO_BLOCK_TYPE, ASTRO_DISPLAY, ASTRO_SETTINGS, astroBlockLabelKey, astroRows, createAstroBlock, type AstroRow,
+  ASTRO_BLOCK_TYPE, ASTRO_DISPLAY, ASTRO_SETTINGS, astroBlockLabelKey, astroRows, bodyLabelKey, createAstroBlock, signLabelKey, type AstroRow,
 } from '../astro';
-import type { BlockContext, BlockTypeDef } from '../blockType';
+import type { BlockContext, BlockTypeDef, BlockValueOffer } from '../blockType';
 import { isBlockDataBroken } from '../blockJson';
 import { blockTypeTextKey } from '../toolkit';
 import type { BlockInstance } from '../types';
@@ -21,13 +21,22 @@ const LIGHTS: readonly CelestialBody[] = ['sun', 'moon'];
 
 const valueKey = (body: CelestialBody) => `astro.${body}`;
 
+/** The sign of each light, a choice of the twelve; no order to sort by. */
+const LIGHT_OFFERS: readonly BlockValueOffer[] = LIGHTS.map((body) => ({
+  key: valueKey(body),
+  labelKey: bodyLabelKey(body),
+  kind: 'choice',
+  options: ZODIAC_SIGNS.map((sign) => ({ id: sign, labelKey: signLabelKey(sign) })),
+  sortable: false,
+}));
+
 /** The type's marker in the raw content — the cheap pre-check of lists. */
 const mayHold = (content: string) => content.includes(ASTRO_BLOCK_TYPE);
 
-type LightRow = AstroRow & { key: CelestialBody; signValue: NonNullable<AstroRow['signValue']> };
+type LightRow = AstroRow & { key: CelestialBody; signValue: NonNullable<AstroRow['signValue']>; sign: NonNullable<AstroRow['sign']> };
 
 function lightRows(block: BlockInstance, ctx: BlockContext): LightRow[] {
-  return (astroRows(block, ctx) ?? []).filter((row): row is LightRow => (LIGHTS as readonly string[]).includes(row.key) && row.signValue !== null);
+  return (astroRows(block, ctx) ?? []).filter((row): row is LightRow => (LIGHTS as readonly string[]).includes(row.key) && row.signValue !== null && row.sign !== null);
 }
 
 export const astroBlockType: BlockTypeDef = {
@@ -60,10 +69,9 @@ export const astroBlockType: BlockTypeDef = {
     overridable: { icon: true, cover: true },
   },
   values: {
+    offers: LIGHT_OFFERS,
     mayContribute: mayHold,
-    read: (block, ctx) => lightRows(block, ctx).map((row) => ({
-      key: valueKey(row.key), labelKey: row.labelKey, value: row.signValue, filter: true, sort: false,
-    })),
+    read: (block, ctx) => lightRows(block, ctx).map((row) => ({ key: valueKey(row.key), value: { kind: 'choice', option: row.sign } })),
   },
   export: (block, ctx) => (astroRows(block, ctx) ?? []).map((row) => ({ kind: 'row', labelKey: row.labelKey, value: row.value })),
 };

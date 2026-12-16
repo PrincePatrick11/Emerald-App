@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from 'react';
+import { Fragment, useState, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
@@ -19,6 +19,14 @@ export interface DropdownOption<T extends string> {
   title?: string;
   /** Quiet text at the row's right end, after the label (SettingRow: today's date in that format). */
   hint?: string;
+  /**
+   * The heading of the group the option is in: a heading opens each run of
+   * options with the same group, a line parts it from the run before
+   * (the conditions of a view: values by block; its sort: entry, blocks).
+   */
+  group?: string;
+  /** What tells groups apart where two share a heading (two blocks of one name); the heading by default. */
+  groupKey?: string;
 }
 
 interface Props<T extends string> {
@@ -37,15 +45,18 @@ interface Props<T extends string> {
   portal?: boolean;
   /** Replaces the default chip trigger (EmojiPicker convention: the popover is unified, the trigger is not). */
   trigger?: (args: { open: boolean; toggle: () => void; selectedLabel: string }) => ReactNode;
+  /** A longer menu before it scrolls (a grouped list: the values of all blocks). */
+  tall?: boolean;
   /** Classes of the wrapper around the trigger, e.g. to let it fill a row. */
   className?: string;
 }
 
-/** Space below which the menu opens upwards instead of being clipped at the bottom. */
+/** Space below which the menu opens upwards instead of being clipped at the bottom — its height at most. */
 const MENU_MAX_HEIGHT = 240;
+const TALL_MENU_MAX_HEIGHT = 384;
 
 export default function Dropdown<T extends string>({
-  label, value, options, onChange, align = 'left', portal = false, trigger, className,
+  label, value, options, onChange, align = 'left', portal = false, trigger, tall = false, className,
 }: Props<T>) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -61,7 +72,7 @@ export default function Dropdown<T extends string>({
     if (!open || !portal || !wrapRef.current) return;
     const r = wrapRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - r.bottom;
-    const openUp = spaceBelow < MENU_MAX_HEIGHT && r.top > spaceBelow;
+    const openUp = spaceBelow < (tall ? TALL_MENU_MAX_HEIGHT : MENU_MAX_HEIGHT) && r.top > spaceBelow;
     setPortalPos({
       position: 'fixed',
       zIndex: 9999,
@@ -73,33 +84,38 @@ export default function Dropdown<T extends string>({
         ? { right: window.innerWidth - r.right }
         : { left: r.left }),
     });
-  }, [open, portal, align]);
+  }, [open, portal, align, tall]);
 
   const toggle = () => setOpen((o) => !o);
 
   const menu = (
     <div
       ref={menuRef}
-      className={`list-toolbar-menu ${portal ? '' : `absolute top-full ${align === 'right' ? 'right-0' : 'left-0'} mt-1 z-50`} rounded-lg py-1 min-w-[130px] max-h-60 overflow-y-auto`}
+      className={`list-toolbar-menu ${portal ? '' : `absolute top-full ${align === 'right' ? 'right-0' : 'left-0'} mt-1 z-50`} rounded-lg py-1 min-w-[130px] ${tall ? 'max-h-96' : 'max-h-60'} overflow-y-auto`}
       style={portal ? (portalPos ?? { position: 'fixed', visibility: 'hidden' }) : undefined}
     >
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => { onChange(o.value); setOpen(false); }}
-          disabled={o.disabled}
-          title={o.title}
-          className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-            value === o.value
-              ? 'list-toolbar-option-active'
-              : 'list-toolbar-option-idle'
-          } ${o.className ?? ''}`}
-        >
-          {o.emoji && <span>{o.emoji}</span>}
-          {o.icon}
-          {o.label}
-          {o.hint && <span className="ml-auto pl-4 text-subtle tabular-nums">{o.hint}</span>}
-        </button>
+      {options.map((o, i) => (
+        <Fragment key={o.value}>
+          {o.group !== undefined && (o.groupKey ?? o.group) !== (options[i - 1]?.groupKey ?? options[i - 1]?.group) && (
+            <div className={`context-menu-label ${i > 0 ? 'dropdown-group--next' : ''}`} aria-hidden>{o.group}</div>
+          )}
+          <button
+            type="button"
+            onClick={() => { onChange(o.value); setOpen(false); }}
+            disabled={o.disabled}
+            title={o.title}
+            className={`w-full text-left flex items-center gap-2.5 px-3 py-2 text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+              value === o.value
+                ? 'list-toolbar-option-active'
+                : 'list-toolbar-option-idle'
+            } ${o.className ?? ''}`}
+          >
+            {o.emoji && <span>{o.emoji}</span>}
+            {o.icon}
+            {o.label}
+            {o.hint && <span className="ml-auto pl-4 text-subtle tabular-nums">{o.hint}</span>}
+          </button>
+        </Fragment>
       ))}
     </div>
   );

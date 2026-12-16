@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { getDb, nextEntryNumber } from '../lib/db';
 import { generateId, nowIso } from '../lib/helpers';
 import { needsWrite, stampFor, type WriteOptions } from '../lib/stamp';
-import { ENTRY_NUMBER_KEY, serialKey, serialized } from '../lib/serialize';
+import { ENTRY_NUMBER_KEY, serialKey, serialized, serializedAll } from '../lib/serialize';
 import { fromRow, type DbRow } from '../lib/row';
 import type { Entry } from '../types';
 import i18n from '../i18n';
@@ -48,9 +48,29 @@ interface EntryState {
   duplicateEntry: (id: string) => Promise<Entry | undefined>;
   updateEntry: (id: string, patch: Partial<Entry>, options?: WriteOptions) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
+  /**
+   * Category and tags of many entries in one transaction — all or none.
+   * `plan` says what changes for each entry, read inside the write's turn
+   * (every earlier write to them is in), or `null` for none; one that changes
+   * nothing is left alone. Returns, for each entry written, what it was
+   * before — category or tags as `plan` named them, and the old stamp — for
+   * an Undo to pass back in.
+   */
+  updateEntries: (ids: readonly string[], plan: (entry: Entry) => EntryBulkPatch | null) => Promise<Map<string, EntryBulkPatch>>;
+  /** Many entries into the trash in one transaction. */
+  deleteEntries: (ids: readonly string[]) => Promise<void>;
   restoreEntry: (id: string) => Promise<void>;
+  /** Many entries back from the trash, in one transaction. */
+  restoreEntries: (ids: readonly string[]) => Promise<void>;
   permanentlyDeleteEntry: (id: string) => Promise<void>;
   getEntry: (id: string) => Entry | undefined;
+}
+
+/** What `updateEntries` changes on one entry; `touch` as in `updateEntry` (Undo passes the old stamp). */
+export interface EntryBulkPatch {
+  category_id?: string | null;
+  tags?: string[];
+  touch?: WriteOptions['touch'];
 }
 
 const byCreatedDesc = (a: Entry, b: Entry) => b.created_at.localeCompare(a.created_at);
@@ -323,27 +343,71 @@ export const useEntryStore = create<EntryState>((set, get) => ({
     set((s) => ({ entries: withEntry(s.entries, id, () => merged) }));
   }),
 
-  deleteEntry: async (id) => {
+  deleteEntry: (id) => get().deleteEntries([id]),
+
+  // Serialized under every entry's key at once: `plan` sees each earlier write.
+  updateEntries: (ids, plan) => serializedAll(ids.map((id) => serialKey('entry', id)), async () => {
+    const wanted = new Set(ids);
+    const written = new Map<string, Pick<Entry, 'category_id' | 'tags' | 'updated_at'>>();
+    const before = new Map<string, EntryBulkPatch>();
+    const statements: [string, unknown[]][] = [];
+    for (const entry of get().entries) {
+      if (!wanted.has(entry.id)) continue;
+      const change = plan(entry);
+      if (!change) continue;
+      const { touch, ...patch } = change;
+      if (!needsWrite(entry, patch, touch)) continue;
+      const next = { ...entry, ...patch, updated_at: stampFor(entry.updated_at, touch) };
+      written.set(entry.id, { category_id: next.category_id, tags: next.tags, updated_at: next.updated_at });
+      before.set(entry.id, {
+        ...('category_id' in patch ? { category_id: entry.category_id } : {}),
+        ...('tags' in patch ? { tags: entry.tags } : {}),
+        touch: entry.updated_at,
+      });
+      statements.push(['UPDATE entries SET category_id=$1, updated_at=$2 WHERE id=$3', [next.category_id, next.updated_at, entry.id]]);
+      if (patch.tags !== undefined) statements.push(...tagStatements('entry', entry.id, next.tags));
+    }
+    if (!statements.length) return before;
     const db = await getDb();
-    await db.execute('UPDATE entries SET deleted_at=$1 WHERE id=$2', [nowIso(), id]);
-    set((s) => ({ entries: s.entries.filter((e) => e.id !== id) }));
+    await db.batch(statements);
+    // Only these fields onto the entry as it is now: its content may have
+    // finished loading meanwhile.
+    set((s) => ({ entries: s.entries.map((e) => { const w = written.get(e.id); return w ? { ...e, ...w } : e; }) }));
+    return before;
+  }),
+
+  deleteEntries: async (ids) => {
+    if (!ids.length) return;
+    const db = await getDb();
+    const now = nowIso();
+    await db.batch(ids.map((id) => ['UPDATE entries SET deleted_at=$1 WHERE id=$2', [now, id]] as [string, unknown[]]));
+    const gone = new Set(ids);
+    set((s) => ({ entries: s.entries.filter((e) => !gone.has(e.id)) }));
   },
 
-  restoreEntry: async (id) => {
+  restoreEntry: (id) => get().restoreEntries([id]),
+
+  restoreEntries: async (ids) => {
+    if (!ids.length) return;
     const db = await getDb();
-    await db.execute('UPDATE entries SET deleted_at=NULL WHERE id=$1', [id]);
-    // Only this row, sorted in as on load.
-    const rows = await db.select<DbRow[]>(`SELECT ${LIST_COLUMNS} FROM entries WHERE id = $1`, [id]);
-    if (!rows[0]) return;
-    const entry = {
-      ...fromRow.entry({ ...rows[0], tags: await readTags(db, 'entry', id) }),
-      block_tags: (await readBlockTags(db, [id])).get(id) ?? [],
-      content: await selectContent(id),
-    };
+    await db.batch(ids.map((id) => ['UPDATE entries SET deleted_at=NULL WHERE id=$1', [id]] as [string, unknown[]]));
+    // Only these rows, sorted in as on load.
+    const restored: Entry[] = [];
+    const blockTags = await readBlockTags(db, ids);
+    for (const id of ids) {
+      const rows = await db.select<DbRow[]>(`SELECT ${LIST_COLUMNS} FROM entries WHERE id = $1`, [id]);
+      if (!rows[0]) continue;
+      restored.push({
+        ...fromRow.entry({ ...rows[0], tags: await readTags(db, 'entry', id) }),
+        block_tags: blockTags.get(id) ?? [],
+        content: await selectContent(id),
+      });
+    }
+    const back = new Set(restored.map((e) => e.id));
     set((s) => ({
-      entries: [...s.entries.filter((e) => e.id !== id), entry].sort(byCreatedDesc),
-      // The full row is here — even if the second stage is still running.
-      pendingContent: s.pendingContent && withoutIds(s.pendingContent, [id]),
+      entries: [...s.entries.filter((e) => !back.has(e.id)), ...restored].sort(byCreatedDesc),
+      // The full rows are here — even if the second stage is still running.
+      pendingContent: s.pendingContent && withoutIds(s.pendingContent, back),
     }));
   },
 

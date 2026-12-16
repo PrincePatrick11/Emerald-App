@@ -68,3 +68,19 @@ export function serialized<T>(key: string, task: () => Promise<T>): Promise<T> {
   });
   return run;
 }
+
+/**
+ * `task` once it holds every key — a write over many entries at once
+ * (`updateEntries`). It takes its place in every key's queue at once, in
+ * call order, and holds them all until it is done: its snapshot sees every
+ * earlier write, and a later one waits for it. No deadlock: places are taken
+ * synchronously, so two such calls queue in the same order on every key.
+ */
+export function serializedAll<T>(keys: readonly string[], task: () => Promise<T>): Promise<T> {
+  let release!: () => void;
+  const done = new Promise<void>((resolve) => { release = resolve; });
+  const held = [...new Set(keys)].map((key) => new Promise<void>((resolve) => {
+    void serialized(key, () => { resolve(); return done; });
+  }));
+  return Promise.all(held).then(task).finally(release);
+}

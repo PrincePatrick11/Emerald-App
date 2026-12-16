@@ -22,7 +22,6 @@ import { keyErrorOf, lockVault } from '../../lib/vaultKeys';
 import { vaultOpenErrorKey } from '../../lib/db';
 import UndoToast from '../ui/UndoToast';
 import SaveNoticeToast from '../ui/SaveNoticeToast';
-import { ViewSettingsHost } from '../views/ViewSettingsModal';
 import ImageNoticeModal from '../ui/ImageNoticeModal';
 import { ImagePickerHost } from '../images/ImagePickerModal';
 import PreviewHost from '../preview/PreviewHost';
@@ -443,7 +442,6 @@ export default function AppShell() {
       </div>
 
       <TabDockOverlay />
-      <ViewSettingsHost />
       <UndoToast />
       <SaveNoticeToast />
       <ImageNoticeModal />

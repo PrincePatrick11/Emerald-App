@@ -206,23 +206,98 @@ export interface BlockInstanceName {
 
 /* ---------------- 4 / 9 Filter, sort, date ---------------- */
 
-/** A value a block offers views to filter or sort by (later a calendar). */
-export type BlockFieldValue = BlockValueLabel & {
-  /** The same key in every entry for the same value (`sigil.targetDate`, a custom block's field): what a view filters and sorts by. */
+/**
+ * The kinds of value a view can filter and sort by. Each kind brings its
+ * own comparisons (`lib/blocks/valueConditions.ts`); a type says only which
+ * kind a value is — general code never knows a block type.
+ */
+export const BLOCK_VALUE_KINDS = ['date', 'number', 'bool', 'choice', 'link', 'text'] as const;
+export type BlockValueKind = (typeof BLOCK_VALUE_KINDS)[number];
+
+/**
+ * An option of a `choice` value: a stable ID (what an entry holds and a
+ * condition names), its name — a text key, or the user's own for a custom
+ * block's choice — and an optional symbol before it ("🌕", "♐").
+ */
+export type BlockValueOption = BlockValueLabel & { id: string; symbol?: string };
+
+/**
+ * One value a type offers views, independent of any entry — the catalog
+ * "+ Condition" and the sort list read, also when no entry holds it yet.
+ * `key` is the same in every entry for the same value (`sigil.targetDate`,
+ * `field:<element ID>`), unique across all types.
+ */
+export type BlockValueOffer = BlockValueLabel & {
   key: string;
-  value: BlockValue | null;
-  filter: boolean;
-  sort: boolean;
-  /** Of several values under one key, the lowest rank (then the first) is the entry's — as in the info line; 0 if missing. */
-  rank?: number;
+  kind: BlockValueKind;
+  /** A `choice`'s options, in their natural order (the moon's phases, the signs, a custom choice's own). */
+  options?: readonly BlockValueOption[];
+  /** Offered to sort by: an order that means something (a date, a number) — not a moon phase. */
+  sortable: boolean;
 };
 
 /**
- * The values a block offers to filter and sort by. Data, not display: a
- * hidden block still has them (a concealed sigil still sorts by its target
- * date). Read through `entryBlockValues` (`entrySummary.ts`).
+ * The offers of one block in the catalog, under its name: a built-in type
+ * as one group, the fields block one per custom block (`custom`).
+ */
+export interface BlockValueGroup {
+  /** Stable for the menu: the type's ID, or the custom block's definition ID. */
+  id: string;
+  name: BlockValueLabel;
+  glyph: BlockGlyph;
+  custom: boolean;
+  offers: readonly BlockValueOffer[];
+}
+
+/**
+ * What the catalog is made from beyond the types: the custom blocks there
+ * are. Described by shape, not by the block builder's own type: what an
+ * element is, the type that reads it knows (`kinds/fields.ts`).
+ */
+export interface ValueOfferContext {
+  /** The live custom block definitions (not in the trash), in their order. */
+  definitions: readonly { id: string; name: string; icon: string; elements: readonly unknown[] }[];
+}
+
+/**
+ * The value an entry's block holds under a key — the data a condition tests
+ * and a sort orders, by kind. A `choice` holds its option's ID; its name comes
+ * from the offer. A date is a local day, `yyyy-MM-dd` (a longer ISO string is
+ * read by its day).
+ */
+export type BlockFieldData =
+  | { kind: 'date'; iso: string }
+  | { kind: 'number'; value: number }
+  | { kind: 'bool'; value: boolean }
+  | { kind: 'choice'; option: string }
+  | { kind: 'link'; id: string; targetKind: string; label: string }
+  | { kind: 'text'; text: string };
+
+/** What a block holds under one of its offers' keys. */
+export interface BlockFieldValue {
+  key: string;
+  /** `null`: the block has the value, but empty (a field not filled in, a charge without a date). */
+  value: BlockFieldData | null;
+  /** Of several values under one key, the lowest rank (then the first) is the entry's — as in the info line; 0 if missing. */
+  rank?: number;
+}
+
+/**
+ * The values a block offers to filter and sort by (interfaces 4 and 9). Data,
+ * not display: a hidden block still has them (a concealed sigil still sorts
+ * by its target date).
+ *
+ * - `offers` is the catalog — what the type can deliver, with kind and
+ *   options — either the type's own list (one group under the type's name),
+ *   or, for a type whose values the user builds, groups made from `ctx`.
+ * - `read` is what one block holds, under the offers' keys. A value under a
+ *   key the catalog does not offer is ignored.
+ *
+ * Read through `entryBlockValue` (`entrySummary.ts`); the catalog through
+ * `blockValueCatalog` (`blockTypes.ts`).
  */
 export interface BlockValues {
+  offers: readonly BlockValueOffer[] | ((ctx: ValueOfferContext) => BlockValueGroup[]);
   /** The cheap pre-check on the raw content, as `ListInfoProvider.mayContribute`. */
   mayContribute: (content: string) => boolean;
   read: (block: BlockInstance, ctx: BlockContext) => BlockFieldValue[];
@@ -327,6 +402,9 @@ export interface BlockReadView {
   icon?: LucideIcon;
 }
 
+/** The prefix of the keys of a custom block's fields (`field:<element ID>`); no type's own value offer may use it (`registerBlockType` refuses one). */
+export const FIELD_VALUE_PREFIX = 'field:';
+
 /** The prefix of the keys the display choices are stored under; no type's own setting may start with it (`registerBlockType` refuses one). */
 export const DISPLAY_KEY_PREFIX = 'display.';
 
@@ -402,7 +480,7 @@ export interface BlockTypeDef {
   export?: (block: BlockInstance, ctx: ExportContext) => BlockExportPart[] | Promise<BlockExportPart[]>;
   /** 3 — rows and suggested values for the entry's properties; the panel shows them, a suggested value marked as the block's. */
   properties?: BlockProperties;
-  /** 4 / 9 — values to filter and sort views by; the view's controls for them come with #117. */
+  /** 4 / 9 — values to filter and sort views by: the catalog of what it offers, and what a block holds. */
   values?: BlockValues;
   /** 6 — what the block does to the whole entry: lock it, lock or conceal blocks or parts. */
   entryEffect?: BlockEntryEffects;

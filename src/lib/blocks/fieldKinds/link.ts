@@ -22,6 +22,12 @@ function parseLinkDefault(raw: unknown): LinkDefault | undefined {
   };
 }
 
+/** The link a slot holds, as a value. */
+function linkValue(stored: unknown): { kind: 'link'; id: string; targetKind: string; label: string } | null {
+  const link = linkFromSlot(storedString(stored));
+  return link ? { kind: 'link', id: link.id, targetKind: link.targetKind, label: link.label } : null;
+}
+
 /** Link: an entry or task, as a real link chip in the slot — the link table and backlinks see it like any other. */
 export const linkFieldKind: FieldKindDef<LinkElement> = {
   id: 'link',
@@ -42,11 +48,8 @@ export const linkFieldKind: FieldKindDef<LinkElement> = {
   isEmpty: ({ stored }) => !stored,
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],
-  sortable: true,
-  value: ({ stored }) => {
-    const link = linkFromSlot(storedString(stored));
-    return link ? { kind: 'link', id: link.id, targetKind: link.targetKind, label: link.label } : null;
-  },
+  filter: { kind: 'link', sortable: true, value: (field) => linkValue(field.stored) },
+  value: (field) => linkValue(field.stored),
   exportValue: ({ stored }) => ({ kind: 'html', html: storedString(stored) ?? '' }),
   withoutLink: (slot, target) => (linkFromSlot(slot)?.id === target ? null : undefined),
   prefill: {

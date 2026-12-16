@@ -29,7 +29,13 @@ export const selectFieldKind: FieldKindDef<SelectElement> = {
   isEmpty: ({ element, stored }) => typeof stored !== 'string' || !chosen(element, stored),
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],
-  sortable: true,
+  filter: {
+    kind: 'choice',
+    sortable: true,
+    // An option without a name is still one to choose; the condition shows it as "…" (`choiceLabel`).
+    options: (element) => (element.options ?? []).map((o) => ({ id: o.id, label: o.label })),
+    value: ({ stored }) => ({ kind: 'choice', option: stored as string }),
+  },
   fallbackHtml: ({ element, stored }) => escapeHtml(chosen(element, stored)!.label),
   value: ({ element, stored }) => ({ kind: 'text', text: chosen(element, stored)!.label }),
   // A prefill only for an option that still exists — otherwise every copy would get a dead value.

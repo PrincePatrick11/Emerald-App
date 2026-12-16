@@ -147,8 +147,8 @@ function normalizeEmojiList(raw: unknown): string[] | null {
 export const ENTRY_OPEN_MODES = ['view', 'edit'] as const;
 export type EntryOpenMode = (typeof ENTRY_OPEN_MODES)[number];
 
-/** What a new tab (the plus, a split's new area) shows: "All entries", or the view of the tab worked in. */
-export const NEW_TAB_VIEWS = ['allEntries', 'currentView'] as const;
+/** What a new tab (the plus, a split's new area) shows: the start view, or the view of the tab worked in. */
+export const NEW_TAB_VIEWS = ['startView', 'currentView'] as const;
 export type NewTabView = (typeof NEW_TAB_VIEWS)[number];
 
 /** Where a click on a row of a view opens: in that tab, or in a new tab beside it. */
@@ -172,7 +172,7 @@ function labelledOptions<const V extends string>(values: readonly V[], keyOf: (v
   return values.map((value) => ({ value, label: (t) => t(keyOf(value)) }));
 }
 
-/** `allEntries` → `AllEntries`: a value as the end of its label's key. */
+/** `currentView` → `CurrentView`: a value as the end of its label's key. */
 const keyPart = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 
 const megabytes = (mb: number, t: (key: string) => string) => `${mb} ${t('common.megabytes')}`;
@@ -218,7 +218,7 @@ export const VAULT_SETTINGS = [
     options: labelledOptions(ENTRY_OPEN_MODES, (v) => `settings.openEntriesIn${keyPart(v)}`),
   }),
   // An entry's page (cover, title, tags, blocks) and a library page (title, body) as a centred column of a readable
-  // width (`.entry-column`); off: the area's full width.
+  // width (`.entry-column`), and views and lists (`ListPage`) in a wider one; off: the area's full width.
   switchSetting({
     key: 'editor.readableLineLength', section: 'editor', scope: 'vault', icon: AlignHorizontalJustifyCenter, card: 'settings.cardOpening',
     labelKey: 'settings.readableLineLength', helpKey: 'settings.readableLineLengthHint', default: true,

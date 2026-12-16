@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Smile, Trash2 } from 'lucide-react';
@@ -19,12 +19,19 @@ import {
 } from '../../lib/blocks/fields';
 import { fieldKinds } from '../../lib/blocks/fieldKinds';
 import { definitionLabel } from '../../lib/blocks/blockAttrs';
-import { DEFAULT_DEFINITION_ICON, type BlockDefinition, type DefinitionDisplay } from '../../lib/blocks/definitions';
+import { changedValueUses, DEFAULT_DEFINITION_ICON, type BlockDefinition, type DefinitionDisplay } from '../../lib/blocks/definitions';
 import { REORDER_SPRING } from '../../lib/motion';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import BlockCheckbox from './BlockCheckbox';
+import Modal from '../ui/Modal';
+import Button from '../ui/Button';
+import { applyValueUsesToCopies, copiesWithOtherValueUses, type CopiesToUpdate } from '../../store/definitionCopies';
+import { reportSaveError } from '../../store/saveNoticeStore';
 import FieldUseToggles from './FieldUseToggles';
 import { fieldKindView } from './fieldKindViews';
+
+/** What "Done" switched in "Filter and sort", and the copies that still say otherwise. */
+type CopiesPending = CopiesToUpdate & { uses: Map<string, boolean> };
 
 const draftOf = (d: DefinitionDraft): DefinitionDraft => ({
   name: d.name, icon: d.icon, elements: d.elements, display: d.display,
@@ -47,19 +54,41 @@ interface Props {
  * outside the block); in the sidebar icon and display rules.
  *
  * A draft is edited (`useDraftPage`); only "Done" writes it. Nothing here
- * reaches an entry: what is already inserted is a copy of its own.
+ * reaches an entry by itself: what is already inserted is a copy of its own.
+ * Only when "Done" switched a field's "Filter and sort" and copies still say
+ * otherwise, the page asks before it closes whether to take it into them
+ * (`CopiesQuestion`); without a yes they stay as they are.
  */
 export default function BlockDefinitionEditor({ definition, onClose, onDelete, onDiscard, isNew }: Props) {
   const { t } = useTranslation();
   const updateDefinition = useBlockDefinitionStore((s) => s.updateDefinition);
+  // What "Done" switched in "Filter and sort", asked about before the page closes. A ref,
+  // not state: `finish` calls `onClose` right after `save`, before a state set in `save` would show.
+  const pendingCopies = useRef<CopiesPending | null>(null);
+  const [copiesQuestion, setCopiesQuestion] = useState<CopiesPending | null>(null);
   const { draft, setDraft, patch, dirty, busy, finish, cancel } = useDraftPage({
     store: useBlockDraftStore,
     viewType: 'blocks',
     id: definition.id,
     label: (current) => definitionLabel(t, current),
     saved: draftOf(definition),
-    save: updateDefinition,
-    onClose,
+    save: async (id, changes) => {
+      const before = definition.elements;
+      await updateDefinition(id, changes);
+      const uses = changes.elements ? changedValueUses(before, changes.elements) : new Map<string, boolean>();
+      // A failed count only means no question: the save itself went through.
+      const copies = await copiesWithOtherValueUses(id, uses).catch((e: unknown): CopiesToUpdate => {
+        console.error('[BlockDefinitionEditor] counting copies failed:', e);
+        return { count: 0, busy: 0 };
+      });
+      pendingCopies.current = copies.count > 0 ? { ...copies, uses } : null;
+    },
+    onClose: () => {
+      const pending = pendingCopies.current;
+      pendingCopies.current = null;
+      if (pending) setCopiesQuestion(pending);
+      else onClose();
+    },
     onCancelNew: isNew ? onDiscard : undefined,
     logTag: 'BlockDefinitionEditor',
   });
@@ -171,7 +200,59 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, o
       </div>
 
       {menu && <ContextMenu x={menu.x} y={menu.y} actions={menu.actions} onClose={() => setMenu(null)} />}
+      {copiesQuestion && (
+        <CopiesQuestion
+          count={copiesQuestion.count}
+          busyCount={copiesQuestion.busy}
+          onApply={() => applyValueUsesToCopies(definition.id, copiesQuestion.uses)}
+          onDone={() => { setCopiesQuestion(null); onClose(); }}
+        />
+      )}
     </LibraryPageFrame>
+  );
+}
+
+/**
+ * "Take it into the copies?" after "Done" switched a field's "Filter and
+ * sort": the copies already inserted keep their own switches unless the user
+ * says yes. Closing it in any other way leaves them as they are.
+ */
+function CopiesQuestion({ count, busyCount, onApply, onDone }: {
+  count: number;
+  /** Copies left alone because their entry or template is being edited. */
+  busyCount: number;
+  onApply: () => Promise<unknown>;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const apply = async () => {
+    setBusy(true);
+    try {
+      await onApply();
+    } catch (e: unknown) {
+      // One batch: on failure no copy changed, and the notice says so.
+      reportSaveError(e, 'BlockDefinitionEditor');
+    }
+    onDone();
+  };
+  return (
+    <Modal
+      title={t('blocks.library.copies.title')}
+      onClose={() => { if (!busy) onDone(); }}
+      widthClassName="w-[440px]"
+      bodyClassName="modal-body space-y-2"
+      footer={(
+        <>
+          <Button tone="neutral" onClick={onDone} disabled={busy}>{t('blocks.library.copies.keep')}</Button>
+          <Button tone="jade" onClick={() => void apply()} disabled={busy}>{t('blocks.library.copies.apply')}</Button>
+        </>
+      )}
+    >
+      <p className="text-sm text-secondary" data-copies-question>{t('blocks.library.copies.question', { count })}</p>
+      {busyCount > 0 && <p className="text-xs text-muted">{t('blocks.library.copies.busy', { count: busyCount })}</p>}
+      <p className="text-xs text-muted">{t('blocks.library.copies.hint')}</p>
+    </Modal>
   );
 }
 

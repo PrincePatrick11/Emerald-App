@@ -28,6 +28,9 @@ const DEFAULT_COLLECTION_PREFS: Record<CollectionId, ListPrefs> = {
   lexicon: { view: 'list', sort: 'alpha_asc', grouping: 'flat' },
   symbols: { view: 'cards', sort: 'date_desc', grouping: 'flat' },
   tasks: { view: 'list', sort: 'date_desc', grouping: 'grouped' },
+  // In the rail's order, grouped into "In the rail" and "More".
+  views: { view: 'list', sort: 'manual', grouping: 'grouped' },
+  entries: { view: 'list', sort: 'date_desc', grouping: 'flat' },
 };
 
 export interface EditActions {

@@ -68,7 +68,7 @@ describe('navigating', () => {
     expect(getActiveTabId()).toBeNull();
     setActiveView(entry('a'));
     expect(ids()).toEqual(['a']);
-    expect(history()).toEqual(['all', 'tags', 'a']);
+    expect(history()).toEqual(['view', 'tags', 'a']);
     // The tabless history starts afresh behind it.
     expect(selectFocusedArea(useTabStore.getState()).tabless.history.views).toHaveLength(1);
   });
@@ -201,7 +201,7 @@ describe('tabs', () => {
     expect(ids()).toEqual(['b', 'c', 'a']);
   });
 
-  it('closing the active tab hands over to its right neighbour; the last one leaves "All entries"', () => {
+  it('closing the active tab hands over to its right neighbour; the last one leaves the start view', () => {
     const a = openTab(entry('a'));
     const b = openTab(entry('b'));
     openTab(entry('c'));
@@ -210,7 +210,7 @@ describe('tabs', () => {
     expect(getActiveView().id).toBe('c');
     closeTabs(openTabs().map((tab) => tab.id));
     expect(openTabs()).toEqual([]);
-    expect(getActiveView()).toEqual({ type: 'view', id: 'all' });
+    expect(getActiveView()).toEqual({ type: 'view' });
     expect(a).toBeTruthy();
   });
 
@@ -490,7 +490,7 @@ describe('areas', () => {
     expect(selectArea(useTabStore.getState(), MAIN_AREA).order).toHaveLength(1);
   });
 
-  it('the main area may give away its last tab and stays, with "All entries"', () => {
+  it('the main area may give away its last tab and stays, with the start view', () => {
     const a = openTab(entry('a'));
     const side = splitWithTab(a, MAIN_AREA, 'bottom')!;
     expect(areas()).toEqual([MAIN_AREA, side]);
@@ -530,14 +530,14 @@ describe('areas', () => {
     openTab(entry('b'));
     const side = splitWithTab(a, MAIN_AREA, 'right')!;
     focusArea(MAIN_AREA);
-    showInArea({ type: 'view', id: 'all' }, side);
+    showInArea({ type: 'view', id: 'v1' }, side);
     showInArea(entry('d'), side);
     expect(selectArea(useTabStore.getState(), side).order).toEqual([a]);
     expect(getAreaView(side).id).toBe('d');
     expect(getAreaView(MAIN_AREA).id).toBe('b');
     expect(useTabStore.getState().focused).toBe(side);
     navigateBack();
-    expect(getAreaView(side)).toEqual({ type: 'view', id: 'all' });
+    expect(getAreaView(side)).toEqual({ type: 'view', id: 'v1' });
     openInMain(entry('e'));
     expect(getAreaView(MAIN_AREA).id).toBe('e');
     expect(getAreaView(side).type).toBe('view');
@@ -785,14 +785,14 @@ describe('the tab settings of the vault', () => {
     expect(getActiveView()).toMatchObject({ type: 'entry', id: 'y' });
   });
 
-  it('a new tab shows the list of the current tab by default, "All entries" when set so', async () => {
+  it('a new tab shows the list of the current tab by default, the start view when set so', async () => {
     openTab({ type: 'view', id: 'journal' });
     expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'journal' });
     // An entry's page: the list it was opened from.
     openTab({ type: 'entry', id: 'e', savedView: 'knowledge' });
     expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'knowledge' });
-    tabs({ newTabShows: 'allEntries' });
-    expect(newTabView(MAIN_AREA)).toEqual({ type: 'view', id: 'all' });
+    tabs({ newTabShows: 'startView' });
+    expect(newTabView(MAIN_AREA)).toEqual({ type: 'view' });
   });
 
   it('an entry opened without a mode opens to read by default, to edit when set so', () => {

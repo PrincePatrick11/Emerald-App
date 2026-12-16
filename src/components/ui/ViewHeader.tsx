@@ -6,10 +6,13 @@ import Button from './Button';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { moveMenuFocus } from '../../lib/menuKeys';
 import { ListSearchField } from './ListToolbar';
-import type { ListPrimaryAction } from './ListPage';
+import { DATE_CALENDAR_SELECTOR } from './DateField';
+import type { ListExtraAction, ListPrimaryAction } from './ListPage';
 
 /** The width of a head menu; the view switch's menu is as wide as it needs. */
 const MENU_WIDTH = 264;
+/** A filter menu with conditions on block values: room for a condition's row at its full width, and in a group nearly so. */
+const MENU_WIDTH_ROOMY = 540;
 const MENU_GAP = 4;
 const EDGE = 8;
 /** Less room than this below the button opens the menu above it, if there is more there. */
@@ -24,7 +27,7 @@ const MENU_STOPS = 'button:not(:disabled), input:not(:disabled)';
  * (areas clip), stays inside the window, closes on a press outside, on Escape
  * — which hands the focus back to the button — and through `close`.
  */
-export function HeaderMenuButton({ icon, label, text, badge, active, wide, children }: {
+export function HeaderMenuButton({ icon, label, text, badge, active, wide, roomy, children }: {
   icon: ReactNode;
   label: string;
   /** Shown on the button instead of `label`, in every width (the view switch names the current view). */
@@ -35,6 +38,8 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, child
   active?: boolean;
   /** The menu as wide as it needs, not the fixed width (the view switch). */
   wide?: boolean;
+  /** A wider fixed width, for rows of several fields (conditions on block values). */
+  roomy?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,13 +50,16 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, child
   const menuRef = useRef<HTMLDivElement>(null);
 
   const close = () => setOpen(false);
-  useOutsideClick(open, close, { refs: [buttonRef, menuRef] });
+  // A dropdown or calendar inside the menu (a filter condition's value) opens on `body`: a click there is no click outside.
+  useOutsideClick(open, close, { refs: [buttonRef, menuRef], inside: `.list-toolbar-menu, ${DATE_CALENDAR_SELECTOR}` });
 
   // Escape closes the menu alone and gives the focus back to its button.
   useLayoutEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // A condition's calendar is open: Escape closes it alone.
+      if (document.querySelector(DATE_CALENDAR_SELECTOR)) return;
       event.stopPropagation();
       setOpen(false);
       buttonRef.current?.focus();
@@ -71,7 +79,8 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, child
   useLayoutEffect(() => {
     if (!open || !buttonRef.current) return;
     const box = buttonRef.current.getBoundingClientRect();
-    const width = wide ? undefined : MENU_WIDTH;
+    // Never wider than the window: in a narrow one the rows shrink instead.
+    const width = wide ? undefined : Math.min(roomy ? MENU_WIDTH_ROOMY : MENU_WIDTH, window.innerWidth - 2 * EDGE);
     // Flush with the button's left edge; where that would run out of the window, with its right edge.
     const fits = width === undefined || box.left + width <= window.innerWidth - EDGE;
     const left = Math.max(EDGE, fits ? box.left : box.right - (width ?? box.width));
@@ -85,7 +94,7 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, child
       maxHeight: upwards ? above : below,
       zIndex: 9999,
     });
-  }, [open, wide]);
+  }, [open, wide, roomy]);
 
   useLayoutEffect(() => {
     if (!open || !style || !focusFirst) return;
@@ -148,13 +157,13 @@ export interface ViewHeaderProps {
   lead?: ReactNode;
   primaryAction?: ListPrimaryAction;
   /** Compact icon buttons beside the primary action (a view's settings, the Trash's selection). */
-  extraActions?: { label: string; icon: ReactNode; onClick: () => void }[];
+  extraActions?: ListExtraAction[];
   /** The "Display" menu's content; without it there is no button. */
   display?: ReactNode;
   /** The "Sort" menu's content. */
   sort?: ReactNode;
   /** The "Filter" menu's content and how many filters are on. */
-  filter?: { content: ReactNode; active: number };
+  filter?: { content: ReactNode; active: number; roomy?: boolean };
   /** `page`: above a list on its own; `side`: the left side area, icons only. */
   variant?: 'page' | 'side';
 }
@@ -196,13 +205,14 @@ export default function ViewHeader({
           </HeaderMenuButton>
         )}
         {filter && (
-          <HeaderMenuButton icon={<Filter size={14} />} label={t('viewHeader.filter')} badge={filter.active} active={filter.active > 0}>
+          <HeaderMenuButton icon={<Filter size={14} />} label={t('viewHeader.filter')} badge={filter.active} active={filter.active > 0} roomy={filter.roomy}>
             {() => <div className="view-header-filter">{filter.content}</div>}
           </HeaderMenuButton>
         )}
         {extraActions?.map((action) => (
-          <Button key={action.label} tone="neutral" compact onClick={action.onClick} title={action.label} aria-label={action.label}>
+          <Button key={action.label} tone="neutral" compact={!action.labelled} onClick={action.onClick} title={action.label} aria-label={action.label}>
             {action.icon}
+            {action.labelled && <span>{action.label}</span>}
           </Button>
         ))}
         {primaryAction && (

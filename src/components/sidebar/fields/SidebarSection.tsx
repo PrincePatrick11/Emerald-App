@@ -164,11 +164,16 @@ export function SidebarItemRow({
  * The "×" at the end of a `SidebarItemRow` (`action`). Without `onClick` only
  * its space stays empty, so the assignments line up with those of the rows that have one.
  */
-export function SidebarRowRemove({ title, onClick }: { title: string; onClick?: () => void }) {
+export function SidebarRowRemove({ title, onClick, icon }: {
+  title: string;
+  onClick?: () => void;
+  /** Another icon than the "×" — the bin for a whole group of rows. */
+  icon?: ReactNode;
+}) {
   if (!onClick) return <span className="w-6 flex-shrink-0" />;
   return (
     <button type="button" onClick={onClick} className="sidebar-row-remove" title={title} aria-label={title}>
-      <X size={14} />
+      {icon ?? <X size={14} />}
     </button>
   );
 }

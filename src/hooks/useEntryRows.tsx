@@ -17,7 +17,7 @@ import { entryView } from '../store/entryViews';
 import { setAreaView } from '../store/tabStore';
 import { useNewItemArea } from '../components/layout/areas/AreaContext';
 import ContextMenu, { type ContextMenuAction } from '../components/ui/ContextMenu';
-import ListItem, { CardContent, ItemGlyph, RENAME_INPUT_CLASS, RowContent } from '../components/ui/ListItem';
+import ListItem, { CardContent, ItemGlyph, RENAME_INPUT_CLASS, RowContent, type ListItemSelect } from '../components/ui/ListItem';
 import RenameField from '../components/ui/RenameField';
 import { useOpenInNewTabAction } from './useOpenInNewTabAction';
 import { useSaveAsTemplateAction } from './useSaveAsTemplateAction';
@@ -25,7 +25,7 @@ import { useLinkTitle } from './useLinkItems';
 import type { ActiveView, Entry } from '../types';
 
 interface EntryRowOptions {
-  /** The view the entries open in; without one, "All entries". */
+  /** The view the entries open in; without one, the start view. */
   viewId?: string;
   /** The date the row shows — the one its list sorts by. */
   dateField: 'created' | 'updated';
@@ -162,8 +162,9 @@ export function useEntryItems(rows: EntryRows, entries: readonly Entry[], form: 
   };
 
   /** One entry; `below` follows the card's info line (its tags). `place` tells
-   *  apart rows of the same entry (default: the entry's ID). */
-  const render = (e: Entry, layout: 'row' | 'card', below?: ReactNode, place: string = e.id) => {
+   *  apart rows of the same entry (default: the entry's ID). `select`: in a
+   *  list that can select several (the Entries collection). */
+  const render = (e: Entry, layout: 'row' | 'card', below?: ReactNode, place: string = e.id, select?: ListItemSelect) => {
     const isRenaming = renaming?.place === place;
     const title = isRenaming
       ? <RenameField value={renameValue} onChange={setRenameValue} onCommit={() => void commitRename()}
@@ -174,6 +175,7 @@ export function useEntryItems(rows: EntryRows, entries: readonly Entry[], form: 
         view={rows.view(e)}
         layout={layout}
         editing={isRenaming}
+        select={select}
         onContextMenu={(ev) => { ev.preventDefault(); setCtxMenu({ id: e.id, place, x: ev.clientX, y: ev.clientY }); }}
       >
         {layout === 'card'

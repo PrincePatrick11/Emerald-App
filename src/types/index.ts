@@ -1,4 +1,5 @@
 import type { TrashKind, ViewId } from '../lib/modules';
+import type { ConditionTree } from '../lib/blocks/valueConditions';
 
 /**
  * What a link points at (`task_links.target_type`, the chip's
@@ -57,19 +58,30 @@ export interface ViewFilter {
   categories?: string[];
   /** The entry carries at least one of these tags. */
   tags?: string[];
-}
-
-export interface ViewSort {
-  by: 'created' | 'title' | 'updated';
-  dir: 'asc' | 'desc';
+  /**
+   * Conditions on the values of the entry's blocks, combined with "and" or
+   * "or", with groups one level deep (`ConditionTree` in
+   * `lib/blocks/valueConditions.ts`). An incomplete condition and an empty
+   * group are kept, but do not narrow.
+   */
+  blocks?: ConditionTree;
 }
 
 /**
- * How a view draws its entries: the layout (list, cards, wide cards,
+ * The order of a section: by a date or the title of the entry, or by the
+ * value of its blocks under `key` (`by: 'block'`; entries without the value
+ * last, in either direction).
+ */
+export type ViewSort =
+  | { by: 'created' | 'title' | 'updated'; dir: 'asc' | 'desc' }
+  | { by: 'block'; key: string; dir: 'asc' | 'desc' };
+
+/**
+ * How a view draws its entries: the layout (list, cards, large cards,
  * timeline), whether they are grouped (by category; the journal groups by
  * moon phase) and in which form its rows and cards show the info line of
  * the blocks (`InfoForm`: short — icon and short value — or long, "Label:
- * value"). A fresh vault writes the built-ins' start values into the row;
+ * value"). A fresh vault writes the starting views' values into the row;
  * what a row lacks is `DEFAULT_DISPLAY`'s.
  */
 export interface ViewDisplay {
@@ -78,24 +90,67 @@ export interface ViewDisplay {
   info: 'short' | 'long';
 }
 
-/** The key of a built-in view — at the same time its fixed ID. */
-export type BuiltinView = 'all' | 'journal' | 'practice' | 'knowledge';
+/**
+ * One part of a view that shows entries: which ones, in which order, how
+ * they are drawn. A view consists of sections, below each other on its page.
+ */
+export interface EntrySection {
+  id: string;
+  kind: 'entries';
+  /** Its heading on a page of several sections; empty = none. */
+  title: string;
+  filter: ViewFilter;
+  sort: ViewSort;
+  /** How the section draws its entries: layout, grouping, info line. */
+  display: ViewDisplay;
+}
+
+/** The collections a section can show, each in its own collection's look. */
+export type SectionCollection = 'tasks' | 'tags' | 'images';
 
 /**
- * A row of `views`: a view over entries by filter rules. The built-in
- * ones carry their key in `builtin` and as ID; an empty `name` shows the
- * translated name of the built-in.
+ * One part of a view that shows a collection — the tasks, the tags, the
+ * pictures — in that collection's own order and rows or cards.
+ */
+export interface CollectionSection {
+  id: string;
+  kind: 'collection';
+  title: string;
+  collection: SectionCollection;
+  /** Rows or cards; the tasks only have rows. */
+  view: 'list' | 'cards';
+  /** Tasks: only those not done yet. */
+  openOnly: boolean;
+  /**
+   * The chips chosen from the collection's own filter lists, by their values
+   * (`tag:<id>`, `cat:<id>`, `prio:high` …): what the collection's filter menu
+   * would select. A value whose chip is gone filters nothing.
+   */
+  filter: string[];
+}
+
+/** One part of a view: entries by a selection, or a collection. */
+export type ViewSection = EntrySection | CollectionSection;
+
+/**
+ * A row of `views`: a page of one or more sections, with name, icon and
+ * colour. Every view is the user's — the ones a fresh vault brings are
+ * ordinary rows. Exactly one is the start view (`is_start`): new tabs, an
+ * empty area and the left list without a choice show it.
  */
 export interface View {
   id: string;
-  builtin: BuiltinView | null;
   name: string;
   icon: string;
+  /** A tab colour id (`lib/tabColors.ts`) the icon is drawn in; `null` = none. */
+  color: string | null;
+  description: string;
+  /** Has a button in the rail. */
+  in_rail: boolean;
+  is_start: boolean;
   position: number;
-  filter: ViewFilter;
-  sort: ViewSort;
-  /** How the view draws its entries: layout and grouping. */
-  display: ViewDisplay;
+  /** Never empty: a row without a valid section gets a default one. */
+  sections: ViewSection[];
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -224,7 +279,7 @@ export interface ActiveView {
   /**
    * Only for `type: 'entry'`: the view the entry was opened from — it
    * stays highlighted in the rail and is where "back" leads. Unset, or a
-   * view that is gone, means "All entries".
+   * view that is gone, means the start view.
    */
   savedView?: string;
   mode?: 'view' | 'edit';

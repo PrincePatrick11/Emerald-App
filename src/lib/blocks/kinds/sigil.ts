@@ -1,5 +1,5 @@
 import { CalendarClock, Sparkles, Wallpaper } from 'lucide-react';
-import type { BlockActionDef, BlockExportPart, BlockTypeDef, ExportContext, ReadContext } from '../blockType';
+import type { BlockActionDef, BlockExportPart, BlockFieldValue, BlockTypeDef, BlockValueOffer, ExportContext, ReadContext } from '../blockType';
 import { figureDisplay } from '../figureDisplay';
 import type { ListInfoPart } from '../listInfo';
 import { drawingImage } from '../paint';
@@ -25,6 +25,14 @@ import { reportDrawing } from './paint';
  */
 
 const TARGET_DATE = { key: 'sigil.targetDate', labelKey: sigilTextKey('targetDate'), icon: CalendarClock } as const;
+
+const LOADED = { key: 'sigil.loaded', labelKey: sigilTextKey('loaded') } as const;
+
+/** What views filter and sort by: the target date, and whether the sigil is loaded. */
+const SIGIL_OFFERS: readonly BlockValueOffer[] = [
+  { ...LOADED, kind: 'bool', sortable: true },
+  { key: TARGET_DATE.key, labelKey: TARGET_DATE.labelKey, kind: 'date', sortable: true },
+];
 
 /** The type's marker in the raw content — the cheap pre-check of lists. */
 const mayHold = (content: string) => content.includes(SIGIL_BLOCK_TYPE);
@@ -160,10 +168,18 @@ export const sigilBlockType: BlockTypeDef = {
     overridable: { icon: true, cover: true },
   },
   values: {
+    offers: SIGIL_OFFERS,
     mayContribute: mayHold,
-    read: (block) => {
-      const ranked = rankedTargetDate(block);
-      return ranked ? [{ key: TARGET_DATE.key, labelKey: TARGET_DATE.labelKey, ...ranked, filter: true, sort: true }] : [];
+    // A switched-off charge gives neither: the sigil then has no charge to speak of.
+    read: (block): BlockFieldValue[] => {
+      const target = sigilTargetDate(block);
+      if (!target) return [];
+      // Of two sigils the loaded one speaks, as in the info line (`rankedTargetDate`).
+      const rank = target.loaded ? 0 : 1;
+      return [
+        { key: LOADED.key, rank, value: { kind: 'bool', value: target.loaded } },
+        { key: TARGET_DATE.key, rank, value: target.iso ? { kind: 'date', iso: target.iso } : null },
+      ];
     },
   },
   entryEffect: {

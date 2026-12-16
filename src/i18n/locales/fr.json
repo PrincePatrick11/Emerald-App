@@ -53,7 +53,7 @@
     "startTemplateDefaultNone": "Modèle par défaut (aucun)",
     "startTemplateMeta": "Modèle de départ : {{name}}",
     "shownIn": "Apparaît dans",
-    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie par un clic droit sur la vue.",
+    "shownInHint": "Vues dont le filtre inclut cette catégorie. Cela se modifie sur la page de la vue : clic droit sur la vue › Modifier, ou dans « Vues ».",
     "shownInNone": "Aucune vue ne filtre sur cette catégorie.",
     "shownEverywhere": "Aussi dans toutes les vues sans filtre de catégories :"
   },
@@ -62,7 +62,7 @@
     "sort": "Tri",
     "list": "Liste",
     "cards": "Cartes",
-    "cardsWide": "Cartes (pleine largeur)",
+    "cardsWide": "Grandes cartes",
     "timeline": "Chronologie",
     "dateCreated": "Créé",
     "dateUpdated": "Modifié",
@@ -90,7 +90,8 @@
     "templateDeleted": "Modèle supprimé",
     "languageDeleted": "Langue supprimée",
     "imageDeleted": "Image supprimée",
-    "viewDeleted": "Vue supprimée"
+    "viewDeleted": "Vue supprimée",
+    "sectionRemoved": "Section retirée"
   },
   "createItem": {
     "title": "Créer",
@@ -123,7 +124,9 @@
     "tasks": "Tâches",
     "settings": "Paramètres",
     "allEntries": "Toutes les entrées",
-    "symbols": "Symboles"
+    "symbols": "Symboles",
+    "views": "Vues",
+    "entries": "Entrées"
   },
   "sidebar": {
     "allEmpty": "Aucune entrée pour le moment",
@@ -332,6 +335,16 @@
       "removeField": "Retirer le champ",
       "prefill": "Pré-remplir",
       "prefillHint": "Chaque nouvelle copie commence avec cette valeur — les entrées existantes gardent la leur.",
+      "copies": {
+        "title": "Appliquer aux copies existantes ?",
+        "question_one": "« Filtrer et trier » a changé. Une copie de cette brique dans vos entrées et modèles a encore l’ancien réglage.",
+        "question_other": "« Filtrer et trier » a changé. {{count}} copies de cette brique dans vos entrées et modèles ont encore l’ancien réglage.",
+        "busy_one": "Une autre copie est en cours de modification et reste telle quelle.",
+        "busy_other": "{{count}} autres copies sont en cours de modification et restent telles quelles.",
+        "hint": "Sans application, les copies restent telles quelles ; seules les briques insérées désormais auront le nouveau réglage.",
+        "apply": "Appliquer aux copies",
+        "keep": "Laisser les copies"
+      },
       "linkCategories": "Catégories",
       "linkCategoriesHint": "Seules les entrées et tâches de ces catégories sont proposées, dans chaque nouvelle copie. Un lien déjà posé reste. Sans aucune case cochée, tout est proposé.",
       "display": "Affichage",
@@ -1371,7 +1384,7 @@
     "openEntriesInView": "En lecture",
     "openEntriesInEdit": "En édition",
     "readableLineLength": "Longueur de ligne lisible",
-    "readableLineLengthHint": "Une entrée est centrée dans une colonne agréable à lire : image de couverture, titre, étiquettes et briques ; de même les modèles, les briques personnalisées et les langues. Désactivé : toute la largeur.",
+    "readableLineLengthHint": "Une entrée est centrée dans une colonne agréable à lire : image de couverture, titre, étiquettes et briques ; de même les modèles, les briques personnalisées, les langues et la page d’une vue. Les vues et les listes sont dans une colonne un peu plus large. Désactivé : toute la largeur.",
     "wordCount": "Afficher le compteur de mots",
     "wordCountHint": "Mots et caractères sous le texte pendant que tu écris.",
     "confirmExternalLinks": "Demander avant les liens web",
@@ -1386,7 +1399,7 @@
     "restoreTabsHint": "Activé : le vault s’ouvre avec les onglets ouverts la dernière fois. Désactivé : il démarre sans onglets — verrouiller puis déverrouiller les garde quand même.",
     "newTabShows": "Un nouvel onglet affiche",
     "newTabShowsHint": "Ce qu’affiche un onglet ouvert avec le plus ou en divisant une zone.",
-    "newTabShowsAllEntries": "Toutes les entrées",
+    "newTabShowsStartView": "Vue de départ",
     "newTabShowsCurrentView": "Vue actuelle",
     "listClickOpens": "Un clic dans une vue ouvre",
     "listClickOpensHint": "Où s’ouvre une entrée, une tâche ou un élément de bibliothèque cliqué dans une liste. Le clic du milieu ouvre toujours un nouvel onglet.",
@@ -1773,7 +1786,7 @@
     },
     "view": {
       "title": "Rien ici pour l’instant",
-      "description": "Cette vue montre les entrées que son filtre laisse passer. Modifiez le filtre dans ses réglages."
+      "description": "Cette vue affiche les entrées que son filtre laisse passer. Modifiez le filtre sur sa page, dans « Vues »."
     },
     "categories": {
       "title": "Pas encore de catégories",
@@ -1782,6 +1795,10 @@
     "symbols": {
       "title": "Pas encore de symboles",
       "description": "Dessinez un symbole avec « Nouveau symbole » ou enregistrez un dessin d’une toile comme symbole."
+    },
+    "views": {
+      "title": "Pas encore de vues",
+      "description": "Une vue affiche les entrées que vous choisissez, dans l’ordre et l’apparence de votre choix."
     }
   },
   "start": {
@@ -1979,24 +1996,135 @@
     "defaultName": "Nouvelle vue",
     "view": "Vue",
     "newEntry": "Nouvelle entrée",
-    "settings": "Réglages de la vue",
     "name": "Nom",
-    "infoLine": "Ligne d’informations",
     "infoLineHint": "Ce que les briques ajoutent aux lignes et aux cartes, comme la date cible d’un sigil. La liste de gauche l’affiche toujours en bref.",
     "infoShort": "Bref",
     "infoLong": "Détaillé",
-    "allHasNoFilter": "« Toutes les entrées » montre chaque entrée et n’a pas de filtre.",
     "filterCategories": "Catégories",
     "filterCategoriesHint": "Montre les entrées des catégories cochées. « Toutes » montre chaque catégorie.",
     "filterTags": "Étiquettes",
     "filterTagsHint": "Si renseignées, seulement les entrées avec au moins une de ces étiquettes.",
-    "categoriesGone": "Les catégories de ce filtre ont été supprimées : la vue ne montre rien. Choisissez d’autres catégories ou « Toutes ».",
+    "categoriesGone": "Les catégories de ce filtre sont supprimées : la vue n’affiche rien. Choisissez de nouvelles catégories ou retirez-les.",
     "tagsGone": "Les étiquettes de ce filtre ont été supprimées : la vue ne montre rien. Choisissez d’autres étiquettes ou retirez le filtre.",
-    "removeTagFilter": "Retirer le filtre",
-    "newCategory": "Nouvelle catégorie",
-    "addCategory": "Ajouter",
     "moveUp": "Monter",
-    "moveDown": "Descendre"
+    "moveDown": "Descendre",
+    "newView": "Nouvelle vue",
+    "edit": "Modifier",
+    "open": "Ouvrir",
+    "openHint": "Afficher la vue",
+    "menu": "Autres actions",
+    "startCannotGo": "C’est la vue de départ. Elle peut être supprimée dès qu’une autre vue est la vue de départ.",
+    "startNoDelete": "La vue de départ ne peut pas être supprimée.",
+    "startBadge": "Départ",
+    "groupRail": "Dans la barre",
+    "groupMore": "Autres",
+    "sectionCount_one": "Page · {{count}} section",
+    "sectionCount_other": "Page · {{count}} sections",
+    "section": "Section",
+    "removeCategory": "Retirer « {{name}} »",
+    "allCategories": "Toutes les catégories",
+    "addCategoryChip": "Catégorie",
+    "onCard": "Sur la carte",
+    "color": "Couleur",
+    "noColor": "Aucune couleur",
+    "inRail": "Dans la barre",
+    "startView": "Vue de départ",
+    "description": "Description",
+    "descriptionPlaceholder": "À quoi sert cette vue ?",
+    "filterBlocks": "Briques",
+    "sortByBlock": "Par brique : {{sort}}",
+    "sortEntry": "Entrée",
+    "conditions": {
+      "add": "Condition",
+      "addGroup": "Groupe",
+      "group": "Groupe de conditions",
+      "removeGroup": "Retirer le groupe",
+      "emptyGroup": "Groupe vide – ne s’applique qu’avec une condition",
+      "limit": "Pas plus de {{count}} conditions.",
+      "mode": {
+        "label": "Comment les conditions se combinent",
+        "top": {
+          "and": "Toutes les conditions s’appliquent",
+          "or": "Une seule suffit"
+        },
+        "group": {
+          "and": "Toutes",
+          "or": "Une suffit"
+        }
+      },
+      "connector": {
+        "and": "et",
+        "or": "ou"
+      },
+      "pending": "ne s’applique qu’avec une valeur",
+      "remove": "Retirer la condition",
+      "value": "Valeur",
+      "comparison": "Comparaison",
+      "argument": "Valeur de comparaison",
+      "pickValue": "Valeur …",
+      "days": "jours",
+      "custom": "brique personnelle",
+      "gone": "Valeur absente",
+      "goneHint": "Aucune brique ne propose plus cette valeur : la condition ne laisse passer aucune entrée. Choisis une autre valeur ou retire-la.",
+      "noneOffered": "Aucune brique ne propose encore de valeurs à filtrer.",
+      "matches_one": "Correspond à {{count}} entrée.",
+      "matches_other": "Correspond à {{count}} entrées.",
+      "count_one": "{{count}} condition",
+      "count_other": "{{count}} conditions",
+      "ops": {
+        "lastDays": "dans les derniers",
+        "nextDays": "dans les prochains",
+        "before": "avant",
+        "after": "après",
+        "eq": "=",
+        "gt": "supérieur à",
+        "lt": "inférieur à",
+        "is": "est",
+        "isNot": "n’est pas",
+        "linksTo": "renvoie à",
+        "contains": "contient",
+        "empty": "est vide"
+      },
+      "kinds": {
+        "date": "Date",
+        "number": "Nombre",
+        "bool": "Oui/Non",
+        "choice": "Choix",
+        "link": "Lien",
+        "text": "Texte court"
+      }
+    },
+    "sortBlock": {
+      "date": {
+        "asc": "la plus proche d’abord",
+        "desc": "la plus tardive d’abord"
+      },
+      "number": {
+        "asc": "la plus basse d’abord",
+        "desc": "la plus haute d’abord"
+      },
+      "bool": {
+        "asc": "Non d’abord",
+        "desc": "Oui d’abord"
+      },
+      "alpha": {
+        "asc": "A → Z",
+        "desc": "Z → A"
+      }
+    },
+    "addSection": "Ajouter une section",
+    "sectionKind": {
+      "entries": "Entrées"
+    },
+    "sectionName": "Nom de la section",
+    "removeSection": "Retirer la section",
+    "sectionMenu": "Plus d’actions pour la section",
+    "dragSection": "Glisser pour déplacer",
+    "openOnly": "Seulement à faire",
+    "showAll": "Tout afficher ({{count}})",
+    "sectionShows": "Affiche",
+    "sectionEmpty": "Rien ici pour l’instant.",
+    "sectionNoResults": "Rien ne correspond à la recherche ou au filtre."
   },
   "importWindow": {
     "title": "Importer",
@@ -2060,6 +2188,7 @@
     "total_other": "{{count}} à importer"
   },
   "viewSymbols": {
+    "layout-list": "Liste",
     "book-open": "Livre ouvert",
     "library": "Bibliothèque",
     "notebook": "Carnet",
@@ -2200,6 +2329,24 @@
   "viewHeader": {
     "filter": "Filtre",
     "switchView": "Changer de vue"
+  },
+  "entriesCollection": {
+    "select": "Sélectionner",
+    "done": "Terminé",
+    "changeCategory": "Changer la catégorie",
+    "changeTags": "Ajouter ou retirer des tags",
+    "trash": "Mettre à la corbeille ({{count}})",
+    "tagPartial": "sur {{count}} de {{total}}",
+    "categoryChanged": "Catégorie d'une entrée modifiée",
+    "categoryChanged_other": "Catégorie de {{count}} entrées modifiée",
+    "tagAdded": "Tag ajouté à une entrée",
+    "tagAdded_other": "Tag ajouté à {{count}} entrées",
+    "tagRemoved": "Tag retiré d'une entrée",
+    "tagRemoved_other": "Tag retiré de {{count}} entrées",
+    "trashed": "Une entrée mise à la corbeille",
+    "trashed_other": "{{count}} entrées mises à la corbeille",
+    "skippedEditing": "1 entrée en cours de modification ignorée",
+    "skippedEditing_other": "{{count}} entrées en cours de modification ignorées"
   },
   "dateField": {
     "choose": "Choisir une date",

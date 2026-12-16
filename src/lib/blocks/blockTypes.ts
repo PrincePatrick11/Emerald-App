@@ -1,4 +1,7 @@
-import { DISPLAY_KEY_PREFIX, type BlockActionDef, type BlockCopyContext, type BlockInstanceName, type BlockPreset, type BlockSettingDef, type BlockTypeDef, type ReadContext } from './blockType';
+import {
+  DISPLAY_KEY_PREFIX, FIELD_VALUE_PREFIX, type BlockActionDef, type BlockCopyContext, type BlockInstanceName, type BlockPreset, type BlockSettingDef, type BlockTypeDef,
+  type BlockValueGroup, type BlockValueOffer, type ReadContext, type ValueOfferContext,
+} from './blockType';
 import { blockDataVersion, withDataVersion, type RefReporter } from './toolkit';
 import type { BlockInstance } from './types';
 import { localIsoDay } from '../helpers';
@@ -33,6 +36,7 @@ export type { BlockGroup, BlockTypeDef } from './blockType';
 // A Map instead of an object: the type comes from stored content, and
 // `BLOCK_TYPES['constructor']` would otherwise find the prototype.
 const BLOCK_TYPES = new Map<string, BlockTypeDef>();
+
 /** The pre-checks of `mayShowOutside`, made once per state of the registry: lists ask it for every entry. */
 let preChecks: ((content: string) => boolean)[] | null = null;
 /** The same for `mayAffectEntry`. */
@@ -43,6 +47,12 @@ export function registerBlockType(def: BlockTypeDef): void {
   if (BLOCK_TYPES.has(def.id)) throw new Error(`block type ${def.id} is already registered`);
   const reserved = def.settings?.find((setting) => setting.key.startsWith(DISPLAY_KEY_PREFIX));
   if (reserved) throw new Error(`block type ${def.id}: setting key ${reserved.key} uses the reserved prefix ${DISPLAY_KEY_PREFIX}`);
+  const offers = def.values?.offers;
+  if (Array.isArray(offers)) {
+    const taken = [...BLOCK_TYPES.values()].flatMap((other) => (Array.isArray(other.values?.offers) ? other.values.offers.map((o: BlockValueOffer) => o.key) : []));
+    const clash = (offers as readonly BlockValueOffer[]).find((o) => taken.includes(o.key) || o.key.startsWith(FIELD_VALUE_PREFIX));
+    if (clash) throw new Error(`block type ${def.id}: value key ${clash.key} is taken`);
+  }
   BLOCK_TYPES.set(def.id, def);
   preChecks = null;
   effectChecks = null;
@@ -53,6 +63,33 @@ for (const def of [textBlockType, fieldsBlockType, canvasBlockType, paintBlockTy
 /** What "Add block" offers of all types, in the order they were registered (`BlockTypeDef.presets`). */
 export function blockTypePresets(): BlockPreset[] {
   return [...BLOCK_TYPES.values()].flatMap((def) => def.presets ?? []);
+}
+
+/* ---------------- 4 / 9 The catalog of values ---------------- */
+
+/**
+ * Every value views can filter and sort by, grouped by block: the types
+ * with a list of their own, in their order, each under its own name; then
+ * the groups of types whose values the user builds (the custom blocks,
+ * from `ctx.definitions`). Made from the types' `values.offers` alone, so it
+ * lists a value no entry holds yet.
+ */
+export function blockValueCatalog(ctx: ValueOfferContext): BlockValueGroup[] {
+  const types = [...BLOCK_TYPES.values()];
+  const own: BlockValueGroup[] = types.flatMap((def) => {
+    const offers = def.values?.offers;
+    return Array.isArray(offers) && offers.length ? [{ id: def.id, name: { labelKey: def.labelKey }, glyph: def.icon, custom: false, offers }] : [];
+  });
+  // What the user built comes after the built-in blocks.
+  const built = types.flatMap((def) => (typeof def.values?.offers === 'function' ? def.values.offers(ctx) : []));
+  return [...own, ...built];
+}
+
+/** The catalog by key, with the group each offer is in. */
+export function offersByKey(catalog: readonly BlockValueGroup[]): Map<string, { group: BlockValueGroup; offer: BlockValueOffer }> {
+  const map = new Map<string, { group: BlockValueGroup; offer: BlockValueOffer }>();
+  for (const group of catalog) for (const offer of group.offers) if (!map.has(offer.key)) map.set(offer.key, { group, offer });
+  return map;
 }
 
 /* ---------------- 13 Readable or not ---------------- */

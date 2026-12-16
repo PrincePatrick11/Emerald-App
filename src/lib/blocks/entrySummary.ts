@@ -1,6 +1,6 @@
 import { parseBlocks } from './blockHtml';
 import { isBlockHidden } from './blockAttrs';
-import type { BlockContext, BlockFieldValue, BlockValue } from './blockType';
+import type { BlockContext, BlockFieldData, BlockFieldValue } from './blockType';
 import { entryEffects, mayAffectEntry, mayShowOutside, NO_EFFECTS, resolveBlockType, type EntryEffects } from './blockTypes';
 import { blockSuggestions, NO_SUGGESTIONS, type BlockSuggestions } from './entryProperties';
 import { pickListInfo, type InfoForm, type ListInfoPart, type ShownListInfoPart } from './listInfo';
@@ -77,12 +77,12 @@ export function entryBlockSummary(entry: SummaryEntry, today = localIsoDay()): E
 }
 
 /**
- * The values an entry's blocks offer to filter and sort by (interfaces 4
- * and 9) — for the view's filter and sort controls (#117), later a
+ * The values an entry's blocks hold to filter and sort by (interfaces 4
+ * and 9), in stack order — for the views' conditions and sorts, later a
  * calendar.
  */
-export function entryBlockValues(entry: SummaryEntry): EntryBlockSummary['values'] {
-  return entryBlockSummary(entry).values;
+export function entryBlockValues(entry: SummaryEntry, today?: string): EntryBlockSummary['values'] {
+  return entryBlockSummary(entry, today).values;
 }
 
 /**
@@ -90,9 +90,9 @@ export function entryBlockValues(entry: SummaryEntry): EntryBlockSummary['values
  * line's rule: the lowest rank, the first among equals — `null` if that one
  * holds none (a loaded charge without a date) or no block gives the key.
  */
-export function entryBlockValue(entry: SummaryEntry, key: string): BlockValue | null {
+export function entryBlockValue(entry: SummaryEntry, key: string, today?: string): BlockFieldData | null {
   let best: BlockFieldValue | null = null;
-  for (const v of entryBlockValues(entry)) {
+  for (const v of entryBlockValues(entry, today)) {
     if (v.key === key && (!best || (v.rank ?? 0) < (best.rank ?? 0))) best = v;
   }
   return best?.value ?? null;

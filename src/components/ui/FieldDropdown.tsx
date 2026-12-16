@@ -25,6 +25,8 @@ interface Props<T extends string> {
   variant?: 'field' | 'sidebar' | 'settings';
   /** aria-label of the trigger, when its text alone does not say what it selects. */
   ariaLabel?: string;
+  /** A longer menu before it scrolls (`Dropdown`'s `tall`). */
+  tall?: boolean;
 }
 
 /**
@@ -34,7 +36,7 @@ interface Props<T extends string> {
  * view sidebar (`SortSelect`, `variant="sidebar"`), a settings row's choice
  * as a menu (`SettingRow`, `variant="settings"`).
  */
-export default function FieldDropdown<T extends string>({ value, options, onChange, triggerText, align, variant = 'field', ariaLabel }: Props<T>) {
+export default function FieldDropdown<T extends string>({ value, options, onChange, triggerText, align, variant = 'field', ariaLabel, tall }: Props<T>) {
   const sidebar = variant === 'sidebar';
   const fieldClasses = sidebar ? SIDEBAR_SELECT_CLASSES
     : variant === 'settings' ? 'input-field settings-field w-full' : OP_PROP_SELECT_CLASSES;
@@ -46,6 +48,7 @@ export default function FieldDropdown<T extends string>({ value, options, onChan
       options={options}
       onChange={onChange}
       align={align}
+      tall={tall}
       portal
       trigger={({ open, toggle }) => (
         <button

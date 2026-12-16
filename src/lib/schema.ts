@@ -15,18 +15,19 @@ import type Database from './sqlite';
  * fresh schema, which still told entries apart by a type, v101, which kept
  * tags as JSON and icons as data URLs in the rows, v102/v103, whose tasks
  * had neither description, due date nor tags, and v104, which kept the views
- * in a table `dashboards`: none of them was released. Their data comes over
+ * in a table `dashboards`, and v105 to v107, whose views had no sections but
+ * one filter and a fixed "All entries": none of them was released. Their data comes over
  * only through the converter (#115), which writes this schema and then
  * builds the link directory (`rebuildLinks`).
  */
-export const FRESH_START_VERSION = 105;
+export const FRESH_START_VERSION = 108;
 
 /**
  * What a fresh vault is stamped with. Equals the last step in `MIGRATIONS`
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 107;
+export const BASELINE_VERSION = 108;
 
 /**
  * Tables in dependency order: parents before children.
@@ -101,21 +102,24 @@ export const TABLE_DDL: Record<TableName, string> = {
       deleted_at TEXT
     )`,
 
-  // Views over entries by filter rules (`lib/views.ts`). The built-in
-  // ones carry their key in `builtin` and as ID (`BUILTIN_VIEWS`), so
-  // that vaults and backups agree on them. `filter`, `sort` and
-  // `display` are JSON. The category IDs in `filter` have no foreign key:
-  // `reassignCategoryContent` drops or moves them with the category.
+  // Views (`lib/views.ts`): pages of one or more sections, each a selection
+  // of entries with its filter, sort and display — `sections` is that list as
+  // JSON. All rows are the user's, the ones a fresh vault brings included
+  // (`SEED_VIEWS`). `color` is a tab colour id, `in_rail` a button in the rail,
+  // `is_start` the one start view (`idx_views_start`). The category and tag
+  // IDs in the filters have no foreign key: `reassignCategoryContent` and
+  // `replaceTagsInViews` drop or move them.
   views: `
     CREATE TABLE views (
       id TEXT PRIMARY KEY,
-      builtin TEXT,
       name TEXT NOT NULL DEFAULT '',
       icon TEXT NOT NULL DEFAULT '',
+      color TEXT,
+      description TEXT NOT NULL DEFAULT '',
+      in_rail INTEGER NOT NULL DEFAULT 1,
+      is_start INTEGER NOT NULL DEFAULT 0,
       position INTEGER NOT NULL DEFAULT 0,
-      filter TEXT NOT NULL DEFAULT '{}',
-      sort TEXT NOT NULL DEFAULT '{}',
-      display TEXT NOT NULL DEFAULT '{}',
+      sections TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       deleted_at TEXT
@@ -418,6 +422,8 @@ const INDEX_DDL: readonly string[] = [
   // The grouping by due date (Overdue, Today, …).
   'CREATE INDEX idx_tasks_due ON tasks(due_date)',
   'CREATE INDEX idx_categories_template ON categories(template_id)',
+  // At most one start view among the live ones; the store keeps it exactly one.
+  'CREATE UNIQUE INDEX idx_views_start ON views(is_start) WHERE is_start = 1 AND deleted_at IS NULL',
   ...(['tags', 'categories', 'views', 'tasks', 'block_definitions', 'templates', 'languages', 'images'] as const)
     .map((t) => `CREATE INDEX idx_${t}_deleted ON ${t}(deleted_at)`),
   'CREATE INDEX idx_lexicon_entries_language ON lexicon_entries(language_id)',
@@ -502,22 +508,25 @@ const STARTER_CATEGORIES: readonly [string, string][] = [
 export const STARTER_CATEGORY_IDS: ReadonlySet<string> = new Set(STARTER_CATEGORIES.map(([key]) => key));
 
 /**
- * The built-in views of a fresh vault, in the order of the rail: key
- * (= ID), the categories their filter starts with, and their order. "All
- * entries" has no filter, so that no entry can become unfindable. Renaming
- * and changing the filters is the user's business afterwards.
+ * The views a fresh vault brings, in the order of the rail: the locale key
+ * of their name (written in the app language, like the starter categories),
+ * a line symbol (`lib/viewSymbols.ts`), the categories their one section
+ * starts with, its sort and display. "All entries" has no filter and is the
+ * start view. They are ordinary rows: renaming, changing and deleting them
+ * is the user's business afterwards.
  */
-const BUILTIN_VIEWS: readonly {
-  key: 'all' | 'journal' | 'practice' | 'knowledge';
+const SEED_VIEWS: readonly {
+  nameKey: string;
+  icon: string;
   categories: readonly string[] | null;
+  start?: true;
   sort: { by: 'created' | 'title' | 'updated'; dir: 'asc' | 'desc' };
-  /** The start values of the `display` column — afterwards the row is all the app reads. */
-  display: { view: 'list' | 'cards'; grouping: 'grouped' | 'flat' };
+  display: { view: 'list' | 'cards'; grouping: 'grouped' | 'flat'; info: 'short' | 'long' };
 }[] = [
-  { key: 'all', categories: null, sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'flat' } },
-  { key: 'journal', categories: [JOURNAL_CATEGORY_ID, DREAMS_CATEGORY_ID], sort: { by: 'created', dir: 'desc' }, display: { view: 'list', grouping: 'flat' } },
-  { key: 'practice', categories: [SIGIL_CATEGORY_ID, ALTAR_CATEGORY_ID, RITUAL_CATEGORY_ID, BINDRUNES_CATEGORY_ID], sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'grouped' } },
-  { key: 'knowledge', categories: [DEITIES_CATEGORY_ID, CRYSTALS_CATEGORY_ID], sort: { by: 'title', dir: 'asc' }, display: { view: 'cards', grouping: 'grouped' } },
+  { nameKey: 'nav.allEntries', icon: 'symbol:layout-list', categories: null, start: true, sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'flat', info: 'long' } },
+  { nameKey: 'nav.journal', icon: 'symbol:book-open', categories: [JOURNAL_CATEGORY_ID, DREAMS_CATEGORY_ID], sort: { by: 'created', dir: 'desc' }, display: { view: 'list', grouping: 'flat', info: 'long' } },
+  { nameKey: 'nav.practice', icon: 'symbol:wand-sparkles', categories: [SIGIL_CATEGORY_ID, ALTAR_CATEGORY_ID, RITUAL_CATEGORY_ID, BINDRUNES_CATEGORY_ID], sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'grouped', info: 'long' } },
+  { nameKey: 'nav.knowledge', icon: 'symbol:library', categories: [DEITIES_CATEGORY_ID, CRYSTALS_CATEGORY_ID], sort: { by: 'title', dir: 'asc' }, display: { view: 'cards', grouping: 'grouped', info: 'long' } },
 ];
 
 /** The content tables with `category_id`. A literal, because it is interpolated into SQL. */
@@ -534,16 +543,17 @@ export async function createSchema(db: Database): Promise<void> {
 }
 
 /**
- * Creates the built-in categories, the starter set and the built-in
- * views. Only for fresh vaults. `starterName` translates a
- * STARTER_CATEGORIES key into the app language — the caller passes `i18n.t`
- * through so that this file stays free of i18n. The start templates of the
- * categories are set by their seeds (`lib/templateRows.ts`).
+ * Creates the built-in categories, the starter set and the views a fresh
+ * vault brings. Only for fresh vaults. `translate` turns a locale key into
+ * the app language — the caller passes `i18n.t` through so that this file
+ * stays free of i18n. The start templates of the categories are set by their
+ * seeds (`lib/templateRows.ts`).
  */
 export async function seedBuiltins(
   db: Database,
-  starterName: (key: string) => string
+  translate: (key: string) => string
 ): Promise<void> {
+  const starterName = (key: string) => translate(`categories.starter.${key}`);
   const builtins = BUILTIN_CATEGORIES.map(([id, name, emoji]) => ({ id, name, emoji, is_builtin: 1 }));
   const starters = STARTER_CATEGORIES.map(([key, emoji]) => ({ id: key, name: starterName(key), emoji, is_builtin: 0 }));
   // The dream journal comes right after the journal, ahead of sigils and altars.
@@ -561,12 +571,19 @@ export async function seedBuiltins(
     );
   }
   const now = new Date().toISOString();
-  for (const [i, savedView] of BUILTIN_VIEWS.entries()) {
-    const filter = savedView.categories ? { categories: [...savedView.categories] } : {};
+  for (const [i, seed] of SEED_VIEWS.entries()) {
+    const section = {
+      id: crypto.randomUUID(),
+      kind: 'entries',
+      title: '',
+      filter: seed.categories ? { categories: [...seed.categories] } : {},
+      sort: seed.sort,
+      display: seed.display,
+    };
     await db.execute(
-      `INSERT INTO views (id, builtin, position, filter, sort, display, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$7)`,
-      [savedView.key, savedView.key, i, JSON.stringify(filter), JSON.stringify(savedView.sort), JSON.stringify(savedView.display), now]
+      `INSERT INTO views (id, name, icon, in_rail, is_start, position, sections, created_at, updated_at)
+       VALUES ($1,$2,$3,1,$4,$5,$6,$7,$7)`,
+      [crypto.randomUUID(), translate(seed.nameKey), seed.icon, seed.start ? 1 : 0, i, JSON.stringify([section]), now]
     );
   }
 }
@@ -667,21 +684,23 @@ export async function checkIntegrity(db: Database): Promise<Orphan[]> {
   // ID without a row points nowhere.
   const categoryIds = await idsOf('categories');
   const tagIds = await idsOf('tags');
-  const savedViews = await db.select<{ id: string; filter: string | null }[]>('SELECT id, filter FROM views');
+  const savedViews = await db.select<{ id: string; sections: string | null }[]>('SELECT id, sections FROM views');
   for (const r of savedViews) {
-    const filter = rawFilter(r.filter);
-    if (!filter) {
-      orphans.push({ table: 'views', column: 'filter', id: r.id, missingTarget: '(invalid JSON)' });
+    const sections = rawSections(r.sections);
+    if (!sections) {
+      orphans.push({ table: 'views', column: 'sections', id: r.id, missingTarget: '(invalid JSON)' });
       continue;
     }
-    for (const category of filterCategories(filter)) {
-      if (!categoryIds.has(category)) {
-        orphans.push({ table: 'views', column: 'filter', id: r.id, missingTarget: `categories.${category}` });
+    for (const section of sections) {
+      for (const category of filterIds(section, 'categories') ?? []) {
+        if (!categoryIds.has(category)) {
+          orphans.push({ table: 'views', column: 'sections', id: r.id, missingTarget: `categories.${category}` });
+        }
       }
-    }
-    for (const tag of filterIds(filter, 'tags')) {
-      if (!tagIds.has(tag)) {
-        orphans.push({ table: 'views', column: 'filter', id: r.id, missingTarget: `tags.${tag}` });
+      for (const tag of filterIds(section, 'tags') ?? []) {
+        if (!tagIds.has(tag)) {
+          orphans.push({ table: 'views', column: 'sections', id: r.id, missingTarget: `tags.${tag}` });
+        }
       }
     }
   }
@@ -689,68 +708,111 @@ export async function checkIntegrity(db: Database): Promise<Orphan[]> {
   return orphans;
 }
 
-/** The raw `filter` JSON of a view row as an object — `null` if it is not one. */
-function rawFilter(json: string | null): Record<string, unknown> | null {
+/** The raw `sections` JSON of a view row as a list — `null` if it is not one. */
+function rawSections(json: string | null): unknown[] | null {
   try {
-    const parsed: unknown = JSON.parse(json ?? '{}');
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+    const parsed: unknown = JSON.parse(json ?? '[]');
+    return Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
 
 /**
- * The category IDs of a raw filter. The same reading as `parseViewFilter`
- * in `lib/views.ts`, which this file does not import.
+ * A collection section's filter is a list of chips; those of a tag or a
+ * category carry its ID behind a prefix (`TAG_CHIP`, `CATEGORY_CHIP` in
+ * `lib/views.ts`, which this file does not import). "No category" is a
+ * bucket, not an ID.
  */
-function filterCategories(filter: Record<string, unknown>): string[] {
-  return filterIds(filter, 'categories');
-}
+const CHIP_PREFIX = { tags: 'tag:', categories: 'cat:' } as const;
+const UNCATEGORIZED_CHIP = 'cat:__uncategorized__';
 
-/** The IDs of one list of a raw filter (`categories`, `tags`). */
-function filterIds(filter: Record<string, unknown>, key: 'categories' | 'tags'): string[] {
-  const ids = filter[key];
-  return Array.isArray(ids) ? ids.filter((c): c is string => typeof c === 'string') : [];
+/** Whether a chip names a row of `key`'s table. */
+function isIdChip(chip: unknown, key: 'categories' | 'tags'): chip is string {
+  return typeof chip === 'string' && chip.startsWith(CHIP_PREFIX[key]) && chip !== UNCATEGORIZED_CHIP;
 }
 
 /**
- * Drops tags that are gone for good from every view's filter, the trash
+ * The IDs of one list of a raw section's filter (`categories`, `tags`) — of
+ * an entries section's rule, or of a collection section's chips. The same
+ * reading as `parseViewFilter` in `lib/views.ts`, which this file does not
+ * import; `null` when the filter has no such rule.
+ */
+function filterIds(section: unknown, key: 'categories' | 'tags'): string[] | null {
+  if (!section || typeof section !== 'object') return null;
+  const filter = (section as { filter?: unknown }).filter;
+  if (Array.isArray(filter)) {
+    const chips = filter.filter((chip) => isIdChip(chip, key));
+    return chips.length ? chips.map((chip) => chip.slice(CHIP_PREFIX[key].length)) : null;
+  }
+  if (!filter || typeof filter !== 'object') return null;
+  const ids = (filter as Record<string, unknown>)[key];
+  return Array.isArray(ids) ? ids.filter((c): c is string => typeof c === 'string') : null;
+}
+
+/**
+ * Rewrites one rule (`categories` or `tags`) in every section of the views
+ * in `rows`: `map` gets the rule's IDs and returns the new ones, or `null`
+ * to leave that section alone. A collection section's chips of that kind are
+ * replaced by the new IDs, its other chips kept. A row changes only if one of
+ * its sections did.
+ */
+async function rewriteViewRule(
+  db: Database,
+  rows: readonly { id: string; sections: string | null }[],
+  key: 'categories' | 'tags',
+  map: (ids: string[]) => string[] | null,
+): Promise<void> {
+  for (const row of rows) {
+    const sections = rawSections(row.sections);
+    if (!sections) continue;
+    let changed = false;
+    const next = sections.map((section) => {
+      const ids = filterIds(section, key);
+      const mapped = ids && map(ids);
+      if (!mapped) return section;
+      changed = true;
+      const s = section as { filter: unknown };
+      if (Array.isArray(s.filter)) {
+        const kept = s.filter.filter((chip) => !isIdChip(chip, key));
+        return { ...s, filter: [...kept, ...mapped.map((id) => CHIP_PREFIX[key] + id)] };
+      }
+      return { ...s, filter: { ...(s.filter as Record<string, unknown>), [key]: mapped } };
+    });
+    if (changed) await db.execute('UPDATE views SET sections=$1 WHERE id=$2', [JSON.stringify(next), row.id]);
+  }
+}
+
+/** `ids` with every one in `gone` replaced by `to` (or dropped), without doubles — `null` if none was in `gone`. */
+function replaceIds(ids: string[], gone: ReadonlySet<string>, to: string | null): string[] | null {
+  if (!ids.some((id) => gone.has(id))) return null;
+  return [...new Set(ids.map((id) => (gone.has(id) ? to : id)).filter((id): id is string => id !== null))];
+}
+
+/**
+ * Drops tags that are gone for good from every view's filters, the trash
  * included — the counterpart of `replaceCategoryInViews` for tags. A
  * merged tag is replaced by the one it merged into (`to`).
  */
 export async function replaceTagsInViews(db: Database, from: Iterable<string>, to: string | null = null): Promise<void> {
   const gone = new Set(from);
   if (!gone.size) return;
-  const rows = await db.select<{ id: string; filter: string | null }[]>('SELECT id, filter FROM views');
-  for (const row of rows) {
-    const filter = rawFilter(row.filter);
-    if (!filter || !Array.isArray(filter.tags)) continue;
-    const tags = filterIds(filter, 'tags');
-    if (!tags.some((t) => gone.has(t))) continue;
-    const next = [...new Set(tags.map((t) => (gone.has(t) ? to : t)).filter((t): t is string => t !== null))];
-    await db.execute('UPDATE views SET filter=$1 WHERE id=$2', [JSON.stringify({ ...filter, tags: next }), row.id]);
-  }
+  const rows = await db.select<{ id: string; sections: string | null }[]>('SELECT id, sections FROM views');
+  await rewriteViewRule(db, rows, 'tags', (ids) => replaceIds(ids, gone, to));
 }
 
 /**
- * Replaces category `from` in every view's filter by `to`, or drops it
+ * Replaces category `from` in every view's filters by `to`, or drops it
  * (`to` null) — the trash included. `reassignCategoryContent` calls it; do
  * not call it in addition. A filter naming a category that no longer exists
  * would match nothing, and one naming it twice after a merge would be noise.
  */
 async function replaceCategoryInViews(db: Database, from: string, to: string | null): Promise<void> {
-  const rows = await db.select<{ id: string; filter: string | null }[]>(
-    'SELECT id, filter FROM views WHERE instr(filter, $1) > 0',
+  const rows = await db.select<{ id: string; sections: string | null }[]>(
+    'SELECT id, sections FROM views WHERE instr(sections, $1) > 0',
     [from]
   );
-  for (const row of rows) {
-    const filter = rawFilter(row.filter);
-    if (!filter || !Array.isArray(filter.categories)) continue;
-    const categories = filterCategories(filter);
-    if (!categories.includes(from)) continue;
-    const next = [...new Set(categories.map((c) => (c === from ? to : c)).filter((c): c is string => c !== null))];
-    await db.execute('UPDATE views SET filter=$1 WHERE id=$2', [JSON.stringify({ ...filter, categories: next }), row.id]);
-  }
+  await rewriteViewRule(db, rows, 'categories', (ids) => replaceIds(ids, new Set([from]), to));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -39,6 +39,7 @@ import {
 import { isStoredImage } from './images';
 import { clearSearchTextCache } from './searchText';
 import { clearEntrySummaryCache } from './blocks/entrySummary';
+import { mapTreeConditions } from './blocks/valueConditions';
 import {
   DEFAULT_DEFINITION_ICON, definitionCategoryRefs, definitionImageRefs, isDefinitionId, parseDefinitionElements,
   remapDefinitionCategories, remapDefinitionDefaults, type LinkDefaultResolver,
@@ -51,7 +52,7 @@ import { isTaskPriority, type Language } from '../types';
 import {
   BUILTIN_TEMPLATE_IDS, isTemplateId, templateToRow,
 } from './blocks/templates';
-import { isBuiltinView, parseViewFilter } from './views';
+import { CATEGORY_CHIP, mapCollectionChips, parseViewSections, viewCategoryIds, viewChipIds } from './views';
 import { fromRow } from './row';
 import { ICON_FIELDS, IMAGE_FIELDS, STARTER_CATEGORY_IDS, imageColumns, storedImageName, storedImageNamesIn } from './schema';
 import { iconFileNames, plausibleEmoji } from './icons';
@@ -257,8 +258,12 @@ async function importTagsAndRemap(
   // The views' tag filters name the same tags.
   const views = d.views?.map((row) => {
     if (typeof row !== 'object' || row === null) return row;
-    const filter = parseViewFilter(row.filter);
-    return filter.tags ? { ...row, filter: { ...filter, tags: localIds(filter.tags) } } : row;
+    const sections = parseViewSections(row.sections).map((section) => {
+      // A collection's chips name tags as `tag:<id>`; its categories are the category step's.
+      if (section.kind === 'collection') return mapCollectionChips(section, { tag: (id) => localIds([id])[0] ?? null, category: (id) => id });
+      return section.filter.tags ? { ...section, filter: { ...section.filter, tags: localIds(section.filter.tags) } } : section;
+    });
+    return { ...row, sections };
   });
   return {
     data: {
@@ -1358,8 +1363,8 @@ export async function resolveImportedCategories(
     : String(row.name ?? ''));
   // Built-ins and starters (`dreams`, `ritual` …) have the same ID in every
   // vault; a starter's name may have been renamed or come from another app
-  // language. Matched by ID, or the built-in views, which name them,
-  // would end up on a duplicate.
+  // language. Matched by ID, or the views that name them would end up on a
+  // duplicate.
   const sameIdEverywhere = (row: Row) => !!row.is_builtin || STARTER_CATEGORY_IDS.has(String(row.id));
   // Unless another category of the file already claims that local starter by
   // its name (the starter renamed there, its old name given to a new one):
@@ -1445,7 +1450,11 @@ async function usedCategoryRows(db: Awaited<ReturnType<typeof getDb>>, d: VaultD
       .filter((r) => r.category_id != null)
       .map((r) => String(r.category_id))
   );
-  for (const row of d.views ?? []) parseViewFilter(row?.filter).categories?.forEach((id) => used.add(id));
+  for (const row of d.views ?? []) {
+    const savedView = { sections: parseViewSections(row?.sections) };
+    // Both forms of a view's filter: an entries section's categories, a tasks section's chips.
+    [...viewCategoryIds(savedView), ...viewChipIds(savedView, CATEGORY_CHIP)].forEach((id) => used.add(id));
+  }
   (await blockCategoryIds(db, d)).forEach((id) => used.add(id));
   // And a category whose start template comes along — otherwise a fresh vault would lose it.
   const templates = new Set((d.templates ?? []).map((t) => String(t?.id)));
@@ -1487,43 +1496,77 @@ async function blockCategoryIds(db: Awaited<ReturnType<typeof getDb>>, d: VaultD
 
 /**
  * The file's views, their category IDs translated to this vault's (an
- * ID that points nowhere here drops out). `replace`: a view the vault
- * has (the built-ins, by ID) takes the file's state, one it lacks is added.
- * `merge`: a view the vault has keeps its state and takes on the file's
- * categories besides; one it lacks is added.
+ * ID that points nowhere here drops out). `replace`: the file's views take
+ * the place of the vault's — a vault has one set of views, and two start
+ * views or the fresh vault's four beside the file's would be wrong. A file
+ * without live views leaves the vault's. `merge`: a view the vault lacks is added,
+ * never as start view (the vault keeps its own); one it has — by ID, or a
+ * live one by name, like the four every vault starts with — stays as it is.
+ * Either way exactly one live view is start afterwards. `linkId` (merge):
+ * the ID here of an entry or task of the file, so that a condition "links
+ * to" points at the copy, like the chips in the content.
  */
 async function importViews(
   db: Awaited<ReturnType<typeof getDb>>,
   rows: Row[] | undefined,
   catMap: Map<string, string>,
   mode: 'replace' | 'merge',
+  linkId?: (id: string) => string | undefined,
 ): Promise<void> {
-  if (!rows?.length) return;
+  const valid = (rows ?? []).filter((raw): raw is Row & { id: string } =>
+    typeof raw === 'object' && raw !== null && typeof raw.id === 'string' && /^[\w-]{1,100}$/.test(raw.id));
+  const live = valid.filter((raw) => raw.deleted_at == null);
+  // Without a live view the file could not give the vault its start view: the vault keeps its own.
+  if (!live.length) return;
   const categories = new Set((await db.select<{ id: string }[]>('SELECT id FROM categories')).map((r) => r.id));
-  const local = new Map((await db.select<Row[]>('SELECT * FROM views')).map((r) => [String(r.id), fromRow.view(r)]));
+  const localRows = await db.select<{ id: string; name: string; deleted_at: string | null }[]>('SELECT id, name, deleted_at FROM views');
+  const local = new Set(localRows.map((r) => r.id));
+  const nameKey = (name: unknown) => String(name ?? '').trim().toLocaleLowerCase();
+  const localNames = new Set(localRows.filter((r) => r.deleted_at == null).map((r) => nameKey(r.name)));
+  if (mode === 'replace') {
+    await db.execute('DELETE FROM views');
+    local.clear();
+    localNames.clear();
+  }
   const now = nowIso();
-  for (const raw of rows) {
-    if (typeof raw !== 'object' || raw === null || typeof raw.id !== 'string' || !/^[\w-]{1,100}$/.test(raw.id)) continue;
-    // A built-in's id belongs to that built-in: a row that takes it without being it is left out.
-    if (isBuiltinView(raw.id) && raw.builtin !== raw.id) continue;
+  // Replace: the file's start view, the first live one if it names none. Merge: none.
+  const startId = mode === 'replace' ? (live.find((raw) => Boolean(raw.is_start)) ?? live[0])?.id : undefined;
+  for (const raw of valid) {
+    if (local.has(raw.id) || (raw.deleted_at == null && localNames.has(nameKey(raw.name)))) continue;
     const row = fromRow.view(raw);
-    const mapped = row.filter.categories?.map((id) => catMap.get(id) ?? id).filter((id) => categories.has(id));
-    // "All entries" has no filter, so that no entry can become unfindable.
-    const filter = row.builtin === 'all' ? {} : { ...row.filter, ...(mapped && { categories: [...new Set(mapped)] }) };
-    const mine = local.get(row.id);
-    if (mine && mode === 'merge') {
-      if (!mine.filter.categories || !filter.categories) continue;
-      const merged = [...new Set([...mine.filter.categories, ...filter.categories])];
-      if (merged.length === mine.filter.categories.length) continue;
-      await db.execute('UPDATE views SET filter=$1, updated_at=$2 WHERE id=$3', [JSON.stringify({ ...mine.filter, categories: merged }), now, row.id]);
-      continue;
-    }
+    const sections = row.sections.map((section) => {
+      if (section.kind === 'collection') {
+        // Its tag chips were remapped with the tags; "No category" stays by itself.
+        return mapCollectionChips(section, {
+          tag: (id) => id,
+          category: (id) => {
+            const local = catMap.get(id) ?? id;
+            return categories.has(local) ? local : null;
+          },
+        });
+      }
+      const mapped = section.filter.categories?.map((id) => catMap.get(id) ?? id).filter((id) => categories.has(id));
+      const blocks = linkId && section.filter.blocks && mapTreeConditions(section.filter.blocks, (c) => {
+        const arg = c.op === 'linksTo' && typeof c.arg === 'object' ? c.arg : undefined;
+        const id = arg && linkId(arg.id);
+        return arg && id ? { ...c, arg: { ...arg, id } } : c;
+      });
+      return {
+        ...section,
+        filter: {
+          ...section.filter,
+          ...(mapped ? { categories: [...new Set(mapped)] } : {}),
+          ...(blocks ? { blocks } : {}),
+        },
+      };
+    });
     await db.execute(
-      `INSERT OR REPLACE INTO views (id, builtin, name, icon, position, filter, sort, display, created_at, updated_at, deleted_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-      [row.id, row.builtin, row.name, row.icon, row.position, JSON.stringify(filter), JSON.stringify(row.sort),
-        JSON.stringify(row.display), row.created_at || now, row.updated_at || now, row.deleted_at],
+      `INSERT INTO views (id, name, icon, color, description, in_rail, is_start, position, sections, created_at, updated_at, deleted_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [row.id, row.name, row.icon, row.color, row.description, row.in_rail ? 1 : 0, row.id === startId ? 1 : 0, row.position,
+        JSON.stringify(sections), row.created_at || now, row.updated_at || now, row.deleted_at],
     );
+    local.add(row.id);
   }
 }
 
@@ -1584,7 +1627,30 @@ export async function assertPayloadReferencesResolve(
  */
 export type ImportedFiles = StoredArchiveFiles;
 
-export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: VaultContent, files: ImportedFiles): Promise<void> {
+/**
+ * Does a selection take in the whole vault — every category and the
+ * uncategorized entries, tasks, tags and the lexicon, no date bounds? Only
+ * then does a replace exchange the views: a partial one (a file exported in
+ * part, or only some kinds chosen at import) leaves the vault's views as they
+ * are. Strict, since a file's filters are unchecked: what is missing counts as partial.
+ */
+export function selectsWholeVault(f: Partial<BackupOptions> | undefined): boolean {
+  return !!f && f.categoryIds === null && f.includeUncategorized === true
+    && f.includeTasks === true && f.includeTags === true && f.includeLexicon === true
+    && !f.dateFrom && !f.dateTo;
+}
+
+export interface ReplaceOptions {
+  /** Exchange the views for the file's — only for a whole vault (`selectsWholeVault`). */
+  views?: boolean;
+}
+
+export async function doReplace(
+  db: Awaited<ReturnType<typeof getDb>>,
+  backup: VaultContent,
+  files: ImportedFiles,
+  { views = selectsWholeVault(backup.filters) }: ReplaceOptions = {},
+): Promise<void> {
   const pathMap = new Map(files.images);
   // The block copies name their icons in `config`, beside their pictures: one
   // rename for both (the same bytes have the same name in either folder).
@@ -1610,7 +1676,8 @@ export async function doReplace(db: Awaited<ReturnType<typeof getDb>>, backup: V
   await insertBlockDefinitions(db, remapDefinitionRows(d.blockDefinitions, pathMap, { category }));
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
-  await importViews(db, d.views, catMap, 'replace');
+  // A partial replace leaves the views alone (see `selectsWholeVault`).
+  if (views) await importViews(db, d.views, catMap, 'replace');
   // Like the custom blocks and the templates: never deleted, missing ones added.
   await insertLexicon(db, d.languages, d.lexiconEntries);
   await insertVaultImages(db, d.vaultImages, pathMap);
@@ -1741,7 +1808,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   // Under the file's own ID, like the definitions.
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
-  await importViews(db, d.views, catMap, 'merge');
+  await importViews(db, d.views, catMap, 'merge', nextId);
   // Under the file's own ID like the two above: a language stands on its own, its ID
   // appears in no entry.
   await insertLexicon(db, d.languages, d.lexiconEntries);
@@ -1906,14 +1973,18 @@ export async function importDatabase(
           [...BUILTIN_TEMPLATE_IDS],
         );
       }
-      await doReplace(staging, filteredBackup, files);
+      // A new vault has only its four starting views: the file's take their place, whatever was chosen.
+      await doReplace(staging, filteredBackup, files, { views: true });
     });
   } else {
     // Never directly against the vault: `doReplace` deletes before it inserts, and
     // an aborted merge would leave half-imported data behind (see `importStaging.ts`).
-    const run = mode === 'replace' ? doReplace : doMerge;
     const files = await storeFiles(file);
-    await importViaStaging(await getDb(), (staging) => run(staging, filteredBackup, files));
+    // Views are exchanged only when the file and the choice at import both take in the whole vault.
+    const views = selectsWholeVault(backup.filters) && selectsWholeVault(typeFilters ?? ALL_TYPES_INCLUDED);
+    await importViaStaging(await getDb(), (staging) => (mode === 'replace'
+      ? doReplace(staging, filteredBackup, files, { views })
+      : doMerge(staging, filteredBackup, files)));
 
     // Only after a successful swap: an aborted import leaves the
     // settings as they were, too.

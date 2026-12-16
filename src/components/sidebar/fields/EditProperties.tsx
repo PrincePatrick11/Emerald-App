@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ImagePlus, Plus, Smile, X } from 'lucide-react';
+import { ChevronDown, ImagePlus, PenTool, Plus, Smile, X } from 'lucide-react';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import ContextMenu, { type ContextMenuAction } from '../../ui/ContextMenu';
 import EmojiPicker from '../../ui/EmojiPicker';
@@ -13,6 +13,8 @@ import { reportImageError } from '../../../store/imageNoticeStore';
 import { RowIcon } from './SidebarSection';
 import IconCropDialog from './IconCropDialog';
 import FromBlockMark from '../../ui/FromBlockMark';
+import ViewSymbolPicker from '../../ui/ViewSymbolPicker';
+import { viewSymbol } from '../../../lib/viewSymbols';
 
 /**
  * The building blocks of the edit sidebar, the counterpart to
@@ -93,6 +95,8 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
 /** The preview in the media button: image as thumbnail (icon 20×18, cover image 44×18) or the emoji. */
 function MediaPreview({ kind, value }: { kind: 'icon' | 'cover'; value: string }) {
   if (kind === 'cover') return <img src={imageSrc(value)} alt="" className="prop-value-thumb w-11" />;
+  const Symbol = viewSymbol(value);
+  if (Symbol) return <span className="px-0.5 inline-flex"><Symbol size={16} /></span>;
   return isImageIcon(value)
     ? <img src={iconSrc(value)} alt="" className="prop-value-thumb w-5" />
     : <span className="text-sm leading-none px-0.5">{value}</span>;
@@ -112,8 +116,11 @@ function MediaPreview({ kind, value }: { kind: 'icon' | 'cover'; value: string }
  * marked as the block's, while the user has set nothing — choosing one of
  * their own takes its place. A `fixed` one may not be overridden: it stands
  * whatever the user set, without a menu.
+ *
+ * `symbols` offers the views' line symbols (`ViewSymbolPicker`) first, as
+ * the views' icon does everywhere.
  */
-export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemove, fallback, suggested }: {
+export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemove, fallback, suggested, symbols = false }: {
   rowIcon: ReactNode;
   label: string;
   kind: 'icon' | 'cover';
@@ -123,10 +130,11 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
   /** The default icon that "Remove" resets to (instead of `onRemove`). */
   fallback?: string;
   suggested?: { value: string; blockName: string; fixed: boolean } | null;
+  symbols?: boolean;
 }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; toggleEmoji?: () => void } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; toggleEmoji?: () => void; toggleSymbol?: () => void } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // A chosen icon picture waits here until it is cut to a square or the cut is cancelled.
   const [cropping, setCropping] = useState<string | null>(null);
@@ -170,7 +178,8 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
     : (value ? onRemove : undefined);
 
   // Emoji only for the icon: only there is there a picker that opens it.
-  const actions = (toggleEmoji?: () => void): ContextMenuAction[] => [
+  const actions = (toggleEmoji?: () => void, toggleSymbol?: () => void): ContextMenuAction[] => [
+    ...(toggleSymbol ? [{ label: t('properties.symbol'), icon: <PenTool size={12} />, onClick: toggleSymbol }] : []),
     { label: t('properties.chooseImage'), icon: <ImagePlus size={12} />, onClick: pickFile },
     ...(toggleEmoji ? [{ label: t('properties.emoji'), icon: <Smile size={12} />, onClick: toggleEmoji }] : []),
     ...(remove ? [{ label: t('properties.remove'), icon: <X size={12} />, onClick: remove, danger: true }] : []),
@@ -179,7 +188,7 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
   // An empty cover image opens the file picker right away, no menu.
   const opensMenu = kind === 'icon' || !!value || !!suggested;
 
-  const button = (toggleEmoji?: () => void) => (
+  const button = (toggleEmoji?: () => void, toggleSymbol?: () => void) => (
     <button
       type="button"
       aria-haspopup={opensMenu ? 'menu' : undefined}
@@ -190,7 +199,7 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
       onClick={(e) => {
         if (!opensMenu) { pickFile(); return; }
         const r = e.currentTarget.getBoundingClientRect();
-        setMenu({ x: r.right, y: r.bottom + 4, toggleEmoji });
+        setMenu({ x: r.right, y: r.bottom + 4, toggleEmoji, toggleSymbol });
       }}
     >
       {value ? <MediaPreview kind={kind} value={value} /> : suggested ? (
@@ -219,15 +228,26 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
         ) : (
           <>
             <input ref={inputRef} type="file" accept={ACCEPTED_IMAGE_MIME} className="hidden" onChange={handleUpload} />
-            {kind === 'icon' ? (
-              <EmojiPicker
-                value={value && !isImageIcon(value) ? value : ''}
-                onChange={onChange}
-                align="right"
-                wrapperClassName="relative min-w-0"
-                trigger={({ toggle }) => button(toggle)}
-              />
-            ) : button()}
+            {kind === 'icon' ? (() => {
+              const emoji = (toggleSymbol?: () => void) => (
+                <EmojiPicker
+                  value={value && !isImageIcon(value) && !viewSymbol(value) ? value : ''}
+                  onChange={onChange}
+                  align="right"
+                  wrapperClassName="relative min-w-0"
+                  trigger={({ toggle }) => button(toggle, toggleSymbol)}
+                />
+              );
+              return symbols ? (
+                <ViewSymbolPicker
+                  value={value ?? ''}
+                  onChange={onChange}
+                  align="right"
+                  wrapperClassName="relative min-w-0"
+                  trigger={({ toggle }) => emoji(toggle)}
+                />
+              ) : emoji();
+            })() : button()}
           </>
         )}
       </EditPropertyRow>
@@ -241,7 +261,7 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
           onUnreadable={() => showNotice(t('common.unsupportedImageFormat'))}
         />
       )}
-      {menu && <ContextMenu align="right" minWidth={120} x={menu.x} y={menu.y} actions={actions(menu.toggleEmoji)} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu align="right" minWidth={120} x={menu.x} y={menu.y} actions={actions(menu.toggleEmoji, menu.toggleSymbol)} onClose={() => setMenu(null)} />}
     </>
   );
 }

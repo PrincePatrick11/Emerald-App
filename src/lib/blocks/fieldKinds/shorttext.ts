@@ -15,7 +15,7 @@ export const shorttextFieldKind: FieldKindDef = {
   isEmpty: ({ stored }) => !storedString(stored)?.trim(),
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],
-  sortable: true,
+  filter: { kind: 'text', sortable: true, value: ({ stored }) => ({ kind: 'text', text: stored as string }) },
   fallbackHtml: ({ stored }) => escapeHtml(stored as string),
   value: ({ stored }) => ({ kind: 'text', text: stored as string }),
   prefill: plainPrefill(storedString),

@@ -10,7 +10,7 @@ import { FilterRow } from '../ui/FilterList';
 import BlockGlyph from '../blocks/BlockGlyph';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { DEFAULT_CATEGORY_EMOJI, categoryLabel } from '../../lib/categories';
-import { viewLabel } from '../../lib/views';
+import { viewCategoryIds, viewLabel, viewShowsAllCategories } from '../../lib/views';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import { CATEGORY_NAME_TAKEN, useCategoryStore } from '../../store/categoryStore';
 import { useViewStore } from '../../store/viewStore';
@@ -59,8 +59,8 @@ export default function CategoryEditModal({ category, onClose, onDelete, onCreat
   const { close, question } = useDiscardGuard(dirty, onClose);
 
   const defaultTemplate = defaultTemplateId ? templates.find((tpl) => tpl.id === defaultTemplateId) : undefined;
-  const filtering = category ? savedViews.filter((d) => d.filter.categories?.includes(category.id)) : [];
-  const showingAll = savedViews.filter((d) => !d.filter.categories);
+  const filtering = category ? savedViews.filter((d) => viewCategoryIds(d).includes(category.id)) : [];
+  const showingAll = savedViews.filter(viewShowsAllCategories);
 
   const save = async () => {
     const trimmed = name.trim();

@@ -1,4 +1,5 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { CheckSquare, Square } from 'lucide-react';
 import { openInNewTab, showInArea } from '../../store/tabStore';
 import { useAreaId } from '../layout/areas/AreaContext';
 import { isImageIcon } from '../../lib/helpers';
@@ -36,8 +37,26 @@ type ListItemProps = ListItemTarget & {
    *  click, middle click and context menu; the input field inside it (`RenameField`)
    *  should receive clicks, not the navigation. `view` is then unused. */
   editing?: boolean;
+  /** A list with a multi-selection (`useListSelection`). */
+  select?: ListItemSelect;
   children: ReactNode;
 };
+
+/** An item of a list that can select several. */
+export interface ListItemSelect {
+  /** The list is in its selection mode: the box shows. */
+  showBox: boolean;
+  selected: boolean;
+  /** `true` if the click went to the selection; `false` opens the item as usual. */
+  onClick: (event: MouseEvent) => boolean;
+}
+
+/** The tick box of a selectable item: what it shows, not a control of its own. Unticked it takes the colour around it. */
+export function SelectBox({ selected }: { selected: boolean }) {
+  return selected
+    ? <CheckSquare size={14} className="text-accent flex-shrink-0" aria-hidden />
+    : <Square size={14} className="flex-shrink-0" aria-hidden />;
+}
 
 /**
  * A clickable entry on a view, in a `panel-interactive` frame. A click opens
@@ -46,18 +65,30 @@ type ListItemProps = ListItemTarget & {
  * locked. With `onOpen` instead of `view`, a click runs that. The content is
  * `RowContent` or `CardContent`.
  */
-export default function ListItem({ view, onOpen, layout, onContextMenu, editing, children }: ListItemProps) {
+export default function ListItem({ view, onOpen, layout, onContextMenu, editing, select, children }: ListItemProps) {
   const areaId = useAreaId();
 
   if (editing) return <div className={LAYOUT_CLASS[layout]}>{children}</div>;
 
+  const card = layout === 'card';
+  const box = select?.showBox && (
+    <span className={card ? 'list-item-select-box text-subtle' : 'flex text-subtle'}><SelectBox selected={select.selected} /></span>
+  );
+  const className = [LAYOUT_CLASS[layout], select?.showBox && card && 'relative', select?.selected && 'row-selected'].filter(Boolean).join(' ');
   return (
     <button
-      onClick={() => (view ? showInArea(view, areaId) : onOpen?.())}
+      onClick={(event) => {
+        if (select?.onClick(event)) return;
+        if (view) showInArea(view, areaId); else onOpen?.();
+      }}
+      // Shift + click picks a range: no text selection along the way.
+      onMouseDown={select ? (event) => { if (event.shiftKey) event.preventDefault(); } : undefined}
       {...(view && middleClickHandlers(() => openInNewTab(view, { area: areaId })))}
       onContextMenu={onContextMenu}
-      className={LAYOUT_CLASS[layout]}
+      aria-pressed={select?.showBox ? select.selected : undefined}
+      className={className}
     >
+      {box}
       {children}
     </button>
   );

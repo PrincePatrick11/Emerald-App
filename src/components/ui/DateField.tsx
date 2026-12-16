@@ -19,6 +19,9 @@ import { isoDayOrNull, localIsoDay } from '../../lib/helpers';
  * "Today" and — where the date may be empty — "Clear" below. Stores and hands
  * over the ISO day (`YYYY-MM-DD`), '' for none.
  */
+/** The calendar's popover, drawn on `body`: what a menu around a date field counts as inside itself. */
+export const DATE_CALENDAR_SELECTOR = '.date-calendar';
+
 export default function DateField({ value, onChange, disabled, clearable = true, placeholder, ariaLabel, className = 'prop-value-btn' }: {
   /** The ISO day, or '' / `null` for none. */
   value: string | null;

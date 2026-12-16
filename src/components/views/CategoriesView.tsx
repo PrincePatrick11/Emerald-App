@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { GripVertical, Pencil, Trash2 } from 'lucide-react';
 import { AUX_VIEWS, CONTENT_MODULE_IDS } from '../../lib/modules';
 import { categoryLabel, categoryUsageCounts, emptyCategoryUsage } from '../../lib/categories';
-import { viewLabel } from '../../lib/views';
+import { viewCategoryIds, viewLabel } from '../../lib/views';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useViewStore } from '../../store/viewStore';
@@ -157,7 +157,7 @@ export default function CategoriesView() {
   };
 
   /** The views with a category filter: each a filter value "shows it". */
-  const filteringViews = savedViews.filter((d) => d.filter.categories?.length);
+  const filteringViews = savedViews.filter((d) => viewCategoryIds(d).length);
 
   return (
     <>
@@ -176,7 +176,7 @@ export default function CategoriesView() {
           chips: filteringViews.map((d) => ({
             value: d.id,
             label: viewLabel(t, d),
-            test: (cat) => !!d.filter.categories?.includes(cat.id),
+            test: (cat) => viewCategoryIds(d).includes(cat.id),
           })),
         }}
         describe={(cat) => ({

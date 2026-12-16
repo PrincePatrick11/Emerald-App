@@ -53,7 +53,7 @@
     "startTemplateDefaultNone": "Plantilla predeterminada (ninguna)",
     "startTemplateMeta": "Plantilla inicial: {{name}}",
     "shownIn": "Aparece en",
-    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia con clic derecho en la vista.",
+    "shownInHint": "Vistas cuyo filtro incluye esta categoría. Se cambia en la página de la vista: clic derecho en la vista › Editar, o en «Vistas».",
     "shownInNone": "Ninguna vista filtra por esta categoría.",
     "shownEverywhere": "También en todas las vistas sin filtro de categorías:"
   },
@@ -62,7 +62,7 @@
     "sort": "Ordenar",
     "list": "Lista",
     "cards": "Tarjetas",
-    "cardsWide": "Tarjetas (ancho completo)",
+    "cardsWide": "Tarjetas grandes",
     "timeline": "Línea temporal",
     "dateCreated": "Creado",
     "dateUpdated": "Modificado",
@@ -90,7 +90,8 @@
     "templateDeleted": "Plantilla eliminada",
     "languageDeleted": "Idioma eliminado",
     "imageDeleted": "Imagen eliminada",
-    "viewDeleted": "Vista eliminada"
+    "viewDeleted": "Vista eliminada",
+    "sectionRemoved": "Sección quitada"
   },
   "createItem": {
     "title": "Crear nuevo",
@@ -123,7 +124,9 @@
     "tasks": "Tareas",
     "settings": "Ajustes",
     "allEntries": "Todas las entradas",
-    "symbols": "Símbolos"
+    "symbols": "Símbolos",
+    "views": "Vistas",
+    "entries": "Entradas"
   },
   "sidebar": {
     "allEmpty": "Aún no hay entradas",
@@ -332,6 +335,16 @@
       "removeField": "Quitar campo",
       "prefill": "Rellenar de antemano",
       "prefillHint": "Cada copia nueva empieza con este valor; las entradas existentes conservan el suyo.",
+      "copies": {
+        "title": "¿Aplicar a las copias existentes?",
+        "question_one": "«Filtrar y ordenar» ha cambiado. Una copia de esta pieza en tus entradas y plantillas aún tiene el ajuste anterior.",
+        "question_other": "«Filtrar y ordenar» ha cambiado. {{count}} copias de esta pieza en tus entradas y plantillas aún tienen el ajuste anterior.",
+        "busy_one": "Otra copia se está editando ahora y se queda como está.",
+        "busy_other": "Otras {{count}} copias se están editando ahora y se quedan como están.",
+        "hint": "Si no lo aplicas, las copias se quedan como están; solo las piezas que insertes a partir de ahora tendrán el nuevo ajuste.",
+        "apply": "Aplicar a las copias",
+        "keep": "Dejar las copias"
+      },
       "linkCategories": "Categorías",
       "linkCategoriesHint": "Solo se ofrecen entradas y tareas de estas categorías, en cada copia nueva. Un enlace ya puesto se mantiene. Sin ninguna marcada, se ofrece todo.",
       "display": "Visualización",
@@ -1371,7 +1384,7 @@
     "openEntriesInView": "Para leer",
     "openEntriesInEdit": "Para editar",
     "readableLineLength": "Longitud de línea legible",
-    "readableLineLengthHint": "Una entrada queda centrada en una columna cómoda de leer: imagen de portada, título, etiquetas y piezas; igual las plantillas, las piezas propias y los idiomas. Desactivado: todo el ancho.",
+    "readableLineLengthHint": "Una entrada queda centrada en una columna cómoda de leer: imagen de portada, título, etiquetas y piezas; igual las plantillas, las piezas propias, los idiomas y la página de una vista. Las vistas y listas quedan en una columna algo más ancha. Desactivado: todo el ancho.",
     "wordCount": "Mostrar contador de palabras",
     "wordCountHint": "Palabras y caracteres bajo el texto mientras escribes.",
     "confirmExternalLinks": "Preguntar antes de abrir enlaces web",
@@ -1386,7 +1399,7 @@
     "restoreTabsHint": "Activado: el vault se abre con las pestañas que estaban abiertas. Desactivado: empieza sin pestañas; al bloquear y desbloquear se conservan igualmente.",
     "newTabShows": "La pestaña nueva muestra",
     "newTabShowsHint": "Lo que muestra una pestaña abierta con el más o al dividir un área.",
-    "newTabShowsAllEntries": "Todas las entradas",
+    "newTabShowsStartView": "Vista de inicio",
     "newTabShowsCurrentView": "Vista actual",
     "listClickOpens": "Un clic en una vista abre",
     "listClickOpensHint": "Dónde se abre una entrada, tarea o elemento de biblioteca al hacer clic en una lista. El clic central abre siempre una pestaña nueva.",
@@ -1773,7 +1786,7 @@
     },
     "view": {
       "title": "Aún no hay nada aquí",
-      "description": "Esta vista muestra las entradas que deja pasar su filtro. Cambia el filtro en sus ajustes."
+      "description": "Esta vista muestra las entradas que deja pasar su filtro. Cambia el filtro en su página, en «Vistas»."
     },
     "categories": {
       "title": "Aún no hay categorías",
@@ -1782,6 +1795,10 @@
     "symbols": {
       "title": "Aún no hay símbolos",
       "description": "Dibuja un símbolo con «Nuevo símbolo» o guarda un dibujo de un lienzo como símbolo."
+    },
+    "views": {
+      "title": "Aún no hay vistas",
+      "description": "Una vista muestra las entradas que eliges, en el orden y el aspecto que quieras."
     }
   },
   "start": {
@@ -1979,24 +1996,135 @@
     "defaultName": "Nueva vista",
     "view": "Vista",
     "newEntry": "Nueva entrada",
-    "settings": "Ajustes de la vista",
     "name": "Nombre",
-    "infoLine": "Línea de información",
     "infoLineHint": "Lo que las piezas añaden a filas y tarjetas, como la fecha objetivo de un sigilo. La lista de la izquierda siempre lo muestra breve.",
     "infoShort": "Breve",
     "infoLong": "Detallada",
-    "allHasNoFilter": "«Todas las entradas» muestra cada entrada y no tiene filtro.",
     "filterCategories": "Categorías",
     "filterCategoriesHint": "Muestra entradas de las categorías marcadas. «Todas» muestra todas las categorías.",
     "filterTags": "Etiquetas",
     "filterTagsHint": "Si se indican, solo entradas con al menos una de estas etiquetas.",
-    "categoriesGone": "Las categorías de este filtro se han eliminado: la vista no muestra nada. Elige otras categorías o «Todas».",
+    "categoriesGone": "Las categorías de este filtro están eliminadas: la vista no muestra nada. Elige categorías nuevas o quítalas.",
     "tagsGone": "Las etiquetas de este filtro se han eliminado: la vista no muestra nada. Elige otras etiquetas o quita el filtro.",
-    "removeTagFilter": "Quitar filtro",
-    "newCategory": "Nueva categoría",
-    "addCategory": "Añadir",
     "moveUp": "Subir",
-    "moveDown": "Bajar"
+    "moveDown": "Bajar",
+    "newView": "Nueva vista",
+    "edit": "Editar",
+    "open": "Abrir",
+    "openHint": "Mostrar la vista",
+    "menu": "Más acciones",
+    "startCannotGo": "Esta es la vista de inicio. Se puede eliminar cuando otra vista sea la de inicio.",
+    "startNoDelete": "La vista de inicio no se puede eliminar.",
+    "startBadge": "Inicio",
+    "groupRail": "En la barra",
+    "groupMore": "Otras",
+    "sectionCount_one": "Página · {{count}} sección",
+    "sectionCount_other": "Página · {{count}} secciones",
+    "section": "Sección",
+    "removeCategory": "Quitar «{{name}}»",
+    "allCategories": "Todas las categorías",
+    "addCategoryChip": "Categoría",
+    "onCard": "En la tarjeta",
+    "color": "Color",
+    "noColor": "Sin color",
+    "inRail": "En la barra",
+    "startView": "Vista de inicio",
+    "description": "Descripción",
+    "descriptionPlaceholder": "¿Para qué sirve esta vista?",
+    "filterBlocks": "Piezas",
+    "sortByBlock": "Por pieza: {{sort}}",
+    "sortEntry": "Entrada",
+    "conditions": {
+      "add": "Condición",
+      "addGroup": "Grupo",
+      "group": "Grupo de condiciones",
+      "removeGroup": "Quitar grupo",
+      "emptyGroup": "Grupo vacío: solo funciona con una condición",
+      "limit": "No caben más de {{count}} condiciones.",
+      "mode": {
+        "label": "Cómo se combinan las condiciones",
+        "top": {
+          "and": "Se aplican todas",
+          "or": "Basta con una"
+        },
+        "group": {
+          "and": "Todas",
+          "or": "Basta con una"
+        }
+      },
+      "connector": {
+        "and": "y",
+        "or": "o"
+      },
+      "pending": "solo funciona con un valor",
+      "remove": "Quitar condición",
+      "value": "Valor",
+      "comparison": "Comparación",
+      "argument": "Valor de comparación",
+      "pickValue": "Valor …",
+      "days": "días",
+      "custom": "pieza propia",
+      "gone": "Valor ausente",
+      "goneHint": "Ninguna pieza ofrece ya este valor: la condición no deja pasar ninguna entrada. Elige otro valor o quítala.",
+      "noneOffered": "Ninguna pieza ofrece todavía valores para filtrar.",
+      "matches_one": "Coincide con {{count}} entrada.",
+      "matches_other": "Coincide con {{count}} entradas.",
+      "count_one": "{{count}} condición",
+      "count_other": "{{count}} condiciones",
+      "ops": {
+        "lastDays": "en los últimos",
+        "nextDays": "en los próximos",
+        "before": "antes de",
+        "after": "después de",
+        "eq": "=",
+        "gt": "mayor que",
+        "lt": "menor que",
+        "is": "es",
+        "isNot": "no es",
+        "linksTo": "enlaza a",
+        "contains": "contiene",
+        "empty": "está vacío"
+      },
+      "kinds": {
+        "date": "Fecha",
+        "number": "Número",
+        "bool": "Sí/No",
+        "choice": "Opción",
+        "link": "Enlace",
+        "text": "Texto corto"
+      }
+    },
+    "sortBlock": {
+      "date": {
+        "asc": "la más próxima primero",
+        "desc": "la más tardía primero"
+      },
+      "number": {
+        "asc": "el menor primero",
+        "desc": "el mayor primero"
+      },
+      "bool": {
+        "asc": "No primero",
+        "desc": "Sí primero"
+      },
+      "alpha": {
+        "asc": "A → Z",
+        "desc": "Z → A"
+      }
+    },
+    "addSection": "Añadir sección",
+    "sectionKind": {
+      "entries": "Entradas"
+    },
+    "sectionName": "Nombre de la sección",
+    "removeSection": "Quitar sección",
+    "sectionMenu": "Más acciones para la sección",
+    "dragSection": "Arrastra para mover",
+    "openOnly": "Solo pendientes",
+    "showAll": "Mostrar todo ({{count}})",
+    "sectionShows": "Muestra",
+    "sectionEmpty": "Aquí aún no hay nada.",
+    "sectionNoResults": "Nada coincide con la búsqueda o el filtro."
   },
   "importWindow": {
     "title": "Importar",
@@ -2060,6 +2188,7 @@
     "total_other": "{{count}} para importar"
   },
   "viewSymbols": {
+    "layout-list": "Lista",
     "book-open": "Libro abierto",
     "library": "Biblioteca",
     "notebook": "Cuaderno",
@@ -2200,6 +2329,24 @@
   "viewHeader": {
     "filter": "Filtro",
     "switchView": "Cambiar de vista"
+  },
+  "entriesCollection": {
+    "select": "Seleccionar",
+    "done": "Listo",
+    "changeCategory": "Cambiar categoría",
+    "changeTags": "Añadir o quitar etiquetas",
+    "trash": "Mover a la papelera ({{count}})",
+    "tagPartial": "en {{count}} de {{total}}",
+    "categoryChanged": "Categoría de una entrada cambiada",
+    "categoryChanged_other": "Categoría de {{count}} entradas cambiada",
+    "tagAdded": "Etiqueta añadida a una entrada",
+    "tagAdded_other": "Etiqueta añadida a {{count}} entradas",
+    "tagRemoved": "Etiqueta quitada de una entrada",
+    "tagRemoved_other": "Etiqueta quitada de {{count}} entradas",
+    "trashed": "Una entrada movida a la papelera",
+    "trashed_other": "{{count}} entradas movidas a la papelera",
+    "skippedEditing": "1 entrada en edición omitida",
+    "skippedEditing_other": "{{count}} entradas en edición omitidas"
   },
   "dateField": {
     "choose": "Elegir fecha",

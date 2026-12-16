@@ -73,7 +73,7 @@ src/
 │   ├── entryStore.ts            all entries, one list
 │   ├── taskStore.ts, tagStore.ts, categoryStore.ts
 │   ├── previewStore.ts          the open preview window (a tag)
-│   ├── viewStore.ts, viewActions.ts, viewSettingsStore.ts, entryViews.ts   views; where an entry opens
+│   ├── viewStore.ts, viewActions.ts, entryViews.ts   views; where an entry opens
 │   ├── blockDefinitionStore.ts  user-built blocks
 │   ├── blockSessionStore.ts     BlockStack ↔ sidebar block manager bridge
 │   ├── templateStore.ts, templateApply.ts   templates; applying one
@@ -221,7 +221,7 @@ One detail of what the stores load: **sigil drawings are files, not columns.** A
 
 Every content-store update method (`updateEntry`, `updateTask`/`toggleComplete`, `updateTag`, `updateTemplate`, `updateDefinition`, the lexicon's updates) reads a snapshot from the store, merges the patch into it, and writes the row back — the whole row, except that `updateEntry` writes `content` only when the patch carries it (it is by far the largest column). Two overlapping updates to the same entity — an autosave while the sidebar changes a property — would race, and the later one would overwrite the other's fields with a stale snapshot.
 
-`src/lib/serialize.ts` closes that race. `serialized(serialKey(domain, id), task)` chains same-key tasks strictly one after another, so a merge-and-write always runs against the previous one's result. The invariant: **any store method that writes back a whole row from a snapshot must run its write through `serialized()`, keyed per entity id.** `serialKey` types the domains (`entry`/`task`/`tag`/`blockDefinition`/`template`/`language`/`image`); `templateStore` and `lexiconStore` use one store-wide key (`'*'`); creating an entry runs under `ENTRY_NUMBER_KEY` as well, since it hands out a number. `taskStore.toggleComplete` queues each affected descendant under its own `task:<id>` key, so a concurrent `updateTask` on a child can't have its `completed` columns rewound by the parent's cascade (or vice versa).
+`src/lib/serialize.ts` closes that race. `serialized(serialKey(domain, id), task)` chains same-key tasks strictly one after another, so a merge-and-write always runs against the previous one's result. The invariant: **any store method that writes back a whole row from a snapshot must run its write through `serialized()`, keyed per entity id.** `serialKey` types the domains (`entry`/`task`/`tag`/`blockDefinition`/`template`/`language`/`image`); `templateStore` and `lexiconStore` use one store-wide key (`'*'`); `serializedAll(keys, task)` holds several keys at once (`entryStore.updateEntries`, many entries in one write); creating an entry runs under `ENTRY_NUMBER_KEY` as well, since it hands out a number. `taskStore.toggleComplete` queues each affected descendant under its own `task:<id>` key, so a concurrent `updateTask` on a child can't have its `completed` columns rewound by the parent's cascade (or vice versa).
 
 Deliberately not serialized, with a comment at its definition: `updateCategory` (writes only the columns passed in, no snapshot merge).
 
@@ -292,7 +292,7 @@ Tauri menu events (not `invoke`) come from the native menu and are received in `
 | `toggle-rail` | View > Navigation Rail |
 | `toggle-left-list` | View > Entry List |
 | `toggle-tab-bar` | View > Tab Bar — show or hide the focused area's tab strip |
-| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and entry list back, the entry list on "All entries", the properties windows at their default size (with the rail hidden, the settings page with the settings would otherwise be reachable only through the menu) |
+| `reset-layout` | View > Reset Layout — the open vault's default layout (`resetLayout`): widths, a hidden rail and entry list back, the entry list on the start view, the properties windows at their default size (with the rail hidden, the settings page with the settings would otherwise be reachable only through the menu) |
 | `toggle-view-lock` | View > Lock View — while on (`uiStore.viewLocked`, kept in localStorage), `AppShell` renders no resize handle on the entry list and the properties window no grab areas; hiding and showing them and Reset Layout still work |
 | `show-splash` | View > Show Loading Screen |
 | `navigate-back` | Mouse back, from Rust rather than a menu: macOS NSEvent monitor; on Windows mouse software's `WM_APPCOMMAND`, via `install_app_command_hook`. A raw button press on Windows and Linux never becomes this event — the page reads it directly, see [Navigation History](architecture/navigation.md#navigation-history) |

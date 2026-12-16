@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDown10, ArrowDownAZ, ArrowDownZA, CalendarArrowDown, CalendarArrowUp, CalendarClock, CalendarRange,
-  Check, GripVertical, Layers, LayoutGrid, List, Search, StretchHorizontal, X, type LucideIcon,
+  Box, Check, GripVertical, Layers, LayoutGrid, List, Search, StretchHorizontal, X, type LucideIcon,
 } from 'lucide-react';
 import type { ViewMode, SortMode } from '../../store/uiStore';
 import type { ListGroupBy } from './ListPage';
@@ -116,9 +116,11 @@ export function MenuSection({ label, showLabel = true, children }: {
 }
 
 /** One choice of a head menu: a row with its icon, ticked while it is the current one. */
-export function MenuChoice({ icon, label, checked, disabled, title, onPick, onContextMenu }: {
+export function MenuChoice({ icon, label, checked, disabled, title, onPick, onContextMenu, wrap }: {
   icon?: ReactNode;
   label: string;
+  /** A label longer than the menu wraps instead of being cut (a sort by a building-block value with its direction). */
+  wrap?: boolean;
   checked: boolean;
   disabled?: boolean;
   title?: string;
@@ -138,7 +140,7 @@ export function MenuChoice({ icon, label, checked, disabled, title, onPick, onCo
       className={`menu-item${checked ? ' menu-item--checked' : ''}`}
     >
       {icon}
-      <span className="flex-1 min-w-0 truncate">{label}</span>
+      <span className={`flex-1 min-w-0 ${wrap ? 'break-words leading-snug' : 'truncate'}`}>{label}</span>
       <span className="w-3 flex-shrink-0 inline-flex">{checked && <Check size={12} />}</span>
     </button>
   );
@@ -207,7 +209,7 @@ export function hasDisplayOptions({ view, onView, viewOptions, displayToggles = 
 }
 
 /**
- * The "Display" menu of a list's head: the layout (list, cards, wide cards,
+ * The "Display" menu of a list's head: the layout (list, cards, large cards,
  * timeline), the view's preferences below it, then the grouping. What a list
  * does not have falls away.
  */
@@ -276,6 +278,12 @@ export interface SortOptionsProps {
   /** The timeline shows: name and count sorts are dimmed, a date applies. */
   inTimeline?: boolean;
   subSort?: SubSort;
+  /**
+   * The words of a sort the list has that none of `sortModes` is — a view
+   * sorted by a building-block value: a checked row above the modes, which
+   * then show unchecked; picking one of them replaces it.
+   */
+  otherSort?: string;
 }
 
 export function hasSortOptions({ sort, onSort, subSort }: SortOptionsProps): boolean {
@@ -283,12 +291,17 @@ export function hasSortOptions({ sort, onSort, subSort }: SortOptionsProps): boo
 }
 
 /** The "Sort" menu of a list's head: the list's own sort, then a second one for what is listed under each item. */
-export function SortOptions({ sort, onSort, sortModes = DEFAULT_SORT_MODES, sortDate, inTimeline, subSort }: SortOptionsProps) {
+export function SortOptions({ sort, onSort, sortModes = DEFAULT_SORT_MODES, sortDate, inTimeline, subSort, otherSort }: SortOptionsProps) {
   const { t } = useTranslation();
   return (
     <>
       {sort !== undefined && onSort && (
         <MenuSection label={t('listView.sort')} showLabel={!!subSort}>
+          {otherSort && (
+            // Ticked as the current sort; picking a mode below replaces it. In the
+            // timeline a date sort applies instead, so it shows unticked there.
+            <MenuChoice icon={<Box size={14} className="flex-shrink-0" />} label={otherSort} checked={!inTimeline} onPick={() => {}} wrap />
+          )}
           <SortChoices
             // In the timeline a date applies (`groupByMonth`); the saved
             // sorting stays and applies again as soon as it is left.

@@ -88,7 +88,7 @@ const NORMAL_FIXED = {
 function defaultPrefs(): ExportPrefs {
   return {
     level: 'normal', scope: 'entry', format: 'pdf', includeLinked: false, protection: 'vaultKey',
-    viewId: 'all', period: 'last30', from: '', to: '',
+    viewId: '', period: 'last30', from: '', to: '',
     filter: { categories: [], tags: [] },
     font: null, fontSize: null, showDate: true, showEmoji: true, showProperties: true,
     ...NORMAL_FIXED,
@@ -239,7 +239,7 @@ export function byCreated<T extends Pick<Entry, 'created_at' | 'entry_number'>>(
 }
 
 /**
- * A collective export's entries: those the filter lets through, created within
+ * A collective export's entries: those one of the filters lets through (a view's entry sections), created within
  * the range, in the chosen order. `live` is the IDs of the categories and tags
  * that exist, as for a view's list (`viewEntries`). For the own filter
  * `liveFilter` has already dropped deleted categories and tags, so one with none left
@@ -247,12 +247,12 @@ export function byCreated<T extends Pick<Entry, 'created_at' | 'entry_number'>>(
  */
 export function bulkEntries(
   entries: readonly Entry[],
-  filter: ViewFilter,
+  filters: readonly ViewFilter[],
   range: { from: Date | null; to: Date | null },
   order: ExportOrder,
   live: LiveIds,
 ): Entry[] {
-  return byCreated(entries.filter((e) => matchesFilter(e, filter, live) && createdWithin(e, range)), order);
+  return byCreated(entries.filter((e) => filters.some((filter) => matchesFilter(e, filter, live)) && createdWithin(e, range)), order);
 }
 
 /** A free filter as a view filter: an empty list is no rule. */

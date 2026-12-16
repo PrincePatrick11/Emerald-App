@@ -16,7 +16,7 @@ import { useViewStore } from '../../../store/viewStore';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { useVaultStore } from '../../../store/vaultStore';
 import { categoryLabel } from '../../../lib/categories';
-import { viewLabel } from '../../../lib/views';
+import { entrySections, startViewOf, viewLabel } from '../../../lib/views';
 import { displayTitle } from '../../../lib/entryTitle';
 import { formatEntryDate } from '../../../lib/formatDate';
 import { EmeraldNotice } from '../../../lib/emerald/file';
@@ -59,6 +59,7 @@ function ImportBody() {
   const close = useImportWindowStore((s) => s.close);
   const dropped = useImportWindowStore((s) => s.dropped);
   const savedViews = useViewStore((s) => s.savedViews);
+  const startViewId = startViewOf(savedViews)?.id;
   const categories = useCategoryStore((s) => s.categories);
   const vaultId = useVaultStore((s) => s.activeVaultId);
 
@@ -185,14 +186,17 @@ function ImportBody() {
   const { dragOver } = useFileDrop(!busy, () => {});
 
   // ── Targets for entries without a category ──
+  // A view of collections only shows no entries to import into: neither offered nor kept as remembered.
+  const entryViews = useMemo(() => savedViews.filter((d) => entrySections(d).length), [savedViews]);
   const live = useMemo(() => ({
-    savedViews: new Set(savedViews.map((d) => d.id)),
+    savedViews: new Set(entryViews.map((d) => d.id)),
     categories: new Set(categories.map((c) => c.id)),
-  }), [savedViews, categories]);
+  }), [entryViews, categories]);
   const target = targetOf(prefs.target, live);
-  // Normal offers Markdown views only: any other destination is "All entries" there.
-  const markdownTarget: ImportTarget = advanced || target.kind === 'view' ? target : { kind: 'view', id: 'all' };
-  const viewOptions = savedViews.map((d) => ({ value: `view:${d.id}`, label: t('importWindow.target.view', { name: viewLabel(t, d) }) }));
+  // Normal offers Markdown views only: any other destination is the start view there, or the first view of entries.
+  const fallbackViewId = (startViewId && live.savedViews.has(startViewId) ? startViewId : entryViews[0]?.id) ?? '';
+  const markdownTarget: ImportTarget = advanced || target.kind === 'view' ? target : { kind: 'view', id: fallbackViewId };
+  const viewOptions = entryViews.map((d) => ({ value: `view:${d.id}`, label: t('importWindow.target.view', { name: viewLabel(t, d) }) }));
   const categoryOptions = categories.map((c) => ({ value: `category:${c.id}`, label: categoryLabel(t, c), emoji: c.emoji }));
   const noneOption = { value: 'none', label: t('importWindow.target.none') };
 

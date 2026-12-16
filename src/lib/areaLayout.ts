@@ -108,20 +108,21 @@ export const MAIN_MIN_WIDTH = 380;
 /** A new area's id — unique enough within one layout. */
 export const createAreaId = (): string => `area-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-/** What the left side area shows in a fresh layout: "All entries". */
-export const SIDE_DEFAULT_VIEW: ActiveView = { type: 'view', id: 'all' };
+/** What the left side area shows in a fresh layout: the start view (a view's list without an ID). */
+export const SIDE_DEFAULT_VIEW: ActiveView = { type: 'view' };
 
-/** The views an area of one view can show: a view's list, or the tasks. */
+/** The views an area of one view can show: a view's list (without an ID: the start view), or the tasks. */
 export function isSideView(view: unknown): view is ActiveView {
   if (!isRecord(view)) return false;
   if (view.type === 'tasks') return true;
-  return view.type === 'view' && typeof view.id === 'string' && view.id !== '';
+  return view.type === 'view' && (view.id === undefined || (typeof view.id === 'string' && view.id !== ''));
 }
 
 /** `view` as an area of one view stores it — only its type and id; `null` if it cannot show it. */
 export function toSideView(view: unknown): ActiveView | null {
   if (!isSideView(view)) return null;
-  return view.type === 'tasks' ? { type: 'tasks' } : { type: 'view', id: view.id };
+  if (view.type === 'tasks') return { type: 'tasks' };
+  return view.id ? { type: 'view', id: view.id } : { type: 'view' };
 }
 
 /** The layout of a vault that has none saved, and what "Reset layout" returns to. */

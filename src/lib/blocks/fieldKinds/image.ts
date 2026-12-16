@@ -22,7 +22,6 @@ export const imageFieldKind: FieldKindDef = {
   isEmpty: ({ stored }) => !stored,
   uses: [],
   startUses: [],
-  sortable: false,
   value: () => null,
   exportValue: ({ stored }) => {
     const file = imageFromSlot(storedString(stored));

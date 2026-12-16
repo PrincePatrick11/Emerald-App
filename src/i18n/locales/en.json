@@ -53,7 +53,7 @@
     "startTemplateDefaultNone": "Default template (none set)",
     "startTemplateMeta": "Start template: {{name}}",
     "shownIn": "Shown in",
-    "shownInHint": "Views whose filter includes this category. Change that by right-clicking the view.",
+    "shownInHint": "Views whose filter includes this category. Change that on the view's page: right-click the view › Edit, or open it under “Views”.",
     "shownInNone": "No view filters by this category.",
     "shownEverywhere": "Also in every view without a category filter:"
   },
@@ -62,7 +62,7 @@
     "sort": "Sort",
     "list": "List",
     "cards": "Cards",
-    "cardsWide": "Cards (full width)",
+    "cardsWide": "Large cards",
     "timeline": "Timeline",
     "dateCreated": "Created",
     "dateUpdated": "Modified",
@@ -90,7 +90,8 @@
     "templateDeleted": "Template deleted",
     "languageDeleted": "Language deleted",
     "imageDeleted": "Image deleted",
-    "viewDeleted": "View deleted"
+    "viewDeleted": "View deleted",
+    "sectionRemoved": "Section removed"
   },
   "createItem": {
     "title": "Create new",
@@ -123,7 +124,9 @@
     "tasks": "Tasks",
     "settings": "Settings",
     "allEntries": "All entries",
-    "symbols": "Symbols"
+    "symbols": "Symbols",
+    "views": "Views",
+    "entries": "Entries"
   },
   "sidebar": {
     "allEmpty": "No entries yet",
@@ -332,6 +335,16 @@
       "removeField": "Remove field",
       "prefill": "Prefill",
       "prefillHint": "Every new copy starts with this value — existing entries keep theirs.",
+      "copies": {
+        "title": "Apply to existing copies?",
+        "question_one": "“Filter and sort” has changed. One copy of this building block in your entries and templates still has the old setting.",
+        "question_other": "“Filter and sort” has changed. {{count}} copies of this building block in your entries and templates still have the old setting.",
+        "busy_one": "One more copy is being edited right now and stays as it is.",
+        "busy_other": "{{count}} more copies are being edited right now and stay as they are.",
+        "hint": "Unless you apply it, the copies stay as they are; only newly inserted building blocks get the new setting.",
+        "apply": "Apply to copies",
+        "keep": "Leave copies"
+      },
       "linkCategories": "Categories",
       "linkCategoriesHint": "Only entries and tasks of these categories are offered, in every new copy. A link already set stays. With none checked, everything is offered.",
       "display": "Display",
@@ -1371,7 +1384,7 @@
     "openEntriesInView": "For reading",
     "openEntriesInEdit": "For editing",
     "readableLineLength": "Readable line length",
-    "readableLineLengthHint": "An entry stands centred in a column of comfortable reading width — cover image, title, tags and building blocks; likewise templates, custom building blocks and languages. Off: full width.",
+    "readableLineLengthHint": "An entry stands centred in a column of comfortable reading width — cover image, title, tags and building blocks; likewise templates, custom building blocks, languages and a view's page. Views and lists stand in a somewhat wider column. Off: full width.",
     "wordCount": "Show word count",
     "wordCountHint": "Words and characters under the text while you write.",
     "confirmExternalLinks": "Ask before web links",
@@ -1386,7 +1399,7 @@
     "restoreTabsHint": "On: the vault opens with the tabs that were open last. Off: it starts without tabs — locking and unlocking keeps them all the same.",
     "newTabShows": "New tab shows",
     "newTabShowsHint": "What a tab opened with the plus, or by splitting an area, shows.",
-    "newTabShowsAllEntries": "All entries",
+    "newTabShowsStartView": "Start view",
     "newTabShowsCurrentView": "Current view",
     "listClickOpens": "A click in a view opens",
     "listClickOpensHint": "Where an entry, task or library item you click in a list opens. A middle click always opens a new tab.",
@@ -1773,7 +1786,7 @@
     },
     "view": {
       "title": "Nothing here yet",
-      "description": "This view shows the entries its filter lets through. Change the filter in its settings."
+      "description": "This view shows the entries its filter lets through. Change the filter on its page in “Views”."
     },
     "categories": {
       "title": "No categories yet",
@@ -1782,6 +1795,10 @@
     "symbols": {
       "title": "No symbols yet",
       "description": "Draw a symbol with “New symbol”, or save a drawing from a canvas as a symbol."
+    },
+    "views": {
+      "title": "No views yet",
+      "description": "A view shows the entries you pick, in the order and look you choose."
     }
   },
   "start": {
@@ -1979,24 +1996,135 @@
     "defaultName": "New view",
     "view": "View",
     "newEntry": "New entry",
-    "settings": "View settings",
     "name": "Name",
-    "infoLine": "Info line",
     "infoLineHint": "What building blocks add to rows and cards, such as a sigil's target date. The list on the left always shows it short.",
     "infoShort": "Short",
     "infoLong": "Detailed",
-    "allHasNoFilter": "“All entries” shows every entry and has no filter.",
     "filterCategories": "Categories",
     "filterCategoriesHint": "Shows entries of the ticked categories. “All” shows every category.",
     "filterTags": "Tags",
     "filterTagsHint": "If set, only entries with at least one of these tags.",
-    "categoriesGone": "The categories of this filter are deleted – the view shows nothing. Pick new categories or “All”.",
+    "categoriesGone": "The categories of this filter are deleted – the view shows nothing. Pick new categories or remove them.",
     "tagsGone": "The tags of this filter are deleted – the view shows nothing. Pick new tags or remove the filter.",
-    "removeTagFilter": "Remove filter",
-    "newCategory": "New category",
-    "addCategory": "Add",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "newView": "New view",
+    "edit": "Edit",
+    "open": "Open",
+    "openHint": "Show the view itself",
+    "menu": "More actions",
+    "startCannotGo": "This is the start view. It can be deleted once another view is the start view.",
+    "startNoDelete": "The start view cannot be deleted.",
+    "startBadge": "Start",
+    "groupRail": "In the rail",
+    "groupMore": "More",
+    "sectionCount_one": "Page · {{count}} section",
+    "sectionCount_other": "Page · {{count}} sections",
+    "section": "Section",
+    "removeCategory": "Remove “{{name}}”",
+    "allCategories": "All categories",
+    "addCategoryChip": "Category",
+    "onCard": "On the card",
+    "color": "Colour",
+    "noColor": "No colour",
+    "inRail": "In the rail",
+    "startView": "Start view",
+    "description": "Description",
+    "descriptionPlaceholder": "What is this view for?",
+    "filterBlocks": "Building blocks",
+    "sortByBlock": "By building block: {{sort}}",
+    "sortEntry": "Entry",
+    "conditions": {
+      "add": "Condition",
+      "addGroup": "Group",
+      "group": "Group of conditions",
+      "removeGroup": "Remove group",
+      "emptyGroup": "Empty group – only works with a condition",
+      "limit": "No more than {{count}} conditions.",
+      "mode": {
+        "label": "How the conditions combine",
+        "top": {
+          "and": "All conditions apply",
+          "or": "One is enough"
+        },
+        "group": {
+          "and": "All apply",
+          "or": "One is enough"
+        }
+      },
+      "connector": {
+        "and": "and",
+        "or": "or"
+      },
+      "pending": "only works with a value",
+      "remove": "Remove condition",
+      "value": "Value",
+      "comparison": "Comparison",
+      "argument": "Value to compare with",
+      "pickValue": "Value …",
+      "days": "days",
+      "custom": "own building block",
+      "gone": "Value gone",
+      "goneHint": "No building block offers this value any more — the condition lets no entry through. Pick another value or remove it.",
+      "noneOffered": "No building block offers values to filter by yet.",
+      "matches_one": "Matches {{count}} entry.",
+      "matches_other": "Matches {{count}} entries.",
+      "count_one": "{{count}} condition",
+      "count_other": "{{count}} conditions",
+      "ops": {
+        "lastDays": "in the last",
+        "nextDays": "in the next",
+        "before": "before",
+        "after": "after",
+        "eq": "=",
+        "gt": "greater than",
+        "lt": "less than",
+        "is": "is",
+        "isNot": "is not",
+        "linksTo": "links to",
+        "contains": "contains",
+        "empty": "is empty"
+      },
+      "kinds": {
+        "date": "Date",
+        "number": "Number",
+        "bool": "Yes/No",
+        "choice": "Choice",
+        "link": "Link",
+        "text": "Short text"
+      }
+    },
+    "sortBlock": {
+      "date": {
+        "asc": "soonest first",
+        "desc": "latest first"
+      },
+      "number": {
+        "asc": "lowest first",
+        "desc": "highest first"
+      },
+      "bool": {
+        "asc": "No first",
+        "desc": "Yes first"
+      },
+      "alpha": {
+        "asc": "A → Z",
+        "desc": "Z → A"
+      }
+    },
+    "addSection": "Add section",
+    "sectionKind": {
+      "entries": "Entries"
+    },
+    "sectionName": "Section name",
+    "removeSection": "Remove section",
+    "sectionMenu": "More actions for the section",
+    "dragSection": "Drag to move",
+    "openOnly": "Open only",
+    "showAll": "Show all ({{count}})",
+    "sectionShows": "Shows",
+    "sectionEmpty": "Nothing here yet.",
+    "sectionNoResults": "Nothing matches the search or filter."
   },
   "importWindow": {
     "title": "Import",
@@ -2060,6 +2188,7 @@
     "total_other": "{{count}} to import"
   },
   "viewSymbols": {
+    "layout-list": "List",
     "book-open": "Open book",
     "library": "Library",
     "notebook": "Notebook",
@@ -2200,6 +2329,24 @@
   "viewHeader": {
     "filter": "Filter",
     "switchView": "Switch view"
+  },
+  "entriesCollection": {
+    "select": "Select",
+    "done": "Done",
+    "changeCategory": "Change category",
+    "changeTags": "Add or remove tags",
+    "trash": "Move to trash ({{count}})",
+    "tagPartial": "on {{count}} of {{total}}",
+    "categoryChanged": "Changed the category of one entry",
+    "categoryChanged_other": "Changed the category of {{count}} entries",
+    "tagAdded": "Added the tag to one entry",
+    "tagAdded_other": "Added the tag to {{count}} entries",
+    "tagRemoved": "Removed the tag from one entry",
+    "tagRemoved_other": "Removed the tag from {{count}} entries",
+    "trashed": "Moved one entry to the trash",
+    "trashed_other": "Moved {{count}} entries to the trash",
+    "skippedEditing": "1 entry being edited was skipped",
+    "skippedEditing_other": "{{count}} entries being edited were skipped"
   },
   "dateField": {
     "choose": "Choose a date",

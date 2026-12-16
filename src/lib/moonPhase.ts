@@ -1,7 +1,8 @@
 import type { MoonPhase } from '../types';
 import { moonElongation } from './astro';
 
-const PHASE_ORDER: MoonPhase[] = [
+/** The eight phases in their order through the month, from new moon. */
+export const PHASE_ORDER: readonly MoonPhase[] = [
   'new',
   'waxing_crescent',
   'first_quarter',

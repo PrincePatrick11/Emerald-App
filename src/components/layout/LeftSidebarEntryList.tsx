@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
 import { lookupCategory } from '../../lib/categories';
-import { ALL_ENTRIES_ICON, TASKS_VIEW } from '../../lib/modules';
-import { viewDateField, viewSort, entryDateOf, sortModeOf, viewLabel } from '../../lib/views';
+import { DEFAULT_VIEW_ICON, TASKS_VIEW } from '../../lib/modules';
+import { viewDateField, viewSort, entryDateOf, sortModeOf, viewLabel, mainSection, showsEverything } from '../../lib/views';
 import { sortItems } from '../../lib/sortItems';
 import { displayTitle } from '../../lib/entryTitle';
 import { createEntryIn, createItem } from '../../lib/createItem';
@@ -14,7 +14,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { useEntryStore } from '../../store/entryStore';
 import { useViewEntries } from '../../hooks/useViewEntries';
 import { useViewPrefs } from '../../hooks/useViewPrefs';
-import { viewOrAll, useViewStore } from '../../store/viewStore';
+import { viewOrStart, useViewStore } from '../../store/viewStore';
 import { useTaskStore, useOpenTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
@@ -29,10 +29,11 @@ import ViewGlyph from '../ui/ViewGlyph';
 import ContextMenu from '../ui/ContextMenu';
 import { viewMenuActions, viewMenuPlace, type ViewMenuPlace } from './viewMenu';
 import { useEntryRows } from '../../hooks/useEntryRows';
+import { useBlockSortLabel, useValueCatalog } from '../views/SectionValueRules';
 
 /**
- * The left side area: one view at a time — "All entries", a view's entries
- * or the tasks — under a compact head that switches it (the area's `view` in
+ * The left side area: one view at a time — a view's entries (the start view
+ * while none is chosen) or the tasks — under a compact head that switches it (the area's `view` in
  * the layout), creates in it and sorts it; the search and the list below.
  * Fixed, without tabs; the layout keeps the view like any area's, so the bar
  * can become a full area later without a new model.
@@ -42,8 +43,8 @@ export default function LeftSidebarEntryList() {
   // Re-rendered per vault: "Show more" starts again at the limit there.
   const vaultId = useSettingsStore((s) => s.vaultId);
   const showsTasks = sideView.type === 'tasks';
-  // A view that is gone shows "All entries"; until the views are loaded there is none.
-  const savedView = useViewStore((s) => (showsTasks ? undefined : viewOrAll(s.savedViews, sideView.id ?? 'all')));
+  // A view that is gone shows the start view; until the views are loaded there is none.
+  const savedView = useViewStore((s) => (showsTasks ? undefined : viewOrStart(s.savedViews, sideView.id)));
 
   // `flex-1 min-w-0`: the list fills the column and shrinks with it —
   // without `min-w-0` it would stay as wide as its longest title and run
@@ -53,7 +54,7 @@ export default function LeftSidebarEntryList() {
       <SideHeader showsTasks={showsTasks} savedView={savedView} />
       {/* The rest of the column: the list's own `h-full` would otherwise add the head's height and push the column out of the bar. */}
       <div className="flex-1 min-h-0">
-        <ActiveList key={`${vaultId}:${showsTasks ? 'tasks' : savedView?.id ?? 'all'}`} showsTasks={showsTasks} savedView={savedView} />
+        <ActiveList key={`${vaultId}:${showsTasks ? 'tasks' : savedView?.id ?? ''}`} showsTasks={showsTasks} savedView={savedView} />
       </div>
     </div>
   );
@@ -63,18 +64,21 @@ export default function LeftSidebarEntryList() {
 function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView: View | undefined }) {
   const { t } = useTranslation();
   const savedViews = useViewStore((s) => s.savedViews);
-  const dateField = viewDateField(savedView);
+  const dateField = viewDateField(savedView && mainSection(savedView));
   const [{ sort }, setPrefs] = useViewPrefs(savedView, dateField);
+  const blockSort = useBlockSortLabel(savedView && mainSection(savedView)?.sort);
   const TasksIcon = TASKS_VIEW.icon;
-  // "All entries" first, then the views in rail order, then the tasks — as in the rail.
-  const choices = [...savedViews.filter((d) => d.builtin === 'all'), ...savedViews.filter((d) => d.builtin !== 'all')];
+  // A view of collections only has no entries to sort or to make.
+  const hasEntries = !!savedView && !!mainSection(savedView);
+  // The views in their order, then the tasks — every view, also those without a rail button.
+  const choices = savedViews;
   const pick = (next: ActiveView, close: () => void) => { setSideView(next); close(); };
   // A view's own menu, on right-clicking its row in the switch — as on its rail button.
   const [menu, setMenu] = useState<({ view: View } & ViewMenuPlace) | null>(null);
 
   const onNew = () => {
-    const created = showsTasks ? createItem('tasks') : createEntryIn(savedView?.id ?? 'all');
-    created.catch((e: unknown) => console.error('[LeftSidebar] creating failed:', e));
+    const created = showsTasks ? createItem('tasks') : savedView ? createEntryIn(savedView.id) : null;
+    created?.catch((e: unknown) => console.error('[LeftSidebar] creating failed:', e));
   };
 
   return (
@@ -83,9 +87,9 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
         variant="side"
         lead={(
           <HeaderMenuButton
-            icon={showsTasks ? <TasksIcon size={14} /> : savedView ? <ViewGlyph savedView={savedView} size={14} /> : <ALL_ENTRIES_ICON size={14} />}
+            icon={showsTasks ? <TasksIcon size={14} /> : savedView ? <ViewGlyph savedView={savedView} size={14} /> : <DEFAULT_VIEW_ICON size={14} />}
             label={t('viewHeader.switchView')}
-            text={showsTasks ? t('nav.tasks') : savedView ? viewLabel(t, savedView) : t('nav.allEntries')}
+            text={showsTasks ? t('nav.tasks') : savedView ? viewLabel(t, savedView) : t('views.view')}
             wide
           >
             {(close) => (
@@ -115,14 +119,14 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
             )}
           </HeaderMenuButton>
         )}
-        sort={!showsTasks && savedView && (
-          <SortOptions sort={sort} onSort={(s) => setPrefs({ sort: s })} sortDate={dateField} />
+        sort={!showsTasks && hasEntries && (
+          <SortOptions sort={sort} onSort={(s) => setPrefs({ sort: s })} sortDate={dateField} otherSort={blockSort} />
         )}
-        extraActions={[{
+        extraActions={showsTasks || hasEntries ? [{
           label: showsTasks ? t('tasks.newTask') : t('views.newEntry'),
           icon: <Plus size={14} />,
           onClick: onNew,
-        }]}
+        }] : []}
       />
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} actions={viewMenuActions(t, menu.view)} focusFirst={menu.keyboard} onClose={() => setMenu(null)} />
@@ -132,13 +136,16 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
 }
 
 function ActiveList({ showsTasks, savedView }: { showsTasks: boolean; savedView: View | undefined }) {
+  const { offers } = useValueCatalog();
   if (showsTasks) return <TasksList />;
-  if (!savedView || savedView.builtin === 'all') return <AllList />;
+  if (!savedView) return null;
+  // A view without a filter shows the tasks beside the entries, by the same date.
+  if (showsEverything(mainSection(savedView), offers)) return <AllList savedView={savedView} />;
   return <ViewList id={savedView.id} />;
 }
 
 // ── All ──────────────────────────────────────────────────────────────────────
-// One flat, type-erased row per entry and task, in the order of "All entries",
+// One flat, type-erased row per entry and task, in the order of a view without a filter,
 // so the combined list reuses each list's real handlers (duplicate,
 // delete-with-undo, rename) instead of copying them. EntryListTab<T> is
 // single-typed, so the erasure has to happen somewhere; the closures below
@@ -175,24 +182,30 @@ function toAllRows<T>(
   return cfg.items.map((item) => ({ id: `${prefix}:${cfg.getId(item)}`, sortDate: getSortDate(item), item, src }));
 }
 
-function AllList() {
+function AllList({ savedView }: { savedView: View }) {
   const { t } = useTranslation();
-  const entries = useEntryStore((s) => s.entries);
-  const entryConfig = useEntriesConfig(entries, 'all');
-  const tasks = useTasksConfig();
-  // In the order of "All entries"; tasks by the same date.
-  const sort = viewSort(useViewStore((s) => viewOrAll(s.savedViews, 'all')));
+  // In the order of the view; tasks by the same date.
+  const sort = viewSort(mainSection(savedView));
   const dateField = viewDateField({ sort });
+  // A sort by a block value: the entries as the view sorts them, and the tasks
+  // — which have no block values — after them, as an entry without the value.
+  const byValue = sort.by === 'block';
+  const storeEntries = useEntryStore((s) => s.entries);
+  const sortedEntries = useViewEntries(byValue ? savedView.id : undefined);
+  const entryConfig = useEntriesConfig(byValue ? sortedEntries : storeEntries, savedView.id);
+  const tasks = useTasksConfig();
 
-  const allRows = sortItems([
-    // An entry is labelled by its category (in its own subtitle), a task as a task.
-    ...toAllRows('entry', () => '', entryConfig, (e) => entryDateOf(e, dateField)),
-    ...toAllRows('task', () => t('nav.tasks'), tasks, (task) => entryDateOf(task, dateField)),
-  ], sortModeOf(sort), {
-    date: (r) => r.sortDate,
+  const sortKeys = {
+    date: (r: AllRow) => r.sortDate,
     // The stored title, like the view: an untitled one sorts as empty, not as "Untitled …".
-    title: (r) => (r.src.cfg.getEditTitle ?? r.src.cfg.getTitle)(r.item),
-  });
+    title: (r: AllRow) => (r.src.cfg.getEditTitle ?? r.src.cfg.getTitle)(r.item),
+  };
+  // An entry is labelled by its category (in its own subtitle), a task as a task.
+  const entryRows = toAllRows('entry', () => '', entryConfig, (e) => entryDateOf(e, dateField));
+  const taskRows = toAllRows('task', () => t('nav.tasks'), tasks, (task) => entryDateOf(task, dateField));
+  const allRows = byValue
+    ? [...entryRows, ...sortItems(taskRows, 'date_desc', sortKeys)]
+    : sortItems([...entryRows, ...taskRows], sortModeOf(sort), sortKeys);
 
   return (
     <EntryListTab
@@ -225,7 +238,7 @@ function AllList() {
 function useEntriesConfig(entries: readonly Entry[], viewId: string): EntryListTabProps<Entry> {
   const { t } = useTranslation();
   const activeView = useActiveView();
-  const sort = viewSort(useViewStore((s) => viewOrAll(s.savedViews, viewId)));
+  const sort = viewSort(useViewStore((s) => { const d = viewOrStart(s.savedViews, viewId); return d && mainSection(d); }));
   const dateField = viewDateField({ sort });
   const rows = useEntryRows({ viewId, dateField });
 

@@ -23,6 +23,7 @@ const registry = new Map<string, FieldKindDef>();
 
 /** Registers a kind of field (the built-in ones below; later an extension's). The last registration of an ID wins. */
 export function registerFieldKind<E extends ElementDef>(kind: FieldKindDef<E>): void {
+  if (kind.uses.includes('values') && !kind.filter) throw new Error(`field kind ${kind.id}: the use "values" needs a filter`);
   registry.set(kind.id, kind as unknown as FieldKindDef);
 }
 

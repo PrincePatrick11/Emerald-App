@@ -19,6 +19,8 @@ interface Props {
   add?: { title: string; onClick: () => void };
   /** Right-aligned controls, after the "+". */
   actions?: ReactNode;
+  /** `section`: a section of a view's page, one level above the groups inside it — larger, not in capitals. */
+  level?: 'group' | 'section';
 }
 
 /**
@@ -28,11 +30,14 @@ interface Props {
  * `CategoriesView`, as a row.
  */
 export default function CollapsibleGroupHeader({
-  onToggleCollapse, collapsed = false, emoji, label, count, meta, add, actions,
+  onToggleCollapse, collapsed = false, emoji, label, count, meta, add, actions, level = 'group',
 }: Props) {
-  const labelClass = 'flex-1 min-w-0 truncate text-left text-xs font-semibold text-subtle uppercase tracking-wider';
+  const section = level === 'section';
+  const labelClass = section
+    ? 'flex-1 min-w-0 truncate text-left text-sm font-semibold text-primary'
+    : 'flex-1 min-w-0 truncate text-left text-xs font-semibold text-subtle uppercase tracking-wider';
   return (
-    <div className="flex items-center gap-2 min-h-6 mb-2">
+    <div className={`flex items-center gap-2 min-h-6 ${section ? 'mb-3' : 'mb-2'}`}>
       {onToggleCollapse && <CollapseChevron collapsed={collapsed} onToggle={onToggleCollapse} />}
       {emoji && <span className="w-5 text-center flex-shrink-0 text-base">{emoji}</span>}
       {onToggleCollapse
