@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Folder, Tag, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { comparable, type SearchHit, type SearchKind, type SearchResults } from '../../../lib/globalSearch';
@@ -16,6 +16,14 @@ const KIND_META: Record<SearchKind, { icon: LucideIcon; labelKey: string }> = {
   // A vocabulary entry jumps to its language and therefore carries the same badge.
   lexiconEntry: { icon: AUX_VIEWS.lexicon.icon, labelKey: AUX_VIEWS.lexicon.navLabelKey },
 };
+
+/** The badge's text per kind — also the heading when grouping by type. */
+export const KIND_LABEL_KEY = Object.fromEntries(
+  Object.entries(KIND_META).map(([kind, meta]) => [kind, meta.labelKey]),
+) as Record<SearchKind, string>;
+
+/** The group a hit is listed under: `key` tells groups apart, `label` is the heading. */
+export interface HitGroup { key: string; label: string }
 
 /** The id of a hit row — `SearchModal` points at the same one via
  *  `aria-activedescendant`. */
@@ -51,6 +59,10 @@ function highlight(text: string, query: string): ReactNode {
 
 interface Props {
   results: SearchResults;
+  /** The group a hit belongs to, `null` for all when not grouping. */
+  groupOf: (hit: SearchHit) => HitGroup | null;
+  /** Without it the badge keeps only the entry number: the heading already says what the hit is. */
+  showKind?: boolean;
   /** The list is one query old because `useDeferredValue` is still catching up. */
   pending: boolean;
   query: string;
@@ -67,7 +79,7 @@ interface Props {
  * The hit list of the global search, in the body of `SearchModal`.
  */
 export default function SearchResultList({
-  results, pending, query, activeIndex, listboxId, onActiveIndexChange, onSelect, onShowMore,
+  results, groupOf, showKind = true, pending, query, activeIndex, listboxId, onActiveIndexChange, onSelect, onShowMore,
 }: Props) {
   const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -98,9 +110,13 @@ export default function SearchResultList({
           aria-busy={pending}
           className={`flex-1 overflow-y-auto overscroll-contain py-1 transition-opacity ${pending ? 'opacity-60' : ''}`}
         >
-          {hits.map((hit, index) => (
+          {hits.map((hit, index) => {
+            const group = groupOf(hit);
+            const heading = group !== null && (index === 0 || group.key !== groupOf(hits[index - 1])?.key);
+            return (
+            <Fragment key={hit.key}>
+            {heading && <div role="presentation" className="search-result-group">{group.label}</div>}
             <button
-              key={hit.key}
               id={searchOptionId(listboxId, index)}
               type="button"
               role="option"
@@ -128,11 +144,13 @@ export default function SearchResultList({
               </span>
 
               <span className="search-result-badge mt-0.5">
-                {t(KIND_META[hit.kind].labelKey)}
+                {showKind && t(KIND_META[hit.kind].labelKey)}
                 {hit.entryNumber != null && <span>#{hit.entryNumber}</span>}
               </span>
             </button>
-          ))}
+            </Fragment>
+            );
+          })}
         </div>
       )}
 

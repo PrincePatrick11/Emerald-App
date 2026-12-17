@@ -221,6 +221,8 @@ Each result shows what it is (entry, task, category …) and, for an entry, its 
 
 50 results show at once. Results are ranked as one list across all modules before being cut into pages; a "Show more" row (or Arrow Down on the last result) reveals the next 50. Once everything shows, Arrow Down wraps back to the top.
 
+**Group by.** Under the field, "Group by: None / Category / Type" sorts the results under headings — by category (results without one under "Uncategorized") or by what they are, under the same label as the badge (Entries, Tasks, Images, Tags, Category, Lexicon). Inside a group the ranking stays, the groups follow the order of their best result, and the arrow keys walk through all groups as through one list. The choice is remembered on this device; "None" is the default.
+
 Keyboard: Up/Down moves the highlight without leaving the field, Enter opens, Ctrl/Cmd+Enter opens in a new tab, Escape closes (the × in the field clears just the text).
 
 Entries open directly, in the start view. Tasks and tags have no page of their own: opening one goes to the Tasks or Tags list and scrolls the row into view; a tag is also selected, a task opens its dialog and its tab stays titled "Tasks", and its row stays marked in the list and the left list while the dialog is open. Opening a task also clears any search, filter or collapsed group (category or due date) that would hide it, expands its parent tasks if it is a subtask, and turns on "Show completed" when the task or one of its parents is completed.

@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openInNewTab, setActiveView } from '../../../store/tabStore';
 import { useGlobalSearch } from '../../../hooks/useGlobalSearch';
-import { viewForSearchHit, type SearchHit } from '../../../lib/globalSearch';
+import {
+  readSearchGrouping, viewForSearchHit, writeSearchGrouping, type SearchGrouping, type SearchHit,
+} from '../../../lib/globalSearch';
 import { stepRow } from '../../../lib/menuKeys';
 import Modal from '../../ui/Modal';
-import SearchResultList, { searchOptionId } from './SearchResultList';
+import SearchResultList, { KIND_LABEL_KEY, searchOptionId, type HitGroup } from './SearchResultList';
 import SearchField from '../../ui/SearchField';
+import SegmentedControl from '../../ui/SegmentedControl';
+import { useCategoryStore } from '../../../store/categoryStore';
+import { categoryLabel } from '../../../lib/categories';
 
 /** The list and its rows need stable ids so that `aria-controls` and
  *  `aria-activedescendant` can point at them. */
@@ -39,7 +44,43 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
-  const { results, query: effectiveQuery, pending } = useGlobalSearch(query, limit);
+  const [groupBy, setGroupBy] = useState<SearchGrouping>(readSearchGrouping);
+  const categories = useCategoryStore((s) => s.categories);
+
+  // Grouped, the hook hands over every hit and the page is cut here, after the
+  // grouping: a page is then still the beginning of the same list, so "show
+  // more" and the keyboard selection work as without groups.
+  const { results: found, query: effectiveQuery, pending } = useGlobalSearch(
+    query, groupBy === 'none' ? limit : Number.MAX_SAFE_INTEGER,
+  );
+
+  // The groups appear in the order in which their first hit does, and inside
+  // a group the ranking stays. `hits` is the reordered list, so the arrow keys
+  // simply walk through the groups. A group is told apart by its key, not by
+  // its heading: two categories may carry the same name.
+  const { results, groupOf } = useMemo(() => {
+    if (groupBy === 'none') return { results: found, groupOf: () => null };
+    const groupOf = (hit: SearchHit): HitGroup => {
+      if (groupBy === 'kind') return { key: KIND_LABEL_KEY[hit.kind], label: t(KIND_LABEL_KEY[hit.kind]) };
+      // A category's own hit belongs to that category.
+      const id = hit.kind === 'category' ? hit.id : hit.categoryId;
+      const category = categories.find((c) => c.id === id);
+      return category
+        ? { key: category.id, label: categoryLabel(t, category) }
+        : { key: '', label: t('categories.uncategorized') };
+    };
+    const groups = new Map<string, SearchHit[]>();
+    for (const hit of found.hits) {
+      const { key } = groupOf(hit);
+      const group = groups.get(key);
+      if (group) group.push(hit);
+      else groups.set(key, [hit]);
+    }
+    return {
+      results: { ...found, hits: [...groups.values()].flat().slice(0, limit) },
+      groupOf,
+    };
+  }, [found, groupBy, categories, limit, t]);
   const { hits, total } = results;
   const hasMore = total > hits.length;
 
@@ -57,7 +98,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
    */
   const selectedIndex = hits.length ? Math.min(activeIndex, hits.length - 1) : 0;
 
-  // A new hit list starts at the top, and on page one again. Hung on
+  // A new hit list starts at the top, and on page one again (the grouping switch resets the highlight itself). Hung on
   // the query and not on `hits`: the array is a new one on every
   // store mutation, and an autosave in the middle of an
   // arrow-key selection would otherwise throw the highlight back to the top.
@@ -126,10 +167,32 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
           // keys move a selection that only sighted users learn about.
           aria-activedescendant={hits[selectedIndex] ? searchOptionId(LISTBOX_ID, selectedIndex) : undefined}
         />
+        <div className="flex items-center gap-2 mt-2.5">
+          <span className="search-group-caption">{t('search.groupBy')}</span>
+          <SegmentedControl
+            size="small"
+            ariaLabel={t('search.groupBy')}
+            value={groupBy}
+            onChange={(value) => {
+              setGroupBy(value);
+              writeSearchGrouping(value);
+              // A new order starts at the top, and the keys keep working.
+              setActiveIndex(0);
+              inputRef.current?.focus();
+            }}
+            options={[
+              { value: 'none', label: t('search.groupNone') },
+              { value: 'category', label: t('search.groupCategory') },
+              { value: 'kind', label: t('search.groupKind') },
+            ]}
+          />
+        </div>
       </div>
 
       <SearchResultList
         results={results}
+        groupOf={groupOf}
+        showKind={groupBy !== 'kind'}
         pending={pending}
         query={effectiveQuery}
         activeIndex={selectedIndex}

@@ -288,3 +288,25 @@ export function viewForSearchHit(hit: Pick<SearchHit, 'kind' | 'id' | 'languageI
       return hit.languageId ? { type: 'lexicon', id: hit.languageId } : { type: 'lexicon' };
   }
 }
+
+/** How the hit list is grouped under the search field. */
+export type SearchGrouping = 'none' | 'category' | 'kind';
+
+const GROUPING_KEY = 'global-search-grouping';
+
+/** The grouping chosen last time; anything unknown is "none". localStorage,
+ *  like the other windows' remembered choices (`lib/exportMenu`). */
+export function readSearchGrouping(): SearchGrouping {
+  try {
+    const raw = localStorage.getItem(GROUPING_KEY);
+    return raw === 'category' || raw === 'kind' ? raw : 'none';
+  } catch {
+    return 'none';
+  }
+}
+
+export function writeSearchGrouping(grouping: SearchGrouping): void {
+  try {
+    localStorage.setItem(GROUPING_KEY, grouping);
+  } catch { /* not remembered, no harm */ }
+}

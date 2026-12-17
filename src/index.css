@@ -552,6 +552,20 @@
     color: var(--text-subtle);
   }
 
+  .search-result-group {
+    @apply text-xs font-medium px-3 pt-2.5 pb-1;
+    color: var(--text-secondary);
+  }
+
+  .search-result-group:not(:first-child) {
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .search-group-caption {
+    @apply text-xs flex-shrink-0;
+    color: var(--text-subtle);
+  }
+
   .search-result-meta {
     @apply text-xs px-3 py-2;
     color: var(--text-subtle);
