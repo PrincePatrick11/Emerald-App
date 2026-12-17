@@ -11,7 +11,7 @@ import TagInput from '../../ui/TagInput';
 import BlockCheckbox from '../../blocks/BlockCheckbox';
 import ExportEntryChecklist from './ExportEntryChecklist';
 import { Part } from '../menuParts';
-import VaultExportOptions from './VaultExportOptions';
+import VaultExportOptions, { vaultKindsChosen } from './VaultExportOptions';
 import { NewPasswordFields, newPasswordProblem } from '../vaultKeyParts';
 import { useExportMenuStore, type ExportTarget } from '../../../store/exportMenuStore';
 import { useEntryStore } from '../../../store/entryStore';
@@ -448,7 +448,7 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
       footer={(
         <div className="flex items-center gap-2 w-full">
           <span className="text-xs text-subtle mr-auto">
-            {count === null ? t('exportMenu.wholeVault') : template ? t('exportMenu.oneTemplate') : t('exportMenu.total', { count })}
+            {count === null ? (advanced ? t('packing.footer.export', { scope: t('exportMenu.wholeVault'), ...vaultKindsChosen(prefs.vault) }) : t('exportMenu.wholeVault')) : template ? t('exportMenu.oneTemplate') : t('exportMenu.total', { count })}
           </span>
           <Button onClick={close} variant="secondary" disabled={busy}>{t('common.cancel')}</Button>
           <Button onClick={() => void handleExport()} variant="primary" disabled={!canExport}>
@@ -495,7 +495,8 @@ function ExportMenuBody({ target }: { target: ExportTarget }) {
         )}
 
         {scope === 'vault' ? (
-          <Part title={t('exportMenu.format')} hint={t('exportMenu.vaultHint')}>
+          // Promises pictures only when they come along (Normal brings everything).
+          <Part title={t('exportMenu.format')} hint={t(advanced && !prefs.vault.includeImages ? 'exportMenu.vaultHintNoImages' : 'exportMenu.vaultHint')}>
             <p className="text-sm text-soft">.vault.emerald</p>
           </Part>
         ) : (

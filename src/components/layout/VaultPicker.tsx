@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { ChevronLeft } from 'lucide-react';
@@ -6,6 +6,8 @@ import { activeVault, hasActiveVault, useVaultStore } from '../../store/vaultSto
 import { ensureVaultReady, useVaultKeyStore, VAULT_KEY_CANCELLED } from '../../store/vaultKeyStore';
 import { closeVaultPicker, openSettingsPage, setSettingsBlocked, useVaultPickerStore } from '../../store/vaultPickerStore';
 import { hasOpenModal } from '../ui/Modal';
+import { useImportWindowStore } from '../../store/importWindowStore';
+import { useImportDrop } from '../../hooks/useImportDrop';
 import StartBrand from './start/StartBrand';
 import SettingsPage from './start/SettingsPage';
 import { VAULTS_PAGE, canOpenSettingsPage } from './start/settingsPages';
@@ -28,6 +30,9 @@ import {
   splitPath,
   type Vault as VaultRecord,
 } from '../../lib/vaultManager';
+
+// "From backup": the import window, here where no vault need be open.
+const ImportModal = lazy(() => import('./import/ImportModal'));
 
 /** The create row, if open. Name, sign and colour of an existing vault are
     set from its card's pencil (`VaultEditModal`), deleting it in the open vault's danger zone. */
@@ -103,6 +108,9 @@ export default function VaultPicker() {
   const blockPage = setSettingsBlocked;
 
   const [editor, setEditor] = useState<Editor>({ kind: 'none' });
+  // Over the window opened by "From backup", a dragged-in file is its next one.
+  const importOpen = useImportWindowStore((s) => s.open);
+  useImportDrop(importOpen);
   // The vault whose pencil is open, and one out of reach asked to come off the list.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [removingAskId, setRemovingAskId] = useState<string | null>(null);
@@ -471,7 +479,12 @@ export default function VaultPicker() {
                         onCancel={closeEditor}
                       />
                     ) : (
-                      <OpenVaultTile disabled={busy} onCreate={openCreateRow} onOpenExisting={handleOpenExisting} />
+                      <OpenVaultTile
+                        disabled={busy}
+                        onCreate={openCreateRow}
+                        onOpenExisting={handleOpenExisting}
+                        onFromBackup={() => { closeEditor(); setError(''); useImportWindowStore.getState().showBackup(); }}
+                      />
                     )}
                   </li>
                 </ul>
@@ -480,6 +493,11 @@ export default function VaultPicker() {
           />
         </div>
       </main>
+      {importOpen && (
+        <Suspense fallback={null}>
+          <ImportModal />
+        </Suspense>
+      )}
       {editingId && <VaultEditModal vaultId={editingId} onClose={() => setEditingId(null)} />}
       {removingAskId && (
         <RemoveVaultModal

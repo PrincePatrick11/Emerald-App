@@ -36,6 +36,9 @@ const STATE_FILE: &str = "auto-backup.json";
 const STATE_TEMP_FILE: &str = "auto-backup.json.tmp";
 const NAME_PREFIX: &str = "emerald-auto-";
 const NAME_SUFFIX: &str = ".vault.emerald";
+/// The copy written before "Replace vault" empties a vault. Not of the
+/// schedule's shape (`backup_date`): never counted as the newest, never pruned.
+const BEFORE_REPLACE_PREFIX: &str = "emerald-before-replace-";
 /// How much of the vault id goes into the file name — enough to keep the
 /// vaults sharing one folder apart.
 const TAG_LEN: usize = 8;
@@ -176,6 +179,11 @@ fn file_name(tag: &str, date: &str) -> String {
     format!("{NAME_PREFIX}{tag}-{date}{NAME_SUFFIX}")
 }
 
+/// The name of the copy before a replace: the vault's tag and the moment, to the second.
+fn before_replace_name(tag: &str, at: chrono::NaiveDateTime) -> String {
+    format!("{BEFORE_REPLACE_PREFIX}{tag}-{}{NAME_SUFFIX}", at.format("%Y-%m-%d-%H%M%S"))
+}
+
 /// The day in the name of one of this vault's automatic backups — `None` for
 /// every other name, including another vault's and a manual export.
 fn backup_date<'a>(name: &'a str, tag: &str) -> Option<&'a str> {
@@ -312,6 +320,24 @@ pub(crate) enum Outcome {
 /// Backs up one vault if it is due — with `force` anyway. Busy while another
 /// process — the app or a background run — is backing it up.
 pub(crate) async fn run_one(app: &tauri::AppHandle, vault_id: &str, force: bool) -> Outcome {
+    run_guarded(app, vault_id, if force { Write::Forced } else { Write::IfDue }).await
+}
+
+/// Which backup a run writes.
+enum Write {
+    /// The schedule's file of today, if due.
+    IfDue,
+    /// The schedule's file of today, due or not.
+    Forced,
+    /// A file of its own under this name, beside the schedule's and never pruned.
+    Named(String),
+}
+
+/// [`run_one`] for any [`Write`]: one run per vault at a time, under the vault's backup lock.
+async fn run_guarded(app: &tauri::AppHandle, vault_id: &str, write: Write) -> Outcome {
+    // The copy before a replace is no scheduled backup: its outcome leaves the
+    // schedule's failure as it is (the replace reports its own).
+    let scheduled = !matches!(write, Write::Named(_));
     let state = load_state(app);
     let Ok(vault_dir) = vault::vault_dir(app, vault_id) else {
         return Outcome::NotDue;
@@ -327,7 +353,7 @@ pub(crate) async fn run_one(app: &tauri::AppHandle, vault_id: &str, force: bool)
     }
     app.emit(CHANGED_EVENT, ()).ok();
     let outcome = match background_backup::hold_vault(app, vault_id) {
-        Ok(Some(_held)) => back_up(app, vault_id, &vault_dir, &state, force).await,
+        Ok(Some(_held)) => back_up(app, vault_id, &vault_dir, &state, write).await,
         Ok(None) => Outcome::Busy,
         Err(e) => {
             eprintln!("[auto-backup] {vault_id}: {e}");
@@ -337,6 +363,7 @@ pub(crate) async fn run_one(app: &tauri::AppHandle, vault_id: &str, force: bool)
     set_run(app, vault_id, |run| {
         run.running = false;
         match &outcome {
+            _ if !scheduled => {}
             Outcome::Written | Outcome::NotDue => run.error = None,
             Outcome::Failed(code) => run.error = Some(code),
             Outcome::Busy => {}
@@ -345,7 +372,7 @@ pub(crate) async fn run_one(app: &tauri::AppHandle, vault_id: &str, force: bool)
     outcome
 }
 
-async fn back_up(app: &tauri::AppHandle, vault_id: &str, vault_dir: &Path, state: &State, force: bool) -> Outcome {
+async fn back_up(app: &tauri::AppHandle, vault_id: &str, vault_dir: &Path, state: &State, write: Write) -> Outcome {
     if vault::directory_state(vault_dir).is_err() {
         return Outcome::Failed("vaultMissing");
     }
@@ -367,7 +394,7 @@ async fn back_up(app: &tauri::AppHandle, vault_id: &str, vault_dir: &Path, state
             return Outcome::Failed("failed");
         }
     };
-    if !force && !is_due(state, newest.as_deref(), today) {
+    if matches!(write, Write::IfDue) && !is_due(state, newest.as_deref(), today) {
         return Outcome::NotDue;
     }
     // Only the vault's own `backups/` is made; a picked folder that vanished
@@ -378,8 +405,12 @@ async fn back_up(app: &tauri::AppHandle, vault_id: &str, vault_dir: &Path, state
         return Outcome::Failed("failed");
     }
 
-    // One file per day: a second run replaces it.
-    let file = target.dir.join(file_name(&tag, &iso(today)));
+    // One file per day: a second run replaces it. A named one stands beside them.
+    let named = matches!(write, Write::Named(_));
+    let file = target.dir.join(match write {
+        Write::Named(name) => name,
+        Write::IfDue | Write::Forced => file_name(&tag, &iso(today)),
+    });
     let key = crate::raw_backup::key_in_memory(app, vault_id);
     // A vault backed up with `vault.key` is marked here too, even if it is
     // never opened on this installation — by the app; a background run only
@@ -404,7 +435,8 @@ async fn back_up(app: &tauri::AppHandle, vault_id: &str, vault_dir: &Path, state
         }
     }
     // The backup is in place. If the cleanup fails, that is not a failed backup.
-    if let Some(keep) = state.keep {
+    // A named copy is no turn of the schedule's and pushes none of its out.
+    if let Some(keep) = state.keep.filter(|_| !named) {
         let dir = target.dir.clone();
         let pruned = tauri::async_runtime::spawn_blocking(move || prune_in(&dir, &tag, keep)).await;
         if let Ok(Err(e)) = pruned {
@@ -755,6 +787,26 @@ pub async fn back_up_vault_now(app: tauri::AppHandle, vault_id: String) -> Resul
     Err("AUTO_BACKUP_BUSY".to_string())
 }
 
+/// The copy "Replace vault" writes before it empties the vault: a raw backup
+/// beside the automatic ones, in the same folder, under a name of its own
+/// (`before_replace_name`) that the schedule neither replaces nor prunes.
+/// Waits for a run going on, like "Back up now". Returns the file's name.
+#[tauri::command]
+pub async fn back_up_before_replace(app: tauri::AppHandle, vault_id: String) -> Result<String, String> {
+    vault::vault_dir(&app, &vault_id).map_err(|_| VAULT_MISSING.to_string())?;
+    let name = before_replace_name(vault_tag(&vault_id), chrono::Local::now().naive_local());
+    for _ in 0..BACK_UP_NOW_WAIT_SECS {
+        match run_guarded(&app, &vault_id, Write::Named(name.clone())).await {
+            Outcome::Written => return Ok(name),
+            // Only a scheduled run is ever "not due".
+            Outcome::NotDue => return Err("failed".to_string()),
+            Outcome::Failed(code) => return Err(code.to_string()),
+            Outcome::Busy => tokio::time::sleep(Duration::from_secs(1)).await,
+        }
+    }
+    Err("AUTO_BACKUP_BUSY".to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -799,6 +851,14 @@ mod tests {
     }
 
     #[test]
+    fn the_copy_before_a_replace_is_no_scheduled_backup() {
+        let at = chrono::NaiveDate::from_ymd_opt(2026, 12, 16).unwrap().and_hms_opt(14, 3, 9).unwrap();
+        let name = before_replace_name("1a2b3c4d", at);
+        assert_eq!(name, "emerald-before-replace-1a2b3c4d-2026-12-16-140309.vault.emerald");
+        assert_eq!(backup_date(&name, "1a2b3c4d"), None);
+    }
+
+    #[test]
     fn prune_keeps_the_newest_and_touches_nothing_else() {
         let dir = scratch();
         let tag = "1a2b3c4d";
@@ -808,6 +868,7 @@ mod tests {
         let others = [
             "emerald-backup-2020-01-01.vault.emerald".to_string(),
             file_name("ffffffff", "2020-01-01"),
+            before_replace_name(tag, chrono::NaiveDate::from_ymd_opt(2020, 1, 1).unwrap().and_hms_opt(9, 5, 7).unwrap()),
             "notes.txt".to_string(),
         ];
         for name in &others {

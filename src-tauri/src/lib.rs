@@ -925,6 +925,7 @@ pub fn run() {
             auto_backup::set_auto_backup_settings,
             auto_backup::set_auto_backup_background,
             auto_backup::back_up_vault_now,
+            auto_backup::back_up_before_replace,
             chosen_file::pick_import_file,
             emerald_file::open_raw_backup_db,
             emerald_file::discard_raw_backup_db,

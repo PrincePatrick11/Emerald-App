@@ -33,6 +33,7 @@ import {
   getActiveDbFile,
   getActiveVaultId,
   invalidateVaultCache,
+  loadVaultsFile,
   newVaultRecord,
   discardNewVaultDirs,
 } from './vaultManager';
@@ -44,7 +45,7 @@ import {
   DEFAULT_DEFINITION_ICON, definitionCategoryRefs, definitionImageRefs, isDefinitionId, parseDefinitionElements,
   remapDefinitionCategories, remapDefinitionDefaults, type LinkDefaultResolver,
 } from './blocks/definitions';
-import { nextTemplateSortOrder } from './templateRows';
+import { nextTemplateSortOrder, seedBuiltinTemplates } from './templateRows';
 import { nextEntrySortOrder, nextLanguageSortOrder } from './lexiconRows';
 import { alphabetToJson, DEFAULT_LANGUAGE_ICON } from './lexicon';
 import { readUserSymbol, type UserSymbol } from './userSymbols';
@@ -54,7 +55,7 @@ import {
 } from './blocks/templates';
 import { CATEGORY_CHIP, mapCollectionChips, parseViewSections, viewCategoryIds, viewChipIds } from './views';
 import { fromRow } from './row';
-import { ICON_FIELDS, IMAGE_FIELDS, STARTER_CATEGORY_IDS, imageColumns, storedImageName, storedImageNamesIn } from './schema';
+import { ICON_FIELDS, IMAGE_FIELDS, STARTER_CATEGORY_IDS, TABLES, imageColumns, seedBuiltins, storedImageName, storedImageNamesIn } from './schema';
 import { iconFileNames, plausibleEmoji } from './icons';
 import { viewSymbol, isSymbolIconValue } from './viewSymbols';
 import { readTagLinks, tagIdList, tagInsertStatements, tagNameKey, unlinkTags, type TagOwner } from './tagRefs';
@@ -64,7 +65,7 @@ import i18n from '../i18n';
 import { endOfDay, isValid, parseISO, startOfDay } from 'date-fns';
 import { asString, generateId, isRecord, isTagId, isValidHexColor, isoDayOrNull, nowIso } from './helpers';
 import { rewriteInternalLinkIds } from './internalLinkHtml';
-import { useVaultStore } from '../store/vaultStore';
+import { hasActiveVault, useVaultStore } from '../store/vaultStore';
 import { VAULT_KEY_CANCELLED } from '../store/vaultKeyStore';
 import { keyErrorOf } from './vaultKeys';
 import {
@@ -98,11 +99,39 @@ export interface EntrySelection {
   includeUncategorized: boolean;
 }
 
-export interface BackupOptions extends EntrySelection {
+/**
+ * The kinds besides the entries, one switch each — the cards of the packing
+ * list, for export and import alike. Each one travels on its own: the
+ * entries do not pull templates, views or custom blocks along any more.
+ */
+export interface KindSelection {
   includeTasks: boolean;
+  /** Every category, also those no entry is in. Without it a file's entries keep only categories the vault has. */
+  includeCategories: boolean;
+  /** The templates with their blocks. */
+  includeTemplates: boolean;
+  includeViews: boolean;
+  /** The custom block types (`block_definitions`). A copy in an entry carries its definition along anyway. */
+  includeBlocks: boolean;
   includeTags: boolean;
+  /** Every picture file and the "Images" collection. Without it, what the rows show of them stays out. */
+  includeImages: boolean;
   /** The lexicon's languages with their vocabulary — all of it, no date question. */
   includeLexicon: boolean;
+}
+
+/** The kinds in the order of the cards. */
+export const KINDS: readonly (keyof KindSelection)[] = [
+  'includeTasks', 'includeCategories', 'includeTemplates', 'includeViews',
+  'includeBlocks', 'includeTags', 'includeImages', 'includeLexicon',
+];
+
+/** Every kind chosen. */
+export function allKinds(): KindSelection {
+  return Object.fromEntries(KINDS.map((key) => [key, true])) as unknown as KindSelection;
+}
+
+export interface BackupOptions extends EntrySelection, KindSelection {
   dateFrom: string;       // ISO date string, '' = no lower bound
   dateTo: string;         // ISO date string, '' = no upper bound
   includeDeleted: boolean;
@@ -119,6 +148,27 @@ export interface BackupCategoryEntry {
   is_builtin: number;
 }
 
+/**
+ * What a chosen entry needs of the other kinds — for the hint on the entries
+ * card ("needs categories · tags · images").
+ */
+export interface EntryFact {
+  /** Its category, `null` for none. */
+  category: string | null;
+  /** Its tags' IDs. */
+  tags: string[];
+  /** Whether it shows a picture (cover, block). */
+  images: boolean;
+  created: string;
+  deleted: boolean;
+}
+
+/** How much of each kind there is — the cards' numbers. */
+export type KindCounts = Record<keyof KindSelection, number> & {
+  /** The size of every picture file, in bytes — only known on export. */
+  imageBytes?: number;
+};
+
 export interface BackupPreview {
   exportedAt: string;
   entriesCount: number;
@@ -134,13 +184,23 @@ export interface BackupPreview {
   categories: BackupCategoryEntry[];
   /** Whether the file brings vault settings along. */
   hasSettings: boolean;
+  /** How much of each kind the file holds; `has[kind]` is `false` for a kind it does not carry at all. */
+  counts: KindCounts;
+  /** Which kinds the file carries at all. */
+  has: Record<keyof KindSelection, boolean>;
+  /** The file's entries, as their needs. */
+  entryFacts: EntryFact[];
+  /** The names of the file's tags, by ID — whether a merge finds them here. */
+  tagNames: Record<string, string>;
 }
 
-/** Which content to import — the entries by category, the rest by kind. */
-export interface ImportTypeFilters extends EntrySelection {
-  includeTasks: boolean;
-  includeTags: boolean;
-  includeLexicon: boolean;
+/** Which content to import — the entries by category, the rest by kind, and the settings. */
+export interface ImportTypeFilters extends EntrySelection, KindSelection {
+  /**
+   * The file's settings. Replace and new vault take them whole; when merging
+   * the window asks which groups. Not chosen: the vault keeps its own.
+   */
+  includeSettings: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -557,9 +617,7 @@ async function selectWhereIn(
  *  of the automatic backup: one with gaps would be a trap. */
 export const FULL_BACKUP_OPTIONS: Required<BackupOptions> = {
   ...ALL_ENTRIES,
-  includeTasks: true,
-  includeTags: true,
-  includeLexicon: true,
+  ...allKinds(),
   dateFrom: '',
   dateTo: '',
   includeDeleted: true,
@@ -685,14 +743,17 @@ export async function collectVaultContent(
   // One table, one array — the selection by category decides which come
   // along. An entry whose category is in the trash counts as uncategorized,
   // as everywhere it is shown.
-  const withEntries = selectsEntries(options);
-  if (withEntries) {
+  if (selectsEntries(options)) {
     const live = new Set((await db.select<{ id: string }[]>('SELECT id FROM categories WHERE deleted_at IS NULL')).map((r) => r.id));
     const rows = await db.select<Row[]>(`SELECT * FROM entries WHERE 1=1 ${dateClause} ${deletedClause}`, dateParams);
     data.entries = await withTagLists(db, 'entry', rows.filter((row) => entrySelected(row, options, live)));
     collectImageRefs('entries', data.entries, allImagePaths);
     data.blocks = await exportBlockRows(db, 'entry', data.entries, allImagePaths);
-    // Trashed ones only with the trash, like the entries.
+  }
+
+  // ── Views ────────────────────────────────────────────────────────────────
+  // Trashed ones only with the trash, like the entries.
+  if (options.includeViews) {
     data.views = await db.select<Row[]>(`SELECT * FROM views WHERE 1=1 ${deletedClause}`);
   }
 
@@ -720,38 +781,40 @@ export async function collectVaultContent(
   // ── Images ───────────────────────────────────────────────────────────────
   // The pictures taken into "Images" belong to no module: all of them, trash
   // included, with their files — like the templates, one list, no date question.
-  data.vaultImages = await withTagLists(db, 'image', await db.select<Row[]>(`SELECT * FROM images`));
-  for (const row of data.vaultImages) {
-    const file = storedImageName(typeof row.file === 'string' ? row.file : null);
-    if (file) allImagePaths.add(file);
+  if (options.includeImages) {
+    data.vaultImages = await withTagLists(db, 'image', await db.select<Row[]>(`SELECT * FROM images`));
+    for (const row of data.vaultImages) {
+      const file = storedImageName(typeof row.file === 'string' ? row.file : null);
+      if (file) allImagePaths.add(file);
+    }
   }
 
   // ── Categories ───────────────────────────────────────────────────────────
-  // The one list, as soon as entries or tasks are included. Soft-deleted
-  // categories too: their contents are exported along and
-  // need their counterpart, otherwise the import fails on the foreign key.
-  if (withEntries || options.includeTasks) {
-    data.categories = await db.select<Row[]>(`SELECT * FROM categories`);
-    // The categories are read after their contents, and deleting or
-    // merging a category runs over several statements without a
-    // transaction. If it fell exactly in between, a content would carry a category
-    // that is missing from the file — and the import would reject the whole backup
-    // (`assertPayloadReferencesResolve`). "Uncategorized" is what
-    // deleting does to these rows anyway. On a merge the
-    // backup loses the assignment to the target category for these rows — accepted,
-    // the window is a few statements wide. The tables: `CATEGORIZED_TABLES`.
-    const known = new Set(data.categories.map((c) => String(c.id)));
-    for (const rows of [data.entries, data.tasks]) {
-      for (const row of rows ?? []) {
-        if (row.category_id != null && !known.has(String(row.category_id))) row.category_id = null;
-      }
+  // The one list, all of it. Soft-deleted categories too: their contents are
+  // exported along and need their counterpart, otherwise the import fails on
+  // the foreign key. Without them the file's entries and tasks carry no
+  // category (below, and `vaultContentOf` on reading).
+  data.categories = options.includeCategories ? await db.select<Row[]>(`SELECT * FROM categories`) : [];
+  // The categories are read after their contents, and deleting or
+  // merging a category runs over several statements without a
+  // transaction. If it fell exactly in between, a content would carry a category
+  // that is missing from the file — and the import would reject the whole backup
+  // (`assertPayloadReferencesResolve`). "Uncategorized" is what
+  // deleting does to these rows anyway. On a merge the
+  // backup loses the assignment to the target category for these rows — accepted,
+  // the window is a few statements wide. The tables: `CATEGORIZED_TABLES`.
+  const known = new Set(data.categories.map((c) => String(c.id)));
+  for (const rows of [data.entries, data.tasks]) {
+    for (const row of rows ?? []) {
+      if (row.category_id != null && !known.has(String(row.category_id))) row.category_id = null;
     }
   }
+  if (!data.categories.length) delete data.categories;
 
   // ── Custom blocks ────────────────────────────────────────────────────────
   // The vault's own blocks. All of it, trash included —
   // one list, no date question.
-  if (withEntries) {
+  if (options.includeBlocks) {
     data.blockDefinitions = await db.select<Row[]>(`SELECT * FROM block_definitions`);
     // The image defaults travel along, even if no copy uses them yet.
     for (const row of data.blockDefinitions) {
@@ -761,7 +824,7 @@ export async function collectVaultContent(
 
   // ── Templates ────────────────────────────────────────────────────────────
   // Like the custom blocks: all of it, trash included, with the images in the block stack.
-  if (withEntries) {
+  if (options.includeTemplates) {
     data.templates = await withTagLists(db, 'template', await db.select<Row[]>(`SELECT * FROM templates`));
     data.blocks = [...(data.blocks ?? []), ...await exportBlockRows(db, 'template', data.templates, allImagePaths)];
   }
@@ -787,7 +850,8 @@ export async function collectVaultContent(
     }),
   };
   // A raw backup's pictures come from its own archive, not from this vault's folders.
-  return { content, images: [...allImagePaths], icons: raw ? [] : await iconNamesOf(data) };
+  // Without "Images" no picture file goes along: the rows still name theirs.
+  return { content, images: options.includeImages ? [...allImagePaths] : [], icons: raw ? [] : await iconNamesOf(data) };
 }
 
 /** The name a vault file gets in the save dialog. */
@@ -888,11 +952,16 @@ export async function prepareRawDatabase(db: Database): Promise<void> {
  * until the import stores them.
  */
 async function rawBackupContent(opened: OpenedArchive): Promise<VaultContent> {
-  const vaultId = await getActiveVaultId();
+  // With no vault open (the vault picker's "From backup"), Rust unpacks it in
+  // a folder of its own below the app's data (an empty id).
+  const vaults = useVaultStore.getState();
+  const vaultId = hasActiveVault(vaults) && !vaults.openFailed ? vaults.activeVaultId : '';
   let handle: string;
   try {
     handle = await invoke<string>('open_raw_backup_db', { ticket: opened.ticket, vaultId });
   } catch (err) {
+    // A half-unpacked file goes as well — and the folder of its own, without a vault.
+    await invoke('discard_raw_backup_db', { vaultId }).catch(() => undefined);
     const notice = noticeFor(err);
     throw notice ? new EmeraldNotice(notice) : err;
   }
@@ -919,19 +988,35 @@ async function rawBackupContent(opened: OpenedArchive): Promise<VaultContent> {
  * the parts it needed: a damaged picture further in shows only here, and is
  * named like any other damage of a file.
  */
-async function storeFiles(file: OpenedVaultFile): Promise<StoredArchiveFiles> {
+async function storeFiles(file: OpenedVaultFile, images: boolean): Promise<StoredArchiveFiles> {
   try {
-    return await storeArchiveFiles(file.ticket);
+    return await storeArchiveFiles(file.ticket, { images });
   } catch (err) {
     const notice = noticeFor(err);
     throw notice ? new EmeraldNotice(notice) : err;
   }
 }
 
-/** What the import offers to choose from: the categories in use and how many entries each holds. */
+/** Rows that are not in the trash. */
+const liveRows = (rows: Row[] | undefined) => (rows ?? []).filter((r) => isRecord(r) && r.deleted_at == null);
+
+/** The entries that show a picture: by their cover, or by a block that names one (`blockRefs`). */
+function entriesWithPictures(entries: Row[], blocks: Row[] | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const row of entries) if (storedImageName(typeof row.cover_image === 'string' ? row.cover_image : null)) out.add(String(row.id));
+  for (const row of blocks ?? []) {
+    if (!isRecord(row) || typeof row.entry_id !== 'string' || out.has(row.entry_id)) continue;
+    const stored = fileBlockRow(row);
+    if (stored && blockRefs(fromBlockRow(stored)).some((ref) => ref.kind === 'image')) out.add(row.entry_id);
+  }
+  return out;
+}
+
+/** What the import offers to choose from: the categories in use and how many entries each holds, and how much of each kind. */
 function previewOf(backup: VaultContent): BackupPreview {
-  const entries = backup.data.entries ?? [];
-  const known = new Set((backup.data.categories ?? []).map((c) => String(c.id)));
+  const d = backup.data;
+  const entries = d.entries ?? [];
+  const known = new Set((d.categories ?? []).map((c) => String(c.id)));
   const entryCounts: Record<string, number> = {};
   let uncategorizedCount = 0;
   for (const row of entries) {
@@ -940,17 +1025,103 @@ function previewOf(backup: VaultContent): BackupPreview {
     else entryCounts[category] = (entryCounts[category] ?? 0) + 1;
   }
   // Only show categories that are actually used by entries or tasks in this backup.
-  const usedCatIds = new Set([...entries, ...(backup.data.tasks ?? [])].map((r) => String(r.category_id)));
+  const usedCatIds = new Set([...entries, ...(d.tasks ?? [])].map((r) => String(r.category_id)));
+  const pictured = entriesWithPictures(entries, d.blocks);
   return {
     exportedAt: backup.exportedAt,
     entriesCount: entries.length,
     uncategorizedCount,
     entryCounts,
-    templatesCount: backup.data.templates?.length ?? 0,
-    taskCount: backup.data.tasks?.length ?? 0,
-    languagesCount: backup.data.languages?.length ?? 0,
-    categories: (backup.data.categories ?? []).filter((c) => usedCatIds.has(String(c.id))) as BackupCategoryEntry[],
+    templatesCount: d.templates?.length ?? 0,
+    taskCount: d.tasks?.length ?? 0,
+    languagesCount: d.languages?.length ?? 0,
+    categories: (d.categories ?? []).filter((c) => usedCatIds.has(String(c.id))) as BackupCategoryEntry[],
     hasSettings: isRecord(backup.settings),
+    counts: {
+      includeTasks: liveRows(d.tasks).length,
+      includeCategories: liveRows(d.categories).length,
+      includeTemplates: liveRows(d.templates).length,
+      includeViews: liveRows(d.views).length,
+      includeBlocks: liveRows(d.blockDefinitions).length,
+      includeTags: liveRows(d.tags).length,
+      includeImages: picturesNamedIn(d).size,
+      includeLexicon: liveRows(d.languages).length,
+    },
+    has: {
+      includeTasks: Array.isArray(d.tasks),
+      includeCategories: Array.isArray(d.categories),
+      includeTemplates: Array.isArray(d.templates),
+      includeViews: Array.isArray(d.views),
+      includeBlocks: Array.isArray(d.blockDefinitions),
+      includeTags: Array.isArray(d.tags),
+      includeImages: Array.isArray(d.vaultImages),
+      includeLexicon: Array.isArray(d.languages),
+    },
+    entryFacts: entries.map((row) => ({
+      category: row.category_id == null || !known.has(String(row.category_id)) ? null : String(row.category_id),
+      tags: tagIdList(row.tags),
+      images: pictured.has(String(row.id)),
+      created: typeof row.created_at === 'string' ? row.created_at : '',
+      deleted: row.deleted_at != null,
+    })),
+    tagNames: Object.fromEntries((d.tags ?? []).filter(isRecord).map((t) => [String(t.id), String(t.name ?? '')])),
+  };
+}
+
+/**
+ * The picture files a file's rows name — every stored name in them, the
+ * icons left out. An estimate for the card's number, the archive is not
+ * counted: what the rows name is what the import would bring.
+ */
+function picturesNamedIn(d: VaultData): Set<string> {
+  const names = new Set<string>();
+  for (const rows of Object.values(d)) {
+    if (Array.isArray(rows)) storedImageNamesIn(JSON.stringify(rows)).forEach((name) => names.add(name));
+  }
+  // A block copy's icon in its `config` stays counted: rare, and the number is an estimate.
+  for (const { table, column } of ICON_FIELDS) {
+    for (const row of (d[ICON_DATA_KEYS[table]] as Row[] | undefined) ?? []) {
+      const icon = storedImageName(typeof row?.[column] === 'string' ? row[column] : null);
+      if (icon) names.delete(icon);
+    }
+  }
+  return names;
+}
+
+/**
+ * The export's numbers: how much of each kind the vault holds (not in the
+ * trash), with the size of its picture files, and its entries as their needs.
+ */
+export async function vaultKindCounts(
+  db: Awaited<ReturnType<typeof getDb>>,
+  pictureFiles: readonly { bytes: number }[],
+): Promise<{ counts: KindCounts; entryFacts: EntryFact[] }> {
+  const count = async (table: string) => (await db.select<{ n: number }[]>(`SELECT COUNT(*) AS n FROM ${table} WHERE deleted_at IS NULL`))[0]?.n ?? 0;
+  const entries = await db.select<Row[]>('SELECT id, category_id, cover_image, created_at, deleted_at FROM entries');
+  const tags = await readTagLinks(db, 'entry', entries.map((r) => String(r.id)));
+  const pictured = new Set((await db.select<{ id: string }[]>(
+    "SELECT DISTINCT b.entry_id AS id FROM block_refs r JOIN blocks b ON b.row_id = r.block_row WHERE r.target_kind = 'image' AND b.entry_id IS NOT NULL",
+  )).map((r) => r.id));
+  const live = new Set((await db.select<{ id: string }[]>('SELECT id FROM categories WHERE deleted_at IS NULL')).map((r) => r.id));
+  return {
+    counts: {
+      includeTasks: await count('tasks'),
+      includeCategories: await count('categories'),
+      includeTemplates: await count('templates'),
+      includeViews: await count('views'),
+      includeBlocks: await count('block_definitions'),
+      includeTags: await count('tags'),
+      includeImages: pictureFiles.length,
+      includeLexicon: await count('languages'),
+      imageBytes: pictureFiles.reduce((sum, file) => sum + file.bytes, 0),
+    },
+    entryFacts: entries.map((row) => ({
+      category: row.category_id != null && live.has(String(row.category_id)) ? String(row.category_id) : null,
+      tags: tags.get(String(row.id)) ?? [],
+      images: pictured.has(String(row.id)) || !!storedImageName(typeof row.cover_image === 'string' ? row.cover_image : null),
+      created: String(row.created_at ?? ''),
+      deleted: row.deleted_at != null,
+    })),
   };
 }
 
@@ -1313,23 +1484,51 @@ async function insertTasks(
 // Replace import
 // ─────────────────────────────────────────────────────────────────────────────
 
-function applyTypeFilters(d: VaultData, f: ImportTypeFilters): VaultData {
-  const anyEntries = selectsEntries(f);
+/**
+ * The file's content as far as it was chosen: every kind on its own. The
+ * categories stay even when not chosen — the entries and views still find
+ * the vault's own of the same name through them; only new ones are not made
+ * then (`importCategories`).
+ */
+export function applyTypeFilters(d: VaultData, f: KindSelection & EntrySelection): VaultData {
   const known = new Set((d.categories ?? []).map((c) => String(c.id)));
+  const anyEntries = selectsEntries(f);
+  const entries = anyEntries ? (d.entries ?? []).filter((row) => entrySelected(row, f, known)) : [];
+  const owners = new Set(entries.map((row) => String(row.id)));
   return {
     ...d,
-    blockDefinitions:   anyEntries          ? d.blockDefinitions  : [],
-    templates:          anyEntries          ? d.templates         : [],
-    entries:            anyEntries          ? (d.entries ?? []).filter((row) => entrySelected(row, f, known)) : [],
-    views:              anyEntries          ? d.views             : [],
-    // `usedCategoryRows` narrows them down to what the rest needs.
-    categories:         anyEntries || f.includeTasks ? d.categories : [],
-    tasks:              f.includeTasks      ? d.tasks             : [],
-    taskLinks:          f.includeTasks      ? d.taskLinks         : [],
-    tags:               f.includeTags       ? d.tags              : [],
-    languages:          f.includeLexicon    ? d.languages         : [],
-    lexiconEntries:     f.includeLexicon    ? d.lexiconEntries    : [],
+    entries,
+    // The blocks of the entries chosen, and the templates' with the templates.
+    blocks: (d.blocks ?? []).filter((row) => isRecord(row) && (
+      (typeof row.entry_id === 'string' && owners.has(row.entry_id))
+      || (f.includeTemplates && typeof row.template_id === 'string'))),
+    blockDefinitions:   f.includeBlocks       ? d.blockDefinitions  : [],
+    templates:          f.includeTemplates    ? d.templates         : [],
+    views:              f.includeViews        ? d.views             : [],
+    tasks:              f.includeTasks        ? d.tasks             : [],
+    taskLinks:          f.includeTasks        ? d.taskLinks         : [],
+    tags:               f.includeTags         ? d.tags              : [],
+    vaultImages:        f.includeImages       ? d.vaultImages       : [],
+    languages:          f.includeLexicon      ? d.languages         : [],
+    lexiconEntries:     f.includeLexicon      ? d.lexiconEntries    : [],
   };
+}
+
+/**
+ * The file's categories into this vault, returning the mapping its rows are
+ * pointed with. `create`: every category of the file comes along — a live
+ * one, and one in the trash that something of the file still names — and one
+ * not here is made. Without it only what the chosen content names is matched
+ * to the vault's own (by ID for built-ins and starters, otherwise by name); a
+ * category not found leaves its rows without one.
+ */
+async function importCategories(db: Awaited<ReturnType<typeof getDb>>, d: VaultData, create: boolean): Promise<CategoryResolution> {
+  const used = await usedCategoryRows(db, d);
+  const usedIds = new Set(used.map((c) => String(c.id)));
+  const rows = create
+    ? (d.categories ?? []).filter((c) => isRecord(c) && (c.deleted_at == null || usedIds.has(String(c.id))))
+    : used;
+  return resolveImportedCategories(db, rows, { create });
 }
 
 /**
@@ -1340,13 +1539,13 @@ function applyTypeFilters(d: VaultData, f: ImportTypeFilters): VaultData {
  * start templates the newly created ones bring (`applyStartTemplates`,
  * once the templates are in).
  *
- * Categories are never deleted, not even on replace: a category
- * spans entries and tasks, and a partial replace must not pull the
- * categories out from under the rest.
+ * Categories are never deleted here: a merge or an import of entries adds to
+ * the vault's own, and "Replace vault" empties the vault before (`emptyVault`).
  */
 export async function resolveImportedCategories(
   db: Awaited<ReturnType<typeof getDb>>,
   rows: Row[],
+  { create = true }: { create?: boolean } = {},
 ): Promise<CategoryResolution> {
   const local = await db.select<Row[]>('SELECT id, name, deleted_at, sort_order FROM categories');
   const localById = new Map(local.map((r) => [String(r.id), r]));
@@ -1386,11 +1585,14 @@ export async function resolveImportedCategories(
     const template = typeof row.template_id === 'string' && isTemplateId(row.template_id) ? row.template_id : null;
     const name = nameOf(row);
     const key = categoryKey(name);
-    const match = (matchesById(row) ? localById.get(id) : undefined) ?? localByKey.get(key);
+    const found = (matchesById(row) ? localById.get(id) : undefined) ?? localByKey.get(key);
+    // Without `create` the vault's categories are only looked up, never
+    // changed: one in the trash is no match, and none gets a start template.
+    const match = !create && found?.deleted_at != null ? undefined : found;
     if (match) {
       map.set(id, String(match.id));
       // A local category keeps its own start template; one without gets the file's.
-      if (template) startTemplates.set(String(match.id), template);
+      if (template && create) startTemplates.set(String(match.id), template);
       // An imported active category brings its local counterpart back from the trash.
       if (match.deleted_at != null && row.deleted_at == null) {
         await db.execute('UPDATE categories SET deleted_at=NULL WHERE id=$1', [match.id]);
@@ -1398,6 +1600,7 @@ export async function resolveImportedCategories(
       }
       continue;
     }
+    if (!create) continue;
     const newId = localById.has(id) ? generateId() : id;
     const inserted: Row = {
       id: newId, name, emoji: String(row.emoji ?? '📁'), sort_order: nextSort++,
@@ -1570,10 +1773,11 @@ async function importViews(
   }
 }
 
+/** The rows' categories pointed at this vault's; one the import did not bring or find leaves its row without one. */
 function remapCategoryIds(rows: Row[], map: Map<string, string>): Row[] {
   return rows.map((r) => ({
     ...r,
-    category_id: map.get(String(r.category_id)) ?? r.category_id,
+    category_id: r.category_id == null ? null : map.get(String(r.category_id)) ?? null,
   }));
 }
 
@@ -1628,86 +1832,56 @@ export async function assertPayloadReferencesResolve(
 export type ImportedFiles = StoredArchiveFiles;
 
 /**
- * Does a selection take in the whole vault — every category and the
- * uncategorized entries, tasks, tags and the lexicon, no date bounds? Only
- * then does a replace exchange the views: a partial one (a file exported in
- * part, or only some kinds chosen at import) leaves the vault's views as they
- * are. Strict, since a file's filters are unchecked: what is missing counts as partial.
+ * Options of `doReplace` and `doMerge`. `createCategories`: the file's
+ * categories come along as a kind of their own ("Categories" chosen) — new ones
+ * are made. Without, the rows find only the vault's own (`importCategories`).
  */
-export function selectsWholeVault(f: Partial<BackupOptions> | undefined): boolean {
-  return !!f && f.categoryIds === null && f.includeUncategorized === true
-    && f.includeTasks === true && f.includeTags === true && f.includeLexicon === true
-    && !f.dateFrom && !f.dateTo;
+export interface FillOptions {
+  createCategories?: boolean;
 }
 
-export interface ReplaceOptions {
-  /** Exchange the views for the file's — only for a whole vault (`selectsWholeVault`). */
-  views?: boolean;
-}
-
+/**
+ * Writes a file's content into a vault that holds only what a fresh one
+ * starts with — a new vault, or one `emptyVault` has just cleared. The views
+ * are the file's when it brings live ones (a vault has one set of them),
+ * otherwise the fresh vault's four stay.
+ */
 export async function doReplace(
   db: Awaited<ReturnType<typeof getDb>>,
   backup: VaultContent,
   files: ImportedFiles,
-  { views = selectsWholeVault(backup.filters) }: ReplaceOptions = {},
+  { createCategories = true }: FillOptions = {},
 ): Promise<void> {
   const pathMap = new Map(files.images);
   // The block copies name their icons in `config`, beside their pictures: one
   // rename for both (the same bytes have the same name in either folder).
   const fileMap = new Map([...pathMap, ...files.icons]);
-  // Tags are not replaced but merged: entries that this file does
-  // not replace carry the IDs of the existing ones.
+  // Tags are matched to the vault's own (a fresh vault's are none), by ID or name.
   const { data: d, blockTag } = await importTagsAndRemap(db, remapIconColumns(backup.data, files.icons));
 
   await assertPayloadReferencesResolve(db, d);
 
   // Categories first: the contents get the local IDs before they are
-  // inserted. Categories are never deleted (see there).
-  const { map: catMap, startTemplates } = await resolveImportedCategories(db, await usedCategoryRows(db, d));
+  // inserted. A fresh vault's built-in and starter ones match by ID.
+  const { map: catMap, startTemplates } = await importCategories(db, d, createCategories);
 
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r) => remapRow(r, IMAGE_FIELDS_ENTRY, pathMap)), catMap));
   const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r) => remapRow(r, IMAGE_FIELDS_TASK, pathMap)), catMap);
 
-  // Custom blocks like categories: never deleted, missing ones added by ID,
-  // existing ones stay. `db` here is the working copy (`importViaStaging`):
+  // Custom blocks added by ID. `db` here is the working copy (`importViaStaging`):
   // if anything fails before the end, the vault stays as it was.
   // A category the blocks name may have found a local one of its name: they follow it.
   const category = (id: string) => catMap.get(id);
   await insertBlockDefinitions(db, remapDefinitionRows(d.blockDefinitions, pathMap, { category }));
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
-  // A partial replace leaves the views alone (see `selectsWholeVault`).
-  if (views) await importViews(db, d.views, catMap, 'replace');
-  // Like the custom blocks and the templates: never deleted, missing ones added.
+  await importViews(db, d.views, catMap, 'replace');
+  // Like the custom blocks and the templates: added by ID.
   await insertLexicon(db, d.languages, d.lexiconEntries);
   await insertVaultImages(db, d.vaultImages, pathMap);
   await insertSymbols(db, d.symbols);
 
-  const hasTasks = tasks.length > 0;
-  if (hasTasks) {
-    await db.execute('DELETE FROM task_links');
-    await db.execute('DELETE FROM tasks');
-  }
-  // Replace only the categories the backup brings entries of (so a partial
-  // backup holding only the journal does not wipe the rest) — and the
-  // uncategorized entries only if it brings some of those.
-  const presentCategories = [...new Set(entries.filter((r) => r.category_id != null).map((r) => String(r.category_id)))];
-  for (let i = 0; i < presentCategories.length; i += IN_CHUNK) {
-    const chunk = presentCategories.slice(i, i + IN_CHUNK);
-    await db.execute(`DELETE FROM entries WHERE category_id IN (${chunk.map((_, n) => `$${n + 1}`).join(',')})`, chunk);
-  }
-  if (entries.some((r) => r.category_id == null)) await db.execute('DELETE FROM entries WHERE category_id IS NULL');
-  // Plus every imported ID, whatever category it has in the vault by now: an
-  // entry that has changed its category since the backup would otherwise
-  // appear twice — and `entries.id` is unique.
-  for (let i = 0; i < entries.length; i += IN_CHUNK) {
-    const chunk = entries.slice(i, i + IN_CHUNK).map((r) => String(r.id));
-    await db.execute(`DELETE FROM entries WHERE id IN (${chunk.map((_, n) => `$${n + 1}`).join(',')})`, chunk);
-  }
-  // A number an entry that stays still holds goes to the file's entry afresh (`numberUnnumbered`).
-  const heldNumbers = new Set((await db.select<{ n: number }[]>('SELECT entry_number AS n FROM entries WHERE entry_number IS NOT NULL')).map((r) => r.n));
-  for (const row of entries) if (row.entry_number != null && heldNumbers.has(Number(row.entry_number))) row.entry_number = null;
-  // Re-insert
+  // The vault is fresh or emptied: no entry or task of its own is in the way.
   await insertRows(db, 'entries', entries);
   await numberUnnumbered(db);
   const same = (ids: string[]) => new Map(ids.map((id) => [id, id]));
@@ -1716,13 +1890,10 @@ export async function doReplace(
   await insertImportedBlocks(db, d.blocks, 'entry', same(entries.map((r) => String(r.id))), { images: fileMap, tags: blockTag, categories: category });
   await insertImportedBlocks(db, d.blocks, 'template', same(templateIds), { images: fileMap, tags: blockTag, categories: category });
   await insertTasks(db, tasks);
-  // The rows are exactly the inserted tasks (all of them were deleted above).
   await insertTagLinks(db, 'task', tasks, (id) => id);
   if (d.taskLinks) await insertRows(db, 'task_links', d.taskLinks);
 
-  // A partial replace (e.g. only tasks) can orphan existing links that point to
-  // just-replaced targets — and imported task_links
-  // can point to deselected types. Same sweep as for the trash.
+  // Imported task_links can point to entries left out. Same sweep as for the trash.
   await sweepDanglingTaskLinks(db);
   // The link directory anew from what is here now: the file brings none.
   await rebuildLinks(db);
@@ -1732,7 +1903,12 @@ export async function doReplace(
 // Merge import (fresh IDs)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: VaultContent, files: ImportedFiles): Promise<void> {
+export async function doMerge(
+  db: Awaited<ReturnType<typeof getDb>>,
+  backup: VaultContent,
+  files: ImportedFiles,
+  { createCategories = true }: FillOptions = {},
+): Promise<void> {
   const pathMap = new Map(files.images);
   const fileMap = new Map([...pathMap, ...files.icons]);
   const { data: d, blockTag } = await importTagsAndRemap(db, remapIconColumns(backup.data, files.icons));
@@ -1740,7 +1916,7 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
   // Merge deletes nothing, but aborts midway through inserting if a
   // category is missing — check beforehand so the message says which.
   await assertPayloadReferencesResolve(db, d);
-  const { map: catMap, startTemplates } = await resolveImportedCategories(db, await usedCategoryRows(db, d));
+  const { map: catMap, startTemplates } = await importCategories(db, d, createCategories);
 
   // Every entry and task arrives under a fresh ID of its own — a plain UUID like
   // one created here, so a copy is an entry like any other (a `.emerald` file
@@ -1841,39 +2017,62 @@ export async function doMerge(db: Awaited<ReturnType<typeof getDb>>, backup: Vau
 // Public import entry point
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * The content kinds of the backup and their labels. A record instead of a list,
- * as with the settings catalog's sections: a new kind without a
- * label is a type error, not a forgotten entry.
- *
- * One truth for four places that previously each kept the same list:
- * the two packing lists (the export menu's `VaultExportOptions`, the vault
- * import's vault part (`useVaultImport`); `loadExportPrefs` reads the same kinds back), the
- * initial and reset value of the import filter, and `ALL_TYPES_INCLUDED`
- * below. A kind that was forgotten there was silently excluded from every
- * "import everything".
- */
-const CONTENT_TYPE_LABELS: Record<ContentToggle, string> = {
-  includeTasks: 'settings.includeTasks',
-  includeTags: 'settings.includeTags',
-  includeLexicon: 'settings.includeLexicon',
-};
-
-/** The content kinds besides the entries, which are chosen by category (`EntrySelection`). */
-type ContentToggle = Exclude<keyof ImportTypeFilters, keyof EntrySelection>;
-
-/** The same kinds as a list — the order of the packing lists. */
-export const CONTENT_TYPES: readonly [ContentToggle, string][] =
-  (Object.keys(CONTENT_TYPE_LABELS) as ContentToggle[]).map((key) => [key, CONTENT_TYPE_LABELS[key]]);
-
 /** Everything included — the default of the import filter and its reset value. */
 export function allTypesIncluded(): ImportTypeFilters {
-  const filters = { ...ALL_ENTRIES } as ImportTypeFilters;
-  for (const [key] of CONTENT_TYPES) filters[key] = true;
-  return filters;
+  return { ...ALL_ENTRIES, ...allKinds(), includeSettings: true };
 }
 
-const ALL_TYPES_INCLUDED: ImportTypeFilters = allTypesIncluded();
+/**
+ * Clears a vault down to what a fresh one starts with: every row of every
+ * table goes, children first, and the built-in categories, the starter set,
+ * the four views and the built-in templates are made anew (`seedBuiltins`,
+ * `seedBuiltinTemplates`, as on creating a vault). "Replace vault" runs it on
+ * the working copy (`importViaStaging`) before it fills it from the file.
+ */
+export async function emptyVault(db: Awaited<ReturnType<typeof getDb>>): Promise<void> {
+  for (const table of [...TABLES].reverse()) {
+    if (table !== 'schema_version') await db.execute(`DELETE FROM ${table}`);
+  }
+  await seedBuiltins(db, (key) => i18n.t(key));
+  await seedBuiltinTemplates(db, i18n.t);
+}
+
+/**
+ * Fills a fresh or emptied vault from the file (`doReplace`). If the file's
+ * templates come along, its version of the built-in ones applies — including
+ * that a template was changed or deleted there; otherwise the fresh row would
+ * displace the brought-along one, and the categories would keep starting
+ * with it. Not chosen, the fresh vault's own stay.
+ */
+export async function fillVault(
+  db: Awaited<ReturnType<typeof getDb>>,
+  backup: VaultContent,
+  files: ImportedFiles,
+  types: ImportTypeFilters,
+): Promise<void> {
+  const swapTemplates = types.includeTemplates && Array.isArray(backup.data.templates) && backup.data.templates.length > 0;
+  // The fresh categories' start templates, which the delete below unsets: put
+  // back where the file does not carry the category and the template came back.
+  const seededStarts = swapTemplates
+    ? await db.select<{ id: string; template_id: string }[]>('SELECT id, template_id FROM categories WHERE template_id IS NOT NULL')
+    : [];
+  if (swapTemplates) {
+    await db.execute(
+      `DELETE FROM templates WHERE id IN (${placeholders(BUILTIN_TEMPLATE_IDS.length)})`,
+      [...BUILTIN_TEMPLATE_IDS],
+    );
+  }
+  await doReplace(db, backup, files, { createCategories: types.includeCategories });
+  // A category the file carries decides its own start template, also "none".
+  const fileCategories = new Set((types.includeCategories ? backup.data.categories ?? [] : []).map((c) => String(c.id)));
+  for (const { id, template_id } of seededStarts) {
+    if (fileCategories.has(id)) continue;
+    await db.execute(
+      'UPDATE categories SET template_id=$1 WHERE id=$2 AND template_id IS NULL AND EXISTS (SELECT 1 FROM templates WHERE id=$1)',
+      [template_id, id],
+    );
+  }
+}
 
 /**
  * Imports an opened `.vault.emerald`. Its pictures and icons are stored
@@ -1889,12 +2088,13 @@ export async function importDatabase(
   newVault?: { name: string; path?: string },
   typeFilters?: ImportTypeFilters,
   /** Only for `merge`: which settings groups from the file should apply.
-   *  replace and add-vault take over the file's settings entirely. */
+   *  replace and add-vault take over the file's settings entirely — if chosen. */
   settingsGroups: readonly SettingsGroup[] = [],
 ): Promise<void> {
   const backup = file.content;
-  // Unchecked from the file — from here on only in checked form.
-  const backupSettings = importableSettings(backup.settings);
+  const types = typeFilters ?? allTypesIncluded();
+  // Unchecked from the file — from here on only in checked form. Not chosen: the vault keeps its own.
+  const backupSettings = types.includeSettings ? importableSettings(backup.settings) : null;
 
   // For the duration of the import the automatic editor saves are suspended,
   // in all three modes. replace keeps the original IDs and add-vault switches
@@ -1911,8 +2111,20 @@ export async function importDatabase(
 
   const filteredBackup: VaultContent = {
     ...backup,
-    data: applyTypeFilters(backup.data, typeFilters ?? ALL_TYPES_INCLUDED),
+    data: applyTypeFilters(backup.data, types),
   };
+
+  // "Replace vault" empties the vault: first a copy of it as it is now,
+  // beside the automatic backups (`back_up_before_replace`). Without it,
+  // nothing happens.
+  if (mode === 'replace') {
+    try {
+      await invoke<string>('back_up_before_replace', { vaultId: await getActiveVaultId() });
+    } catch (err) {
+      console.error('[backup] the copy before replacing failed', err);
+      throw new EmeraldNotice(i18n.t('importWindow.backupBeforeReplaceFailed'));
+    }
+  }
 
   if (mode === 'add-vault') {
     // 1. Create a new vault record
@@ -1935,8 +2147,11 @@ export async function importDatabase(
       });
     }
 
-    // 3. Switch to it (resets the DB cache and creates the schema in the new empty DB)
-    await useVaultStore.getState().loadVaults();
+    // 3. Switch to it (resets the DB cache and creates the schema in the new empty DB).
+    // Only the list is taken from the file: its active vault may be one the
+    // store left unopened (the picker's "From backup", no vault open), and
+    // must not become the store's — a failed switch would fall back to it.
+    useVaultStore.setState({ vaults: (await loadVaultsFile()).vaults });
     // `editsResolved`: the question about ongoing edits was asked
     // before the import began (`useVaultImport`). If it came up here again and
     // the answer were "keep editing", the old vault would stay active —
@@ -1957,34 +2172,22 @@ export async function importDatabase(
     }
 
     // 4. Fill the new (empty) vault with the backup data — its pictures first, into this vault.
-    const files = await storeFiles(file);
-    const db = await getDb();
-    // The fresh vault has just created the built-in templates itself. If
-    // the file carries its templates along, its version applies — including
-    // that a template was changed or deleted there. Otherwise the fresh
-    // row would displace the brought-along one, and the categories would keep starting with it.
-    const types = typeFilters ?? ALL_TYPES_INCLUDED;
-    const bringsTemplates = Array.isArray(backup.data.templates);
+    const files = await storeFiles(file, types.includeImages);
     // Via the working copy as with replace: an abort leaves the new vault empty rather than half filled.
-    await importViaStaging(db, async (staging) => {
-      if (bringsTemplates && selectsEntries(types)) {
-        await staging.execute(
-          `DELETE FROM templates WHERE id IN (${placeholders(BUILTIN_TEMPLATE_IDS.length)})`,
-          [...BUILTIN_TEMPLATE_IDS],
-        );
-      }
-      // A new vault has only its four starting views: the file's take their place, whatever was chosen.
-      await doReplace(staging, filteredBackup, files, { views: true });
-    });
+    await importViaStaging(await getDb(), (staging) => fillVault(staging, filteredBackup, files, types));
   } else {
-    // Never directly against the vault: `doReplace` deletes before it inserts, and
-    // an aborted merge would leave half-imported data behind (see `importStaging.ts`).
-    const files = await storeFiles(file);
-    // Views are exchanged only when the file and the choice at import both take in the whole vault.
-    const views = selectsWholeVault(backup.filters) && selectsWholeVault(typeFilters ?? ALL_TYPES_INCLUDED);
-    await importViaStaging(await getDb(), (staging) => (mode === 'replace'
-      ? doReplace(staging, filteredBackup, files, { views })
-      : doMerge(staging, filteredBackup, files)));
+    // Never directly against the vault: replacing empties it before it fills
+    // it, and an aborted merge would leave half-imported data behind (see
+    // `importStaging.ts`). An abort leaves the vault exactly as it was.
+    const files = await storeFiles(file, types.includeImages);
+    await importViaStaging(await getDb(), async (staging) => {
+      if (mode === 'replace') {
+        await emptyVault(staging);
+        await fillVault(staging, filteredBackup, files, types);
+      } else {
+        await doMerge(staging, filteredBackup, files, { createCategories: types.includeCategories });
+      }
+    });
 
     // Only after a successful swap: an aborted import leaves the
     // settings as they were, too.

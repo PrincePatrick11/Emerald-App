@@ -145,10 +145,13 @@ export interface StoredArchiveFiles {
   icons: Map<string, string>;
 }
 
-/** Stores the pictures and icons of an opened file in the active vault. */
-export async function storeArchiveFiles(ticket: string): Promise<StoredArchiveFiles> {
+/**
+ * Stores the pictures and icons of an opened file in the active vault.
+ * `images: false` leaves the pictures in the file — "Images" not chosen.
+ */
+export async function storeArchiveFiles(ticket: string, { images = true }: { images?: boolean } = {}): Promise<StoredArchiveFiles> {
   const stored = await invoke<{ images: Record<string, string>; icons: Record<string, string> }>(
-    'store_emerald_files', { ticket, vaultId: await getActiveVaultId() },
+    'store_emerald_files', { ticket, vaultId: await getActiveVaultId(), images },
   );
   return { images: new Map(Object.entries(stored.images)), icons: new Map(Object.entries(stored.icons)) };
 }

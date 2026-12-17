@@ -1978,7 +1978,10 @@
   .right-sidebar-tab-active:focus-visible,
   .link-picker-tab-idle:focus-visible,
   .link-picker-tab-active:focus-visible,
-  .icon-crop-stage:focus-visible {
+  .icon-crop-stage:focus-visible,
+  .kind-chip:focus-visible,
+  .kind-cards-all button:focus-visible,
+  .kind-need--missing:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
   }
@@ -3382,6 +3385,216 @@ html[data-theme='emerald-parchment'] .view-chip--on .tag-chip-remove {
   height: 20px;
   padding: 0 8px;
   font-size: 11px;
+}
+
+/* The packing list of a whole vault (`KindCards`): the entries as a wide card,
+   every other kind as a card in three columns; chosen in jade, left out but
+   needed in amber, not in the file faded. */
+.kind-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.kind-cards-all {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.kind-cards-all button {
+  color: var(--accent-text);
+}
+
+.kind-cards-all button:hover {
+  text-decoration: underline;
+}
+
+.kind-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms;
+}
+
+.kind-card--wide {
+  padding: 10px 12px;
+  cursor: default;
+}
+
+.kind-card--on {
+  border-color: var(--tone-jade-border);
+  background-color: color-mix(in srgb, var(--tone-jade-bg) 45%, transparent);
+}
+
+.kind-card--warn {
+  border-color: color-mix(in srgb, var(--warning-text) 70%, transparent);
+  background-color: color-mix(in srgb, var(--warning-text) 8%, transparent);
+}
+
+.kind-card--off {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.kind-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kind-card--wide .kind-card-head {
+  cursor: pointer;
+}
+
+.kind-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind-card-detail {
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.kind-card-warn {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--warning-text);
+}
+
+.kind-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.kind-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: border-color 150ms, background-color 150ms, color 150ms;
+}
+
+.kind-chip:hover {
+  border-color: var(--text-subtle);
+}
+
+.kind-chip em {
+  font-style: normal;
+  opacity: 0.7;
+}
+
+.kind-card-needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.kind-need {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.kind-need-here {
+  font-weight: 400;
+  color: var(--text-subtle);
+}
+
+.kind-need--missing {
+  color: var(--warning-text);
+}
+
+.kind-need--missing:hover {
+  text-decoration: underline;
+}
+
+/* What a card says about the vault: comes along / back (jade), stays (quiet), is deleted (red). */
+.kind-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+.kind-badge--add,
+.kind-badge--back,
+.kind-chip--on {
+  border-color: var(--tone-jade-border);
+  background-color: var(--tone-jade-bg);
+  color: var(--tone-jade-text);
+}
+
+.kind-badge--lose {
+  border-color: var(--danger-soft-border);
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* Light: the jade fill turns solid there — tinted like a chosen segment instead, as `.view-chip--on`. */
+html[data-theme='emerald-parchment'] .kind-card--on {
+  background-color: color-mix(in srgb, var(--menu-item-active-bg) 50%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+}
+
+html[data-theme='emerald-parchment'] .kind-chip--on,
+html[data-theme='emerald-parchment'] .kind-badge--add,
+html[data-theme='emerald-parchment'] .kind-badge--back {
+  background-color: var(--menu-item-active-bg);
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  color: var(--menu-item-active-text);
+}
+
+/* The restore's three ways side by side; "Replace vault" marked as dangerous. */
+.import-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* The texts start at the top in every card, whatever their length. */
+.import-modes > .settings-choice-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.import-mode-danger .import-mode-title {
+  color: var(--danger-text);
+}
+
+.settings-choice-btn.import-mode-danger.settings-choice-btn-active {
+  border-color: var(--danger-soft-border);
+  background-color: var(--danger-bg);
 }
 
 .view-chip--add {
@@ -6017,6 +6230,21 @@ html[data-theme] .block-manager-row--idle,
   height: 0.5rem;
   background-color: var(--bg-app);
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+/* Partly chosen (the packing list's entries card): the accent with a dash. */
+.block-checkbox:indeterminate {
+  background-color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+
+.block-checkbox:indeterminate::after {
+  content: '';
+  width: 0.5rem;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--bg-app);
+  clip-path: none;
 }
 
 .block-checkbox:disabled {

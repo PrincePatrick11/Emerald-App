@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { closeArchive, EmeraldNotice, openArchiveAsking, type OpenedArchive } from './emerald/file';
 import type { EmeraldManifest } from './emerald/manifest';
-import type { ImportMode, OpenedVaultFile } from './dbBackup';
+import type { OpenedVaultFile } from './dbBackup';
 import type { ImportTarget, MarkdownFile } from './emeraldFormat';
 import { asRecord, oneOf } from './helpers';
 import i18n from '../i18n';
@@ -83,8 +83,6 @@ export type ExistingChoice = 'copy' | 'skip';
 
 export interface ImportPrefs {
   level: ImportLevel;
-  /** For a vault's content. Replacing is never remembered: it is chosen anew each time. */
-  vaultMode: Exclude<ImportMode, 'replace'>;
   /** Under Advanced; Normal creates them as copies, as an import always did. */
   existing: ExistingChoice;
   /** Where entries without a category go, as `none`, `view:<id>` or `category:<id>` — per vault. */
@@ -108,7 +106,6 @@ export function loadImportPrefs(vaultId: string): ImportPrefs {
   const own = vaultId ? readJson(vaultPrefsKey(vaultId)) : {};
   return {
     level: oneOf(shared.level, ['normal', 'advanced'] as const, 'normal'),
-    vaultMode: oneOf(shared.vaultMode, ['add-vault', 'merge'] as const, 'add-vault'),
     existing: oneOf(shared.existing, ['copy', 'skip'] as const, 'copy'),
     target: typeof own.target === 'string' ? own.target : 'none',
   };

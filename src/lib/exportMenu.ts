@@ -13,7 +13,7 @@
 import { format, isValid, parseISO, startOfDay, startOfMonth, subDays } from 'date-fns';
 import { matchesFilter, type LiveIds } from './views';
 import { asRecord, oneOf } from './helpers';
-import { FULL_BACKUP_OPTIONS, type BackupOptions } from './dbBackup';
+import { FULL_BACKUP_OPTIONS, KINDS, type BackupOptions, type KindSelection } from './dbBackup';
 import { IMAGE_MODES, type ImageMode } from './emerald/manifest';
 import { EXPORT_FONT_SIZES, type ExportTypography } from './exportFonts';
 import { parseFontChoice, type FontChoice } from '../themes/theme';
@@ -150,9 +150,8 @@ export function loadExportPrefs(vaultId: string): ExportPrefs {
     vault: {
       categoryIds: vault.categoryIds === null || vault.categoryIds === undefined ? null : strings(vault.categoryIds),
       includeUncategorized: bool(vault.includeUncategorized, DEFAULT_VAULT_OPTIONS.includeUncategorized),
-      includeTasks: bool(vault.includeTasks, DEFAULT_VAULT_OPTIONS.includeTasks),
-      includeTags: bool(vault.includeTags, DEFAULT_VAULT_OPTIONS.includeTags),
-      includeLexicon: bool(vault.includeLexicon, DEFAULT_VAULT_OPTIONS.includeLexicon),
+      // A kind remembered from before it had a switch of its own comes along.
+      ...Object.fromEntries(KINDS.map((key) => [key, bool(vault[key], DEFAULT_VAULT_OPTIONS[key])])) as unknown as KindSelection,
       includeDeleted: bool(vault.includeDeleted, DEFAULT_VAULT_OPTIONS.includeDeleted),
       includeSettings: bool(vault.includeSettings, !!DEFAULT_VAULT_OPTIONS.includeSettings),
       dateFrom: isDay(vault.dateFrom) ? vault.dateFrom : '',

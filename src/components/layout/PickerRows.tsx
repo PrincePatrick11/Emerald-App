@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle, Check, FolderOpen, ListX, Loader2, Lock, Pencil, Plus, RotateCcw, X,
+  AlertTriangle, ArchiveRestore, Check, FolderOpen, ListX, Loader2, Lock, Pencil, Plus, RotateCcw, X,
 } from 'lucide-react';
 import Button from '../ui/Button';
 import VaultLookField from '../ui/VaultLookField';
@@ -250,12 +250,14 @@ function TileAction({ label, disabled, onClick, children }: {
 
 /**
  * The dashed card at the end of the vaults: "＋ Open vault", and under it its
- * two ways — create a new one, or add one that already exists on disk (picked
- * by its emerald.db). Greyed out while a vault is being switched.
+ * three ways — create a new one, add one that already exists on disk (picked
+ * by its emerald.db), or restore a backup as a new one (the import window,
+ * no vault open needed). Greyed out while a vault is being switched.
  */
-export function OpenVaultTile({ onCreate, onOpenExisting, disabled }: {
+export function OpenVaultTile({ onCreate, onOpenExisting, onFromBackup, disabled }: {
   onCreate: () => void;
   onOpenExisting: () => void;
+  onFromBackup: () => void;
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
@@ -273,6 +275,10 @@ export function OpenVaultTile({ onCreate, onOpenExisting, disabled }: {
         <button type="button" className="start-foot-action" disabled={disabled} onClick={onOpenExisting}>
           <FolderOpen size={12} />
           {t('vault.chooseExisting')}
+        </button>
+        <button type="button" className="start-foot-action" disabled={disabled} onClick={onFromBackup}>
+          <ArchiveRestore size={12} />
+          {t('vault.fromBackup')}
         </button>
       </span>
     </div>

@@ -1067,6 +1067,7 @@ fn store_members(
     kind: Kind,
     limits: Limits,
     raw_key: Option<&Key>,
+    with_images: bool,
     mut store: impl FnMut(Store, &[u8], &str) -> Result<String, String>,
 ) -> Result<StoredFiles, String> {
     let files_key = raw_key.map(|key| crypto::subkey(key, Purpose::Files));
@@ -1076,6 +1077,7 @@ fn store_members(
         let name = zip.name_for_index(index).ok_or(EMERALD_UNREADABLE)?.to_string();
         let (store_in, file) = match member_kind(&name, kind).ok_or(EMERALD_UNREADABLE)? {
             Member::Manifest | Member::VaultFile(_) => continue,
+            Member::Image(_) if !with_images => continue,
             Member::Image(file) => (Store::Images, file),
             Member::Icon(file) => (Store::Icons, file),
         };
@@ -1118,7 +1120,9 @@ fn store_members(
 
 /// Stores the pictures and icons of an opened file in the vault.
 #[tauri::command]
-pub async fn store_emerald_files(app: tauri::AppHandle, ticket: String, vault_id: String) -> Result<StoredFiles, String> {
+pub async fn store_emerald_files(app: tauri::AppHandle, ticket: String, vault_id: String, images: Option<bool>) -> Result<StoredFiles, String> {
+    // `false`: the pictures were left out at import ("Images" not chosen) — only the icons are stored.
+    let with_images = images.unwrap_or(true);
     tauri::async_runtime::spawn_blocking(move || {
         let (path, key, raw_key, expected) = app
             .state::<EmeraldTickets>()
@@ -1128,7 +1132,7 @@ pub async fn store_emerald_files(app: tauri::AppHandle, ticket: String, vault_id
         if kind != expected {
             return Err(EMERALD_UNREADABLE.into());
         }
-        store_members(&mut zip, kind, limits_for(kind), raw_key.as_ref(), |store, data, ext| images::store(&app, &vault_id, store, data, ext))
+        store_members(&mut zip, kind, limits_for(kind), raw_key.as_ref(), with_images, |store, data, ext| images::store(&app, &vault_id, store, data, ext))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -1202,8 +1206,9 @@ pub(crate) fn remove_sqlite_files(dir: &Path, name: &str) {
 }
 
 /// Unpacks the database of an opened raw backup into the vault `vault_id`
-/// (`emerald.db.raw`) and opens it under the backup's own key — as a plain
-/// database when the backup is a plain vault's. Returns the handle the SQL
+/// (`emerald.db.raw`; an empty id: no vault is open, see [`raw_unpack_dir`])
+/// and opens it under the backup's own key — as a plain database when the
+/// backup is a plain vault's. Returns the handle the SQL
 /// commands take; `discard_raw_backup_db` closes and removes it.
 #[tauri::command]
 pub async fn open_raw_backup_db(app: tauri::AppHandle, ticket: String, vault_id: String) -> Result<String, String> {
@@ -1214,8 +1219,13 @@ pub async fn open_raw_backup_db(app: tauri::AppHandle, ticket: String, vault_id:
     if kind != Kind::Raw {
         return Err(EMERALD_UNREADABLE.into());
     }
-    let dir = crate::vault::vault_dir(&app, &vault_id)?;
+    let (dir, vault_id) = raw_unpack_dir(&app, &vault_id)?;
     crate::db::close_raw(&app, &vault_id).await;
+    if vault_id == NO_VAULT_RAW_ID {
+        // A crash may have left one behind; no start-up sweep reaches this
+        // folder (it is no vault's), so it goes here, its pool closed above.
+        remove_sqlite_files(&dir, crate::vault::RAW_IMPORT_FILE);
+    }
     let unpack_dir = dir.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let (kind, mut zip) = reopen(&path, None)?;
@@ -1239,10 +1249,33 @@ pub async fn open_raw_backup_db(app: tauri::AppHandle, ticket: String, vault_id:
 /// this changes nothing.
 #[tauri::command]
 pub async fn discard_raw_backup_db(app: tauri::AppHandle, vault_id: String) -> Result<(), String> {
-    let dir = crate::vault::vault_dir(&app, &vault_id)?;
+    let (dir, vault_id) = raw_unpack_dir(&app, &vault_id)?;
     crate::db::close_raw(&app, &vault_id).await;
     remove_sqlite_files(&dir, crate::vault::RAW_IMPORT_FILE);
+    if vault_id == NO_VAULT_RAW_ID {
+        // Only empty: a file someone put there stays, and so does the folder.
+        std::fs::remove_dir(&dir).ok();
+    }
     Ok(())
+}
+
+/// The folder a raw backup is unpacked in when no vault is open — the vault
+/// picker's "From backup" — below the app's data folder, and the key its
+/// database is held under. `_` is no character of a vault id, so it is
+/// nobody's vault.
+const NO_VAULT_RAW_DIR: &str = "raw-import";
+const NO_VAULT_RAW_ID: &str = "_no-vault";
+
+/// Where a raw backup's database is unpacked: beside the vault `vault_id`, or,
+/// with an empty id (no vault open), in [`NO_VAULT_RAW_DIR`], made on demand.
+/// Returns the folder and the id its database is held under.
+fn raw_unpack_dir(app: &tauri::AppHandle, vault_id: &str) -> Result<(PathBuf, String), String> {
+    if !vault_id.is_empty() {
+        return Ok((crate::vault::vault_dir(app, vault_id)?, vault_id.to_string()));
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join(NO_VAULT_RAW_DIR);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok((dir, NO_VAULT_RAW_ID.to_string()))
 }
 
 /// Forgets an opened file. Closing one that is not open does nothing.
@@ -1304,7 +1337,7 @@ mod tests {
             let manifest = read_manifest(&mut zip, limits)?;
             check_manifest(&manifest, kind)?;
             let mut stored = Vec::new();
-            store_members(&mut zip, kind, limits, None, |store, data, ext| {
+            store_members(&mut zip, kind, limits, None, true, |store, data, ext| {
                 let name = format!("{}-{ext}", if matches!(store, Store::Icons) { "icon" } else { "image" });
                 stored.push((name.clone(), data.to_vec()));
                 Ok(name)
@@ -1454,7 +1487,7 @@ mod tests {
         assert!(out.join("emerald.db.raw").is_file());
         assert!(!out.join("emerald.db.raw-journal").exists(), "the journal naming a super journal goes");
         assert!(canary.is_file());
-        let stored = store_members(&mut zip, kind, limits_for(kind), raw_key.as_ref(), |_, _, _| Ok("x".into()));
+        let stored = store_members(&mut zip, kind, limits_for(kind), raw_key.as_ref(), true, |_, _, _| Ok("x".into()));
         assert_eq!(stored.unwrap_err(), EMERALD_UNREADABLE);
         let _ = std::fs::remove_dir_all(&out);
         let _ = std::fs::remove_file(path);
@@ -1483,7 +1516,7 @@ mod tests {
             assert_eq!(raw_key.as_slice(), vault_key.as_slice());
             check_manifest(&read_manifest(&mut zip, limits_for(kind)).unwrap(), kind).unwrap();
             let mut stored = Vec::new();
-            store_members(&mut zip, kind, limits_for(kind), Some(&raw_key), |_, data, _| {
+            store_members(&mut zip, kind, limits_for(kind), Some(&raw_key), true, |_, data, _| {
                 stored.push(data.to_vec());
                 Ok("new".into())
             })
@@ -1640,7 +1673,7 @@ mod tests {
         let bytes = raw_file(&[(MANIFEST, ITEMS_MANIFEST), (&format!("images/{IMG}"), &big)], false);
         let mut zip = raw_zip_of(&bytes, limits).unwrap();
         let small = Limits { member: 1024, ..limits };
-        assert_eq!(store_members(&mut zip, Kind::Items, small, None, |_, _, _| Ok(String::new())).unwrap_err(), EMERALD_TOO_LARGE);
+        assert_eq!(store_members(&mut zip, Kind::Items, small, None, true, |_, _, _| Ok(String::new())).unwrap_err(), EMERALD_TOO_LARGE);
         // A deflated member other than the manifest could unpack far beyond the
         // file's size: refused before anything is read.
         let bytes = raw_file(&[(MANIFEST, ITEMS_MANIFEST), (&format!("images/{IMG}"), &big)], true);
@@ -1657,7 +1690,7 @@ mod tests {
         let bytes = raw_file(&members, false);
         let mut zip = raw_zip_of(&bytes, limits).unwrap();
         let tight = Limits { total: 10_000, member: 2000, ..limits };
-        assert_eq!(store_members(&mut zip, Kind::Items, tight, None, |_, _, _| Ok(String::new())).unwrap_err(), EMERALD_TOO_LARGE);
+        assert_eq!(store_members(&mut zip, Kind::Items, tight, None, true, |_, _, _| Ok(String::new())).unwrap_err(), EMERALD_TOO_LARGE);
         // And the export does not write what the import would refuse.
         let too_big = Limits { member: 4, ..limits };
         assert_eq!(write_file(Vec::new(), contents(Kind::Items, b"png bytes".to_vec()), plain(), too_big).unwrap_err(), EMERALD_TOO_LARGE);
@@ -1789,11 +1822,23 @@ mod tests {
     }
 
     #[test]
+    fn pictures_left_out_at_import_are_not_stored_but_icons_are() {
+        let name = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210.png";
+        let bytes = raw_file(&[(MANIFEST, ITEMS_MANIFEST), (&format!("{IMAGES_DIR}{name}"), b"png"), (&format!("{ICONS_DIR}{name}"), b"png")], false);
+        for with_images in [true, false] {
+            let mut zip = raw_zip_of(&bytes, limits_for(Kind::Items)).unwrap();
+            let stored = store_members(&mut zip, Kind::Items, limits_for(Kind::Items), None, with_images, |_, _, _| Ok("x".into())).unwrap();
+            assert_eq!(stored.images.len(), usize::from(with_images));
+            assert_eq!(stored.icons.len(), 1);
+        }
+    }
+
+    #[test]
     fn svg_and_oversized_icons_are_skipped() {
         let svg = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210.svg";
         let bytes = raw_file(&[(MANIFEST, ITEMS_MANIFEST), (&format!("icons/{svg}"), b"<svg/>")], false);
         let mut zip = raw_zip_of(&bytes, limits_for(Kind::Items)).unwrap();
-        let stored = store_members(&mut zip, Kind::Items, limits_for(Kind::Items), None, |_, _, _| Ok("x".into())).unwrap();
+        let stored = store_members(&mut zip, Kind::Items, limits_for(Kind::Items), None, true, |_, _, _| Ok("x".into())).unwrap();
         assert!(stored.icons.is_empty());
     }
 }

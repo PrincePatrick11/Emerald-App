@@ -15,6 +15,7 @@ import { useFileDrop } from '../../../hooks/useFileDrop';
 import { useViewStore } from '../../../store/viewStore';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { useVaultStore } from '../../../store/vaultStore';
+import { closeVaultPicker, useVaultPickerStore } from '../../../store/vaultPickerStore';
 import { categoryLabel } from '../../../lib/categories';
 import { entrySections, startViewOf, viewLabel } from '../../../lib/views';
 import { displayTitle } from '../../../lib/entryTitle';
@@ -36,7 +37,9 @@ import { withoutAutoLock } from '../../../lib/autoLock';
  * and how it comes in: under "Normal" with the few choices it needs, under
  * "Advanced" with all of them. Opened by the title bar's Import and by files
  * dragged into the app window (`useImportDrop`); the imports themselves are
- * `lib/emeraldFormat.ts` and `lib/dbBackup.ts`.
+ * `lib/emeraldFormat.ts` and `lib/dbBackup.ts`. From the vault picker's "From
+ * backup" (`backupOnly`) it takes only a vault's backup, restored as a new
+ * vault — what needs no open vault.
  */
 export default function ImportModal() {
   const open = useImportWindowStore((s) => s.open);
@@ -58,6 +61,7 @@ function ImportBody() {
   const { t } = useTranslation();
   const close = useImportWindowStore((s) => s.close);
   const dropped = useImportWindowStore((s) => s.dropped);
+  const backupOnly = useImportWindowStore((s) => s.backupOnly);
   const savedViews = useViewStore((s) => s.savedViews);
   const startViewId = startViewOf(savedViews)?.id;
   const categories = useCategoryStore((s) => s.categories);
@@ -119,6 +123,11 @@ function ImportBody() {
       if (seq !== openSeq.current) {
         if (next) closeImportSource(next);
         return false;
+      }
+      // Entries, templates and Markdown go into an open vault — not from the picker.
+      if (next && backupOnly && next.kind !== 'vault' && next.kind !== 'raw') {
+        closeImportSource(next);
+        throw new EmeraldNotice(t('importWindow.backupOnly'));
       }
       // Cancelled at the password: the file there was stays.
       if (next) replaceSource(next);
@@ -202,12 +211,7 @@ function ImportBody() {
 
   // ── The vault part, held for every kind (hooks), live only for a vault's content ──
   const vaultFile = source && (source.kind === 'vault' || source.kind === 'raw') ? source.file : null;
-  const vault = useVaultImport({
-    file: vaultFile,
-    advanced,
-    initialMode: prefs.vaultMode,
-    onMode: (mode) => { if (mode !== 'replace') update({ vaultMode: mode }); },
-  });
+  const vault = useVaultImport({ file: vaultFile, advanced, newVaultOnly: backupOnly });
 
   // ── Entries and templates ──
   const items: readonly ManifestItem[] = source?.kind === 'items' ? source.manifest.items : [];
@@ -292,8 +296,13 @@ function ImportBody() {
         await showImportedItems(result, itemTarget);
         return;
       }
-      if (await vault.run()) close();
-      else setBusy(false);
+      // From the picker: it stays up while the new vault opens beneath the
+      // window, which it holds — and goes once the vault is filled.
+      if (backupOnly) useVaultPickerStore.setState({ open: true });
+      if (await vault.run()) {
+        close();
+        if (backupOnly) closeVaultPicker();
+      } else setBusy(false);
     } catch (err) {
       // A failed import may have stored some of the file's pictures already:
       // another attempt starts with opening the file again.
@@ -328,7 +337,7 @@ function ImportBody() {
     >
       {opening ? <Loader2 size={22} className="animate-spin" /> : <Upload size={22} />}
       <span>{opening ? t('importWindow.opening') : t('importWindow.dropHere')}</span>
-      {!opening && <span className="text-xs">{t('importWindow.dropHint')}</span>}
+      {!opening && <span className="text-xs">{t(backupOnly ? 'importWindow.dropHintBackup' : 'importWindow.dropHint')}</span>}
     </button>
   );
 
@@ -407,11 +416,11 @@ function ImportBody() {
   const summary = !source ? ''
     : source.kind === 'items' ? t('importWindow.total', { count: toImport.length })
     : source.kind === 'markdown' ? t('importWindow.total', { count: 1 })
-    : t('exportMenu.wholeVault');
+    : vault.summary;
 
   return (
     <Modal
-      title={t('importWindow.title')}
+      title={t(backupOnly ? 'vault.fromBackup' : 'importWindow.title')}
       onClose={close}
       dismissible={!busy}
       widthClassName="w-[600px] max-w-full"
@@ -424,7 +433,7 @@ function ImportBody() {
           {/* Red while replacing: the import then deletes what is there (design.md). */}
           <Button onClick={() => void handleImport()} variant={vaultFile && vault.mode === 'replace' ? 'primaryDanger' : 'primary'} disabled={!canImport}>
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-            {busy ? t('importWindow.importing') : t('importWindow.import')}
+            {busy ? t('importWindow.importing') : vaultFile && vault.mode === 'replace' ? t('settings.modeReplace') : t('importWindow.import')}
           </Button>
         </div>
       )}

@@ -134,7 +134,7 @@ writeFileSync(
   `export { runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks } from '${root}/src/lib/db';
    export { TABLES, TABLE_DDL, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames, collectUsedIconFilenames, replaceTagsInViews } from '${root}/src/lib/schema';
    export { readTagLinks, replaceTagId, tagStatements } from '${root}/src/lib/tagRefs';
-   export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, selectsWholeVault, allTypesIncluded, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
+   export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
    export { rebuildLinks, taskLinkStatements, linkSourcesOf } from '${root}/src/lib/linkDirectory';
@@ -184,7 +184,7 @@ const {
   TABLES, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames,
   collectUsedIconFilenames, replaceTagsInViews, readTagLinks, replaceTagId, tagStatements,
   assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, insertBlockDefinitions,
-  resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, selectsWholeVault, allTypesIncluded, prepareRawDatabase,
+  resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
   rebuildLinks, taskLinkStatements, linkSourcesOf,
   invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, recategorizeDefinitionRows, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
@@ -1003,8 +1003,8 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   // Every picture the import stores gets a name of its own here, as Rust gives it.
   const savedName = (name) => `${createHash('sha256').update(name).digest('hex')}.png`;
   const FULL = {
-    categoryIds: null, includeUncategorized: true, includeTasks: true, includeTags: true,
-    includeLexicon: true, dateFrom: '', dateTo: '', includeDeleted: true,
+    categoryIds: null, includeUncategorized: true, ...allKinds(),
+    dateFrom: '', dateTo: '', includeDeleted: true,
   };
   const ownColumn = { entry: 'entry_id', template: 'template_id' };
   const blockRows = async (db, kind, id) => (await db.select(
@@ -1300,42 +1300,146 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
       && (!fileViewIds || replacedViews.map((d) => d.id).sort().join() === fileViewIds), { replacedViews, fileViewIds });
   dreamsDst.close();
 
-  // A partial replace leaves the vault's views as they are — a file exported in
-  // part, or only some kinds chosen at import. Only a whole vault exchanges them.
+  // Each kind on its own (#335): the export takes only what is chosen; a
+  // merge changes nothing of what is here; "Replace vault" empties the vault
+  // and brings back only what is chosen.
   {
-    const partSrc = await freshVault('backup-views-partial-src.db');
+    const kindSrc = await freshVault('backup-kinds-src.db');
     clearSavedBlocks();
-    await insertWithStack(partSrc, 'entries', { id: 'part-1', title: 'Part', category_id: 'dreams', created_at: now, updated_at: now }, '<p>Part</p>');
-    const partBackup = await collectVaultContent(partSrc, { ...FULL, categoryIds: ['dreams'] });
-    partSrc.close();
-    const viewState = async (db) => (await db.select('SELECT id, name, is_start, deleted_at FROM views ORDER BY id'))
-      .map((d) => `${d.id}:${d.name}:${d.is_start}:${d.deleted_at ?? ''}`).join();
-    const partDst = await freshVault('backup-views-partial-dst.db');
-    await partDst.execute("UPDATE views SET name = 'Mine' WHERE icon = 'symbol:library'");
-    const before = await viewState(partDst);
-    clearSavedBlocks();
-    const partFile = asFile(partBackup);
-    await doReplace(partDst, partFile.content, partFile.files);
-    check('partial replace (file of one category): the views stay exactly as they were',
-      (await viewState(partDst)) === before
-        && (await partDst.select("SELECT COUNT(*) AS n FROM entries WHERE id = 'part-1'"))[0].n === 1, { before, after: await viewState(partDst) });
-    partDst.close();
+    await kindSrc.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-file', 'Research', '📚', 50, 0)");
+    await insertWithStack(kindSrc, 'entries', { id: 'k-dream', title: 'Dream', category_id: 'dreams', created_at: now, updated_at: now }, `<p>Dream</p><img src="${pic('d')}">`);
+    await insertWithStack(kindSrc, 'entries', { id: 'k-research', title: 'Study', category_id: 'c-file', created_at: now, updated_at: now }, '<p>Study</p>');
+    await insertWithStack(kindSrc, 'templates', { id: 'k-tpl', name: 'File template', created_at: now, updated_at: now }, '<p>T</p>');
+    await kindSrc.execute("INSERT INTO tags (id,name) VALUES ('k-tag','Moon')");
+    await kindSrc.batch(tagStatements('entry', 'k-dream', ['k-tag']));
+    await kindSrc.execute(`INSERT INTO tasks (id,title,created_at,updated_at) VALUES ('k-task','File task',$1,$1)`, [now]);
+    await kindSrc.execute(`INSERT INTO views (id,name,icon,sections,created_at,updated_at) VALUES ('k-view','File view','',$1,$2,$2)`, [sectionsOf({}), now]);
+    await kindSrc.execute(`INSERT INTO languages (id,name,created_at,updated_at) VALUES ('k-lang','Enochian',$1,$1)`, [now]);
+    await kindSrc.execute(`INSERT INTO images (id,file,created_at,updated_at) VALUES ('k-img',$1,$2,$2)`, [pic('e'), now]);
 
-    const choiceDst = await freshVault('backup-views-choice-dst.db');
-    const choiceBefore = await viewState(choiceDst);
-    clearSavedBlocks();
-    const choiceFile = asFile(dreamsBackup);
-    await doReplace(choiceDst, choiceFile.content, choiceFile.files, { views: false });
-    check('partial replace (kinds left out at import): the views stay exactly as they were',
-      (await viewState(choiceDst)) === choiceBefore, { choiceBefore, after: await viewState(choiceDst) });
-    choiceDst.close();
+    // The export: what is left out is not in the file.
+    const only = await collectVaultContent(kindSrc, {
+      ...FULL, includeViews: false, includeTemplates: false, includeBlocks: false, includeCategories: false, includeImages: false,
+    });
+    const onlyFile = asFile(only);
+    check('export per kind: views, templates, custom blocks, categories and the Images collection left out are not in the file',
+      !only.content.data.views && !only.content.data.templates && !only.content.data.blockDefinitions
+        && !only.content.data.categories && !only.content.data.vaultImages && only.content.data.tasks?.length === 1, Object.keys(only.content.data));
+    check('export per kind: without "Images" no picture file goes along; without categories the entries carry none',
+      only.images.length === 0 && onlyFile.content.data.entries.every((r) => r.category_id === null), { images: only.images });
+    const full = await collectVaultContent(kindSrc, FULL);
+    check('export per kind: with everything chosen, views, templates, categories, pictures are in it',
+      full.content.data.views?.some((v) => v.id === 'k-view') && full.content.data.templates?.some((t) => t.id === 'k-tpl')
+        && full.content.data.categories?.some((c) => c.id === 'c-file') && full.images.includes(pic('d')) && full.images.includes(pic('e')));
+    const noCategories = await collectVaultContent(kindSrc, { ...FULL, includeCategories: false });
+    kindSrc.close();
 
-    check('only a whole vault counts as whole: the full selection yes; one category, no tasks, a date bound, no filters at all no',
-      selectsWholeVault(FULL) && selectsWholeVault(allTypesIncluded())
-        && !selectsWholeVault({ ...FULL, categoryIds: ['dreams'] })
-        && !selectsWholeVault({ ...allTypesIncluded(), includeTasks: false })
-        && !selectsWholeVault({ ...FULL, dateFrom: '2026-01-01' })
-        && !selectsWholeVault(undefined));
+    /** A vault with data of its own, in every kind. */
+    const ownVault = async (name) => {
+      const db = await freshVault(name);
+      await db.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-own', 'Mine', '🌙', 60, 0)");
+      await insertWithStack(db, 'entries', { id: 'o-entry', title: 'Own entry', category_id: 'c-own', created_at: now, updated_at: now }, '<p>Own</p>');
+      await insertWithStack(db, 'templates', { id: 'o-tpl', name: 'Own template', created_at: now, updated_at: now }, '<p>O</p>');
+      await db.execute("INSERT INTO tags (id,name) VALUES ('o-tag','Own tag')");
+      await db.execute(`INSERT INTO tasks (id,title,created_at,updated_at) VALUES ('o-task','Own task',$1,$1)`, [now]);
+      await db.execute(`INSERT INTO views (id,name,icon,sections,created_at,updated_at) VALUES ('o-view','Own view','',$1,$2,$2)`, [sectionsOf({}), now]);
+      await db.execute(`INSERT INTO languages (id,name,created_at,updated_at) VALUES ('o-lang','Own language',$1,$1)`, [now]);
+      return db;
+    };
+    const stateOf = async (db) => {
+      const out = {};
+      for (const table of ['entries', 'templates', 'tags', 'tasks', 'views', 'languages', 'categories', 'images', 'block_definitions']) {
+        out[table] = (await db.select(`SELECT id FROM ${table} ORDER BY id`)).map((r) => r.id).join();
+      }
+      return out;
+    };
+    const choose = (kinds) => ({ ...allTypesIncluded(), ...Object.fromEntries(Object.keys(allKinds()).map((k) => [k, false])), includeSettings: false, ...kinds });
+    const filtered = (file, types) => ({ ...file.content, data: applyTypeFilters(file.content.data, types) });
+
+    // Merge with a partial choice: the dreams' entries and the templates only.
+    const mergeDst = await ownVault('backup-kinds-merge.db');
+    const before = await stateOf(mergeDst);
+    clearSavedBlocks();
+    const mergeTypes = choose({ categoryIds: ['dreams'], includeUncategorized: false, includeTemplates: true });
+    const mergeFile = asFile(full);
+    await doMerge(mergeDst, filtered(mergeFile, mergeTypes), mergeFile.files, { createCategories: false });
+    const after = await stateOf(mergeDst);
+    const ownUntouched = ['tags', 'tasks', 'views', 'languages', 'categories', 'images', 'block_definitions'].every((table) => after[table] === before[table]);
+    check('merge with a partial choice: the tasks, tags, views, lexicon, categories, pictures and custom blocks here stay exactly as they were',
+      ownUntouched, { before, after });
+    const mergedEntries = await mergeDst.select('SELECT id, title, category_id FROM entries ORDER BY title');
+    check('merge with a partial choice: the own entry stays, the chosen dream comes as a copy in the starter category, the study does not come',
+      mergedEntries.length === 2 && mergedEntries.some((r) => r.id === 'o-entry')
+        && mergedEntries.some((r) => r.title === 'Dream' && r.id !== 'k-dream' && r.category_id === 'dreams'), mergedEntries);
+    check('merge with a partial choice: the chosen templates come in beside the own one',
+      after.templates.split(',').includes('k-tpl') && after.templates.split(',').includes('o-tpl'));
+    check('merge with tags left out: the copy arrives without the tag the vault does not have',
+      (await readTagLinks(mergeDst, 'entry', mergedEntries.map((r) => r.id))).size === 0);
+    mergeDst.close();
+
+    // Merge with categories left out: a category of the name in the trash here is no match and stays there.
+    const trashDst = await ownVault('backup-kinds-merge-trash.db');
+    await trashDst.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin, deleted_at) VALUES ('c-gone', 'Research', '📚', 70, 0, $1)", [now]);
+    clearSavedBlocks();
+    const trashTypes = choose({ categoryIds: ['c-file'], includeUncategorized: false });
+    const trashFile = asFile(full);
+    await doMerge(trashDst, filtered(trashFile, trashTypes), trashFile.files, { createCategories: false });
+    const gone = (await trashDst.select("SELECT deleted_at FROM categories WHERE id = 'c-gone'"))[0];
+    const study = (await trashDst.select("SELECT category_id FROM entries WHERE title = 'Study'"))[0];
+    check('merge with categories left out: a category of the name in the trash stays there, the copy lands uncategorized',
+      gone?.deleted_at != null && study && study.category_id === null, { gone, study });
+    trashDst.close();
+
+    // Replace vault with templates but a file without categories: the fresh categories keep their start templates.
+    const startsDst = await ownVault('backup-kinds-starts.db');
+    const startsOf = async (db) => JSON.stringify(await db.select('SELECT id, template_id FROM categories WHERE template_id IS NOT NULL ORDER BY id'));
+    const freshStarts = await startsOf(await freshVault('backup-kinds-starts-seed.db'));
+    clearSavedBlocks();
+    const startsFile = asFile(noCategories);
+    await emptyVault(startsDst);
+    await fillVault(startsDst, filtered(startsFile, allTypesIncluded()), startsFile.files, allTypesIncluded());
+    check('replace vault with templates from a file without categories: the built-in and starter categories keep their start templates',
+      freshStarts !== '[]' && (await startsOf(startsDst)) === freshStarts, { fresh: freshStarts, after: await startsOf(startsDst) });
+    startsDst.close();
+
+    // Replace vault with a partial choice: emptied, only the chosen comes back.
+    const replaceDst = await ownVault('backup-kinds-replace.db');
+    const seededViews = async (db) => (await db.select('SELECT name FROM views WHERE deleted_at IS NULL ORDER BY position')).map((r) => r.name).join();
+    const freshViews = await seededViews(await freshVault('backup-kinds-seed.db'));
+    clearSavedBlocks();
+    const replaceTypes = choose({ categoryIds: ['dreams'], includeUncategorized: false, includeTags: true, includeImages: true });
+    const replaceFile = asFile(full);
+    await emptyVault(replaceDst);
+    await fillVault(replaceDst, filtered(replaceFile, replaceTypes), replaceFile.files, replaceTypes);
+    const replaced = await stateOf(replaceDst);
+    check('replace vault with a partial choice: the own entry, task, view, tag, template and language are gone',
+      !replaced.entries.includes('o-entry') && !replaced.tasks && !replaced.views.includes('o-view')
+        && !replaced.tags.includes('o-tag') && !replaced.templates.includes('o-tpl') && !replaced.languages, replaced);
+    check('replace vault with a partial choice: the own category is gone, the built-ins and starters are there as in a fresh vault',
+      !replaced.categories.includes('c-own') && replaced.categories.includes('dreams') && replaced.categories.includes('journal'), replaced.categories);
+    check('replace vault with a partial choice: the chosen dream is back under its ID, with its tag and its picture; the study and the file task are not',
+      replaced.entries === 'k-dream' && !replaced.tasks
+        && ((await readTagLinks(replaceDst, 'entry', ['k-dream'])).get('k-dream') ?? []).join() === 'k-tag'
+        && (await stackOf(replaceDst, 'entry', 'k-dream')).includes(replaceFile.files.images.get(pic('d'))), replaced);
+    check('replace vault with a partial choice: views and templates not chosen are those of a fresh vault, the Images collection is back',
+      (await seededViews(replaceDst)) === freshViews
+        && JSON.stringify(replaced.templates.split(',').sort()) === JSON.stringify([...BUILTIN_TEMPLATE_IDS].sort())
+        && replaced.images.includes('k-img'), { views: await seededViews(replaceDst), freshViews, templates: replaced.templates });
+    check('replace vault: schema identical to the fresh vault', JSON.stringify(await readSchema(replaceDst)) === JSON.stringify(schemaA));
+    replaceDst.close();
+
+    // Replace vault with everything chosen: the file's views and templates take the place of the fresh ones.
+    const wholeDst = await ownVault('backup-kinds-whole.db');
+    clearSavedBlocks();
+    const wholeFile = asFile(full);
+    await emptyVault(wholeDst);
+    await fillVault(wholeDst, filtered(wholeFile, allTypesIncluded()), wholeFile.files, allTypesIncluded());
+    const whole = await stateOf(wholeDst);
+    check('replace vault with everything: the file\'s rows in every kind, nothing of the vault\'s own left',
+      whole.entries === 'k-dream,k-research' && whole.tasks === 'k-task' && whole.views.includes('k-view')
+        && whole.templates.includes('k-tpl') && whole.languages === 'k-lang' && whole.categories.includes('c-file')
+        && !Object.values(whole).some((ids) => /(^|,)o-/.test(ids)) && !whole.categories.includes('c-own'), whole);
+    wholeDst.close();
   }
 
   // The starter renamed in the file and its old name given to a category of
@@ -1504,11 +1608,24 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
         !!herbals && JSON.stringify(copyFilter) === JSON.stringify(filterOf(['c-local-plants', herbals.id])), { herbals, copyFilter });
       check(`${mode}: a field label equal to a category ID the filter does not name stays`, config.elements?.[1]?.label === 'dreams', config.elements?.[1]);
       const definitionFilter = (await definitionOf(db))[0]?.linkCategories;
-      check(`${mode}: a category only a template already here names is not created`,
-        (await db.select("SELECT COUNT(*) AS n FROM categories WHERE name = 'Template only'"))[0].n === 0);
+      // "Categories" chosen brings every live category of the file, also one nothing that arrives names (#335).
+      check(`${mode}: with categories chosen, a category only a template already here names comes along too`,
+        (await db.select("SELECT COUNT(*) AS n FROM categories WHERE name = 'Template only'"))[0].n === 1);
       check(`${mode}: the custom block's link filter follows the categories too, a starter by its ID`,
         JSON.stringify(definitionFilter) === JSON.stringify(filterOf([herbals?.id, 'dreams'])), definitionFilter);
       db.close();
+
+      // Categories left out: nothing new is made, only the vault's own are found.
+      const without = await freshVault(`backup-filter-${mode}-without.db`);
+      await without.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-local-plants', 'PLANTS', '🌱', 90, 0)");
+      const before = (await without.select('SELECT id FROM categories ORDER BY id')).map((r) => r.id).join();
+      clearSavedBlocks();
+      const again = asFile(filterBackup);
+      await (mode === 'merge' ? doMerge : doReplace)(without, again.content, again.files, { createCategories: false });
+      const [sage] = await without.select("SELECT category_id FROM entries WHERE title = 'Sage'");
+      check(`${mode}: with categories left out, no category is made and the entry finds the vault's own of the same name`,
+        (await without.select('SELECT id FROM categories ORDER BY id')).map((r) => r.id).join() === before && sage?.category_id === 'c-local-plants', sage);
+      without.close();
     }
 
     // Two categories of one vault merged (#221): the filters that named the one that goes name the one that stays —

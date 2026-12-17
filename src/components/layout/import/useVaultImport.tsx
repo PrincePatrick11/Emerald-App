@@ -1,17 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import BlockCheckbox from '../../blocks/BlockCheckbox';
 import { VaultLocationRow } from '../PickerRows';
 import SettingsChoiceButton from '../settings/SettingsChoiceButton';
 import { SettingsCheckboxGrid } from '../settings/SettingsSection';
-import EntryCategoryChecks from '../settings/EntryCategoryChecks';
+import KindCards, { kindLabel, type CardKind, type KindBadge, type KindCard } from '../KindCards';
 import { VAULT_KEY_CANCELLED } from '../../../store/vaultKeyStore';
+import { useCategoryStore } from '../../../store/categoryStore';
+import { useTagStore } from '../../../store/tagStore';
 import { keyErrorOf } from '../../../lib/vaultKeys';
 import { NEW_VAULT_TARGET_ERROR_KEY, newVaultBaseDir, newVaultTarget, probeNewVaultTarget } from '../../../lib/vaultManager';
 import {
-  CONTENT_TYPES, allTypesIncluded, importDatabase,
+  KINDS, allTypesIncluded, importDatabase,
   type ImportMode, type ImportTypeFilters, type OpenedVaultFile,
 } from '../../../lib/dbBackup';
 import { EmeraldNotice } from '../../../lib/emerald/file';
@@ -19,14 +21,26 @@ import type { SettingsGroup } from '../../../lib/vaultSettings';
 import { VAULT_SETTING_GROUPS } from '../../../lib/settings/catalog';
 import { withoutAutoLock } from '../../../lib/autoLock';
 import { resolveOpenEdits } from '../../../lib/openEdits';
-import { categoryLabel } from '../../../lib/categories';
+import { categoryKey, categoryLabel } from '../../../lib/categories';
+import { STARTER_CATEGORY_IDS } from '../../../lib/schema';
+import { chosenFacts, entryNeeds, type NeedContext } from '../../../lib/kindNeeds';
 
-/** The modes as choice cards — the one that touches nothing existing first, replacing last as the most destructive. */
+/**
+ * The three ways, from safe to destructive: a new vault from the file (chosen
+ * for every file, touches nothing here), merging the chosen content in, and
+ * replacing the vault — which empties it and brings back only what is chosen.
+ */
 const MODES: readonly [ImportMode, string, string][] = [
   ['add-vault', 'settings.modeAddVault', 'settings.modeAddVaultDesc'],
   ['merge', 'settings.modeMerge', 'settings.modeMergeDesc'],
   ['replace', 'settings.modeReplace', 'settings.modeReplaceDesc'],
 ];
+
+/** What "Replace vault" leaves as a new vault has it when not chosen — the built-in and starter categories, the four views, the built-in templates. */
+const RESET_KINDS: ReadonlySet<CardKind> = new Set(['includeCategories', 'includeViews', 'includeTemplates']);
+
+/** Every kind the restore counts: the entries, the eight of `KINDS`, the settings. */
+const KIND_TOTAL = KINDS.length + 2;
 
 export interface VaultImport {
   /** The choices, for the import window's body. */
@@ -35,6 +49,8 @@ export interface VaultImport {
   mode: ImportMode;
   /** Whether the import can start — the new vault's folder is known. */
   ready: boolean;
+  /** The window's footer line: how many kinds come, stay, go. */
+  summary: string;
   /**
    * Imports the file. `false`: nothing happened and the window stays (edits
    * kept open, the new vault's password cancelled, its folder not usable —
@@ -48,18 +64,18 @@ export interface VaultImport {
 /**
  * The import window's part for a vault's content or a raw backup (`file`, open;
  * `null` while the window holds another kind): as a new vault, merged, or
- * replacing everything. `advanced` adds which of the content comes along and,
- * when merging, which settings. Each file starts with the remembered mode
- * (`initialMode`); `onMode` tells the window a choice to remember.
+ * replacing the vault. `advanced` adds the packing list — which of the content
+ * comes along, as cards (`KindCards`) — and, when merging, which settings.
+ * Each file starts with "As a new vault"; `newVaultOnly` (the vault picker's
+ * "From backup", no vault open) offers only that way.
  */
-export function useVaultImport({ file, advanced, initialMode, onMode }: {
+export function useVaultImport({ file, advanced, newVaultOnly = false }: {
   file: OpenedVaultFile | null;
   advanced: boolean;
-  initialMode: ImportMode;
-  onMode: (mode: ImportMode) => void;
+  newVaultOnly?: boolean;
 }): VaultImport {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<ImportMode>(initialMode);
+  const [mode, setMode] = useState<ImportMode>('add-vault');
   const [newVaultName, setNewVaultName] = useState(() => t('settings.importedVault'));
   // Target folder of the new vault — the same mechanism as in the vault picker:
   // `{Documents}/Emerald Vaults` as the base, a folder chosen by hand overrides it.
@@ -70,17 +86,19 @@ export function useVaultImport({ file, advanced, initialMode, onMode }: {
   // When merging, without a choice everything stays as set in the vault.
   const [settingsGroups, setSettingsGroups] = useState<SettingsGroup[]>([]);
   const [error, setError] = useState('');
+  const localCategories = useCategoryStore((s) => s.categories);
+  const localTags = useTagStore((s) => s.tags);
 
-  // Every file starts afresh — but with the mode remembered.
+  // Every file starts afresh, as a new vault.
   const ticket = file?.ticket;
   useEffect(() => {
-    setMode(initialMode);
+    setMode('add-vault');
     setNewVaultName(t('settings.importedVault'));
     setVaultCustomPath(null);
     setTypeFilters(allTypesIncluded());
     setSettingsGroups([]);
     setError('');
-    // Only a new file resets; the remembered mode is read at that moment.
+    // Only a new file resets.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ticket]);
 
@@ -136,50 +154,135 @@ export function useVaultImport({ file, advanced, initialMode, onMode }: {
     }
   }
 
-  if (!file) return { part: null, mode, ready: false, run, error };
+  if (!file) return { part: null, mode, ready: false, summary: '', run, error };
   const { preview } = file;
+
+  // ── The packing list ──
+  const categories = preview.categories.filter((c) => preview.entryCounts[c.id]);
+  const isOn = (id: string) => typeFilters.categoryIds === null || typeFilters.categoryIds.includes(id);
+  const chosen = chosenFacts(preview.entryFacts, typeFilters);
+  const entriesChosen = chosen.length > 0;
+  // On a merge the vault's own categories of the same name take the file's,
+  // tags only by ID (as `importTagsAndRemap` keeps them with Tags unticked).
+  // A new or emptied vault has the built-in and starter categories, by ID.
+  const fileCats = new Map(preview.categories.map((c) => [c.id, c]));
+  const seeded = (id: string) => !!fileCats.get(id)?.is_builtin || STARTER_CATEGORY_IDS.has(id);
+  const needContext: NeedContext = mode !== 'merge' ? { categoryHere: seeded } : (() => {
+    const catIds = new Set(localCategories.map((c) => c.id));
+    const catNames = new Set(localCategories.map((c) => categoryKey(categoryLabel(t, c))));
+    const tagIds = new Set(localTags.map((tag) => tag.id));
+    return {
+      categoryHere: (id) => {
+        const c = fileCats.get(id);
+        return catIds.has(id) || (!!c && catNames.has(categoryKey(categoryLabel(t, c))));
+      },
+      tagHere: (id) => tagIds.has(id),
+    };
+  })();
+  const needs = entryNeeds(chosen, typeFilters, needContext);
+  const settingsChosen = mode === 'merge' ? settingsGroups.length > 0 : typeFilters.includeSettings;
+
+  const badgeOf = (chosenKind: boolean, available: boolean, kind: CardKind): KindBadge | undefined => {
+    const comes = chosenKind && available;
+    if (mode === 'merge') return comes ? 'add' : 'keep';
+    if (mode === 'replace') return comes ? 'back' : kind === 'includeSettings' ? 'keep' : RESET_KINDS.has(kind) ? 'reset' : 'lose';
+    return undefined;
+  };
+  const cards: KindCard[] = [
+    ...KINDS.map((kind) => {
+      const need = needs.find((n) => n.kind === kind && n.missing);
+      const available = preview.has[kind];
+      return {
+        kind,
+        chosen: typeFilters[kind],
+        unavailable: !available,
+        detail: available ? String(preview.counts[kind]) : t('packing.notInFile'),
+        badge: badgeOf(typeFilters[kind], available, kind),
+        warn: need && available ? t(`packing.warn.${kind}`, { count: need.losing }) : undefined,
+      };
+    }),
+    {
+      kind: 'includeSettings',
+      chosen: settingsChosen,
+      unavailable: !preview.hasSettings,
+      detail: preview.hasSettings ? t('packing.inFile') : t('packing.notInFile'),
+      badge: badgeOf(settingsChosen, preview.hasSettings, 'includeSettings'),
+    },
+  ];
+
+  const setEntries = (on: boolean) => setTypeFilters((f) => ({ ...f, categoryIds: on ? null : [], includeUncategorized: on }));
+  const toggleChip = (id: string) => setTypeFilters((f) => {
+    if (id === '') return { ...f, includeUncategorized: !f.includeUncategorized };
+    // From the state of the moment: two quick taps both count.
+    const onNow = (c: string) => f.categoryIds === null || f.categoryIds.includes(c);
+    const on = categories.filter((c) => onNow(c.id)).map((c) => c.id);
+    const next = onNow(id) ? on.filter((c) => c !== id) : [...on, id];
+    return { ...f, categoryIds: next.length === categories.length ? null : next };
+  });
+  const toggleKind = (kind: CardKind) => {
+    if (kind === 'includeSettings' && mode === 'merge') {
+      setSettingsGroups((groups) => (groups.length ? [] : VAULT_SETTING_GROUPS.map((g) => g.id)));
+      return;
+    }
+    setTypeFilters((f) => ({ ...f, [kind]: !f[kind] }));
+  };
+  const setAll = (on: boolean) => {
+    const kinds = Object.fromEntries(KINDS.map((k) => [k, on]));
+    setTypeFilters({ ...allTypesIncluded(), ...kinds, categoryIds: on ? null : [], includeUncategorized: on, includeSettings: on });
+    if (mode === 'merge') setSettingsGroups(on && preview.hasSettings ? VAULT_SETTING_GROUPS.map((g) => g.id) : []);
+  };
+
+  // ── What comes, stays, goes ──
+  const comes = cards.filter((c) => c.chosen && !c.unavailable);
+  const comeCount = comes.length + (entriesChosen ? 1 : 0);
+  // Not chosen on a replace: settings stay, categories, views and templates start as in a new vault, the rest is gone.
+  const notComing = cards.filter((c) => c.kind !== 'includeSettings' && !(c.chosen && !c.unavailable));
+  const resetKinds = notComing.filter((c) => RESET_KINDS.has(c.kind));
+  const loseKinds = notComing.filter((c) => !RESET_KINDS.has(c.kind));
+  const summary = !advanced ? t('exportMenu.wholeVault')
+    : mode === 'merge' ? `${t('packing.footer.merge', { count: comeCount })} · ${t('packing.footer.keep', { count: KIND_TOTAL - comeCount })}`
+    : mode === 'replace' ? `${t('packing.footer.replace', { count: comeCount })} · ${t('packing.footer.lose', { count: loseKinds.length + (entriesChosen ? 0 : 1) })}`
+    : t('packing.footer.newVault', { chosen: comeCount, total: KIND_TOTAL });
+
+  const list = (items: string[]) => items.join(' · ');
+  const entriesText = typeFilters.categoryIds === null && typeFilters.includeUncategorized
+    ? t('packing.entriesAll')
+    : t('packing.entriesIn', {
+      list: [...categories.filter((c) => isOn(c.id)).map((c) => categoryLabel(t, c)),
+        ...(typeFilters.includeUncategorized && preview.uncategorizedCount ? [t('categories.uncategorized')] : [])].join(', '),
+    });
+  const backItems = [...(entriesChosen ? [entriesText] : []), ...comes.filter((c) => c.kind !== 'includeSettings').map((c) => kindLabel(t, c.kind))];
+  const allEntriesChosen = chosen.length === preview.entriesCount;
+  const loseItems = [
+    ...(!entriesChosen ? [kindLabel(t, 'entries')] : !allEntriesChosen ? [t('packing.otherEntries')] : []),
+    ...loseKinds.map((c) => kindLabel(t, c.kind)),
+  ];
+  const replaceText = !advanced
+    ? t('packing.note.replaceAll')
+    : [
+      backItems.length ? t('packing.note.replaceBack', { list: list(backItems) }) : t('packing.note.replaceNothing'),
+      loseItems.length ? t('packing.note.replaceLose', { list: list(loseItems) }) : '',
+      resetKinds.length ? t('packing.note.replaceReset', { list: list(resetKinds.map((c) => kindLabel(t, c.kind))) }) : '',
+    ].filter(Boolean).join(' ');
 
   const part = (
     <div className="space-y-4">
-      {/* Which content — the same packing list as for the export: the entries
-          by the categories the file holds entries of. */}
-      {advanced && preview.entriesCount > 0 && (
-        <EntryCategoryChecks
-          categories={preview.categories
-            .filter((c) => preview.entryCounts[c.id])
-            .map((c) => ({ id: c.id, label: categoryLabel(t, c), emoji: c.emoji, count: preview.entryCounts[c.id] }))}
-          selection={typeFilters}
-          onChange={(selection) => setTypeFilters((f) => ({ ...f, ...selection }))}
-          uncategorizedCount={preview.uncategorizedCount}
-        />
-      )}
-      {advanced && (
-        <SettingsCheckboxGrid label={t('settings.importInclude')}>
-          {CONTENT_TYPES.map(([key, labelKey]) => (
-            <BlockCheckbox
-              key={key}
-              checked={typeFilters[key]}
-              onChange={() => setTypeFilters((f) => ({ ...f, [key]: !f[key] }))}
-              label={t(labelKey)}
-            />
-          ))}
-        </SettingsCheckboxGrid>
-      )}
-
       <div className="space-y-1.5">
         <p className="label-xs mb-2">{t('settings.importMode')}</p>
-        {MODES.map(([value, labelKey, descKey]) => (
-          <SettingsChoiceButton
-            key={value}
-            active={mode === value}
-            onClick={() => { setMode(value); onMode(value); setError(''); }}
-            layout="card"
-            className="block w-full text-left px-3 py-2"
-          >
-            <span className="block text-xs font-medium">{t(labelKey)}</span>
-            <span className="block text-xs mt-0.5 text-muted">{t(descKey)}</span>
-          </SettingsChoiceButton>
-        ))}
+        <div className="import-modes">
+          {MODES.filter(([value]) => !newVaultOnly || value === 'add-vault').map(([value, labelKey, descKey]) => (
+            <SettingsChoiceButton
+              key={value}
+              active={mode === value}
+              onClick={() => { setMode(value); setError(''); }}
+              layout="card"
+              className={`block w-full text-left px-3 py-2${value === 'replace' ? ' import-mode-danger' : ''}`}
+            >
+              <span className="block text-xs font-medium import-mode-title">{t(labelKey)}</span>
+              <span className="block text-xs mt-0.5 text-muted">{t(descKey)}</span>
+            </SettingsChoiceButton>
+          ))}
+        </div>
       </div>
 
       {mode === 'add-vault' && (
@@ -213,9 +316,28 @@ export function useVaultImport({ file, advanced, initialMode, onMode }: {
         </div>
       )}
 
-      {/* A choice only when merging: Replace and New vault take over the
-          file's settings entirely. */}
-      {advanced && mode === 'merge' && preview.hasSettings && (
+      {advanced && (
+        <KindCards
+          title={t(mode === 'merge' ? 'packing.title.merge' : 'packing.title.import')}
+          entries={{
+            chosen: chosen.length,
+            total: preview.entriesCount,
+            chips: [
+              ...categories.map((c) => ({ id: c.id, label: categoryLabel(t, c), emoji: c.emoji, count: preview.entryCounts[c.id], on: isOn(c.id) })),
+              ...(preview.uncategorizedCount ? [{ id: '', label: t('categories.uncategorized'), count: preview.uncategorizedCount, on: typeFilters.includeUncategorized }] : []),
+            ],
+            onChip: toggleChip,
+            onAll: setEntries,
+            needs,
+          }}
+          cards={cards}
+          onToggle={toggleKind}
+          onAll={setAll}
+        />
+      )}
+
+      {/* The groups only when merging: Replace and New vault take the file's settings whole. */}
+      {advanced && mode === 'merge' && preview.hasSettings && settingsGroups.length > 0 && (
         <SettingsCheckboxGrid label={t('settings.importSettings')}>
           {VAULT_SETTING_GROUPS.map(({ id: group, labelKey }) => {
             const active = settingsGroups.includes(group);
@@ -231,20 +353,28 @@ export function useVaultImport({ file, advanced, initialMode, onMode }: {
         </SettingsCheckboxGrid>
       )}
 
+      {mode === 'merge' && (
+        <div className="flex items-start gap-2 text-xs rounded-lg border border-edge px-3 py-2 text-muted">
+          <Info size={12} className="shrink-0 mt-0.5" />
+          <span className="min-w-0">{t('packing.note.merge')}</span>
+        </div>
+      )}
+
       {/* Replace warning — the danger tokens, not amber: the warning
           announces permanent data loss, and red means destructive
-          (design.md), in both themes. */}
+          (design.md), in both themes. It names what comes back and what is gone. */}
       {mode === 'replace' && (
         <div className="flex items-start gap-2 text-xs rounded-lg border px-3 py-2 text-[var(--danger-text)] bg-[var(--danger-bg)] border-[var(--danger-border)]">
           <AlertTriangle size={12} className="shrink-0 mt-0.5" />
           <span className="min-w-0">
-            {t('settings.modeReplaceWarning')}
-            {preview.hasSettings && ` ${t('settings.modeReplaceSettingsWarning')}`}
+            {replaceText}
+            {preview.hasSettings && (advanced ? typeFilters.includeSettings : true) && ` ${t('settings.modeReplaceSettingsWarning')}`}
+            {` ${t('packing.note.replaceBackup')}`}
           </span>
         </div>
       )}
     </div>
   );
 
-  return { part, mode, ready: vaultBaseResolved, run, error };
+  return { part, mode, ready: vaultBaseResolved, summary, run, error };
 }
