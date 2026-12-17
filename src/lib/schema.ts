@@ -16,9 +16,10 @@ import type Database from './sqlite';
  * tags as JSON and icons as data URLs in the rows, v102/v103, whose tasks
  * had neither description, due date nor tags, and v104, which kept the views
  * in a table `dashboards`, and v105 to v107, whose views had no sections but
- * one filter and a fixed "All entries": none of them was released. Their data comes over
- * only through the converter (#115), which writes this schema and then
- * builds the link directory (`rebuildLinks`).
+ * one filter and a fixed "All entries": none of them was released, and their
+ * data has no way over. Only the released 0.1.x data does, through the
+ * converter (`src/legacyConverter/`), which writes a current file that the
+ * ordinary import reads.
  */
 export const FRESH_START_VERSION = 108;
 

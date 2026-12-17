@@ -755,6 +755,24 @@ pub(crate) fn write_raw<W: Write>(out: W, contents: RawContents) -> Result<W, St
     Ok(out)
 }
 
+/// Writes an unprotected file at `target` from named byte sources, each called
+/// only when its picture's turn comes — for the converter of 0.1.x data
+/// (`legacy_convert.rs`), whose pictures lie in no vault. Names as in the
+/// archive; the caller checks them. Bounded and placed like every export.
+#[allow(clippy::type_complexity)]
+pub(crate) fn write_plain_file(
+    target: &Path,
+    kind: Kind,
+    manifest: String,
+    images: Vec<(String, Box<dyn FnMut() -> Option<Vec<u8>>>)>,
+    icons: Vec<(String, Box<dyn FnMut() -> Option<Vec<u8>>>)>,
+) -> Result<(), String> {
+    let contents = Contents { kind, manifest: manifest.into_bytes(), images, icons };
+    let limits = limits_for(kind);
+    let sealing = Sealing { protection: Protection::None, key: None };
+    place_file(target, limits.file, |out| write_file(out, contents, sealing, limits))
+}
+
 /// Writes a raw backup through `{target}.part` (see [`place_file`]). `check`
 /// runs once everything is written: an `Err` from it and the part goes
 /// instead of coming into place.

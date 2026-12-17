@@ -1102,7 +1102,7 @@
     "removeConfirm": "Aus der Liste entfernen?",
     "remove": "Entfernen",
     "deleteConfirmFiles": "Vault samt Dateien löschen?",
-    "outdated": "Dieser Vault stammt aus einer älteren Emerald-Version und lässt sich in dieser nicht öffnen. Er bleibt, wie er ist; ein Konverter folgt.",
+    "outdated": "Dieser Vault stammt aus einer Testversion von Emerald 0.2.0 und lässt sich in dieser Version nicht öffnen. Er bleibt, wie er ist.",
     "keyMissing": "In diesem Vault fehlt die Schlüsseldatei (vault.key), seine Daten sind aber verschlüsselt. Lege die Datei aus einer Sicherung oder einer Kopie des Ordners zurück; ohne sie lässt er sich nicht öffnen.",
     "tampered": "Dieser Vault war verschlüsselt, liegt jetzt aber unverschlüsselt vor, und die Schlüsseldatei (vault.key) fehlt. Er wurde möglicherweise manipuliert und deshalb nicht geöffnet; verändert oder gelöscht wurde nichts. Lege Schlüsseldatei und Datenbank aus einer Sicherung zurück.",
     "marksUnreadable": "Emerald kann die Liste der verschlüsselten Vaults (encrypted-vaults.json im App-Datenordner) nicht lesen. Solange sie fehlerhaft ist, öffnet kein Vault ohne Schlüsseldatei, und es lässt sich kein neuer anlegen, denn ein ausgetauschter Vault ließe sich davon nicht unterscheiden. Lege die Datei aus einer Sicherung zurück oder lösche sie; dann gilt der Schutz erst wieder ab dem nächsten Öffnen jedes verschlüsselten Vaults.",
@@ -1814,7 +1814,7 @@
   },
   "emeraldImport": {
     "title": "Import",
-    "oldVersion": "Diese Datei stammt aus einer älteren Emerald-Version und lässt sich in dieser nicht importieren. Es wurde nichts verändert; ein Konverter folgt.",
+    "oldVersion": "Diese Datei stammt aus einer Testversion von Emerald 0.2.0 und lässt sich in dieser Version nicht importieren. Es wurde nichts verändert.",
     "newVersion": "Diese Datei stammt aus einer neueren Emerald-Version. Aktualisiere diese App, um sie zu importieren. Es wurde nichts verändert.",
     "unsupported": "Diese Datei ist keine Emerald-Datei, die diese Version lesen kann. Es wurde nichts verändert.",
     "tooLarge": "Diese Datei ist zu groß oder besteht aus zu vielen Teilen, um sie zu importieren. Es wurde nichts verändert.",
@@ -2191,13 +2191,13 @@
     "import": "Importieren",
     "importing": "Importiere…",
     "dropHere": "Datei hierher ziehen oder klicken, um sie zu wählen",
-    "dropHint": "Emerald (.emerald, .vault.emerald) oder Markdown (.md)",
-    "dropHintBackup": "Sicherung (.vault.emerald)",
-    "backupOnly": "Hier lässt sich nur eine Sicherung zurückspielen (.vault.emerald). Einträge, Vorlagen und Markdown kommen über Importieren in einen offenen Vault.",
+    "dropHint": "Emerald (.emerald, .vault.emerald), Markdown (.md) oder eine Sicherung aus Emerald 0.1 (.emeralddb)",
+    "dropHintBackup": "Sicherung (.vault.emerald, aus Emerald 0.1: .emeralddb)",
+    "backupOnly": "Hier lässt sich nur eine Sicherung zurückspielen (.vault.emerald, aus Emerald 0.1: .emeralddb). Einträge, Vorlagen und Markdown kommen über Importieren in einen offenen Vault.",
     "fileFilter": "Emerald oder Markdown",
     "opening": "Datei wird geöffnet…",
     "otherFile": "Andere Datei…",
-    "notImportable": "Diese Datei kann hier nicht importiert werden. Emerald nimmt Emerald-Dateien (.emerald, .vault.emerald) und Markdown (.md).",
+    "notImportable": "Diese Datei kann hier nicht importiert werden. Emerald nimmt Emerald-Dateien (.emerald, .vault.emerald), Markdown (.md) und Sicherungen aus Emerald 0.1 (.emeralddb).",
     "oneAtATime": "Es wird eine Datei auf einmal importiert – genommen wurde „{{name}}“.",
     "kind": {
       "label": "Art",
@@ -2421,6 +2421,17 @@
     "today": "Heute",
     "clear": "Leeren",
     "time": "Uhrzeit"
+  },
+  "legacyConverter": {
+    "tileState": "Aus Emerald 0.1",
+    "tileConverted": "Aus Emerald 0.1 · konvertiert",
+    "convert": "Konvertieren",
+    "converting": "Wird konvertiert …",
+    "title": "Vault aus Emerald 0.1 konvertieren",
+    "lead": "Aus „{{name}}“ entsteht ein neuer Vault in der heutigen Form. Der alte bleibt dabei unverändert.",
+    "failed": "Die Konvertierung ist gescheitert. Der alte Vault ist unverändert.\n{{error}}",
+    "notLegacy": "Diese Datei lässt sich nicht lesen: Sie ist weder eine Emerald-Datei dieser Version noch eine aus Emerald 0.1. Es wurde nichts verändert.",
+    "convertedNote": "Aus Emerald 0.1 – beim Öffnen in die heutige Form konvertiert. Die Datei selbst bleibt unverändert."
   },
   "shortcuts": {
     "title": "Tastenkürzel",

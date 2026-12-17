@@ -50,6 +50,8 @@ mod background_backup;
 mod chosen_file;
 /// The in-app updater: variable source, check, installation.
 mod updates;
+/// The converter of Emerald 0.1.x data: scratch databases, old files and pictures, the converted archive.
+mod legacy_convert;
 /// The family names of the installed fonts, for the font choices.
 mod system_fonts;
 /// Lets the MCP server in `tools/mcp` drive the app where the webview has no
@@ -976,6 +978,14 @@ pub fn run() {
             updates::check_for_update,
             updates::install_update,
             system_fonts::system_font_families,
+            legacy_convert::legacy_open_vault,
+            legacy_convert::legacy_open_empty,
+            legacy_convert::legacy_open_target,
+            legacy_convert::legacy_read_source,
+            legacy_convert::legacy_images_present,
+            legacy_convert::legacy_image,
+            legacy_convert::legacy_write_archive,
+            legacy_convert::legacy_cleanup,
             $($extra)*
             ]
         };
@@ -992,6 +1002,9 @@ pub fn run() {
             // What a crashed PDF export left in the temp folder — an entry would
             // sit there in plain text.
             tauri::async_runtime::spawn_blocking(pdf_export::sweep_leftovers);
+            // What a conversion cut short left behind — copies of old data, unprotected.
+            let handle = _app.handle().clone();
+            tauri::async_runtime::spawn_blocking(move || legacy_convert::sweep_leftovers(&handle));
             // Every chosen vault, on schedule, as long as the app runs.
             auto_backup::start(_app.handle());
             // The next two blocks are macOS- and Windows-only; `_app` keeps the

@@ -1,8 +1,8 @@
 import Database from './sqlite';
 import { invoke } from '@tauri-apps/api/core';
 import { getActiveVaultId } from './vaultManager';
-import { BASELINE_VERSION, FRESH_START_VERSION, TABLES, createSchema, purgeCategory, replaceTagsInViews, seedBuiltins } from './schema';
-import { seedBuiltinTemplates } from './templateRows';
+import { BASELINE_VERSION, FRESH_START_VERSION, TABLES, purgeCategory, replaceTagsInViews } from './schema';
+import { createFreshVault } from './freshVault';
 import i18n from '../i18n';
 import { useSettingsStore } from '../store/settingsStore';
 import { clearSavedBlocks, dropBlockTagStatements } from './blockStore';
@@ -11,7 +11,8 @@ import { purgeableFiles } from './imageUsage';
 /**
  * A vault from before the fresh start (`FRESH_START_VERSION`): its schema came
  * out of the old migration chain, which this version no longer has. It is
- * recognised and left as it is; a converter is a task of its own.
+ * recognised and left as it is. Only vaults of 0.1.x have a way over, the
+ * converter (`src/legacyConverter/`); the test builds of 0.2.0 do not.
  */
 export const VAULT_OUTDATED = 'VAULT_OUTDATED';
 /** A vault whose schema is newer than this app knows: it is not touched either. */
@@ -255,20 +256,11 @@ export async function runMigrations(
     for (const table of [...TABLES].reverse()) await db.execute(`DROP TABLE IF EXISTS ${table}`);
   }
 
-  // New vault: the schema straight from schema.ts, stamped last — until the
-  // stamp it counts as unfinished and is created again on the next open.
+  // New vault (`createFreshVault`). The starter set is created in the
+  // language that is active at first open — `main.tsx` waits for the stored
+  // language before anything opens the database.
   if (state === 'empty' || state === 'unfinished') {
-    await createSchema(db);
-    // The starter set is created in the language that is active at first
-    // open — `main.tsx` waits for the stored language before anything
-    // opens the database.
-    await seedBuiltins(db, (key) => i18n.t(key));
-    // Not in seedBuiltins: schema.ts imports no block logic.
-    await seedBuiltinTemplates(db, i18n.t);
-    await db.execute(
-      'INSERT INTO schema_version (version, name, applied_at) VALUES ($1, $2, $3)',
-      [baseline, 'baseline', new Date().toISOString()]
-    );
+    await createFreshVault(db, i18n.t, baseline);
     return;
   }
   const current = state as number;

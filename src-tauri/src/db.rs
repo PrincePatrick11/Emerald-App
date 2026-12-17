@@ -190,6 +190,34 @@ pub(crate) async fn close_raw(app: &tauri::AppHandle, vault_id: &str) {
     }
 }
 
+/// Opens a plain SQLite file that belongs to no vault under `handle` — the
+/// scratch databases of the converter of 0.1.x data (`legacy_convert.rs`),
+/// which lie in a folder of their own. The frontend reaches them through the
+/// handle with `db_execute`/`db_select`/`db_batch`, never by path. The
+/// authorizer applies as everywhere, scoped to the file's folder. Replaces a
+/// pool already open under the handle.
+pub(crate) async fn load_plain(app: &tauri::AppHandle, handle: &str, file: &Path) -> Result<String, String> {
+    let dir = file.parent().ok_or("invalid path")?;
+    let options = SqliteConnectOptions::new()
+        .filename(file)
+        .create_if_missing(true)
+        .disable_statement_logging();
+    let pool = connect(options, dir).await?;
+    let previous = app.state::<Databases>().0.write().await.insert(handle.to_string(), pool);
+    if let Some(previous) = previous {
+        previous.close().await;
+    }
+    Ok(handle.to_string())
+}
+
+/// Closes the pool under `handle`, if one is open — the counterpart of [`load_plain`].
+pub(crate) async fn close_plain(app: &tauri::AppHandle, handle: &str) {
+    let pool = app.state::<Databases>().0.write().await.remove(handle);
+    if let Some(pool) = pool {
+        pool.close().await;
+    }
+}
+
 /// Whether the vault's database is open right now. Blocking: for the
 /// blocking pool, never for an async task.
 pub(crate) fn is_open_blocking(app: &tauri::AppHandle, vault_id: &str) -> bool {

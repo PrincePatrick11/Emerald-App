@@ -1102,7 +1102,7 @@
     "removeConfirm": "Remove from the list?",
     "remove": "Remove",
     "deleteConfirmFiles": "Delete the vault and its files?",
-    "outdated": "This vault comes from an older version of Emerald and cannot be opened in this one. It stays as it is; a converter will follow.",
+    "outdated": "This vault comes from a test build of Emerald 0.2.0 and cannot be opened in this version. It stays as it is.",
     "keyMissing": "This vault is missing its key file (vault.key), but its data is encrypted. Put the file back from a backup or a copy of the folder; without it the vault cannot be opened.",
     "tampered": "This vault was encrypted, but it is now unencrypted and its key file (vault.key) is missing. It may have been tampered with, so it was not opened; nothing was changed or deleted. Put the key file and the database back from a backup.",
     "marksUnreadable": "Emerald cannot read the list of encrypted vaults (encrypted-vaults.json in the app data folder). While it is damaged, no vault without a key file opens and no new vault can be created, because a swapped vault could not be told apart. Put the file back from a backup or delete it; the protection then starts again the next time each encrypted vault is opened.",
@@ -1814,7 +1814,7 @@
   },
   "emeraldImport": {
     "title": "Import",
-    "oldVersion": "This file comes from an older version of Emerald and cannot be imported in this one. Nothing was changed; a converter will follow.",
+    "oldVersion": "This file comes from a test build of Emerald 0.2.0 and cannot be imported in this version. Nothing was changed.",
     "newVersion": "This file comes from a newer version of Emerald. Update this app to import it. Nothing was changed.",
     "unsupported": "This file is not an Emerald file this version can read. Nothing was changed.",
     "tooLarge": "This file is too large or has too many parts to import. Nothing was changed.",
@@ -2191,13 +2191,13 @@
     "import": "Import",
     "importing": "Importing…",
     "dropHere": "Drag a file here or click to choose one",
-    "dropHint": "Emerald (.emerald, .vault.emerald) or Markdown (.md)",
-    "dropHintBackup": "Backup (.vault.emerald)",
-    "backupOnly": "Only a backup can be restored here (.vault.emerald). Entries, templates and Markdown come into an open vault through Import.",
+    "dropHint": "Emerald (.emerald, .vault.emerald), Markdown (.md) or a backup from Emerald 0.1 (.emeralddb)",
+    "dropHintBackup": "Backup (.vault.emerald, from Emerald 0.1: .emeralddb)",
+    "backupOnly": "Only a backup can be restored here (.vault.emerald, from Emerald 0.1: .emeralddb). Entries, templates and Markdown come into an open vault through Import.",
     "fileFilter": "Emerald or Markdown",
     "opening": "Opening file…",
     "otherFile": "Other file…",
-    "notImportable": "This file cannot be imported here. Emerald takes Emerald files (.emerald, .vault.emerald) and Markdown (.md).",
+    "notImportable": "This file cannot be imported here. Emerald takes Emerald files (.emerald, .vault.emerald), Markdown (.md) and backups from Emerald 0.1 (.emeralddb).",
     "oneAtATime": "One file is imported at a time – “{{name}}” was taken.",
     "kind": {
       "label": "Kind",
@@ -2421,6 +2421,17 @@
     "today": "Today",
     "clear": "Clear",
     "time": "Time"
+  },
+  "legacyConverter": {
+    "tileState": "From Emerald 0.1",
+    "tileConverted": "From Emerald 0.1 · converted",
+    "convert": "Convert",
+    "converting": "Converting …",
+    "title": "Convert a vault from Emerald 0.1",
+    "lead": "“{{name}}” becomes a new vault in today's form. The old one stays unchanged.",
+    "failed": "The conversion failed. The old vault is unchanged.\n{{error}}",
+    "notLegacy": "This file cannot be read: it is neither an Emerald file of this version nor one from Emerald 0.1. Nothing was changed.",
+    "convertedNote": "From Emerald 0.1 – converted to today's form on opening. The file itself stays unchanged."
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",

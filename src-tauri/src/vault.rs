@@ -71,7 +71,7 @@ const DRAFTS_TEMP_FILE: &str = "drafts.json.tmp";
 /// runaway write, not a format limit.
 const DRAFTS_MAX_BYTES: u64 = 4 * 1024 * 1024;
 /// The registry the frontend owns, in the app data directory.
-const VAULTS_FILE: &str = "vaults.json";
+pub(crate) const VAULTS_FILE: &str = "vaults.json";
 
 /// `vault id → absolute directory`, mirrored from `vaults.json`.
 #[derive(Default)]

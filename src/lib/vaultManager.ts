@@ -288,6 +288,13 @@ async function getActiveVaultPath(): Promise<string> {
   return active.path;
 }
 
+/** The records of `vaults.json` this version does not list, as they were — a
+ *  vault of 0.1.x among them, for the converter to find. */
+export async function unreadVaultRecords(): Promise<readonly unknown[]> {
+  await loadVaultsFile();
+  return _unreadRecords;
+}
+
 /**
  * The active vault's database file, as an absolute path — for SQL that names a
  * file (`VACUUM INTO`, `ATTACH`). Opening the database goes by vault id

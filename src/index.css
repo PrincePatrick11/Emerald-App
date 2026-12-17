@@ -1450,6 +1450,13 @@
     border-color: var(--border-strong);
   }
 
+  /* A tile that is not clickable as a whole (a 0.1.x vault: only its
+     Convert button acts) does not light up under the pointer. */
+  .picker-tile-static:hover {
+    background-color: var(--bg-surface-1);
+    border-color: var(--border-soft);
+  }
+
   .picker-tile-active,
   .picker-tile-active:hover,
   .picker-tile-active:focus-within {

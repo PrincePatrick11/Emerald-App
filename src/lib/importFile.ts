@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { closeArchive, EmeraldNotice, openArchiveAsking, type OpenedArchive } from './emerald/file';
+import { closeArchive, EMERALD_ERRORS, EmeraldNotice, openArchiveAsking, type OpenedArchive } from './emerald/file';
 import type { EmeraldManifest } from './emerald/manifest';
 import type { OpenedVaultFile } from './dbBackup';
 import type { ImportTarget, MarkdownFile } from './emeraldFormat';
@@ -34,12 +34,14 @@ export function fileNameOf(path: string): string {
 /**
  * An opened file and what it holds. Entries and templates, a vault's content
  * and a raw backup stay open (their pictures are still in the file) until
- * `closeImportSource`.
+ * `closeImportSource`. `converted`: a file of Emerald 0.1, read through the
+ * converter (`src/legacyConverter/`) — the path of the converted file, which
+ * goes with the source; `path` is still the user's file.
  */
 export type ImportSource =
   | { kind: 'markdown'; path: string; markdown: MarkdownFile }
-  | { kind: 'items'; path: string; opened: OpenedArchive; manifest: EmeraldManifest; existing: Map<string, string> }
-  | { kind: 'vault' | 'raw'; path: string; protected: boolean; file: OpenedVaultFile };
+  | { kind: 'items'; path: string; opened: OpenedArchive; manifest: EmeraldManifest; existing: Map<string, string>; converted?: string }
+  | { kind: 'vault' | 'raw'; path: string; protected: boolean; file: OpenedVaultFile; converted?: string };
 
 /**
  * Opens the file at `path` and finds out what it is — asking for a password
@@ -53,19 +55,57 @@ export async function openImportFile(path: string, stop?: () => boolean): Promis
     const { readMarkdownFile } = await import('./emeraldFormat');
     return { kind: 'markdown', path, markdown: await readMarkdownFile(path) };
   }
-  const opened = await openArchiveAsking(path, stop);
+  // An old backup of Emerald 0.1 is converted first; so is an old `.emerald`
+  // that turns out to be one of 0.1.
+  if (/\.emeralddb$/i.test(path)) return openConverted(path, stop);
+  let opened: OpenedArchive | null;
+  try {
+    opened = await openArchiveAsking(path, stop);
+  } catch (err) {
+    if (!(err instanceof EmeraldNotice && err.code === EMERALD_ERRORS.oldFormat)) throw err;
+    // Not of 0.1 either (a test build of 0.2.0): the old-format notice stands.
+    return openConverted(path, stop, () => err);
+  }
   if (!opened) return null;
+  return describeOpened(path, opened);
+}
+
+/** What an opened archive holds, as the window's source. */
+async function describeOpened(path: string, opened: OpenedArchive, converted?: string): Promise<ImportSource> {
   try {
     if (opened.kind === 'items') {
       const { existingItemsOf, itemsManifestOf } = await import('./emeraldFormat');
       const manifest = itemsManifestOf(opened);
-      return { kind: 'items', path, opened, manifest, existing: existingItemsOf(manifest) };
+      return { kind: 'items', path, opened, manifest, existing: existingItemsOf(manifest), converted };
     }
     const { openedVaultFile } = await import('./dbBackup');
-    return { kind: opened.kind, path, protected: opened.protected, file: await openedVaultFile(opened) };
+    return { kind: opened.kind, path, protected: opened.protected, file: await openedVaultFile(opened), converted };
   } catch (err) {
     closeArchive(opened.ticket);
     throw err;
+  }
+}
+
+/**
+ * A file of Emerald 0.1, converted into a current one by the converter, which
+ * is only loaded for it. Its notices come as `EmeraldNotice`s; `notLegacy`:
+ * what stands when the file is not of 0.1 either — by default the converter's
+ * own notice. The converted file goes again unless it became the source.
+ */
+async function openConverted(path: string, stop?: () => boolean, notLegacy?: () => unknown): Promise<ImportSource | null> {
+  const converter = await import('../legacyConverter');
+  let converted: string | undefined;
+  let source: ImportSource | null = null;
+  try {
+    converted = (await converter.convertLegacyFile(path)).path;
+    const opened = await openArchiveAsking(converted, stop);
+    if (opened) source = await describeOpened(path, opened, converted);
+    return source;
+  } catch (err) {
+    if (!(err instanceof converter.LegacyNotice)) throw err;
+    throw notLegacy ? notLegacy() : new EmeraldNotice(err.message);
+  } finally {
+    if (!source && converted) await converter.cleanup(converted);
   }
 }
 
@@ -73,6 +113,9 @@ export async function openImportFile(path: string, stop?: () => boolean): Promis
 export function closeImportSource(source: ImportSource): void {
   if (source.kind === 'items') closeArchive(source.opened.ticket);
   else if (source.kind !== 'markdown') closeArchive(source.file.ticket);
+  // The converted file of an old one is the converter's, and goes with it.
+  const converted = source.kind !== 'markdown' ? source.converted : undefined;
+  if (converted) void import('../legacyConverter').then((c) => c.cleanup(converted));
 }
 
 // ── What the window remembers ────────────────────────────────────────────────

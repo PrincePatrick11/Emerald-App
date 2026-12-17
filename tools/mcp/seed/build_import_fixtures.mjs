@@ -2,10 +2,11 @@
  * Writes files of older app versions (`tools/mcp/seed/imports/`): two backups
  * and two `.emerald` files from before the block rebuild, with the sigil
  * blocks of v42–v63 and altars both as tables (before v62) and as operations
- * (v62/v63). Since the fresh start of the schema the app refuses them, and
- * that is what they are for: `qacheck` checks that the two `.emerald` files
- * come back as a notice and change nothing. The app reads no `.emeralddb` at
- * all any more; the two backups wait for the converter (#115).
+ * (v62/v63). Since the fresh start of the schema the app does not open them
+ * directly. The two backups and `entry-v2-sigils.emerald` are of unreleased
+ * 0.2.0 development builds: the 0.1.x converter refuses them too;
+ * `altar-v1.emerald` is in 0.1.x's format and is converted
+ * (`npm run check:legacy` runs all four).
  *
  * Plain JSON, without the sealed container.
  * Deterministic — run it again after changing it and commit the result:

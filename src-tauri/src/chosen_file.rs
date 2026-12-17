@@ -21,7 +21,8 @@ use tauri_plugin_dialog::DialogExt;
 
 /// The endings the import window takes (`isImportPath` in
 /// `src/lib/importPaths.ts`); `.vault.emerald` ends in `.emerald`.
-const IMPORT_ENDINGS: [&str; 2] = ["emerald", "md"];
+/// `.emeralddb` is a backup of 0.1.x, read only by its converter (`legacy_convert.rs`).
+const IMPORT_ENDINGS: [&str; 3] = ["emerald", "md", "emeralddb"];
 
 #[derive(Default)]
 pub struct ChosenFile(Mutex<Option<PathBuf>>);
@@ -145,6 +146,7 @@ mod tests {
     fn endings_are_the_import_windows() {
         assert!(import_ending(Path::new("/x/backup.vault.emerald")));
         assert!(import_ending(Path::new("/x/Notes.MD")));
+        assert!(import_ending(Path::new("/x/backup.emeralddb")));
         assert!(!import_ending(Path::new("/x/secrets.json")));
         assert!(!import_ending(Path::new("/x/emerald")));
     }

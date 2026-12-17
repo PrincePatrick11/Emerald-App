@@ -1102,7 +1102,7 @@
     "removeConfirm": "¿Quitar de la lista?",
     "remove": "Quitar",
     "deleteConfirmFiles": "¿Eliminar el vault y sus archivos?",
-    "outdated": "Este vault procede de una versión anterior de Emerald y no se puede abrir en esta. Se queda como está; llegará un conversor.",
+    "outdated": "Este vault procede de una versión de prueba de Emerald 0.2.0 y no se puede abrir en esta versión. Se queda como está.",
     "keyMissing": "A este vault le falta su archivo de clave (vault.key), pero sus datos están cifrados. Restaura el archivo desde una copia de seguridad o una copia de la carpeta; sin él no se puede abrir.",
     "tampered": "Este vault estaba cifrado, pero ahora está sin cifrar y le falta su archivo de clave (vault.key). Puede que lo hayan manipulado, así que no se ha abierto; no se ha cambiado ni borrado nada. Restaura el archivo de clave y la base de datos desde una copia de seguridad.",
     "marksUnreadable": "Emerald no puede leer la lista de vaults cifrados (encrypted-vaults.json en la carpeta de datos de la app). Mientras esté dañada, no se abre ningún vault sin archivo de clave ni se puede crear uno nuevo, porque un vault sustituido no se podría distinguir. Restaura el archivo desde una copia de seguridad o bórralo; la protección vuelve a empezar la próxima vez que se abra cada vault cifrado.",
@@ -1814,7 +1814,7 @@
   },
   "emeraldImport": {
     "title": "Importar",
-    "oldVersion": "Este archivo procede de una versión anterior de Emerald y no se puede importar en esta. No se ha cambiado nada; llegará un conversor.",
+    "oldVersion": "Este archivo procede de una versión de prueba de Emerald 0.2.0 y no se puede importar en esta versión. No se ha cambiado nada.",
     "newVersion": "Este archivo procede de una versión más reciente de Emerald. Actualiza esta aplicación para importarlo. No se ha cambiado nada.",
     "unsupported": "Este archivo no es un archivo de Emerald que esta versión pueda leer. No se ha cambiado nada.",
     "tooLarge": "Este archivo es demasiado grande o tiene demasiadas partes para importarlo. No se ha cambiado nada.",
@@ -2191,13 +2191,13 @@
     "import": "Importar",
     "importing": "Importando…",
     "dropHere": "Arrastra un archivo aquí o haz clic para elegirlo",
-    "dropHint": "Emerald (.emerald, .vault.emerald) o Markdown (.md)",
-    "dropHintBackup": "Copia de seguridad (.vault.emerald)",
-    "backupOnly": "Aquí solo se puede restaurar una copia de seguridad (.vault.emerald). Las entradas, plantillas y Markdown entran en un vault abierto con Importar.",
+    "dropHint": "Emerald (.emerald, .vault.emerald), Markdown (.md) o una copia de seguridad de Emerald 0.1 (.emeralddb)",
+    "dropHintBackup": "Copia de seguridad (.vault.emerald, de Emerald 0.1: .emeralddb)",
+    "backupOnly": "Aquí solo se puede restaurar una copia de seguridad (.vault.emerald, de Emerald 0.1: .emeralddb). Las entradas, plantillas y Markdown entran en un vault abierto con Importar.",
     "fileFilter": "Emerald o Markdown",
     "opening": "Abriendo archivo…",
     "otherFile": "Otro archivo…",
-    "notImportable": "Este archivo no se puede importar aquí. Emerald acepta archivos Emerald (.emerald, .vault.emerald) y Markdown (.md).",
+    "notImportable": "Este archivo no se puede importar aquí. Emerald acepta archivos Emerald (.emerald, .vault.emerald), Markdown (.md) y copias de seguridad de Emerald 0.1 (.emeralddb).",
     "oneAtATime": "Se importa un archivo a la vez: se tomó «{{name}}».",
     "kind": {
       "label": "Tipo",
@@ -2421,6 +2421,17 @@
     "today": "Hoy",
     "clear": "Borrar",
     "time": "Hora"
+  },
+  "legacyConverter": {
+    "tileState": "De Emerald 0.1",
+    "tileConverted": "De Emerald 0.1 · convertido",
+    "convert": "Convertir",
+    "converting": "Convirtiendo …",
+    "title": "Convertir un vault de Emerald 0.1",
+    "lead": "«{{name}}» se convierte en un vault nuevo en la forma actual. El antiguo queda sin cambios.",
+    "failed": "La conversión ha fallado. El vault antiguo no ha cambiado.\n{{error}}",
+    "notLegacy": "Este archivo no se puede leer: no es un archivo Emerald de esta versión ni uno de Emerald 0.1. No se ha cambiado nada.",
+    "convertedNote": "De Emerald 0.1: convertido a la forma actual al abrirlo. El archivo en sí no cambia."
   },
   "shortcuts": {
     "title": "Atajos de teclado",

@@ -252,7 +252,7 @@ On top of the guards, each command allowlists extensions and returns `"unsupport
 
 | Command | Extensions | Notes |
 |---|---|---|
-| `write_file`, `read_file` | `.md`, `.json`, `.txt`; `write_file` also `.html` (the HTML export) | keeps them from being a general filesystem read/write primitive. `.emerald` is not on the list: a `.emerald` file is written only through `write_emerald_file`, sealed as its export asks, or by the automatic backup, so no backup can be written in the clear by accident |
+| `write_file`, `read_file` | `.md`, `.json`, `.txt`; `write_file` also `.html` (the HTML export) | keeps them from being a general filesystem read/write primitive. `.emerald` is not on the list: a `.emerald` file is written only through `write_emerald_file`, sealed as its export asks, by the automatic backup, or unprotected into the converter's own folder (`legacy_write_archive`, see below), so no backup can be written in the clear by accident |
 | `write_emerald_file`, `read_emerald_file` | `.emerald` (which `.vault.emerald` ends in) | the same path guards |
 | `export_image` | `.png`, `.jpg`, `.jpeg`, `.webp`, `.svg` | the base64 payload is decoded in Rust before writing, so no text encoding or newline handling can alter the bytes |
 | `copy_image_file`, `read_image_file` | `png`, `jpg`, `jpeg`, `gif`, `webp`, `svg` | shared helper `checked_image_source` |
@@ -260,6 +260,16 @@ On top of the guards, each command allowlists extensions and returns `"unsupport
 **`read_image_file`** never writes into a vault: it reads a validated external file and returns it as a base64 data-URL, for the frontend to scale and check against the vault's image limits (Settings → Images, `src/lib/imageLimits.ts`), and to store a photo PNG as JPEG while "Optimise photos" is on, *before* handing it to `save_image`. A dropped file goes this way whenever one of these could change it (`needsPreparing`); otherwise `copy_image_file` copies it as it is. It adds a hard **64 MB cap** (`MAX_EXTERNAL_IMAGE_BYTES`) checked via `fs::metadata` before reading — the bytes cross IPC as base64 and are decoded onto a canvas, so an arbitrarily large file would stall the webview before any vault limit could reject it. The vault's own maximum (if smaller) is enforced afterwards in TypeScript, which is why the 64 MB number lives only in Rust.
 
 For `copy_image_file` the *destination* is not a path at all — it is the vault's `images/` folder, resolved from the vault id.
+
+### The Converter's Commands
+
+The [converter](architecture/converter.md) for 0.1.x data (`legacy_convert.rs`) takes no path from the page but the import file the user chose:
+
+- **`legacy_open_vault(id)`** reads `vaults.json` itself and takes only a record without `path` whose `dbName` is `emerald.db` or `emerald-{uuid}.db`; the file is looked up in the app data and config folders, a link is refused, and it is *copied* into `{appData}/legacy-convert/` before anything opens it — the old vault is never opened, let alone written. The copies and the scratch databases are plain SQLite, opened under fixed handles with the same authorizer as every pool.
+- **`legacy_read_source(path)`** reads only `.emeralddb` and `.emerald`, through `guarded_import_read`, capped at 450 MiB (below what one WebView string holds) and only as UTF-8 text — a current binary `.emerald` cannot be read out through it. `.emeralddb` is an import ending of the open dialog and of a drop for that reason.
+- **`legacy_images_present` / `legacy_image`** take stored names only (`is_valid_image_name`) and look in the `images/` folders of the app data and config folders, never following a link.
+- **`legacy_write_archive`** writes only into `legacy-convert/`, unprotected, under a fresh name per conversion (`converted-{uuid}.vault.emerald` / `.emerald`) — the file holds the old vault's content in the clear, as the old vault itself does. It is the only writer of an `.emerald` besides `write_emerald_file` and the automatic backup, and `legacy_read_source` the only reader besides `read_emerald_file`; the converted file itself is read back through `read_emerald_file` and its checks.
+- **`legacy_cleanup(converted)`** removes the scratch databases and, if given, that one converted file — only a name of the converted shape directly in `legacy-convert/`. The frontend calls it after every conversion and once the import is done or the import window lets go of the file; what a crash left behind is swept at the next start (`sweep_leftovers` in the app's `setup`). So no plaintext copy outlives the conversion of an encrypted new vault beyond the next start.
 
 ## Frontend Input Validation
 

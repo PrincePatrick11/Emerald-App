@@ -16,6 +16,7 @@ This file is the overview: tech stack, module map, data flow and the IPC surface
 | [`architecture/encryption.md`](architecture/encryption.md) | Vault keys, sealed files, the SQL layer, the unlock gate, re-encryption, encrypted backups |
 | [`architecture/appearance.md`](architecture/appearance.md) | Theming and fonts |
 | [`architecture/shell.md`](architecture/shell.md) | Window chrome, boot order, PDF export |
+| [`architecture/converter.md`](architecture/converter.md) | The converter for 0.1.x vaults, backups and `.emerald` files |
 
 ## Tech Stack
 

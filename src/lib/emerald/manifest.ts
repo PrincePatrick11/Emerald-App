@@ -172,6 +172,13 @@ export interface EmeraldVaultManifest {
   filters: unknown;
   data: Record<string, unknown>;
   settings?: unknown;
+  /**
+   * Written by the converter of 0.1.x data only: the import keeps the
+   * file's trashed categories too and — replacing or into a new vault —
+   * takes the file's emoji of a category it shares with the vault; merged,
+   * the converter's unused seeded rows stay out.
+   */
+  converted?: true;
 }
 
 /* ---------------- Blocks ---------------- */
@@ -361,6 +368,7 @@ export function parseVaultManifest(json: string): EmeraldVaultManifest | Manifes
     filters: raw.filters,
     data: raw.data,
     ...(raw.settings !== undefined && { settings: raw.settings }),
+    ...(raw.converted === true && { converted: true }),
   };
 }
 

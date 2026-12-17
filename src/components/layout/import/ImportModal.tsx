@@ -327,6 +327,9 @@ function ImportBody() {
         {info.date && <Fact label={t('importWindow.date')} value={formatEntryDate(info.date)} />}
         {source.kind !== 'markdown' && <Fact label={t('importWindow.protected')} value={info.protectedText} />}
       </dl>
+      {source.kind !== 'markdown' && source.converted && (
+        <p className="text-xs text-subtle leading-snug">{t('legacyConverter.convertedNote')}</p>
+      )}
     </div>
   ) : (
     <button

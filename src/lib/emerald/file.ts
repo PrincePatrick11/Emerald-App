@@ -62,8 +62,15 @@ export const EMERALD_ERRORS = {
   newer: 'EMERALD_NEWER',
 } as const;
 
-/** Thrown with a text for the person importing — nothing was changed. */
-export class EmeraldNotice extends Error {}
+/**
+ * Thrown with a text for the person importing — nothing was changed. `code`:
+ * the reading error behind it, where there was one (`EMERALD_ERRORS`).
+ */
+export class EmeraldNotice extends Error {
+  constructor(message?: string, readonly code?: string) {
+    super(message);
+  }
+}
 
 /** The text for an error of reading a file, or `null` for one that has none. */
 export function noticeFor(err: unknown): string | null {
@@ -120,7 +127,7 @@ export async function openArchiveAsking(path: string, stop?: () => boolean): Pro
         else if (code === KEY_ERRORS.wrongRecoveryKey) error = i18n.t('vaultKey.wrongRecoveryKey');
         else {
           const notice = noticeFor(err);
-          throw notice ? new EmeraldNotice(notice) : err;
+          throw notice ? new EmeraldNotice(notice, keyErrorOf(err)) : err;
         }
       }
       if (stop?.()) return null;

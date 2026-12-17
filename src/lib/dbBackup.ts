@@ -235,6 +235,12 @@ export interface VaultContent {
    * the file — normalised only at import.
    */
   settings?: unknown;
+  /**
+   * A file of the converter (`EmeraldVaultManifest.converted`): replacing or
+   * into a new vault its categories bring their emoji; merged, the seeded rows
+   * of its new vault come only where its content is (`importCategories`).
+   */
+  converted?: true;
 }
 
 /**
@@ -255,7 +261,10 @@ export function vaultContentOf(manifest: string): VaultContent {
   data.entries = data.entries.map((row) => (
     row?.category_id != null && !known.has(String(row.category_id)) ? { ...row, category_id: null } : row
   ));
-  return { exportedAt: parsed.exportedAt, filters: parsed.filters as BackupOptions, data, settings: parsed.settings };
+  return {
+    exportedAt: parsed.exportedAt, filters: parsed.filters as BackupOptions, data, settings: parsed.settings,
+    ...(parsed.converted && { converted: true as const }),
+  };
 }
 
 /** The manifest of a vault's content, as the file carries it. */
@@ -1521,14 +1530,35 @@ export function applyTypeFilters(d: VaultData, f: KindSelection & EntrySelection
  * not here is made. Without it only what the chosen content names is matched
  * to the vault's own (by ID for built-ins and starters, otherwise by name); a
  * category not found leaves its rows without one.
+ *
+ * `converted`: a file of the converter of 0.1.x data, and how it comes in
+ * (`VaultContent.converted`). With `create` it brings every old category, the
+ * trashed ones too; 'fill' (Replace, new vault) takes the file's emoji for a
+ * category it shares — the old look; 'merge' keeps the vault's own emoji and
+ * leaves out the converter's seeded rows (`withoutUnusedSeededRows`).
  */
-async function importCategories(db: Awaited<ReturnType<typeof getDb>>, d: VaultData, create: boolean): Promise<CategoryResolution> {
+async function importCategories(
+  db: Awaited<ReturnType<typeof getDb>>,
+  d: VaultData,
+  { create, converted }: { create: boolean; converted?: 'fill' | 'merge' },
+): Promise<CategoryResolution> {
   const used = await usedCategoryRows(db, d);
   const usedIds = new Set(used.map((c) => String(c.id)));
-  const rows = create
-    ? (d.categories ?? []).filter((c) => isRecord(c) && (c.deleted_at == null || usedIds.has(String(c.id))))
+  let rows = create
+    ? (d.categories ?? []).filter((c) => isRecord(c) && (c.deleted_at == null || !!converted || usedIds.has(String(c.id))))
     : used;
-  return resolveImportedCategories(db, rows, { create });
+  if (converted === 'merge') rows = withoutUnusedSeededRows(rows, d);
+  return resolveImportedCategories(db, rows, { create, fileEmoji: converted === 'fill' });
+}
+
+/**
+ * A converted file merged into a vault of the user's: the seeded rows of the
+ * converter's new vault (built-ins, starters) are not old data — only those a
+ * converted entry or task is in come along.
+ */
+function withoutUnusedSeededRows(rows: Row[], d: VaultData): Row[] {
+  const inUse = new Set([...(d.entries ?? []), ...(d.tasks ?? [])].filter((r) => r?.category_id != null).map((r) => String(r.category_id)));
+  return rows.filter((c) => !(c.is_builtin || STARTER_CATEGORY_IDS.has(String(c.id))) || inUse.has(String(c.id)));
 }
 
 /**
@@ -1541,13 +1571,18 @@ async function importCategories(db: Awaited<ReturnType<typeof getDb>>, d: VaultD
  *
  * Categories are never deleted here: a merge or an import of entries adds to
  * the vault's own, and "Replace vault" empties the vault before (`emptyVault`).
+ *
+ * `create` false: the vault's categories are only looked up — a category in
+ * the trash is no match, none is made or changed. `fileEmoji`: a matched
+ * category takes the row's emoji (a converted old vault filling one, the old
+ * look; only with `create`).
  */
 export async function resolveImportedCategories(
   db: Awaited<ReturnType<typeof getDb>>,
   rows: Row[],
-  { create = true }: { create?: boolean } = {},
+  { create = true, fileEmoji = false }: { create?: boolean; fileEmoji?: boolean } = {},
 ): Promise<CategoryResolution> {
-  const local = await db.select<Row[]>('SELECT id, name, deleted_at, sort_order FROM categories');
+  const local = await db.select<Row[]>('SELECT id, name, emoji, deleted_at, sort_order FROM categories');
   const localById = new Map(local.map((r) => [String(r.id), r]));
   // If the same name exists both active and in the trash (a vault from before the
   // name rule), the active one applies: the later entries of the map win.
@@ -1593,6 +1628,10 @@ export async function resolveImportedCategories(
       map.set(id, String(match.id));
       // A local category keeps its own start template; one without gets the file's.
       if (template && create) startTemplates.set(String(match.id), template);
+      if (create && fileEmoji && typeof row.emoji === 'string' && row.emoji && row.emoji !== match.emoji) {
+        await db.execute('UPDATE categories SET emoji=$1 WHERE id=$2', [row.emoji, match.id]);
+        match.emoji = row.emoji;
+      }
       // An imported active category brings its local counterpart back from the trash.
       if (match.deleted_at != null && row.deleted_at == null) {
         await db.execute('UPDATE categories SET deleted_at=NULL WHERE id=$1', [match.id]);
@@ -1863,7 +1902,7 @@ export async function doReplace(
 
   // Categories first: the contents get the local IDs before they are
   // inserted. A fresh vault's built-in and starter ones match by ID.
-  const { map: catMap, startTemplates } = await importCategories(db, d, createCategories);
+  const { map: catMap, startTemplates } = await importCategories(db, d, { create: createCategories, converted: backup.converted && 'fill' });
 
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r) => remapRow(r, IMAGE_FIELDS_ENTRY, pathMap)), catMap));
   const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r) => remapRow(r, IMAGE_FIELDS_TASK, pathMap)), catMap);
@@ -1916,7 +1955,8 @@ export async function doMerge(
   // Merge deletes nothing, but aborts midway through inserting if a
   // category is missing — check beforehand so the message says which.
   await assertPayloadReferencesResolve(db, d);
-  const { map: catMap, startTemplates } = await importCategories(db, d, createCategories);
+  // Merged into a vault of the user's: its categories keep their emoji.
+  const { map: catMap, startTemplates } = await importCategories(db, d, { create: createCategories, converted: backup.converted && 'merge' });
 
   // Every entry and task arrives under a fresh ID of its own — a plain UUID like
   // one created here, so a copy is an entry like any other (a `.emerald` file

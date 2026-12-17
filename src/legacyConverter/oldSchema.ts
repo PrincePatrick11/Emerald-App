@@ -1,0 +1,718 @@
+/**
+ * The schema chain of Emerald 0.1.3.6 — migrations v1 to v31 — copied from
+ * that release (`git show v0.1.3.6:src/lib/db.ts`), with its runner.
+ *
+ * Every 0.1.x release ran this chain (or its first part) when it opened a
+ * vault; 0.1.3.6 brought the schema-less databases of 0.1.0–0.1.2 and the v29
+ * ones of 0.1.3–0.1.3.3 up to v31 with it. The converter does the same on its
+ * scratch copy, so that the translation has to know one shape only: v31.
+ *
+ * It is a record of a release, not code to improve: the SQL stays verbatim,
+ * quirks included (a migration whose first statement meets an existing column
+ * is marked applied as a whole, as 0.1.3.6 did). Left out: `PRAGMA
+ * journal_mode` and the periodic trash purge, which would delete data.
+ */
+import type { Sql } from './types';
+
+type Database = Sql;
+
+type Migration = {
+  version: number;
+  name: string;
+  up: (db: Database) => Promise<void>;
+};
+
+/**
+ * Whether an error from a migration's `up` indicates the schema change was
+ * already applied by an older version of the app. Such errors are non-fatal:
+ * we just mark the migration as applied and move on.
+ */
+function isAlreadyAppliedError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /duplicate column name|already exists|table .* already exists/i.test(msg);
+}
+
+
+/** Brings an old database — or an empty one — to 0.1.3.6's schema, v31. */
+export async function liftToV31(db: Database): Promise<void> {
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS schema_version (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL
+    )
+  `);
+
+  const versionRows = await db.select<{ version: number | null }[]>(
+    'SELECT COALESCE(MAX(version), 0) AS version FROM schema_version'
+  );
+  const currentVersion = versionRows[0]?.version ?? 0;
+
+  for (const migration of MIGRATIONS) {
+    if (migration.version <= currentVersion) continue;
+    try {
+      await migration.up(db);
+    } catch (err) {
+      if (!isAlreadyAppliedError(err)) throw err;
+    }
+    await db.execute(
+      'INSERT INTO schema_version (version, name, applied_at) VALUES ($1, $2, $3)',
+      [migration.version, migration.name, new Date().toISOString()]
+    );
+  }
+}
+
+const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    name: 'initial_schema',
+    up: async (db) => {
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS journal_entries (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL DEFAULT 'Untitled Entry',
+          content TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          tags TEXT NOT NULL DEFAULT '[]',
+          moon_phase TEXT,
+          mood TEXT
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS wiki_articles (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL DEFAULT 'Untitled Article',
+          slug TEXT NOT NULL UNIQUE,
+          content TEXT NOT NULL DEFAULT '',
+          category TEXT NOT NULL DEFAULT 'other',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          tags TEXT NOT NULL DEFAULT '[]'
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS tags (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL UNIQUE,
+          color TEXT NOT NULL DEFAULT '#8347ff'
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS links (
+          source_id TEXT NOT NULL,
+          source_type TEXT NOT NULL,
+          target_id TEXT NOT NULL,
+          target_type TEXT NOT NULL,
+          PRIMARY KEY (source_id, target_id)
+        )
+      `);
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_links_target ON links(target_id)');
+
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS altars (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL DEFAULT 'Untitled Altar',
+          intention TEXT NOT NULL DEFAULT '',
+          background_preset TEXT NOT NULL DEFAULT 'midnight',
+          background_image_data TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS altar_items (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          emoji TEXT NOT NULL DEFAULT '✨',
+          category TEXT NOT NULL DEFAULT 'other',
+          note TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS altar_placements (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL,
+          x REAL NOT NULL DEFAULT 50,
+          y REAL NOT NULL DEFAULT 50
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS altar_intentions (
+          date TEXT PRIMARY KEY,
+          text TEXT NOT NULL DEFAULT ''
+        )
+      `);
+
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS operation_categories (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          emoji TEXT NOT NULL DEFAULT '⚡',
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          is_builtin INTEGER NOT NULL DEFAULT 0
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS operations (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL DEFAULT 'Untitled Operation',
+          content TEXT NOT NULL DEFAULT '',
+          category_id TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          target_reveal_date TEXT,
+          charging_technique_wiki_id TEXT,
+          is_loaded INTEGER NOT NULL DEFAULT 0,
+          intention_text TEXT NOT NULL DEFAULT '',
+          letter_bank TEXT NOT NULL DEFAULT '[]',
+          implemented_letters TEXT NOT NULL DEFAULT '[]',
+          show_intention_in_properties INTEGER NOT NULL DEFAULT 1,
+          show_letter_bank_in_properties INTEGER NOT NULL DEFAULT 1,
+          show_sigil INTEGER NOT NULL DEFAULT 1,
+          drawing_data TEXT,
+          thumbnail_data TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          tags TEXT NOT NULL DEFAULT '[]',
+          deleted_at TEXT
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS creations (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL DEFAULT 'Untitled Creation',
+          description TEXT NOT NULL DEFAULT '',
+          target_reveal_date TEXT,
+          charging_technique_wiki_id TEXT,
+          is_loaded INTEGER NOT NULL DEFAULT 0,
+          tool_type TEXT NOT NULL DEFAULT 'sigil',
+          intention_text TEXT NOT NULL DEFAULT '',
+          letter_bank TEXT NOT NULL DEFAULT '[]',
+          implemented_letters TEXT NOT NULL DEFAULT '[]',
+          show_intention_in_properties INTEGER NOT NULL DEFAULT 1,
+          show_letter_bank_in_properties INTEGER NOT NULL DEFAULT 1,
+          show_sigil INTEGER NOT NULL DEFAULT 1,
+          drawing_data TEXT,
+          thumbnail_data TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          tags TEXT NOT NULL DEFAULT '[]',
+          deleted_at TEXT
+        )
+      `);
+
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS wiki_categories (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          emoji TEXT NOT NULL DEFAULT '📄',
+          is_builtin INTEGER NOT NULL DEFAULT 0,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS custom_properties (
+          id TEXT PRIMARY KEY,
+          entry_id TEXT NOT NULL,
+          entry_type TEXT NOT NULL,
+          name TEXT NOT NULL,
+          type TEXT NOT NULL DEFAULT 'text',
+          value TEXT,
+          meta TEXT,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        )
+      `);
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_custom_props_entry ON custom_properties(entry_id, entry_type)');
+
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS routines (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          emoji TEXT NOT NULL DEFAULT '📋',
+          content TEXT NOT NULL DEFAULT '',
+          tags TEXT NOT NULL DEFAULT '[]',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS task_categories (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          emoji TEXT NOT NULL DEFAULT '📋',
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          is_builtin INTEGER NOT NULL DEFAULT 0,
+          deleted_at TEXT
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS tasks (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL DEFAULT 'Untitled Task',
+          description TEXT NOT NULL DEFAULT '',
+          category_id TEXT NOT NULL,
+          priority TEXT NOT NULL DEFAULT 'medium',
+          due_date TEXT,
+          completed INTEGER NOT NULL DEFAULT 0,
+          completed_at TEXT,
+          parent_task_id TEXT,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          tags TEXT NOT NULL DEFAULT '[]',
+          deleted_at TEXT
+        )
+      `);
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS task_links (
+          id TEXT PRIMARY KEY,
+          task_id TEXT NOT NULL,
+          target_id TEXT NOT NULL,
+          target_type TEXT NOT NULL
+        )
+      `);
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_task_links_task ON task_links(task_id)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_task_links_target ON task_links(target_id)');
+    },
+  },
+  {
+    version: 2,
+    name: 'soft_delete_journal_wiki',
+    up: async (db) => {
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN deleted_at TEXT');
+      await db.execute('ALTER TABLE wiki_articles ADD COLUMN deleted_at TEXT');
+    },
+  },
+  {
+    version: 3,
+    name: 'altar_item_image_and_placement_columns',
+    up: async (db) => {
+      await db.execute('ALTER TABLE altar_items ADD COLUMN image_data TEXT');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN scale REAL NOT NULL DEFAULT 1');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN z_index INTEGER NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN width REAL NOT NULL DEFAULT 8');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN height REAL NOT NULL DEFAULT 8');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN rotation REAL NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN opacity REAL NOT NULL DEFAULT 1');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN locked INTEGER NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+    },
+  },
+  {
+    version: 4,
+    name: 'altar_background_and_default_altar',
+    up: async (db) => {
+      await db.execute('ALTER TABLE altars ADD COLUMN background_preset TEXT NOT NULL DEFAULT \'midnight\'');
+      await db.execute('ALTER TABLE altars ADD COLUMN background_image_data TEXT');
+      await db.execute('ALTER TABLE altar_placements ADD COLUMN altar_id TEXT');
+
+      const existingAltars = await db.select<{ id: string }[]>(
+        'SELECT id FROM altars ORDER BY created_at ASC, title ASC'
+      );
+      let defaultAltarId = existingAltars[0]?.id;
+      if (!defaultAltarId) {
+        defaultAltarId = crypto.randomUUID();
+        const legacyIntention = await db.select<{ text: string }[]>(
+          'SELECT text FROM altar_intentions ORDER BY date DESC LIMIT 1'
+        );
+        const now = new Date().toISOString();
+        await db.execute(
+          'INSERT INTO altars (id, title, intention, background_preset, background_image_data, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+          [defaultAltarId, 'Primary Altar', legacyIntention[0]?.text ?? '', 'midnight', null, now, now]
+        );
+      }
+      await db.execute('UPDATE altar_placements SET altar_id=$1 WHERE altar_id IS NULL', [defaultAltarId]);
+    },
+  },
+  {
+    version: 5,
+    name: 'tags_soft_delete_and_affected_ids',
+    up: async (db) => {
+      await db.execute('ALTER TABLE tags ADD COLUMN deleted_at TEXT');
+      await db.execute('ALTER TABLE tags ADD COLUMN affected_ids TEXT NOT NULL DEFAULT \'[]\'');
+    },
+  },
+  {
+    version: 6,
+    name: 'wiki_article_cover_and_icon',
+    up: async (db) => {
+      await db.execute('ALTER TABLE wiki_articles ADD COLUMN cover_image TEXT');
+      await db.execute('ALTER TABLE wiki_articles ADD COLUMN icon TEXT');
+    },
+  },
+  {
+    version: 7,
+    name: 'seed_builtin_op_categories',
+    up: async (db) => {
+      const catCount = await db.select<{ n: number }[]>(
+        'SELECT COUNT(*) as n FROM operation_categories WHERE is_builtin=1'
+      );
+      if ((catCount[0]?.n ?? 0) === 0) {
+        await db.execute(
+          'INSERT INTO operation_categories (id, name, emoji, sort_order, is_builtin) VALUES ($1,$2,$3,$4,$5)',
+          ['sigils', 'Sigils', '🔯', 0, 1]
+        );
+        await db.execute(
+          'INSERT INTO operation_categories (id, name, emoji, sort_order, is_builtin) VALUES ($1,$2,$3,$4,$5)',
+          ['servitors', 'Servitors', '👁️', 1, 1]
+        );
+      }
+    },
+  },
+  {
+    version: 8,
+    name: 'op_categories_rewrite_to_fixed_ids',
+    up: async (db) => {
+      for (const [fixedId, sortOrder] of [['sigils', 0], ['servitors', 1]] as const) {
+        const exists = await db.select<{ n: number }[]>(
+          'SELECT COUNT(*) as n FROM operation_categories WHERE id = $1', [fixedId]
+        );
+        if ((exists[0]?.n ?? 0) > 0) continue;
+        const old = await db.select<{ id: string }[]>(
+          'SELECT id FROM operation_categories WHERE is_builtin=1 AND sort_order=$1', [sortOrder]
+        );
+        if (old.length === 0) continue;
+        const oldId = old[0].id;
+        await db.execute(
+          `INSERT OR IGNORE INTO operation_categories (id, name, emoji, sort_order, is_builtin)
+           SELECT $1, name, emoji, sort_order, is_builtin FROM operation_categories WHERE id = $2`,
+          [fixedId, oldId]
+        );
+        await db.execute('UPDATE operations SET category_id = $1 WHERE category_id = $2', [fixedId, oldId]);
+        await db.execute('DELETE FROM operation_categories WHERE id = $1', [oldId]);
+      }
+    },
+  },
+  {
+    version: 9,
+    name: 'entry_number_and_creations_columns',
+    up: async (db) => {
+      // entry_number for disambiguation of same-name entries. Seeded from
+      // ROWID (always exists, never reused within a table) rather than
+      // AUTOINCREMENT so that existing rows get a stable, compact number.
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN entry_number INTEGER');
+      await db.execute('UPDATE journal_entries SET entry_number = ROWID WHERE entry_number IS NULL');
+
+      await db.execute('ALTER TABLE wiki_articles ADD COLUMN entry_number INTEGER');
+      await db.execute('UPDATE wiki_articles SET entry_number = ROWID WHERE entry_number IS NULL');
+
+      await db.execute('ALTER TABLE operations ADD COLUMN entry_number INTEGER');
+      await db.execute('UPDATE operations SET entry_number = ROWID WHERE entry_number IS NULL');
+
+      await db.execute('ALTER TABLE creations ADD COLUMN entry_number INTEGER');
+      await db.execute('UPDATE creations SET entry_number = ROWID WHERE entry_number IS NULL');
+
+      // The remaining creations columns duplicated what was already in v1's
+      // CREATE TABLE, but they were historically added via ALTER after the
+      // table was created — keep the migration explicit so the schema_version
+      // record reflects the historical order.
+      await db.execute('UPDATE creations SET tool_type=\'sigil\' WHERE tool_type IS NULL OR tool_type=\'drawing\'');
+    },
+  },
+  {
+    version: 10,
+    name: 'operation_extra_columns',
+    up: async (db) => {
+      await db.execute('ALTER TABLE operations ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1');
+      await db.execute('ALTER TABLE operations ADD COLUMN end_date TEXT');
+      await db.execute('ALTER TABLE operations ADD COLUMN version TEXT');
+      await db.execute('ALTER TABLE operations ADD COLUMN icon TEXT');
+      await db.execute('ALTER TABLE operations ADD COLUMN cover_image TEXT');
+    },
+  },
+  {
+    version: 11,
+    name: 'custom_properties_meta_and_type_rename',
+    up: async (db) => {
+      await db.execute('ALTER TABLE custom_properties ADD COLUMN meta TEXT');
+      await db.execute('ALTER TABLE custom_properties ADD COLUMN show_in_entry INTEGER NOT NULL DEFAULT 0');
+      // Rename old 'checkbox' type to 'toggle' (checkbox is now a separate simple type)
+      await db.execute("UPDATE custom_properties SET type='toggle' WHERE type='checkbox'");
+    },
+  },
+  {
+    version: 12,
+    name: 'wiki_categories_builtin_seed',
+    up: async (db) => {
+      const wikiCatCount = await db.select<{ n: number }[]>(
+        'SELECT COUNT(*) as n FROM wiki_categories WHERE is_builtin=1'
+      );
+      if ((wikiCatCount[0]?.n ?? 0) === 0) {
+        const builtinCats = [
+          { id: 'paradigm',   name: 'Paradigma',  emoji: '🌀', sort_order: 0 },
+          { id: 'bannung',    name: 'Bannung',    emoji: '🚫', sort_order: 1 },
+          { id: 'meditation', name: 'Meditation', emoji: '🧘', sort_order: 2 },
+          { id: 'ritual',     name: 'Ritual',     emoji: '🕯️', sort_order: 3 },
+          { id: 'deity',      name: 'Deity',      emoji: '✨',  sort_order: 4 },
+          { id: 'herb',       name: 'Herb',       emoji: '🌿',  sort_order: 5 },
+          { id: 'symbol',     name: 'Symbol',     emoji: '🔮', sort_order: 6 },
+          { id: 'tool',       name: 'Tool',       emoji: '⚗️', sort_order: 7 },
+          { id: 'concept',    name: 'Concept',    emoji: '📖', sort_order: 8 },
+          { id: 'spell',      name: 'Spell',      emoji: '🌙', sort_order: 9 },
+          { id: 'other',      name: 'Other',      emoji: '📄', sort_order: 10 },
+        ];
+        for (const cat of builtinCats) {
+          await db.execute(
+            'INSERT INTO wiki_categories (id, name, emoji, sort_order, is_builtin) VALUES ($1,$2,$3,$4,$5)',
+            [cat.id, cat.name, cat.emoji, cat.sort_order, 1]
+          );
+        }
+      }
+
+      // Ensure additional built-ins are present even when migrating from
+      // older installs that pre-date them
+      await db.execute(
+        "INSERT OR IGNORE INTO wiki_categories (id, name, emoji, sort_order, is_builtin) VALUES ('paradigm','Paradigma','🌀',0,1)"
+      );
+      await db.execute(
+        "INSERT OR IGNORE INTO wiki_categories (id, name, emoji, sort_order, is_builtin) VALUES ('bannung','Bannung','🚫',1,1)"
+      );
+      await db.execute(
+        "INSERT OR IGNORE INTO wiki_categories (id, name, emoji, sort_order, is_builtin) VALUES ('meditation','Meditation','🧘',2,1)"
+      );
+      await db.execute(
+        "INSERT OR IGNORE INTO wiki_categories (id, name, emoji, sort_order, is_builtin) VALUES ('sigil_charging','Sigil Charging','⚡',3,1)"
+      );
+
+      // Set canonical sort order for all built-ins (idempotent)
+      for (const [id, order] of [
+        ['paradigm', 0], ['bannung', 1], ['meditation', 2], ['sigil_charging', 3],
+        ['ritual', 4], ['deity', 5], ['herb', 6], ['symbol', 7],
+        ['tool', 8], ['concept', 9], ['spell', 10], ['other', 11],
+      ] as [string, number][]) {
+        await db.execute(
+          'UPDATE wiki_categories SET sort_order=$1 WHERE id=$2 AND is_builtin=1',
+          [order, id]
+        );
+      }
+    },
+  },
+  {
+    version: 13,
+    name: 'routines_linked_ids',
+    up: async (db) => {
+      await db.execute("ALTER TABLE routines ADD COLUMN operation_ids TEXT NOT NULL DEFAULT '[]'");
+      await db.execute("ALTER TABLE routines ADD COLUMN wiki_ids TEXT NOT NULL DEFAULT '[]'");
+    },
+  },
+  {
+    version: 14,
+    name: 'journal_entries_paradigm_and_links',
+    up: async (db) => {
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN paradigm_id TEXT');
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN linked_operation_ids TEXT');
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN linked_wiki_ids TEXT');
+    },
+  },
+  {
+    version: 15,
+    name: 'journal_entries_bannung_and_meditation',
+    up: async (db) => {
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN is_bannung INTEGER NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN bannung_type_wiki_id TEXT');
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN is_meditation INTEGER NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN meditation_duration INTEGER');
+      await db.execute('ALTER TABLE journal_entries ADD COLUMN meditation_type_wiki_id TEXT');
+    },
+  },
+  {
+    version: 16,
+    name: 'categories_soft_delete',
+    up: async (db) => {
+      await db.execute('ALTER TABLE wiki_categories ADD COLUMN deleted_at TEXT');
+      await db.execute('ALTER TABLE operation_categories ADD COLUMN deleted_at TEXT');
+    },
+  },
+  {
+    version: 17,
+    name: 'seed_task_default_category',
+    up: async (db) => {
+      await db.execute(
+        "INSERT OR IGNORE INTO task_categories (id, name, emoji, sort_order, is_builtin) VALUES ($1,$2,$3,$4,$5)",
+        ['general', 'Allgemein', '📋', 0, 0]
+      );
+    },
+  },
+  {
+    version: 18,
+    name: 'altar_grid_options_per_altar',
+    up: async (db) => {
+      // Keep numeric defaults in sync with DEFAULT_GRID_* in altarConstants.ts
+      await db.execute("ALTER TABLE altars ADD COLUMN grid_enabled INTEGER NOT NULL DEFAULT 0");
+      await db.execute("ALTER TABLE altars ADD COLUMN grid_size REAL NOT NULL DEFAULT 32");
+      await db.execute("ALTER TABLE altars ADD COLUMN grid_opacity REAL NOT NULL DEFAULT 0.06");
+      await db.execute("ALTER TABLE altars ADD COLUMN grid_color TEXT NOT NULL DEFAULT '#dce8e2'");
+      await db.execute("ALTER TABLE altars ADD COLUMN snap_to_grid INTEGER NOT NULL DEFAULT 0");
+    },
+  },
+  {
+    version: 19,
+    name: 'altar_rotation_snap_and_scale_to_grid',
+    up: async (db) => {
+      await db.execute("ALTER TABLE altars ADD COLUMN rotation_snap_enabled INTEGER NOT NULL DEFAULT 0");
+      await db.execute("ALTER TABLE altars ADD COLUMN rotation_snap_angle REAL NOT NULL DEFAULT 15");
+      await db.execute("ALTER TABLE altars ADD COLUMN snap_scale_to_grid INTEGER NOT NULL DEFAULT 0");
+    },
+  },
+  {
+    // aspect_ratio column is unused — ratio is always derived from resolution via parseResolution.
+    // Kept for backwards compatibility with existing DBs; do not read or write this column.
+    version: 20,
+    name: 'altar_aspect_ratio',
+    up: async (db) => {
+      await db.execute("ALTER TABLE altars ADD COLUMN aspect_ratio TEXT NOT NULL DEFAULT '16:9'");
+    },
+  },
+  {
+    version: 21,
+    name: 'altar_resolution',
+    up: async (db) => {
+      await db.execute("ALTER TABLE altars ADD COLUMN resolution TEXT NOT NULL DEFAULT '1920x1080'");
+    },
+  },
+  {
+    version: 22,
+    name: 'altar_categories_table',
+    up: async (db) => {
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS altar_categories (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          emoji TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )
+      `);
+      const catCount = await db.select<{ n: number }[]>('SELECT COUNT(*) as n FROM altar_categories');
+      if ((catCount[0]?.n ?? 0) === 0) {
+        const now = new Date().toISOString();
+        for (const [id, name, emoji] of [
+          ['candle',  'Candle',  '🕯️'],
+          ['crystal', 'Crystal', '🔮'],
+          ['herb',    'Herb',    '🌿'],
+          ['deity',   'Deity',   '✨'],
+          ['symbol',  'Symbol',  '🌙'],
+          ['tool',    'Tool',    '🔔'],
+          ['table',   'Table',   '🪵'],
+          ['other',   'Other',   '📦'],
+        ]) {
+          await db.execute(
+            'INSERT OR IGNORE INTO altar_categories (id, name, emoji, created_at) VALUES ($1,$2,$3,$4)',
+            [id, name, emoji, now]
+          );
+        }
+      }
+    },
+  },
+  {
+    version: 23,
+    name: 'altar_categories_capitalize_and_fix_emojis',
+    up: async (db) => {
+      // Capitalize default category names and sync altar_items.category to match
+      for (const [id, oldName, newName] of [
+        ['candle',  'candle',  'Candle'],
+        ['crystal', 'crystal', 'Crystal'],
+        ['herb',    'herb',    'Herb'],
+        ['deity',   'deity',   'Deity'],
+        ['symbol',  'symbol',  'Symbol'],
+        ['tool',    'tool',    'Tool'],
+        ['table',   'table',   'Table'],
+        ['other',   'other',   'Other'],
+      ]) {
+        await db.execute(
+          'UPDATE altar_categories SET name=$1 WHERE id=$2 AND name=$3',
+          [newName, id, oldName]
+        );
+        await db.execute(
+          'UPDATE altar_items SET category=$1 WHERE category=$2',
+          [newName, oldName]
+        );
+      }
+      // Fix text symbol ☽ → emoji 🌙 for the symbol category
+      await db.execute(
+        "UPDATE altar_categories SET emoji='🌙' WHERE id='symbol' AND emoji='☽'"
+      );
+    },
+  },
+  {
+    version: 25,
+    name: 'altar_background_overlay',
+    up: async (db) => {
+      await db.execute('ALTER TABLE altars ADD COLUMN background_overlay REAL NOT NULL DEFAULT 0.2');
+    },
+  },
+  {
+    version: 26,
+    name: 'altar_thumbnail_data',
+    up: async (db) => {
+      await db.execute('ALTER TABLE altars ADD COLUMN thumbnail_data TEXT');
+    },
+  },
+  {
+    version: 27,
+    name: 'altar_background_overlay_color',
+    up: async (db) => {
+      await db.execute("ALTER TABLE altars ADD COLUMN background_overlay_color TEXT NOT NULL DEFAULT 'dark'");
+    },
+  },
+  {
+    version: 28,
+    name: 'altar_categories_sort_order',
+    up: async (db) => {
+      await db.execute('ALTER TABLE altar_categories ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0');
+      const rows = await db.select<{ id: string }[]>('SELECT id FROM altar_categories ORDER BY created_at ASC, name ASC');
+      for (let i = 0; i < rows.length; i++) {
+        await db.execute('UPDATE altar_categories SET sort_order=$1 WHERE id=$2', [i, rows[i].id]);
+      }
+    },
+  },
+  {
+    version: 29,
+    name: 'altar_icon_data',
+    up: async (db) => {
+      await db.execute('ALTER TABLE altars ADD COLUMN icon_data TEXT DEFAULT NULL');
+    },
+  },
+  {
+    // Guard migration: ensures all altar_placements columns from v3/v4 exist.
+    // Needed for DBs where v3 was recorded as applied but run against older code
+    // that didn't include all of these columns yet.
+    version: 30,
+    name: 'altar_placements_column_guard',
+    up: async (db) => {
+      const cols = await db.select<{ name: string }[]>('PRAGMA table_info(altar_placements)');
+      const has = new Set(cols.map(c => c.name));
+      if (!has.has('scale'))     await db.execute('ALTER TABLE altar_placements ADD COLUMN scale REAL NOT NULL DEFAULT 1');
+      if (!has.has('z_index'))   await db.execute('ALTER TABLE altar_placements ADD COLUMN z_index INTEGER NOT NULL DEFAULT 0');
+      if (!has.has('width'))     await db.execute('ALTER TABLE altar_placements ADD COLUMN width REAL NOT NULL DEFAULT 8');
+      if (!has.has('height'))    await db.execute('ALTER TABLE altar_placements ADD COLUMN height REAL NOT NULL DEFAULT 8');
+      if (!has.has('rotation'))  await db.execute('ALTER TABLE altar_placements ADD COLUMN rotation REAL NOT NULL DEFAULT 0');
+      if (!has.has('opacity'))   await db.execute('ALTER TABLE altar_placements ADD COLUMN opacity REAL NOT NULL DEFAULT 1');
+      if (!has.has('locked'))    await db.execute('ALTER TABLE altar_placements ADD COLUMN locked INTEGER NOT NULL DEFAULT 0');
+      if (!has.has('hidden'))    await db.execute('ALTER TABLE altar_placements ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+      if (!has.has('altar_id'))  await db.execute('ALTER TABLE altar_placements ADD COLUMN altar_id TEXT');
+    },
+  },
+  {
+    // Belt-and-suspenders follow-up to v30: uses try/catch per column instead of
+    // PRAGMA so it is immune to any result-format quirks in plugin-sql.
+    // Runs unconditionally on DBs that had v30 applied but columns still missing.
+    version: 31,
+    name: 'altar_placements_column_guard_v2',
+    up: async (db) => {
+      const tryAdd = async (sql: string) => {
+        try { await db.execute(sql); } catch { /* column already exists — ignore */ }
+      };
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN scale REAL NOT NULL DEFAULT 1');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN z_index INTEGER NOT NULL DEFAULT 0');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN width REAL NOT NULL DEFAULT 8');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN height REAL NOT NULL DEFAULT 8');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN rotation REAL NOT NULL DEFAULT 0');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN opacity REAL NOT NULL DEFAULT 1');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN locked INTEGER NOT NULL DEFAULT 0');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+      await tryAdd('ALTER TABLE altar_placements ADD COLUMN altar_id TEXT');
+    },
+  },
+];

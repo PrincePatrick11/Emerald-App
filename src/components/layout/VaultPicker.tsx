@@ -17,6 +17,7 @@ import { hideLoadingScreen, hideSplash, showLoadingScreen } from '../../lib/spla
 import { CreateRow, OpenVaultTile, VaultRow } from './PickerRows';
 import { RemoveVaultModal, VaultEditModal } from './VaultEditModal';
 import { DEFAULT_VAULT_LOOK, type VaultLook } from '../../lib/vaultSymbols';
+import LegacyVaultTiles from '../../legacyConverter/ui/LegacyVaultTiles';
 import {
   DB_FILE,
   NEW_VAULT_TARGET_ERROR_KEY,
@@ -461,6 +462,7 @@ export default function VaultPicker() {
                       />
                     </li>
                   ))}
+                  <LegacyVaultTiles disabled={busy} />
                   <li>
                     {editor.kind === 'create' ? (
                       <CreateRow
