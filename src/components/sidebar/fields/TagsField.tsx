@@ -22,7 +22,7 @@ function useTagCount(tags: string[], blockTags: readonly BlockTagChip[]): number
  */
 export default function TagsField({ tags, onChange, blockTags = [] }: {
   tags: string[];
-  onChange: (tags: string[]) => void;
+  onChange: (tags: string[], picked?: string) => void;
   blockTags?: readonly BlockTagChip[];
 }) {
   const { t } = useTranslation();

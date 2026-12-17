@@ -130,14 +130,16 @@ export interface LinkCategoryFilter {
 /**
  * The one rule for a stored filter: category IDs that are not in `known` (trashed, merged or
  * purged since, or from another vault) are ignored, and a filter left with no category and
- * without "uncategorized" is no filter at all (`undefined`).
+ * without "uncategorized" is no filter at all (`undefined`). An ID named twice (two
+ * categories merged into one) counts once.
  */
 export function normalizeLinkCategoryFilter(
   filter: LinkCategoryFilter | undefined,
   known?: ReadonlySet<string>,
 ): LinkCategoryFilter | undefined {
   if (!filter) return undefined;
-  const categoryIds = known ? filter.categoryIds.filter((id) => known.has(id)) : filter.categoryIds;
+  const unique = [...new Set(filter.categoryIds)];
+  const categoryIds = known ? unique.filter((id) => known.has(id)) : unique;
   return categoryIds.length > 0 || filter.includeUncategorized
     ? { categoryIds, includeUncategorized: filter.includeUncategorized }
     : undefined;

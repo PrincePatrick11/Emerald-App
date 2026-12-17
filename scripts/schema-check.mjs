@@ -138,7 +138,8 @@ writeFileSync(
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
    export { rebuildLinks, taskLinkStatements, linkSourcesOf } from '${root}/src/lib/linkDirectory';
-   export { clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, rewriteBlocksOfType, dropBlockTagStatements, placeholders } from '${root}/src/lib/blockStore';
+   export { clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, rewriteBlocksOfType, dropBlockTagStatements, placeholders } from '${root}/src/lib/blockStore';
+   export { recategorizeDefinitionRows } from '${root}/src/lib/blockDefinitionRows';
    export { withCopyValueUses } from '${root}/src/lib/blocks/definitions';
    export { BUILTIN_TEMPLATE_IDS } from '${root}/src/lib/blocks/templates';
    export { parseBlocks } from '${root}/src/lib/blocks/blockHtml';
@@ -186,7 +187,7 @@ const {
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, selectsWholeVault, allTypesIncluded, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
   rebuildLinks, taskLinkStatements, linkSourcesOf,
-  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
+  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, recategorizeDefinitionRows, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
   imageDetailsOf, importImageDetails,
 } = await import(pathToFileURL(bundlePath).href);
 
@@ -1509,6 +1510,41 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
         JSON.stringify(definitionFilter) === JSON.stringify(filterOf([herbals?.id, 'dreams'])), definitionFilter);
       db.close();
     }
+
+    // Two categories of one vault merged (#221): the filters that named the one that goes name the one that stays —
+    // in a copy in an entry and in a template, and in a custom block; a block whose filter does not name it is left alone, even with a label equal to the ID.
+    const db = await freshVault('category-merge-filter.db');
+    clearSavedBlocks();
+    await db.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-gone', 'Gone', '🍂', 90, 0), ('c-stays', 'Stays', '🌳', 91, 0)");
+    await db.execute(
+      "INSERT INTO block_definitions (id, name, icon, elements, display, sort_order, created_at, updated_at) VALUES ('def-filter', 'Pick', '🔗', $1, '{}', 0, $2, $2)",
+      [JSON.stringify([linkElement(['c-gone'])]), now],
+    );
+    const named = (id, ids, label) => `<section data-block="core.fields" data-block-id="${id}" data-block-config="${attr({
+      elements: [linkElement(ids), { id: 'tx', kind: 'shorttext', label }],
+    })}"></section>`;
+    await insertWithStack(db, 'entries', { id: 'merge-1', title: 'Merged', created_at: now, updated_at: now },
+      named('lf', ['c-gone', 'c-other'], 'x') + named('lo', ['c-other'], 'c-gone'));
+    await insertWithStack(db, 'templates', { id: 'tpl-merge', name: 'Merged', created_at: now, updated_at: now }, named('tf', ['c-gone'], 'x'));
+    const blockConfig = async (id) => JSON.parse((await db.select('SELECT config FROM blocks WHERE id = $1', [id]))[0]?.config ?? '{}');
+    const untouched = (await db.select("SELECT config, updated_at FROM blocks WHERE id = 'lo'"))[0];
+    const owners = await recategorizeBlocks(db, 'c-gone', 'c-stays');
+    const changedDefinitions = await recategorizeDefinitionRows(db, 'c-gone', 'c-stays');
+    const entryConfig = await blockConfig('lf');
+    check('category merge: a copy\'s link filter in an entry names the category that stays',
+      JSON.stringify(entryConfig.elements?.[0]?.linkCategories) === JSON.stringify(filterOf(['c-stays', 'c-other']))
+        && entryConfig.elements?.[1]?.label === 'x', JSON.stringify(entryConfig));
+    check('category merge: the copy in a template follows too, the owners named',
+      JSON.stringify((await blockConfig('tf')).elements?.[0]?.linkCategories) === JSON.stringify(filterOf(['c-stays']))
+        && owners.map((o) => `${o.kind}:${o.id}`).sort().join() === 'entry:merge-1,template:tpl-merge', owners);
+    const otherBlock = (await db.select("SELECT config, updated_at FROM blocks WHERE id = 'lo'"))[0];
+    check('category merge: a block whose filter does not name it is left alone', JSON.stringify(otherBlock) === JSON.stringify(untouched), otherBlock);
+    check('category merge: the custom block\'s link filter names the category that stays',
+      JSON.stringify((await definitionOf(db))[0]?.linkCategories) === JSON.stringify(filterOf(['c-stays'])) && changedDefinitions.join() === 'def-filter',
+      { changedDefinitions, elements: await definitionOf(db) });
+    check('category merge: nothing left to rewrite afterwards',
+      (await recategorizeBlocks(db, 'c-gone', 'c-stays')).length === 0 && (await recategorizeDefinitionRows(db, 'c-gone', 'c-stays')).length === 0);
+    db.close();
   }
 
   // ── A .emerald file of entries: the same rule for its categories, its custom blocks along ──

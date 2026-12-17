@@ -109,9 +109,9 @@ function definitionRefs(elements: readonly ElementDef[], kind: BlockRefKind): st
 }
 
 /**
- * The `elements` of a definition row from a foreign source with the
- * categories its elements name (`definitionCategoryRefs`) pointed at the ones
- * here (`category`; `undefined` keeps an ID) — only those IDs, in an
+ * The `elements` of a definition row with the categories its elements name
+ * (`definitionCategoryRefs`) pointed at others (`category`; `undefined` keeps an
+ * ID) — an import's at the ones here, a category merge's at the one that stays — only those IDs, in an
  * element's settings, as `remapBlock` does for a copy's config; its prefill
  * (`defaultValue`) is a value and stays. Unreadable input comes back unchanged.
  */

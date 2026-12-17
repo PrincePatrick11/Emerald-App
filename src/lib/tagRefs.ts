@@ -110,6 +110,21 @@ export async function unlinkTags(db: Database, ids: Iterable<string>): Promise<v
   if (statements.length) await db.batch(statements);
 }
 
+/**
+ * A tag list edited from `base` into `next`, as a change: what it added and
+ * what it removed, applied to `current` — the tags as they are by the time it
+ * is saved. A quick second edit made from a list that did not know the first
+ * one's change (a new tag still being created, a save still running) thus
+ * keeps that change instead of overwriting it. `picked` is added in any case:
+ * a tag fetched back from the trash was taken off the entry meanwhile, yet may
+ * still stand in `base`, so comparing the lists would not show it as added.
+ */
+export function tagListChange(base: readonly string[], next: readonly string[], picked?: string): (current: readonly string[]) => string[] {
+  const removed = new Set(base.filter((id) => !next.includes(id)));
+  const added = next.filter((id) => !base.includes(id) || id === picked);
+  return (current) => [...new Set([...current.filter((id) => !removed.has(id)), ...added])];
+}
+
 /** Does a name count as the same tag? Regardless of case and whitespace at the edges. */
 export function tagNameKey(name: string): string {
   return name.trim().toLowerCase();

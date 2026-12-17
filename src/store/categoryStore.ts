@@ -1,22 +1,28 @@
 /**
  * The one category list for entries and tasks (table `categories`).
  *
- * Import rule: this store may import the content stores, the view store
- * and `entryEdit` — after permanently deleting a category it also reassigns
- * its contents, the views' filters and the baselines of running edits in
- * memory; none of them imports back. All access goes
+ * Import rule: this store may import the content stores, the template and
+ * block definition stores, the view store and `entryEdit` — after permanently
+ * deleting a category it also reassigns its contents, the views' filters and
+ * the baselines of running edits in memory, and after a merge the blocks'
+ * settings that name it; none of them imports back. All access goes
  * through `getState()` at runtime.
  */
 import { create } from 'zustand';
 import { getDb } from '../lib/db';
 import { purgeCategory, reassignCategoryContent } from '../lib/schema';
+import { recategorizeBlocks, type BlockOwner } from '../lib/blockStore';
+import { recategorizeDefinitionRows } from '../lib/blockDefinitionRows';
+import { remapContentRefs } from '../lib/blocks/blockRemap';
 import { categoryKey } from '../lib/categories';
 import { generateId, nowIso } from '../lib/helpers';
 import { fromRow, type DbRow } from '../lib/row';
 import type { Category } from '../types';
 import { useEntryStore } from './entryStore';
-import { reassignBaselineCategories } from './entryEdit';
+import { reassignBaselineCategories, rewriteBaselineContent } from './entryEdit';
 import { useTaskStore } from './taskStore';
+import { useTemplateStore } from './templateStore';
+import { recategorizeDefinitionsInMemory } from './blockDefinitionStore';
 import { reassignViewCategoriesInMemory } from './viewStore';
 
 /** Error message from addCategory/updateCategory when the name is already taken. */
@@ -84,8 +90,29 @@ export function reassignCategoriesInMemory(ids: ReadonlySet<string>, to: string 
  */
 async function mergeCategory(db: Awaited<ReturnType<typeof getDb>>, from: string, to: string): Promise<void> {
   await reassignCategoryContent(db, from, to);
+  // Block settings that name it (a link field's filter), in copies and custom blocks, as each type reports them.
+  const owners = await recategorizeBlocks(db, from, to);
+  const definitions = await recategorizeDefinitionRows(db, from, to);
   await db.execute('DELETE FROM categories WHERE id=$1', [from]);
   reassignCategoriesInMemory(new Set([from]), to);
+  recategorizeInStores(owners, definitions, from, to);
+}
+
+/**
+ * What `recategorizeBlocks` and `recategorizeDefinitionRows` wrote, in memory — only the owners and
+ * definitions they name, the baselines of running edits of those entries included (what Cancel writes back).
+ */
+function recategorizeInStores(owners: readonly BlockOwner[], definitions: readonly string[], from: string, to: string): void {
+  if (owners.length) {
+    const rewrite = (content: string) => remapContentRefs(content, { categories: (id) => (id === from ? to : undefined) });
+    const ids = new Set(owners.map((o) => `${o.kind}:${o.id}`));
+    const patch = <T extends { id: string; content: string }>(kind: BlockOwner['kind'], items: T[]): T[] =>
+      items.map((item) => (ids.has(`${kind}:${item.id}`) && item.content ? { ...item, content: rewrite(item.content) } : item));
+    useEntryStore.setState((s) => ({ entries: patch('entry', s.entries) }));
+    useTemplateStore.setState((s) => ({ templates: patch('template', s.templates) }));
+    rewriteBaselineContent(new Set(owners.filter((o) => o.kind === 'entry').map((o) => o.id)), rewrite);
+  }
+  recategorizeDefinitionsInMemory(definitions, from, to);
 }
 
 export const useCategoryStore = create<CategoryState>((set, get) => ({

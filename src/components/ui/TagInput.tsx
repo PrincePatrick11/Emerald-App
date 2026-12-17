@@ -16,7 +16,9 @@ import { useOutsideClick } from '../../hooks/useOutsideClick';
 interface TagInputProps {
   /** Tag IDs. Those of tags in the trash stay invisibly in the list. */
   tags: string[];
-  onChange: (tags: string[]) => void;
+  /** `picked`: the tag just added, named on its own — a tag fetched back from the trash may still stand
+   *  in the stale list (it was taken off this entry meanwhile), so the list alone does not show it as new. */
+  onChange: (tags: string[], picked?: string) => void;
   readOnly?: boolean;
   /** Reading only: `row` makes the chips 24px tall, for the sidebar,
    *  where they stand in line with the list rows above them. */
@@ -127,7 +129,7 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
     const trimmed = name.trim();
     if (!trimmed) { setInput(''); return; }
     const pick = (id: string) => {
-      onChange([...new Set([...tags, id])]);
+      onChange([...new Set([...tags, id])], id);
       setInput('');
       setOpen(false);
     };

@@ -189,6 +189,8 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **Deleting a vault with its files no longer needs a database in its folder.** A vault created but never opened is deleted too; it fails only when the folder cannot be reached (gone, access refused) or is not a vault folder.
 - **A tag could vanish or come back while editing.** A tag added or removed in the properties window right as the entry autosaved could be undone by that save. Tags are now saved only by the properties window, so autosave and Done leave them alone.
 - **A tab on the task list took the name of the task opened in it.** A task opened from the left list or the global search shows its dialog above the Tasks list; the tab now stays titled "Tasks", also in Back and Forward. The opened task's row stays marked in the Tasks list and the left list while its dialog is open.
+- **A merged category no longer leaves link filters pointing nowhere.** When two categories are merged (restoring a trashed category whose name an active one took, or renaming one onto a trashed one's name), the category filter of link fields in your own building blocks, in their copies in entries and templates, and in the Trash now points at the surviving category; a filter naming both counts it once. An entry being edited keeps the change when you press Cancel.
+- **A new tag could be lost in the entry's properties window.** Creating a tag and removing another within a moment saved only the second change; tags changed in quick succession now all stay, also a tag fetched back from the Trash. Cancel still restores the tags from before the edit.
 
 ## [0.1.3.6] - 2026-08-12
 

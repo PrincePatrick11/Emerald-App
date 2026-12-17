@@ -66,6 +66,18 @@ export function reassignBaselineCategories(ids: ReadonlySet<string>, to: string 
 }
 
 /**
+ * The blocks of these entries were rewritten outside the edit (a category
+ * merge): their baselines' content follows through `rewrite`, or Cancel would
+ * write the old blocks back and the edit would count as changed.
+ */
+export function rewriteBaselineContent(entryIds: ReadonlySet<string>, rewrite: (content: string) => string): void {
+  for (const baseline of baselines.values()) {
+    const content = baseline.patch.content;
+    if (content && entryIds.has(baseline.id)) baseline.patch = { ...baseline.patch, content: rewrite(content) };
+  }
+}
+
+/**
  * The entries whose edit Cancel is discarding right now — after a
  * deletion also beyond that, until their next edit
  * begins: the views are only being torn down then. Whatever a view would

@@ -12,6 +12,7 @@ import CategoryIconCoverRows from '../fields/CategoryIconCoverRows';
 import { BlockPropertyRows, useEntryBlockSources } from '../fields/BlockSourced';
 import BlockSidebarArea, { BlockReadActions, useBlocksSectionShows } from '../../blocks/BlockSidebarArea';
 import type { PropertiesSectionDef } from '../../ui/PropertiesFrame';
+import { tagListChange } from '../../../lib/tagRefs';
 import type { Entry } from '../../../types';
 
 /**
@@ -96,10 +97,17 @@ function TagsPart() {
   const updateEntry = useEntryStore((s) => s.updateEntry);
   const { entry, isEditing } = useOpenEntry();
   if (!entry) return null;
-  return <TagsPartOf entry={entry} isEditing={isEditing} onChange={(tags) => updateEntry(entry.id, { tags })} />;
+  // Saved at once, one change after another: what this list adds and removes against the one it
+  // was made from, applied to the tags as every earlier save left them — a quick second change
+  // never overwrites a first one still being saved.
+  const onChange = (tags: string[], picked?: string) => {
+    const change = tagListChange(entry.tags ?? [], tags, picked);
+    void updateEntry(entry.id, (current) => ({ tags: change(current.tags ?? []) }));
+  };
+  return <TagsPartOf entry={entry} isEditing={isEditing} onChange={onChange} />;
 }
 
-function TagsPartOf({ entry, isEditing, onChange }: { entry: Entry; isEditing: boolean; onChange: (tags: string[]) => void }) {
+function TagsPartOf({ entry, isEditing, onChange }: { entry: Entry; isEditing: boolean; onChange: (tags: string[], picked?: string) => void }) {
   const { blockTags } = useEntryBlockSources(entry);
   return isEditing
     ? <TagsField tags={entry.tags ?? []} onChange={onChange} blockTags={blockTags} />

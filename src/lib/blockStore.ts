@@ -2,7 +2,7 @@ import type Database from './sqlite';
 import { blockSectionHtml, isPlainTextBlock, parseBlocks, serializeBlocks } from './blocks/blockHtml';
 import { blockRefs, blockTagsOf } from './blocks/blockRefs';
 import { fromBlockRow, toBlockRow, type StoredBlockRow } from './blocks/blockRows';
-import { remapBlock } from './blocks/blockRemap';
+import { remapBlock, type BlockRemap } from './blocks/blockRemap';
 import { blockReadState } from './blocks/blockTypes';
 import { isPositionKey, positionsFor } from './blocks/position';
 import { STORED_REF_KINDS } from './blocks/toolkit';
@@ -385,29 +385,52 @@ function forgetSaved(owners: Iterable<string>): void {
 }
 
 /**
- * One tag merging into another (`replaceTagId`): every block that gives
- * `from` gives `to` instead — its data rewritten by its type's own account of
- * its tags (`remapBlock`'s `tags`) and its references with it, keeping its
- * position and time. The owners' saved state is forgotten, so their next save
- * reads the rows again. Returns the owners whose blocks changed.
+ * The blocks `where` selects (bound `$1` = `from`) with `from` pointed at `to`
+ * by `remapBlock`, written back in place — position and time kept, references
+ * rebuilt — and only those that changed. A write outside the stores' save
+ * queue: the owners' saved state is forgotten, so their next save reads the
+ * rows again. Returns the owners whose blocks changed.
  */
-export async function retagBlocks(db: Database, from: string, to: string): Promise<BlockOwner[]> {
+async function remapStoredBlocks(db: Database, where: string, from: string, remap: BlockRemap): Promise<BlockOwner[]> {
   const rows = await db.select<(ReadRow & { entry_id: string | null; template_id: string | null; updated_at: string })[]>(
-    `SELECT ${ROW_COLUMNS}, entry_id, template_id, updated_at, '' AS owner FROM blocks
-      WHERE row_id IN (SELECT block_row FROM block_refs WHERE target_kind = 'tag' AND target = $1)`,
+    `SELECT ${ROW_COLUMNS}, entry_id, template_id, updated_at, '' AS owner FROM blocks WHERE ${where}`,
     [from],
   );
   const owners = new Map<string, BlockOwner>();
   const statements: Statement[] = [];
   for (const row of rows) {
+    const block = fromBlockRow(row);
+    const next = remapBlock(block, remap);
+    if (JSON.stringify(next.attrs) === JSON.stringify(block.attrs)) continue;
     const owner = ownerOfRow(row);
-    const block = remapBlock(fromBlockRow(row), { tags: (id) => (id === from ? to : undefined) });
-    statements.push(...blockStatements(owner, block, row.position, row.updated_at));
+    statements.push(...blockStatements(owner, next, row.position, row.updated_at));
     owners.set(ownerKey(owner), owner);
   }
   if (statements.length) await db.batch(statements);
   forgetSaved(owners.keys());
   return [...owners.values()];
+}
+
+const only = (from: string, to: string) => (id: string) => (id === from ? to : undefined);
+
+/**
+ * One tag merging into another (`replaceTagId`): every block that gives
+ * `from` gives `to` instead — its data rewritten by its type's own account of
+ * its tags (`remapBlock`'s `tags`), found through its stored references.
+ */
+export function retagBlocks(db: Database, from: string, to: string): Promise<BlockOwner[]> {
+  return remapStoredBlocks(db, "row_id IN (SELECT block_row FROM block_refs WHERE target_kind = 'tag' AND target = $1)", from, { tags: only(from, to) });
+}
+
+/**
+ * One category merging into another (`categoryStore`): every block whose
+ * settings name `from` names `to` instead — rewritten by its type's own account
+ * of the categories it names (`remapBlock`'s `categories`), so no block type is
+ * known here. Category references are not stored, so the rows whose config
+ * contains the ID at all are read and the type decides.
+ */
+export function recategorizeBlocks(db: Database, from: string, to: string): Promise<BlockOwner[]> {
+  return remapStoredBlocks(db, 'instr(config, $1) > 0', from, { categories: only(from, to) });
 }
 
 /**

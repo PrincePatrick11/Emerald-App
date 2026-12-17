@@ -17,7 +17,7 @@ import {
   insertDefinitionRow as insertDefinition, nextDefinitionSortOrder as nextSortOrder,
 } from '../lib/blockDefinitionRows';
 import {
-  DEFAULT_DEFINITION_DISPLAY, DEFAULT_DEFINITION_ICON, type BlockDefinition,
+  DEFAULT_DEFINITION_DISPLAY, DEFAULT_DEFINITION_ICON, remapDefinitionCategories, type BlockDefinition,
 } from '../lib/blocks/definitions';
 
 export type BlockDefinitionPatch = Partial<Pick<BlockDefinition, 'name' | 'icon' | 'elements' | 'display'>>;
@@ -115,3 +115,18 @@ export const useBlockDefinitionStore = create<BlockDefinitionState>((set, get) =
     await db.execute('DELETE FROM block_definitions WHERE id=$1', [id]);
   },
 }));
+
+/**
+ * A category merge rewrote these definitions' rows (`recategorizeDefinitionRows`):
+ * the loaded ones follow — `from` named as `to` wherever their elements' kinds report
+ * a category.
+ */
+export function recategorizeDefinitionsInMemory(ids: readonly string[], from: string, to: string): void {
+  if (!ids.length) return;
+  const changed = new Set(ids);
+  const category = (id: string) => (id === from ? to : undefined);
+  useBlockDefinitionStore.setState((s) => ({
+    definitions: s.definitions.map((d) => (changed.has(d.id)
+      ? { ...d, elements: remapDefinitionCategories(d.elements, category) as BlockDefinition['elements'] } : d)),
+  }));
+}

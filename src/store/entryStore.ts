@@ -46,7 +46,12 @@ interface EntryState {
    */
   createEntry: (opts?: { categoryId?: string | null; blank?: boolean; createdAt?: string; tagIds?: string[] }) => Promise<Entry>;
   duplicateEntry: (id: string) => Promise<Entry | undefined>;
-  updateEntry: (id: string, patch: Partial<Entry>, options?: WriteOptions) => Promise<void>;
+  /**
+   * `patch` as a function is read inside the write's turn, against the entry as
+   * every earlier write left it — for a change that must not overwrite another
+   * one queued before it (the sidebar's tags).
+   */
+  updateEntry: (id: string, patch: Partial<Entry> | ((entry: Entry) => Partial<Entry>), options?: WriteOptions) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   /**
    * Category and tags of many entries in one transaction — all or none.
@@ -295,9 +300,10 @@ export const useEntryStore = create<EntryState>((set, get) => ({
   },
 
   // serialized: see lib/serialize.ts. One key per entry.
-  updateEntry: (id, patch, { touch } = {}) => serialized(serialKey('entry', id), async () => {
+  updateEntry: (id, change, { touch } = {}) => serialized(serialKey('entry', id), async () => {
     const entry = get().getEntry(id);
     if (!entry) return;
+    let patch = typeof change === 'function' ? change(entry) : change;
     // Content that is not loaded yet is empty, not the saved one — whatever
     // sends it along cannot have read it. The editor only mounts
     // with content; this catches every other path.
