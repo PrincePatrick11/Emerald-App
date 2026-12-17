@@ -130,6 +130,7 @@
   },
   "sidebar": {
     "allEmpty": "No entries yet",
+    "yesterday": "Yesterday",
     "emptyHint": "New entries show up here",
     "noResultsFor": "No matches for “{{query}}”",
     "noResultsHint": "Try a different spelling",

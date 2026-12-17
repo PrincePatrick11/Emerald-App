@@ -41,10 +41,12 @@ export interface EntryRows {
   /** Category · date. */
   meta: (entry: Entry) => string;
   /**
-   * The narrow left list: the date — with the category only while the
+   * The tag window's row: the date — with the category only while the
    * blocks add nothing, so that both dates are seen whole (#173).
    */
   narrowMeta: (entry: Entry) => string;
+  /** The left list's second line starts with this: the category. */
+  listCategory: (entry: Entry) => string;
   /**
    * What the entry's blocks add to the info line (`ListInfoPart`), one node
    * per part, never cut: short as icon and short value (the long form as
@@ -60,10 +62,20 @@ export interface EntryRows {
   actions: (entry: Entry, startRename: () => void) => ContextMenuAction[];
 }
 
-/** A part of the info line in its short form: its icon (if it has one) and short value. */
+/** A value that starts with a glyph ("🌓 First quarter", "☉ Virgo"): the glyph is its symbol, the rest its text. */
+const GLYPH_FIRST = /^((?:\p{Extended_Pictographic}|\p{So})(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*)\s+(.+)$/su;
+
+/**
+ * A part of the info line in its short form: its symbol — the icon, or else the glyph
+ * the text starts with — and the text after it. The left list drops the text
+ * (`.entry-list-info-text`) when only the symbols fit; a part without any symbol is dropped with it.
+ */
 function ShortInfo({ part, text }: { part: ShownListInfoPart; text: string }) {
   const Icon = part.icon;
-  return <>{Icon && <Icon size={12} className="flex-shrink-0" aria-hidden />}{text}</>;
+  if (Icon) return <><Icon size={12} className="flex-shrink-0" aria-hidden /><span className="entry-list-info-text">{text}</span></>;
+  const glyph = GLYPH_FIRST.exec(text);
+  if (!glyph) return <>{text}</>;
+  return <><span className="entry-list-info-symbol">{glyph[1]}</span>{' '}<span className="entry-list-info-text">{glyph[2]}</span></>;
 }
 
 /**
@@ -105,6 +117,7 @@ export function useEntryRows({ viewId, dateField }: EntryRowOptions): EntryRows 
     meta,
     // #173: while the blocks add something, the date alone — so both dates fit.
     narrowMeta: (e) => (parts(e, 'short').length ? formatEntryDate(date(e)) : meta(e)),
+    listCategory: category,
     info: (e, form) => parts(e, form).map((part) => {
       // Words may be cut — a typed text, a link's name, a phrase ("🌖 Waning crescent"); values of a known width (dates, numbers) never are.
       const free = part.value.kind === 'text' || part.value.kind === 'link' || part.value.kind === 'phrase';

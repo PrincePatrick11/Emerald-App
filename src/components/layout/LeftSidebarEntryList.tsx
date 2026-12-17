@@ -29,7 +29,11 @@ import ViewGlyph from '../ui/ViewGlyph';
 import ContextMenu from '../ui/ContextMenu';
 import { viewMenuActions, viewMenuPlace, type ViewMenuPlace } from './viewMenu';
 import { useEntryRows } from '../../hooks/useEntryRows';
+import { useAgeDate } from '../../hooks/useAgeDate';
 import { useBlockSortLabel, useValueCatalog } from '../views/SectionValueRules';
+
+/** How many values of an entry's info line the narrow left list shows. */
+const LEFT_LIST_INFO_MAX = 2;
 
 /**
  * The left side area: one view at a time — a view's entries (the start view
@@ -194,6 +198,7 @@ function AllList({ savedView }: { savedView: View }) {
   const sortedEntries = useViewEntries(byValue ? savedView.id : undefined);
   const entryConfig = useEntriesConfig(byValue ? sortedEntries : storeEntries, savedView.id);
   const tasks = useTasksConfig();
+  const ageDate = useAgeDate();
 
   const sortKeys = {
     date: (r: AllRow) => r.sortDate,
@@ -213,9 +218,10 @@ function AllList({ savedView }: { savedView: View }) {
       getId={(r) => r.id}
       getTitle={(r) => r.src.cfg.getTitle(r.item)}
       getEditTitle={(r) => (r.src.cfg.getEditTitle ?? r.src.cfg.getTitle)(r.item)}
-      // Reuse the list's own subtitle so an entry never shows one date here and
-      // another there; the task label is what "All" adds on top.
-      getDateStr={(r) => [r.src.kindLabel(r.item), r.src.cfg.getDateStr?.(r.item)].filter(Boolean).join(' · ')}
+      // The date the view sorts by, the same for entries and tasks; the second
+      // line is the list's own subtitle, the task label is what "All" adds on top.
+      getDate={(r) => ageDate(r.sortDate)}
+      getSubtitle={(r) => [r.src.kindLabel(r.item), r.src.cfg.getSubtitle?.(r.item)].filter(Boolean).join(' · ')}
       getInfo={(r) => r.src.cfg.getInfo?.(r.item)}
       getIcon={(r) => r.src.cfg.getIcon?.(r.item)}
       isActive={(r) => r.src.cfg.isActive?.(r.item) ?? false}
@@ -241,6 +247,7 @@ function useEntriesConfig(entries: readonly Entry[], viewId: string): EntryListT
   const sort = viewSort(useViewStore((s) => { const d = viewOrStart(s.savedViews, viewId); return d && mainSection(d); }));
   const dateField = viewDateField({ sort });
   const rows = useEntryRows({ viewId, dateField });
+  const ageDate = useAgeDate();
 
   return {
     // In the view's own order: the same list as in the main area.
@@ -248,9 +255,11 @@ function useEntriesConfig(entries: readonly Entry[], viewId: string): EntryListT
     getId: (e) => e.id,
     getTitle: rows.title,
     getEditTitle: rows.editTitle,
-    // Narrow: always the short info line — icon and short value after the date.
-    getDateStr: rows.narrowMeta,
-    getInfo: (e) => rows.info(e, 'short'),
+    // The date the view sorts by, at the right of the title; the second line is
+    // the category, then the short info line — the first two values only (views show them all).
+    getDate: (e) => ageDate(rows.date(e)),
+    getSubtitle: rows.listCategory,
+    getInfo: (e) => rows.info(e, 'short').slice(0, LEFT_LIST_INFO_MAX),
     getIcon: (e) => {
       const icon = rows.icon(e);
       return isImageIcon(icon)
@@ -293,20 +302,22 @@ function useTasksConfig(): EntryListTabProps<Task> {
   const taskDragItem = (task: Task) =>
     setDragItem({ id: task.id, targetKind: 'task', label: displayTitle(t, 'task', task.title), category: lookupCategory(catById, task.category_id)?.emoji });
 
+  const ageDate = useAgeDate();
+
   const categoryNameOf = (task: (typeof tasks)[number]) => lookupCategory(catById, task.category_id)?.name ?? '';
 
   const sorted = tasks.slice().sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
   // The checkbox needs to be clickable independently of the title, so the row
   // content is custom — search bar, empty-state and the context menu
-  // popup itself still come from EntryListTab. getIcon/getDateStr/onOpen go
+  // popup itself still come from EntryListTab. getIcon/getSubtitle/onOpen go
   // unused behind renderRow here, but let the "All" tab render tasks plainly.
   return {
     items: sorted,
     getId: (task) => task.id,
     getTitle: (task) => displayTitle(t, 'task', task.title),
     getEditTitle: (task) => task.title,
-    getDateStr: categoryNameOf,
+    getSubtitle: categoryNameOf,
     getIcon: (task) => (task.completed
       ? <CheckSquare size={14} className="flex-shrink-0 text-subtle" />
       : <Square size={14} className="flex-shrink-0 text-subtle" />),
@@ -335,7 +346,7 @@ function useTasksConfig(): EntryListTabProps<Task> {
                 onKeyDown={(e) => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') cancelRename(); }}
                 className="w-full bg-transparent text-sm text-soft outline-none selectable truncate"
               />
-              {categoryName && <div className="entry-list-date text-xs">{categoryName}</div>}
+              {categoryName && <div className="entry-list-sub text-xs">{categoryName}</div>}
             </div>
           </div>
         );
@@ -365,8 +376,11 @@ function useTasksConfig(): EntryListTabProps<Task> {
             onClick={() => openTask(task.id)}
             className="flex-1 min-w-0 text-left cursor-grab active:cursor-grabbing"
           >
-            <div className={`entry-list-title truncate ${task.completed ? 'line-through text-subtle' : ''}`}>{displayTitle(t, 'task', task.title)}</div>
-            {categoryName && <div className="entry-list-date text-xs">{categoryName}</div>}
+            <div className="flex items-baseline gap-2">
+              <div className={`entry-list-title truncate flex-1 min-w-0 ${task.completed ? 'line-through text-subtle' : ''}`}>{displayTitle(t, 'task', task.title)}</div>
+              <span className="entry-list-when text-xs">{ageDate(task.updated_at)}</span>
+            </div>
+            {categoryName && <div className="entry-list-sub text-xs truncate">{categoryName}</div>}
           </button>
         </div>
       );

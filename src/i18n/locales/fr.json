@@ -130,6 +130,7 @@
   },
   "sidebar": {
     "allEmpty": "Aucune entrée pour le moment",
+    "yesterday": "Hier",
     "emptyHint": "Les nouvelles entrées apparaissent ici",
     "noResultsFor": "Aucune correspondance pour « {{query}} »",
     "noResultsHint": "Essayez une autre orthographe",

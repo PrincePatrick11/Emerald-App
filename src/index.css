@@ -685,7 +685,7 @@
     font-weight: 500;
   }
 
-  .entry-list-date {
+  .entry-list-sub {
     line-height: 16px;
     color: var(--text-subtle);
   }
@@ -724,9 +724,21 @@
     text-overflow: ellipsis;
   }
 
-  /* Next to a free part the date does not shrink at all: even the fraction of a pixel a weighted shrink leaves it would cut its last digit. */
-  .entry-list-date > .truncate:has(+ .entry-list-info--free) {
+  /* The second line of a left-list row (`EntrySubLine`): the category, then the values of the blocks. No value is ever cut in itself — the line steps down as a whole (all with text, all as symbols, "…"), so the parts neither shrink nor cut. Overrides `--free` (a view's rule) inside the left list. */
+  .entry-list-sub > .entry-list-info {
+    display: inline-flex;
     flex-shrink: 0;
+    overflow: visible;
+  }
+  .entry-list-sub--symbols .entry-list-info-text { display: none; }
+  .entry-list-sub > .entry-list-info.entry-list-info--off { display: none; }
+
+  /* The date at the right of a row's title: the same place in every row, never cut — the title gives way. */
+  .entry-list-when {
+    flex-shrink: 0;
+    white-space: nowrap;
+    line-height: 18px;
+    color: var(--text-subtle);
   }
 
   /* Next to the rail, the list on the left needs little margin of its own — the rail

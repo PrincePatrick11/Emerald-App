@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
@@ -28,8 +28,11 @@ export interface EntryListTabProps<T> {
   getTitle: (item: T) => string;
   /** What renaming starts with: the saved title, without "Untitled…". If absent, `getTitle`. */
   getEditTitle?: (item: T) => string;
-  getDateStr?: (item: T) => string | null | undefined;
-  /** Short additions at the end of the date line (icon and value) — they keep their width, the date line gives way. */
+  /** The date at the right of the title, the same place in every row. */
+  getDate?: (item: T) => string | null | undefined;
+  /** What the second line starts with (the category). */
+  getSubtitle?: (item: T) => string | null | undefined;
+  /** The values of the blocks after the subtitle (symbol and short value): shown whole, or all as symbols, or "…" — never cut one by one. */
   getInfo?: (item: T) => ReactNode;
   getIcon?: (item: T) => ReactNode;
   isActive?: (item: T) => boolean;
@@ -57,8 +60,92 @@ function setScrollbarShown(nav: HTMLElement, shown: boolean) {
   nav.style.overflowY = '';
 }
 
+/**
+ * The second line of a row: the subtitle (the category), then the values of
+ * the blocks. The values step down as a whole, never one by one: first all with
+ * their text, then, when that does not fit, all as their symbols alone
+ * (`--symbols`), then as many symbols as fit whole and a "…". Only when even
+ * the subtitle does not fit does it give way. It looks after every render and
+ * may step one level down per pass; a width or text change starts over at the
+ * full text. In the last step the parts that do not fit are hidden by a class
+ * the effect owns (`entry-list-info--off`) — cleared at the start of every pass.
+ * The contract with `ShortInfo` (`useEntryRows`): `.entry-list-info` per part,
+ * `.entry-list-info-text` for the droppable text, the leading `svg` or
+ * `.entry-list-info-symbol` as its symbol.
+ */
+function EntrySubLine({ subtitle, info }: { subtitle: string | null | undefined; info: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const dotsRef = useRef<HTMLSpanElement>(null);
+  const [mode, setMode] = useState<'full' | 'symbols' | 'dots'>('full');
+  // Only there to render again: `setMode('full')` alone does nothing when the mode already is.
+  const [, setWidthChanges] = useState(0);
+  const shown = useRef<string | null>(null);
+  // What the parts and the subtitle take as symbols, measured in that step, for the last one.
+  const measured = useRef<{ parts: number[]; subtitle: number } | null>(null);
+  const hasInfo = Array.isArray(info) && info.length > 0;
+
+  // Back to the full text whenever the width changes; the render this causes lets the layout effect below look again.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => { setMode('full'); setWidthChanges((n) => n + 1); });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const parts = [...el.querySelectorAll<HTMLElement>('.entry-list-info')];
+    parts.forEach((part) => part.classList.remove('entry-list-info--off'));
+    const text = [...el.children].filter((c) => !c.hasAttribute('aria-hidden')).map((c) => c.textContent).join('|');
+    if (text !== shown.current) {
+      shown.current = text;
+      if (mode !== 'full') { setMode('full'); return; }
+    }
+    if (!hasInfo) return;
+    const hasSymbol = (part: HTMLElement) => !!part.querySelector('svg, .entry-list-info-symbol');
+    // By the edges, not `scrollWidth`: that rounds, and a tenth of a pixel is enough to cut a text.
+    const overflows = () => {
+      const last = [...el.children].reverse().find((c) => (c as HTMLElement).offsetParent !== null);
+      return !!last && last.getBoundingClientRect().right > el.getBoundingClientRect().right + 0.01;
+    };
+    if (mode === 'full') {
+      if (overflows()) setMode('symbols');
+    } else if (mode === 'symbols') {
+      // A part without a symbol has nothing to show in this step.
+      parts.filter((part) => !hasSymbol(part)).forEach((part) => part.classList.add('entry-list-info--off'));
+      if (overflows()) {
+        const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+        const sub = el.firstElementChild?.classList.contains('entry-list-info') ? 0 : (el.firstElementChild?.getBoundingClientRect().width ?? 0) + gap;
+        measured.current = { parts: parts.map((part) => part.getBoundingClientRect().width), subtitle: sub };
+        setMode('dots');
+      }
+    } else {
+      // The subtitle's width carries its gap, each part pays its own, and so does the "…".
+      const m = measured.current;
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const dots = (dotsRef.current?.getBoundingClientRect().width ?? 0) + gap;
+      let room = el.clientWidth - (m?.subtitle ?? 0) - dots;
+      parts.forEach((part, i) => {
+        const w = (m?.parts[i] ?? Infinity) + gap;
+        if (hasSymbol(part) && w <= room) room -= w;
+        else part.classList.add('entry-list-info--off');
+      });
+    }
+  });
+
+  return (
+    <div ref={ref} className={`entry-list-sub text-xs flex items-center gap-2 min-w-0 overflow-hidden${mode === 'full' ? '' : ' entry-list-sub--symbols'}`}>
+      {subtitle && <span className={hasInfo && mode !== 'dots' ? 'shrink-0' : 'truncate'}>{subtitle}</span>}
+      {info}
+      {mode === 'dots' && <span ref={dotsRef} aria-hidden className="shrink-0">…</span>}
+    </div>
+  );
+}
+
 export default function EntryListTab<T>({
-  items, getId, getTitle, getEditTitle = getTitle, getDateStr, getInfo, getIcon, isActive, onOpen, onOpenNewTab, onDragStart,
+  items, getId, getTitle, getEditTitle = getTitle, getDate, getSubtitle, getInfo, getIcon, isActive, onOpen, onOpenNewTab, onDragStart,
   onRename, contextMenuActions, emptyMessage, renderRow,
 }: EntryListTabProps<T>) {
   const { t } = useTranslation();
@@ -213,14 +300,10 @@ export default function EntryListTab<T>({
               }
 
               const title = getTitle(item);
-              const dateStr = getDateStr?.(item);
+              const date = getDate?.(item);
+              const subtitle = getSubtitle?.(item);
               const info = getInfo?.(item);
-              const dateLine = (dateStr || info) && (
-                <div className="entry-list-date text-xs flex items-center gap-2 min-w-0">
-                  {dateStr && <span className="truncate">{dateStr}</span>}
-                  {info}
-                </div>
-              );
+              const subLine = (subtitle || (Array.isArray(info) && info.length > 0)) && <EntrySubLine subtitle={subtitle} info={info} />;
               const icon = getIcon?.(item);
               const active = isActive?.(item) ?? false;
               const dragHandler = onDragStart;
@@ -238,7 +321,7 @@ export default function EntryListTab<T>({
                         onKeyDown={(e) => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setRenamingId(null); }}
                         className="w-full bg-transparent text-sm text-soft outline-none selectable truncate"
                       />
-                      {dateLine}
+                      {subLine}
                     </div>
                   </div>
                 );
@@ -267,8 +350,11 @@ export default function EntryListTab<T>({
                 >
                   {icon}
                   <div className="flex-1 min-w-0">
-                    <div className="entry-list-title truncate">{title}</div>
-                    {dateLine}
+                    <div className="flex items-baseline gap-2">
+                      <div className="entry-list-title truncate flex-1 min-w-0">{title}</div>
+                      {date && <span className="entry-list-when text-xs">{date}</span>}
+                    </div>
+                    {subLine}
                   </div>
                 </button>
               );

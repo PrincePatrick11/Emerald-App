@@ -129,6 +129,33 @@ export function formatEntryDate(date: string | Date): string {
   return format(new Date(date), 'PP', { locale: activeLocale });
 }
 
+/**
+ * The date as numbers with a two-digit year: the chosen date format
+ * ("17.12.26", "12/17/26", "26-12-17") or else the app language's usual short form.
+ */
+function formatDateNumeric(d: Date): string {
+  if (dateOptions.dateFormat !== 'language') {
+    return format(d, DATE_PATTERNS[dateOptions.dateFormat].full.replace('yyyy', 'yy'), { locale: activeLocale });
+  }
+  return new Intl.DateTimeFormat(activeLocale.code ?? 'en-US', { day: '2-digit', month: '2-digit', year: '2-digit' }).format(d);
+}
+
+/**
+ * The date of the narrow left list, by age as in a notes app: today the time,
+ * yesterday its word (`yesterday`, translated by the caller), within the last
+ * week the short weekday, older (and any later day) the short numeric date. `now` is passed in to keep it
+ * testable.
+ */
+export function formatEntryDateByAge(date: string | Date, now: Date, yesterday: string): string {
+  const d = new Date(date);
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
+  if (days === 0) return formatTimeOfDay(d);
+  if (days === 1) return yesterday;
+  if (days > 1 && days < 7) return formatWeekday(d.getDay() as Weekday, 'short');
+  return formatDateNumeric(d);
+}
+
 /** Long date ('PPP', enUS: "August 26th, 2026") — the basis of `formatIsoDateLong`, the date atop an entry in PDF and HTML. */
 export function formatEntryDateLong(date: string | Date): string {
   return format(new Date(date), 'PPP', { locale: activeLocale });

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { de } from 'date-fns/locale/de';
 import { enUS } from 'date-fns/locale/en-US';
 import {
-  LANGUAGE_DATE_OPTIONS, formatDateTime, formatEntryDate, formatIsoDate, formatIsoDateShort, formatTimeOfDay, parseTimeOfDay, setDateLocale, setDateOptions,
+  LANGUAGE_DATE_OPTIONS, formatDateTime, formatEntryDate, formatEntryDateByAge, formatIsoDate, formatIsoDateShort, formatTimeOfDay, parseTimeOfDay, setDateLocale, setDateOptions,
   weekdaysInLocaleOrder, type DateOptions,
 } from './formatDate';
 import { currentDueFrame } from './tasks';
@@ -97,5 +97,25 @@ describe('dates, times and weeks by language or by choice', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the left list\'s date by age', () => {
+  const now = new Date(2026, 11, 17, 15, 0);
+  const at = (days: number, h = 9, m = 5) => new Date(2026, 11, 17 - days, h, m);
+
+  it('writes today as the time, yesterday as its word, the week as the weekday, older as numbers', () => {
+    setDateLocale(enUS);
+    expect(formatEntryDateByAge(at(0), now, 'Yesterday')).toBe('9:05 AM');
+    expect(formatEntryDateByAge(at(1, 23, 30), now, 'Yesterday')).toBe('Yesterday');
+    expect(formatEntryDateByAge(at(3), now, 'Yesterday')).toBe('Mo');
+    expect(formatEntryDateByAge(at(6), now, 'Yesterday')).toBe('Fr');
+    expect(formatEntryDateByAge(at(7), now, 'Yesterday')).toBe('12/10/26');
+  });
+
+  it('follows the chosen date format, and shows a later day as a date', () => {
+    with_({ dateFormat: 'ymd-dash' });
+    expect(formatEntryDateByAge(at(10), now, 'Yesterday')).toBe('26-12-07');
+    expect(formatEntryDateByAge(at(-2), now, 'Yesterday')).toBe('26-12-19');
   });
 });

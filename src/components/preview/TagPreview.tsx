@@ -50,8 +50,8 @@ export default function TagPreview({ id, onClose }: { id: string; onClose: () =>
   const tagged = useEntriesByTag().get(id) ?? [];
   const rows = useEntryRows({ dateField: TAG_ENTRY_DATE });
   // Beside the properties column the rows are narrower than in a list of
-  // their own: as in the left list, the blocks' info in its short form, and
-  // the date alone before it while the blocks add something (`narrowMeta`).
+  // their own: the blocks' info in its short form, and the date alone before
+  // it while the blocks add something (`narrowMeta`).
   const narrowRows = useMemo(() => ({ ...rows, meta: rows.narrowMeta }), [rows]);
   const { render: renderEntry, menu: entryMenu } = useEntryItems(narrowRows, entries, 'short');
   const allTasks = useTaskStore((s) => s.tasks);
