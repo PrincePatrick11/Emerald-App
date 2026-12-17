@@ -1,4 +1,4 @@
-import { Fragment, useState, useRef } from 'react';
+import { Fragment, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
@@ -74,6 +74,18 @@ export default function Dropdown<T extends string>({
     ...anchoredStyle(anchor, { needed: tall ? TALL_MENU_MAX_HEIGHT : MENU_MAX_HEIGHT, align }).style,
     minWidth: anchor.width,
   }), { deps: [align, tall] });
+
+  // A menu on `body` stays where it opened while its row scrolls away: close it. Scroll events
+  // do not bubble, hence the capture phase; the menu's own scrolling (a long list) is no reason.
+  useEffect(() => {
+    if (!open || !portal) return;
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    window.addEventListener('scroll', onScroll, true);
+    return () => window.removeEventListener('scroll', onScroll, true);
+  }, [open, portal]);
 
   const toggle = () => setOpen((o) => !o);
 

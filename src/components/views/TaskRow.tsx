@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flag, Link2, Plus } from 'lucide-react';
 import { useTaskStore, useOpenTaskStore } from '../../store/taskStore';
@@ -77,6 +78,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
   const tags = visibleTags(task.tags, tagMap);
   const token = ctx.addingSubtask?.token ?? 0;
   const linkItems = linkItemsByKey(useLinkItems());
+  const controlsRef = useRef<HTMLDivElement>(null);
   const chips = [
     ...tags.map((tag) => tagLineChip(tag, true)),
     ...taskLinks.map((link) => linkLineChip(taskLinkTarget(link, t('properties.linkGone')), linkItems, t)),
@@ -130,8 +132,9 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
         )}
 
         {/* The everyday controls on hover: subtask, link. Appearing,
-            they take room from the tags and links (+N), never from the title. */}
-        <div className="row-hover-controls items-center gap-1.5 flex-shrink-0">
+            they take room from the tags and links (+N), then from the title (which gets
+            shorter) — never from the category chip. */}
+        <div ref={controlsRef} className="row-hover-controls items-center gap-1.5 flex-shrink-0">
           <button type="button" className={ROW_CHIP_ICON_BUTTON_CLASS} onClick={() => ctx.startAddingSubtask(task)} title={t('tasks.addSubtask')} aria-label={t('tasks.addSubtask')}>
             <Plus size={12} />
           </button>
@@ -144,7 +147,7 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
 
         {/* Always shown, after the due date — the hover buttons and the date stand to its left, so it never moves.
             In a tight row it gives way after the tags and links ("+N"), before the title. */}
-        <GiveWaySlot>
+        <GiveWaySlot comesAndGoes={controlsRef}>
           <CategorySelect
             categories={categories}
             value={task.category_id}
