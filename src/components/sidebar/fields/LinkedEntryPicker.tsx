@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
+import { keepRowInView, stepRow } from '../../../lib/menuKeys';
+import { anchoredStyle, UNPLACED_MENU_STYLE, useMenuPosition } from '../../../lib/menuPlacement';
 import { OP_PROP_SELECT_CLASSES } from '../../../lib/styleClasses';
 import { isImageIcon, isImeComposing } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
@@ -121,37 +123,17 @@ export default function LinkedEntryPicker<T>({
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [menuPos, setMenuPos] = useState<CSSProperties | null>(null);
 
   // menuRef as well: in the portal the menu is not a descendant of the wrapper.
   // Escape in the capture phase: it closes the menu only, not a surrounding `Modal` (the task dialog).
   useOutsideClick(open, () => setOpen(false), { refs: [wrapRef, menuRef], escape: 'capture' });
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      if (!wrapRef.current) return;
-      const r = wrapRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - r.bottom;
-      const openUp = spaceBelow < MENU_MAX_HEIGHT && r.top > spaceBelow;
-      setMenuPos({
-        position: 'fixed',
-        zIndex: 9999,
-        width: r.width,
-        left: r.left,
-        ...(openUp ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      });
-    };
-    place();
-    // `capture: true` so that scrolling of the properties window counts too;
-    // a fixed-position menu otherwise does not move along with its anchor.
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [open, query, results.length]);
+  // Under the field (above it when short on room), as wide as it, following
+  // the properties window while it scrolls — a fixed menu would not move along.
+  const menuPos = useMenuPosition(open, wrapRef, menuRef, (anchor) => ({
+    ...anchoredStyle(anchor, { needed: MENU_MAX_HEIGHT }).style,
+    width: anchor.width,
+  }), { follow: 'track-all', deps: [query, results.length] });
 
   // The row Enter picks, as `useListKeys` does for the `[[` list: the arrows
   // move it (wrapping at the ends). Reset on the query, not on `results`: the hits
@@ -160,16 +142,9 @@ export default function LinkedEntryPicker<T>({
   const [activeIndex, setActiveIndex] = useState(0);
   useEffect(() => setActiveIndex(0), [query]);
   const current = Math.min(activeIndex, Math.max(results.length - 1, 0));
-  // Keep the row in view within the menu only; `scrollIntoView` would also
-  // move the sidebar and the page behind it.
+  // Keep the row in view within the menu only.
   useEffect(() => {
-    const menu = menuRef.current;
-    const row = menu?.children[current] as HTMLElement | undefined;
-    if (!menu || !row) return;
-    if (row.offsetTop < menu.scrollTop) menu.scrollTop = row.offsetTop;
-    else if (row.offsetTop + row.offsetHeight > menu.scrollTop + menu.clientHeight) {
-      menu.scrollTop = row.offsetTop + row.offsetHeight - menu.clientHeight;
-    }
+    keepRowInView(menuRef.current, menuRef.current?.children[current] as HTMLElement | undefined);
   }, [current]);
 
   // Closing AND clearing belong together; previously each field did this itself.
@@ -183,11 +158,10 @@ export default function LinkedEntryPicker<T>({
     // Enter while an IME is composing confirms the composition, not a hit.
     if (isImeComposing(e)) return;
     if (results.length === 0) return;
-    const count = results.length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) { setOpen(true); return; }
-      setActiveIndex(e.key === 'ArrowDown' ? (current + 1) % count : (current + count - 1) % count);
+      setActiveIndex(stepRow(e.key, current, results.length) ?? current);
     } else if (e.key === 'Enter' && open) {
       e.preventDefault();
       const item = results[current];
@@ -212,7 +186,7 @@ export default function LinkedEntryPicker<T>({
           <div
             ref={menuRef}
             className="linked-entry-menu border border-edge rounded-lg shadow-menu py-1 max-h-40 overflow-y-auto"
-            style={menuPos ?? { position: 'fixed', visibility: 'hidden' }}
+            style={menuPos ?? UNPLACED_MENU_STYLE}
           >
             {results.length === 0 ? (
               <p className="text-xs text-subtle px-3 py-2">{t('search.noResultsShort')}</p>

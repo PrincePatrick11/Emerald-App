@@ -154,6 +154,7 @@ src/
 │   ├── menuActions.ts, platform.ts, updates.ts, splash.ts
 │   ├── formatDate.ts, sortItems.ts, groupBy.ts, viewMode.ts
 │   ├── helpers.ts, stamp.ts, reveal.ts, motion.ts, styleClasses.ts
+│   ├── menuPlacement.ts, menuKeys.ts   where a menu appears; the keys inside it
 │   └── emojiSearch.ts, emojiSearchData/   emoji picker sets and search data
 ├── fonts.css           generated @font-face rules (`npm run fonts`)
 ├── index.css           Tailwind layers and app styles

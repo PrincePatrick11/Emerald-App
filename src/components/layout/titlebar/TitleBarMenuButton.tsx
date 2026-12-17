@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
+import { claimMenuOpenKey } from '../../../lib/menuKeys';
 import RailButton from '../../ui/RailButton';
 import MenuDropdown, { type MenuNode } from './MenuDropdown';
 
@@ -36,7 +37,7 @@ export default function TitleBarMenuButton({ label, icon, nodes }: Props) {
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => { setFocusPanelOnOpen(false); setOpen(!open); }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); setFocusPanelOnOpen(true); setOpen(true); }
+          if (claimMenuOpenKey(e)) { setFocusPanelOnOpen(true); setOpen(true); }
         }}
       >
         {icon}

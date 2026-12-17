@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpDown, ChevronDown, Filter, PanelsTopLeft, Plus } from 'lucide-react';
 import Button from './Button';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
-import { moveMenuFocus } from '../../lib/menuKeys';
+import { claimMenuOpenKey, moveMenuFocus } from '../../lib/menuKeys';
+import { anchoredStyle, MENU_GAP, UNPLACED_MENU_STYLE, useMenuPosition } from '../../lib/menuPlacement';
 import { ListSearchField } from './ListToolbar';
 import { DATE_CALENDAR_SELECTOR } from './DateField';
 import type { ListExtraAction, ListPrimaryAction } from './ListPage';
@@ -13,7 +14,7 @@ import type { ListExtraAction, ListPrimaryAction } from './ListPage';
 const MENU_WIDTH = 264;
 /** A filter menu with conditions on block values: room for a condition's row at its full width, and in a group nearly so. */
 const MENU_WIDTH_ROOMY = 540;
-const MENU_GAP = 4;
+/** The least room kept to the window's edge. */
 const EDGE = 8;
 /** Less room than this below the button opens the menu above it, if there is more there. */
 const MIN_ROOM_BELOW = 240;
@@ -43,7 +44,6 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, roomy
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [style, setStyle] = useState<CSSProperties | null>(null);
   // Opened by ArrowDown: the first row takes the focus once the menu is placed.
   const [focusFirst, setFocusFirst] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -64,37 +64,29 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, roomy
       setOpen(false);
       buttonRef.current?.focus();
     };
-    // Placed once when it opens: a resized window or area would leave it behind.
-    const onResize = () => setOpen(false);
     document.addEventListener('keydown', onKey, true);
-    window.addEventListener('resize', onResize);
-    return () => {
-      document.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('resize', onResize);
-    };
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [open]);
 
   // Under the button, kept inside the window; above it only for a head low in
   // the window (the bottom area of a split), where below would leave a sliver.
-  useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return;
-    const box = buttonRef.current.getBoundingClientRect();
+  // Placed once when it opens: a resized window or area closes it, as it would
+  // be left behind.
+  const style = useMenuPosition(open, buttonRef, menuRef, (box) => {
     // Never wider than the window: in a narrow one the rows shrink instead.
     const width = wide ? undefined : Math.min(roomy ? MENU_WIDTH_ROOMY : MENU_WIDTH, window.innerWidth - 2 * EDGE);
     // Flush with the button's left edge; where that would run out of the window, with its right edge.
-    const fits = width === undefined || box.left + width <= window.innerWidth - EDGE;
-    const left = Math.max(EDGE, fits ? box.left : box.right - (width ?? box.width));
-    const below = window.innerHeight - box.bottom - MENU_GAP - EDGE;
-    const above = box.top - MENU_GAP - EDGE;
-    const upwards = below < MIN_ROOM_BELOW && above > below;
-    setStyle({
-      position: 'fixed',
-      ...(upwards ? { bottom: window.innerHeight - box.top + MENU_GAP } : { top: box.bottom + MENU_GAP }),
-      ...(width === undefined ? { left: box.left, minWidth: Math.max(box.width, 200) } : { left, width }),
-      maxHeight: upwards ? above : below,
-      zIndex: 9999,
+    const { style: placed, room } = anchoredStyle(box, {
+      needed: MIN_ROOM_BELOW,
+      reserve: MENU_GAP + EDGE,
+      ...(width !== undefined && { width, edge: EDGE, overflow: 'flip' as const }),
     });
-  }, [open, wide, roomy]);
+    return {
+      ...placed,
+      ...(width === undefined ? { minWidth: Math.max(box.width, 200) } : { width }),
+      maxHeight: room,
+    };
+  }, { follow: { close }, deps: [wide, roomy] });
 
   useLayoutEffect(() => {
     if (!open || !style || !focusFirst) return;
@@ -116,8 +108,7 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, roomy
         aria-label={badge ? `${label} (${badge})` : label}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={(event) => {
-          if (event.key !== 'ArrowDown') return;
-          event.preventDefault();
+          if (!claimMenuOpenKey(event)) return;
           setFocusFirst(true);
           setOpen(true);
         }}
@@ -133,7 +124,7 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, roomy
           role="menu"
           aria-label={label}
           className="menu-surface view-header-menu"
-          style={style ?? { position: 'fixed', visibility: 'hidden' }}
+          style={style ?? UNPLACED_MENU_STYLE}
           // Up/Down/Home/End move between the enabled rows, as in every menu of the app.
           onKeyDown={(event) => moveMenuFocus(
             event,

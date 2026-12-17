@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
+import { anchoredStyle, UNPLACED_MENU_STYLE, useMenuPosition } from '../../lib/menuPlacement';
 
-/** Gap between trigger and popover. */
-const ANCHOR_GAP = 4;
 /** Minimum distance to the window edge so the popover does not stick to it. */
 const VIEWPORT_MARGIN = 12;
-
-/** Fixed-position coordinates for the portalled popover. */
-type Placement = { left?: number; right?: number; top?: number; bottom?: number };
 
 export interface AnchoredPopoverProps {
   /** Renders the trigger button; receives the current open state and a toggle handler. */
@@ -49,7 +45,6 @@ export default function AnchoredPopover({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const [placement, setPlacement] = useState<Placement | null>(null);
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
@@ -61,56 +56,17 @@ export default function AnchoredPopover({
   // and not the surrounding modal (whose bubble handler would otherwise win).
   useOutsideClick(open, close, { refs: anchorRef ? [ref, popoverRef, anchorRef] : [ref, popoverRef], escape: 'capture' });
 
-  /**
-   * Anchors the portalled popover to the anchor (`anchorRef`, else the trigger), in viewport coordinates.
-   *
-   * Flips above the trigger when there is more room there — the only direction
-   * left once the popover no longer has a scroll container to grow into.
-   */
-  const place = useCallback(() => {
-    const anchor = (anchorRef?.current ?? ref.current)?.getBoundingClientRect();
-    if (!anchor) return;
-    const box = popoverRef.current;
-    const height = box?.offsetHeight ?? 0;
-    const width = box?.offsetWidth ?? 0;
-
-    const spaceBelow = window.innerHeight - anchor.bottom - VIEWPORT_MARGIN;
-    const spaceAbove = anchor.top - VIEWPORT_MARGIN;
-    const flip = height > spaceBelow && spaceAbove > spaceBelow;
-
-    const vertical: Placement = flip
-      ? { bottom: window.innerHeight - anchor.top + ANCHOR_GAP }
-      : { top: anchor.bottom + ANCHOR_GAP };
-
-    // Shift back at the window edge instead of sticking half out.
-    const clamp = (value: number) =>
-      width > 0
-        ? Math.min(Math.max(VIEWPORT_MARGIN, value), Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN))
-        : Math.max(VIEWPORT_MARGIN, value);
-
-    setPlacement(
-      align === 'right'
-        ? { ...vertical, right: clamp(window.innerWidth - anchor.right) }
-        : { ...vertical, left: clamp(anchor.left) }
-    );
-  }, [align, anchorRef]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      setPlacement(null);
-      return;
-    }
-    // Runs before paint, so the popover is already measurable in the DOM and
-    // is never visible in the wrong place.
-    place();
-    window.addEventListener('resize', place);
-    // capture, so that scrolling of any ancestor arrives too.
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [open, place]);
+  // Under the anchor (`anchorRef`, else the trigger), flipped above where its
+  // measured height does not fit below and there is more room above, shifted
+  // back at the window edge; following the page while it scrolls, its own
+  // grid included, as it always did (`track-all`).
+  const placement = useMenuPosition(open, anchorRef ?? ref, popoverRef, (anchor, box) => anchoredStyle(anchor, {
+    needed: box?.offsetHeight ?? 0,
+    reserve: VIEWPORT_MARGIN,
+    align,
+    width: box?.offsetWidth ?? 0,
+    edge: VIEWPORT_MARGIN,
+  }).style, { follow: 'track-all', deps: [align], focusBackRef: ref });
 
   return (
     <div ref={ref} className={wrapperClassName}>
@@ -118,7 +74,7 @@ export default function AnchoredPopover({
       {/* In a portal instead of in the trigger: otherwise the first ancestor with
           `overflow` clips the popover, in the vault picker for example its scrolling list,
           in which there is not even anything to scroll. Positioning is done
-          by itself, in viewport coordinates (see `place`), and `z-[9999]`
+          by itself, in viewport coordinates (`useMenuPosition`), and `z-[9999]`
           is the level that ContextMenu and MenuDropdown use for overlays above
           a modal (z-50). */}
       {/* `emoji-picker-popover` is the menu surface every anchored popover
@@ -127,7 +83,7 @@ export default function AnchoredPopover({
         <div
           ref={popoverRef}
           className={`emoji-picker-popover fixed z-[9999] border rounded-lg shadow-menu ${className}`}
-          style={{ ...placement, visibility: placement ? 'visible' : 'hidden' }}
+          style={placement ?? UNPLACED_MENU_STYLE}
         >
           {children(close)}
         </div>,

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { openInNewTab, setActiveView } from '../../../store/tabStore';
 import { useGlobalSearch } from '../../../hooks/useGlobalSearch';
 import { viewForSearchHit, type SearchHit } from '../../../lib/globalSearch';
+import { stepRow } from '../../../lib/menuKeys';
 import Modal from '../../ui/Modal';
 import SearchResultList, { searchOptionId } from './SearchResultList';
 import SearchField from '../../ui/SearchField';
@@ -88,8 +89,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
     // Then the rule.
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const step = e.key === 'ArrowDown' ? 1 : -1;
-      setActiveIndex((selectedIndex + step + hits.length) % hits.length);
+      setActiveIndex(stepRow(e.key, selectedIndex, hits.length) ?? selectedIndex);
       return;
     }
     if (e.key === 'Enter') {

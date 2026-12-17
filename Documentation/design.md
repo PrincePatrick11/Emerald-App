@@ -232,7 +232,7 @@ The overlay layer is uniformly `z-[9999]`, one step above modals (`z-50`).
 Two things follow that are easy to forget:
 
 - **The outside-click handler must check trigger *and* popover** — as a portal child the popover is no longer a DOM descendant of the trigger.
-- **Recalculate on `resize` and on `scroll` with `capture: true`**, so scrolling ancestors are caught too. Popovers flip upwards when there is too little room below, and shift away from the window edge. `ContextMenu` additionally clamps rather than only flipping, so a menu taller than the click's Y offset never gets a negative `top`.
+- **A new menu is placed through `lib/menuPlacement.ts`** (`useMenuPosition` with `anchoredStyle`, `pointPlacement` for a menu at the cursor; the few still placed by hand are listed in [`components.md`](components.md)). Where the menu asks for it (`follow: 'track'`/`'track-all'`) it recalculates on `resize` and on `scroll` with `capture: true`, so scrolling ancestors are caught too; others stay put (`none`) or close on a resize (`{ close }`). Popovers flip upwards when there is too little room below, and shift away from the window edge. `ContextMenu` additionally clamps rather than only flipping, so a menu taller than the click's Y offset never gets a negative `top`. A field that should take the focus on opening carries `data-autofocus` — `autoFocus` fires while the menu is still hidden to be measured, and does nothing.
 
 ### Keyboard
 
@@ -240,7 +240,7 @@ Two things follow that are easy to forget:
 
 **Global search has no outside-click listener of its own.** `SearchModal` is a plain `Modal`, so dismissal is `Modal`'s job; there is no drag region inside the modal for Tauri's `drag.js` to race against, so no capture-phase `mousedown` trick is needed.
 
-**Each title-bar menu button owns its own `MenuDropdown`** (no shared `role="menubar"`): click or Down opens it, Up/Down (wrapping), Home and End move within it (`moveMenuFocus`, shared with `ContextMenu`), Right/Left open and close submenus, Escape or an outside click closes it. Only a menu opened by keyboard pulls focus into the panel — opened by mouse the focus stays put, otherwise the editor would lose its selection and Cut/Copy would have nothing left to act on.
+**Each title-bar menu button owns its own `MenuDropdown`** (no shared `role="menubar"`): click or Down opens it, Up/Down (wrapping), Home and End move within it (`moveMenuFocus` in `lib/menuKeys.ts`, shared with `ContextMenu` and the view head's menus), Right/Left open and close submenus, Escape or an outside click closes it. Only a menu opened by keyboard pulls focus into the panel — opened by mouse the focus stays put, otherwise the editor would lose its selection and Cut/Copy would have nothing left to act on.
 
 **Search field and results list form a combobox pattern** (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`): focus stays in the field, the arrow keys only move the highlight in the list. Keyboard and mouse selection are a single state (`aria-selected`), with no separate `:hover` alongside — otherwise two rows could look selected at once.
 

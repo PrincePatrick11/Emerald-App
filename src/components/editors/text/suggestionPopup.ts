@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { ReactRenderer } from '@tiptap/react';
 import type { SuggestionOptions, SuggestionProps } from '@tiptap/suggestion';
 import type { ComponentType } from 'react';
+import { stepRow } from '../../../lib/menuKeys';
 
 /** What a suggestion list exposes to the popup: keys while it is open. */
 export interface SuggestionListHandle {
@@ -9,7 +10,7 @@ export interface SuggestionListHandle {
 }
 
 /**
- * The keys of a suggestion list: arrows move the current row (round the ends),
+ * The keys of a suggestion list: arrows move the current row (`stepRow`, round the ends),
  * Enter and Tab choose it. Starts at the top whenever the items change; an
  * empty list leaves the keys to the editor.
  */
@@ -19,12 +20,8 @@ export function useListKeys<I>(ref: Ref<SuggestionListHandle>, items: I[], choos
   useImperativeHandle(ref, () => ({
     onKeyDown: (event: KeyboardEvent) => {
       if (items.length === 0) return false;
-      if (event.key === 'ArrowUp') {
-        setSelectedIndex((i) => (i + items.length - 1) % items.length);
-        return true;
-      }
-      if (event.key === 'ArrowDown') {
-        setSelectedIndex((i) => (i + 1) % items.length);
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        setSelectedIndex((i) => stepRow(event.key, i, items.length) ?? i);
         return true;
       }
       if (event.key === 'Enter' || event.key === 'Tab') {

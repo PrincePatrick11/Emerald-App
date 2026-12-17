@@ -1,12 +1,14 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { isImeComposing } from '../../lib/helpers';
-import type { CSSProperties, KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import SearchField from './SearchField';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { useSystemFonts } from '../../hooks/useSystemFonts';
+import { keepRowInView, stepRow } from '../../lib/menuKeys';
+import { anchoredStyle, MENU_GAP, UNPLACED_MENU_STYLE, useMenuPosition } from '../../lib/menuPlacement';
 import { isInstalled } from '../../lib/systemFonts';
 import {
   FONT_OPTIONS, fontStack, systemFontChoice, systemFontFamily,
@@ -36,8 +38,7 @@ interface Row {
 }
 
 const MENU_HEIGHT = 340;
-/** Gap to the trigger, and the least room kept to the window's edge. */
-const GAP = 4;
+/** The least room kept to the window's edge. */
 const EDGE = 8;
 
 /**
@@ -53,7 +54,6 @@ export default function FontPicker({ value, onChange, fallback, triggerClassName
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [current, setCurrent] = useState(0);
-  const [pos, setPos] = useState<CSSProperties | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -100,34 +100,10 @@ export default function FontPicker({ value, onChange, fallback, triggerClassName
   // Under the trigger (above it when short on room), as wide as it, never past
   // the window's edge; following it while the page behind scrolls or the
   // window changes size — the menu is portalled.
-  const place = useCallback(() => {
-    if (!triggerRef.current) return;
-    const r = triggerRef.current.getBoundingClientRect();
-    const below = window.innerHeight - r.bottom - GAP - EDGE;
-    const above = r.top - GAP - EDGE;
-    const up = below < MENU_HEIGHT && above > below;
-    setPos({
-      position: 'fixed',
-      zIndex: 9999,
-      left: r.left,
-      width: r.width,
-      maxHeight: Math.min(MENU_HEIGHT, Math.max(up ? above : below, 120)),
-      ...(up ? { bottom: window.innerHeight - r.top + GAP } : { top: r.bottom + GAP }),
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    place();
-    // Capture: a scroll of any ancestor arrives too. The menu's own list is left out.
-    const onScroll = (e: Event) => { if (!menuRef.current?.contains(e.target as Node)) place(); };
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', onScroll, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', onScroll, true);
-    };
-  }, [open, place]);
+  const pos = useMenuPosition(open, triggerRef, menuRef, (anchor) => {
+    const { style, room } = anchoredStyle(anchor, { needed: MENU_HEIGHT, reserve: MENU_GAP + EDGE });
+    return { ...style, width: anchor.width, maxHeight: Math.min(MENU_HEIGHT, Math.max(room, 120)) };
+  }, { follow: 'track' });
 
   // Start at the chosen font: on opening, and once more when the installed
   // fonts arrive after it — not on every keystroke, which changes the rows too.
@@ -137,15 +113,10 @@ export default function FontPicker({ value, onChange, fallback, triggerClassName
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, installed]);
 
-  // The current row into view, inside the list only — `scrollIntoView` would scroll the page behind too.
+  // The current row into view, inside the list only.
   useLayoutEffect(() => {
     const list = listRef.current;
-    const row = list?.querySelector<HTMLElement>(`[data-row="${current}"]`);
-    if (!list || !row) return;
-    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
-    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
-      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
-    }
+    keepRowInView(list, list?.querySelector<HTMLElement>(`[data-row="${current}"]`));
   }, [open, current, pos]);
 
   const pick = (choice: FontChoice) => {
@@ -159,9 +130,7 @@ export default function FontPicker({ value, onChange, fallback, triggerClassName
     if (isImeComposing(e)) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      if (rows.length === 0) return;
-      const step = e.key === 'ArrowDown' ? 1 : -1;
-      setCurrent((i) => (i + step + rows.length) % rows.length);
+      setCurrent((i) => stepRow(e.key, i, rows.length) ?? i);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const row = rows[current];
@@ -203,16 +172,16 @@ export default function FontPicker({ value, onChange, fallback, triggerClassName
     <div
       ref={menuRef}
       className="list-toolbar-menu rounded-lg flex flex-col overflow-hidden"
-      style={pos ?? { position: 'fixed', visibility: 'hidden' }}
+      style={pos ?? UNPLACED_MENU_STYLE}
     >
       <div className="p-2 flex-shrink-0">
         <SearchField
           value={query}
           onValueChange={(q) => { setQuery(q); setCurrent(0); }}
           onKeyDown={onKeyDown}
+          data-autofocus
           placeholder={t('fontPicker.search')}
           aria-label={t('fontPicker.search')}
-          autoFocus
         />
       </div>
       <div ref={listRef} role="listbox" aria-label={ariaLabel} className="relative flex-1 min-h-0 overflow-y-auto pb-1">

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { moveMenuFocus } from '../../lib/menuKeys';
+import { pointPlacement } from '../../lib/menuPlacement';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { createPortal } from 'react-dom';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
@@ -77,21 +78,6 @@ function keepMenu(event: ReactMouseEvent): void {
   event.preventDefault();
 }
 
-/** Distance the panel keeps from every window edge. */
-const VIEWPORT_MARGIN = 8;
-
-/**
- * Flip-then-clamp on one axis: flips the panel back to the cursor if
- * it would otherwise hit the far edge, and then shifts it into the window in every case.
- * Without the clamping, a menu taller than the click Y offset
- * gets a negative `top` and is cut off at the top.
- */
-function place(cursor: number, size: number, viewport: number): number {
-  const flipped = cursor + size > viewport - VIEWPORT_MARGIN ? cursor - size : cursor;
-  const max = Math.max(VIEWPORT_MARGIN, viewport - size - VIEWPORT_MARGIN);
-  return Math.min(Math.max(flipped, VIEWPORT_MARGIN), max);
-}
-
 /** The entries the arrow keys walk through: the enabled ones, and each row's current stop. */
 function enabledItems(menu: HTMLElement | null): HTMLButtonElement[] {
   return [...(menu?.querySelectorAll<HTMLButtonElement>(
@@ -107,8 +93,8 @@ export default function ContextMenu({ x, y, actions, onClose, align = 'left', mi
     if (!ref.current) return;
     const { width, height } = ref.current.getBoundingClientRect();
     setPos({
-      left: place(align === 'right' ? x - width : x, width, window.innerWidth),
-      top: place(y, height, window.innerHeight),
+      left: pointPlacement(align === 'right' ? x - width : x, width, window.innerWidth),
+      top: pointPlacement(y, height, window.innerHeight),
     });
   }, [x, y, align]);
 

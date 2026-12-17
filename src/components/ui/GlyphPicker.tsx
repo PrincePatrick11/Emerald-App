@@ -105,7 +105,7 @@ function GlyphGrid({ cells, searchPlaceholder, emptyText, size, onPicked }: {
   return (
     <>
       <SearchField
-        autoFocus
+        data-autofocus
         value={query}
         onValueChange={setQuery}
         placeholder={searchPlaceholder}

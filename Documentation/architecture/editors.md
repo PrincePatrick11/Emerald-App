@@ -23,7 +23,7 @@ Editors that more than one place embeds live in `src/components/editors/`, one f
 - **`features.ts`** — `TextFeatures`, the switches an embedding place sets, and `FULL_TEXT_FEATURES`.
 - **`editorCommands.ts`** — commands on an editor: appending, finding, revealing and removing a link chip; `revealPosition` (unfolds headings and opens collapsible sections around a position, for the find bar and "show link" from the sidebar); `insertImageFiles` for pasted files (other formats left out with the format notice) and `pickImageFiles` for the picture picker (`pickPictures` in `store/imagePickerStore.ts`, shown by `ImagePickerHost` in the shell: "Images" or the disk; the text's own file drop stands aside while it is open); `insertImagesInOrder`, which they and file drops share: several images one behind the other from the cursor or the drop spot, the spot following every change while a photo is prepared, one failure not stopping the rest; `NEW_TABLE`.
 - **`useEditorsUpdate`** — follows the content changes of a set of editors, optionally at most once per frame; the find bar and the word count use it.
-- **`useListKeys`** (`suggestionPopup.ts`) — arrow keys, Enter and Tab of both suggestion lists; an empty list leaves the keys to the editor.
+- **`useListKeys`** (`suggestionPopup.ts`) — arrow keys (`stepRow` of `lib/menuKeys.ts`), Enter and Tab of both suggestion lists; an empty list leaves the keys to the editor.
 
 ### Embedding
 
