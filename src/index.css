@@ -5222,6 +5222,7 @@ html[data-theme] .tab-color-add:focus-visible {
   column-gap: 2rem;
   padding: 0.75rem 1rem 1rem;
 }
+.canvas-keys--flush { padding: 0.5rem 0 0; }
 .canvas-keys-section {
   break-inside: avoid;
   margin-bottom: 1rem;
@@ -5251,7 +5252,8 @@ html[data-theme] .tab-color-add:focus-visible {
   flex-shrink: 0;
   max-width: 55%;
 }
-.canvas-keys-chips kbd {
+.canvas-keys-chips kbd,
+.shortcut-key kbd {
   padding: 1px 6px;
   border: 1px solid var(--edge-strong);
   border-bottom-width: 2px;
@@ -5262,6 +5264,65 @@ html[data-theme] .tab-color-add:focus-visible {
   white-space: nowrap;
   color: var(--text-primary);
 }
+/* Settings → Keyboard shortcuts: a command's key as a button that records a new one,
+   then reset and remove; a fixed key without the button's frame. */
+.shortcut-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.shortcut-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  /* Wide enough for the longest default (Strg+Umschalt+Tab): the keys stand in one column. */
+  min-width: 9.5rem;
+  height: 28px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  transition: border-color 150ms, background-color 150ms;
+}
+button.shortcut-key:hover { border-color: var(--edge-strong); }
+button.shortcut-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.shortcut-key.is-recording {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.shortcut-key.is-conflict { border-color: var(--danger-border); }
+.shortcut-key.is-conflict kbd { color: var(--danger-text); }
+.shortcut-key.is-fixed {
+  justify-content: flex-end;
+  padding: 0;
+  border-color: transparent;
+}
+.shortcut-none { font-style: italic; }
+.shortcut-note {
+  font-size: 0.6875rem;
+  color: var(--danger-text);
+  white-space: nowrap;
+}
+/* Room for both actions in every row, so the keys stand in one column. */
+.shortcut-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  width: calc(2 * 1.5rem + 4px);
+}
+.shortcut-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-muted);
+}
+.shortcut-expand:hover { color: var(--text-primary); }
 /* A tool of the column picked: the stage draws a new element, over the others too. */
 .canvas-editor-adding .canvas-stage,
 .canvas-editor-adding .canvas-stage * { cursor: crosshair !important; }

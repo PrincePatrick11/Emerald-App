@@ -2420,5 +2420,66 @@
     "today": "Aujourd’hui",
     "clear": "Effacer",
     "time": "Heure"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "intro": "Clique sur un raccourci et appuie sur la nouvelle touche ; Échap annule. Dans le texte, les touches de l’éditeur passent en premier, comme Gras ou Copier.",
+    "resetAll": "Tout réinitialiser",
+    "reset": "Rétablir la valeur par défaut",
+    "clear": "Supprimer le raccourci",
+    "change": "Clique, puis appuie sur la nouvelle touche",
+    "pressKey": "Appuie sur une touche …",
+    "none": "Aucun raccourci",
+    "conflict": "Aussi sur « {{name}} »",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "mouseButtons": "Boutons précédent/suivant de la souris",
+    "fixedHint": "Ces touches fonctionnent partout et ne peuvent pas être modifiées.",
+    "canvasHint": "Le canevas et le dessin ont leurs propres touches. Elles sont listées ici seulement à titre indicatif, et aussi derrière ? dans le canevas.",
+    "canvasStage": "Canevas",
+    "canvasPainting": "Dessin",
+    "problem": {
+      "needsModifier": "Nécessite Ctrl, Alt ou ⌘ (F1–F12 fonctionnent sans)",
+      "reserved": "Appartient au texte ou au système",
+      "fixed": "Réservé aux vues de la barre"
+    },
+    "keyNames": {
+      "space": "Espace",
+      "backspace": "Retour arrière",
+      "home": "Début",
+      "end": "Fin",
+      "pageUp": "Pg préc",
+      "pageDown": "Pg suiv",
+      "insert": "Inser"
+    },
+    "groups": {
+      "general": "Général",
+      "entries": "Entrées",
+      "tabs": "Onglets et navigation",
+      "fixed": "Fixes",
+      "canvas": "Canevas et dessin"
+    },
+    "commands": {
+      "search": "Ouvrir la recherche",
+      "settings": "Réglages",
+      "exportMenu": "Menu d’export",
+      "toggleEntryList": "Afficher/masquer la liste des entrées",
+      "newEntry": "Nouvelle entrée",
+      "edit": "Modifier",
+      "done": "Terminé (enregistrer)",
+      "cancelEdit": "Annuler la modification",
+      "findInEntry": "Rechercher dans l’entrée",
+      "newTab": "Nouvel onglet",
+      "closeTab": "Fermer l’onglet",
+      "nextTab": "Onglet suivant",
+      "previousTab": "Onglet précédent",
+      "back": "Précédent",
+      "forward": "Suivant"
+    },
+    "fixedKeys": {
+      "railView": "1re à 9e vue de la barre",
+      "escape": "Fermer les fenêtres et menus",
+      "mouseBackForward": "Précédent / Suivant"
+    }
   }
 }

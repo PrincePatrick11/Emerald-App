@@ -2420,5 +2420,66 @@
     "today": "Today",
     "clear": "Clear",
     "time": "Time"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "intro": "Click a shortcut and press the new key; Esc cancels. In text the editor's own keys come first, such as Bold or Copy.",
+    "resetAll": "Reset all",
+    "reset": "Reset to default",
+    "clear": "Remove shortcut",
+    "change": "Click, then press the new key",
+    "pressKey": "Press a key …",
+    "none": "No shortcut",
+    "conflict": "Also on “{{name}}”",
+    "show": "Show",
+    "hide": "Hide",
+    "mouseButtons": "Mouse back/forward buttons",
+    "fixedHint": "These keys work everywhere and cannot be changed.",
+    "canvasHint": "The canvas and the drawing have keys of their own. They are listed here only to look at, and also behind ? in the canvas.",
+    "canvasStage": "Canvas",
+    "canvasPainting": "Drawing",
+    "problem": {
+      "needsModifier": "Needs Ctrl, Alt or ⌘ (F1–F12 work without)",
+      "reserved": "Belongs to the text or the system",
+      "fixed": "Fixed for the views in the rail"
+    },
+    "keyNames": {
+      "space": "Space",
+      "backspace": "Backspace",
+      "home": "Home",
+      "end": "End",
+      "pageUp": "PgUp",
+      "pageDown": "PgDn",
+      "insert": "Ins"
+    },
+    "groups": {
+      "general": "General",
+      "entries": "Entries",
+      "tabs": "Tabs & navigation",
+      "fixed": "Fixed",
+      "canvas": "Canvas & drawing"
+    },
+    "commands": {
+      "search": "Open search",
+      "settings": "Settings",
+      "exportMenu": "Export menu",
+      "toggleEntryList": "Show/hide entry list",
+      "newEntry": "New entry",
+      "edit": "Edit",
+      "done": "Done (save)",
+      "cancelEdit": "Cancel editing",
+      "findInEntry": "Find in entry",
+      "newTab": "New tab",
+      "closeTab": "Close tab",
+      "nextTab": "Next tab",
+      "previousTab": "Previous tab",
+      "back": "Back",
+      "forward": "Forward"
+    },
+    "fixedKeys": {
+      "railView": "1st to 9th view in the rail",
+      "escape": "Close windows and menus",
+      "mouseBackForward": "Back / Forward"
+    }
   }
 }

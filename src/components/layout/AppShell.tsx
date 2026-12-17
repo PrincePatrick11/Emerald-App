@@ -28,6 +28,7 @@ import PreviewHost from '../preview/PreviewHost';
 import LeaveGuardModal from './LeaveGuardModal';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { isTauri } from '../../lib/platform';
+import { useAppShortcuts } from '../../hooks/useAppShortcuts';
 import { useMouseNavigation } from '../../hooks/useMouseNavigation';
 import { hasOpenEdits, settleBeforeExit } from '../../lib/openEdits';
 import { restoreDrafts } from '../../store/draftStore';
@@ -296,6 +297,7 @@ export default function AppShell() {
   }, [viewChecks.rail, viewChecks.leftList, viewChecks.tabBar, viewChecks.viewLocked]);
 
   useMouseNavigation();
+  useAppShortcuts();
 
   // The native macOS menu emits these; the title bar's menus call
   // `runMenuAction` directly. Both go through the same implementation.

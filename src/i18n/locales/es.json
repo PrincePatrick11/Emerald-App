@@ -2420,5 +2420,66 @@
     "today": "Hoy",
     "clear": "Borrar",
     "time": "Hora"
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "intro": "Haz clic en un atajo y pulsa la nueva tecla; Esc cancela. En el texto tienen prioridad las teclas del editor, como Negrita o Copiar.",
+    "resetAll": "Restablecer todo",
+    "reset": "Restablecer al predeterminado",
+    "clear": "Quitar atajo",
+    "change": "Haz clic y pulsa la nueva tecla",
+    "pressKey": "Pulsa una tecla …",
+    "none": "Sin atajo",
+    "conflict": "También en «{{name}}»",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "mouseButtons": "Botones atrás/adelante del ratón",
+    "fixedHint": "Estas teclas funcionan en todas partes y no se pueden cambiar.",
+    "canvasHint": "El lienzo y el dibujo tienen teclas propias. Aquí solo se muestran, y también tras ? en el lienzo.",
+    "canvasStage": "Lienzo",
+    "canvasPainting": "Dibujo",
+    "problem": {
+      "needsModifier": "Necesita Ctrl, Alt o ⌘ (F1–F12 funcionan sin ellas)",
+      "reserved": "Pertenece al texto o al sistema",
+      "fixed": "Reservado para las vistas de la barra"
+    },
+    "keyNames": {
+      "space": "Espacio",
+      "backspace": "Retroceso",
+      "home": "Inicio",
+      "end": "Fin",
+      "pageUp": "RePág",
+      "pageDown": "AvPág",
+      "insert": "Insert"
+    },
+    "groups": {
+      "general": "General",
+      "entries": "Entradas",
+      "tabs": "Pestañas y navegación",
+      "fixed": "Fijas",
+      "canvas": "Lienzo y dibujo"
+    },
+    "commands": {
+      "search": "Abrir búsqueda",
+      "settings": "Ajustes",
+      "exportMenu": "Menú de exportación",
+      "toggleEntryList": "Mostrar/ocultar lista de entradas",
+      "newEntry": "Nueva entrada",
+      "edit": "Editar",
+      "done": "Listo (guardar)",
+      "cancelEdit": "Cancelar edición",
+      "findInEntry": "Buscar en la entrada",
+      "newTab": "Nueva pestaña",
+      "closeTab": "Cerrar pestaña",
+      "nextTab": "Pestaña siguiente",
+      "previousTab": "Pestaña anterior",
+      "back": "Atrás",
+      "forward": "Adelante"
+    },
+    "fixedKeys": {
+      "railView": "1.ª a 9.ª vista de la barra",
+      "escape": "Cerrar ventanas y menús",
+      "mouseBackForward": "Atrás / Adelante"
+    }
   }
 }

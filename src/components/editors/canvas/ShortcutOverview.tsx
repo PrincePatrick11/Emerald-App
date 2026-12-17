@@ -12,20 +12,21 @@ interface Section { title: string; rows: Row[] }
 
 const ARROWS = '← ↑ → ↓';
 
-/**
- * Every key and gesture of the canvas editor in one window, opened with `?`
- * or the bar's button: in the paint mode the drawing's, otherwise the
- * stage's, each only where its feature is on.
- */
-export default function ShortcutOverview({ painting, features, paintFeatures, types, canLeavePaint, onClose }: {
+interface OverviewOptions {
   painting: boolean;
   features: CanvasFeatures;
   paintFeatures: PaintFeatures;
   types: CanvasTypes;
   /** The paint mode can be left (Escape), not fixed to one drawing. */
   canLeavePaint: boolean;
-  onClose: () => void;
-}) {
+}
+
+/**
+ * Every key and gesture of the canvas editor, in sections: in the paint mode
+ * the drawing's, otherwise the stage's, each only where its feature is on.
+ * The overview window and Settings → Keyboard shortcuts both show them.
+ */
+export function useCanvasShortcutSections({ painting, features, paintFeatures, types, canLeavePaint }: OverviewOptions): Section[] {
   const { t } = useTranslation();
   const k = (name: string) => t(`canvas.keys.${name}`);
   const with_ = (modifier: string, gesture: string) => `${modifier} ${k(gesture)}`;
@@ -137,23 +138,37 @@ export default function ShortcutOverview({ painting, features, paintFeatures, ty
     ];
   }
 
+  return sections.filter((section) => section.rows.length);
+}
+
+/** The sections in two columns: the title, then per row what it does and its keys as chips. */
+export function CanvasShortcutSections({ sections, className = '' }: { sections: Section[]; className?: string }) {
   return (
-    <Modal title={k('title')} onClose={onClose} widthClassName="w-[760px] max-w-full" maxHeightClassName="max-h-[85vh]">
-      <div className="canvas-keys">
-        {sections.filter((s) => s.rows.length).map((section) => (
-          <section key={section.title} className="canvas-keys-section">
-            <h3>{section.title}</h3>
-            {section.rows.map((r) => (
-              <div key={r.label + r.keys.join()} className="canvas-keys-row">
-                <span>{r.label}</span>
-                <span className="canvas-keys-chips">
-                  {r.keys.map((key) => <kbd key={key}>{key}</kbd>)}
-                </span>
-              </div>
-            ))}
-          </section>
-        ))}
-      </div>
+    <div className={`canvas-keys${className ? ` ${className}` : ''}`}>
+      {sections.map((section) => (
+        <section key={section.title} className="canvas-keys-section">
+          <h3>{section.title}</h3>
+          {section.rows.map((r) => (
+            <div key={r.label + r.keys.join()} className="canvas-keys-row">
+              <span>{r.label}</span>
+              <span className="canvas-keys-chips">
+                {r.keys.map((key) => <kbd key={key}>{key}</kbd>)}
+              </span>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Every key and gesture of the canvas editor in one window, opened with `?` or the bar's button. */
+export default function ShortcutOverview({ onClose, ...options }: OverviewOptions & { onClose: () => void }) {
+  const { t } = useTranslation();
+  const sections = useCanvasShortcutSections(options);
+  return (
+    <Modal title={t('canvas.keys.title')} onClose={onClose} widthClassName="w-[760px] max-w-full" maxHeightClassName="max-h-[85vh]">
+      <CanvasShortcutSections sections={sections} />
     </Modal>
   );
 }

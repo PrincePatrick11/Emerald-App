@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Download, GitBranch, Menu, Search, Upload } from 'lucide-react';
+import { useUIStore } from '../../../store/uiStore';
 import { useTranslation } from 'react-i18next';
 import { navigateBack, navigateForward, selectActivePage, useTabStore } from '../../../store/tabStore';
 import { hasActiveVault, useVaultStore } from '../../../store/vaultStore';
@@ -66,10 +67,12 @@ export default function TitleBar({ tabAreas, leadWidth = 0, animate = true, pick
   // would be the only place where a user could still read the vault just
   // deleted — even after ticking "Delete files".
   const vaultOpen = useVaultStore(hasActiveVault);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const searchOpen = useUIStore((s) => s.searchOpen);
+  const setSearchOpen = useUIStore((s) => s.setSearchOpen);
   // When the magnifier goes away — the picker, last vault closed — the
   // search goes with it, instead of popping open again by itself on return.
-  if (searchOpen && (picker || !vaultOpen)) setSearchOpen(false);
+  const searchShown = searchOpen && !picker && vaultOpen;
+  useEffect(() => { if (searchOpen && !searchShown) setSearchOpen(false); }, [searchOpen, searchShown, setSearchOpen]);
   const menus = useTitleBarMenus();
   const showTabs = !!tabAreas && !picker;
 
@@ -186,7 +189,7 @@ export default function TitleBar({ tabAreas, leadWidth = 0, animate = true, pick
         {usesCustomWindowControls && <WindowControls />}
       </div>
 
-      {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} />}
+      {searchShown && <SearchModal onClose={() => setSearchOpen(false)} />}
     </header>
   );
 }

@@ -13,8 +13,7 @@ import { type TextEditorHostContextValue } from './hostContext';
 import DropIndicator from './DropIndicator';
 import type { DropSpot } from './dropSpot';
 import { createDragChannel } from '../../../lib/dragChannel';
-import { isMacOS } from '../../../lib/platform';
-import { isCoveredByModal } from '../../ui/Modal';
+import { registerFindHost } from '../../../lib/entryFind';
 import { useSettingsStore } from '../../../store/settingsStore';
 
 interface TextEditorHostOptions {
@@ -69,8 +68,8 @@ export function useTextEditorHost({ isEditing, getOrder, getContainer, navigate 
 
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
 
-  // ⌘F / Ctrl+F while this host is on screen, in reading as in editing; the
-  // selected text, if any, is what is searched for first.
+  // "Find in entry" (⌘F / Ctrl+F by default, `useAppShortcuts`) while this host
+  // is on screen, in reading as in editing; the selected text, if any, is what is searched for first.
   const [find, setFind] = useState<{ query: string; key: number } | null>(null);
   const openFind = useCallback(() => {
     const focused = toolbarEditor ?? targetEditor();
@@ -82,20 +81,9 @@ export function useTextEditorHost({ isEditing, getOrder, getContainer, navigate 
   const closeFind = () => { setFind(null); toolbarEditor?.commands.focus(); };
   const getContainerRef = useRef(getContainer);
   getContainerRef.current = getContainer;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // ⌘ on the Mac: there Ctrl+F is the system's "one character forward".
-      const modifier = isMacOS ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-      if (e.key.toLowerCase() !== 'f' || !modifier || e.shiftKey || e.altKey) return;
-      const container = getContainerRef.current();
-      // Behind a modal (the task dialog over its entry) the modal's own host takes it.
-      if (!container || container.getClientRects().length === 0 || isCoveredByModal(container)) return;
-      e.preventDefault();
-      openFind();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [openFind]);
+  const openFindRef = useRef(openFind);
+  openFindRef.current = openFind;
+  useEffect(() => registerFindHost({ getContainer: () => getContainerRef.current(), open: () => openFindRef.current() }), []);
 
   const context = useMemo<TextEditorHostContextValue>(() => ({ register: registerTextEditor }), [registerTextEditor]);
 

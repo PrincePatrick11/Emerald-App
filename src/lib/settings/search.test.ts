@@ -31,6 +31,10 @@ describe('the settings search', () => {
     expect(hits.some((h) => h.setting === 'trash.retentionDays')).toBe(true);
   });
 
+  it('finds a keyboard shortcut command by its name', () => {
+    expect(searchSettings('close tab', t, all)).toContainEqual({ section: 'shortcuts', setting: 'shortcuts.closeTab', label: t('shortcuts.commands.closeTab') });
+  });
+
   it('finds the rows a section draws itself: the language, the backup plan rows, the update rows', () => {
     expect(searchSettings('language', t, all)).toContainEqual({ section: 'general', setting: 'language', label: t('settings.language') });
     expect(searchSettings('update server', t, all)[0]).toMatchObject({ section: 'updates', setting: 'updates.source' });

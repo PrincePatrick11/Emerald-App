@@ -56,6 +56,10 @@ interface UIState {
    *  no longer be dragged. Per installation (localStorage), whatever vault is open. */
   viewLocked: boolean;
   searchQuery: string;
+  /** The global search window (the title bar's magnifier, the shortcut). */
+  searchOpen: boolean;
+  /** The "Create new" window (the rail's plus, the shortcut). */
+  createOpen: boolean;
   trashPrefs: ListPrefs;
   /** The order of the entries under each tag in "Tags" (only `sort` is used). */
   tagEntriesPrefs: ListPrefs;
@@ -79,6 +83,8 @@ interface UIState {
   setEditActions: (areaId: string, actions: EditActions | null) => void;
   toggleViewLock: () => void;
   setSearchQuery: (q: string) => void;
+  setSearchOpen: (open: boolean) => void;
+  setCreateOpen: (open: boolean) => void;
   setTrashPrefs: (p: Partial<ListPrefs>) => void;
   setTagEntriesPrefs: (p: Partial<ListPrefs>) => void;
   setCollectionPrefs: (id: CollectionId, p: Partial<ListPrefs>) => void;
@@ -93,6 +99,8 @@ export const useUIStore = create<UIState>((set) => ({
   // Off as long as nothing is saved.
   viewLocked: localStorage.getItem(VIEW_LOCKED_KEY) === '1',
   searchQuery: '',
+  searchOpen: false,
+  createOpen: false,
   // Views keep view, sorting and grouping in their
   // view's row (`useViewPrefs`), not here.
   trashPrefs: { view: 'list', sort: 'date_desc', grouping: 'flat' },
@@ -136,6 +144,8 @@ export const useUIStore = create<UIState>((set) => ({
     return { viewLocked };
   }),
   setSearchQuery: (q) => set({ searchQuery: q }),
+  setSearchOpen: (open) => set({ searchOpen: open }),
+  setCreateOpen: (open) => set({ createOpen: open }),
   setTrashPrefs: (p) => set((s) => ({ trashPrefs: { ...s.trashPrefs, ...p } })),
   setTagEntriesPrefs: (p) => set((s) => ({ tagEntriesPrefs: { ...s.tagEntriesPrefs, ...p } })),
   setCollectionPrefs: (id, p) => set((s) => ({

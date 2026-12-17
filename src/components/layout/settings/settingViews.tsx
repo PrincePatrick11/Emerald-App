@@ -6,6 +6,7 @@ import TabColorsList from './TabColorsList';
 import SecurityPage, { SecurityValue } from './SecurityPage';
 import StorageCleanup from './StorageCleanup';
 import DangerSection from './DangerSection';
+import ShortcutsPage from './ShortcutsPage';
 import { EditorSample, ImageFlow } from './SectionIntros';
 import DesignThemes from '../start/DesignThemes';
 import UpdatesSection from '../start/UpdatesSection';
@@ -47,6 +48,7 @@ export interface SectionContentProps extends SettingsVaultProps {
 export const SECTION_CONTENT: Record<OwnSectionId, ComponentType<SectionContentProps>> = {
   backupPlan: BackupPlan,
   updates: UpdatesSection,
+  shortcuts: ShortcutsPage,
   images: StorageCleanup,
   security: SecurityPage,
   backup: VaultBackup,

@@ -2420,5 +2420,66 @@
     "today": "Heute",
     "clear": "Leeren",
     "time": "Uhrzeit"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "intro": "Klick auf ein Kürzel und drück die neue Taste, Esc bricht ab. Im Text haben die Tasten des Editors Vorrang, etwa Fett oder Kopieren.",
+    "resetAll": "Alle zurücksetzen",
+    "reset": "Auf Standard zurücksetzen",
+    "clear": "Kürzel entfernen",
+    "change": "Klicken, dann neue Taste drücken",
+    "pressKey": "Taste drücken …",
+    "none": "Kein Kürzel",
+    "conflict": "Auch bei „{{name}}“",
+    "show": "Anzeigen",
+    "hide": "Ausblenden",
+    "mouseButtons": "Maustasten Zurück/Vor",
+    "fixedHint": "Diese Tasten gelten überall und lassen sich nicht ändern.",
+    "canvasHint": "Im Canvas und in der Zeichnung gelten eigene Tasten. Sie stehen hier nur zur Ansicht und auch hinter ? im Canvas.",
+    "canvasStage": "Canvas",
+    "canvasPainting": "Zeichnung",
+    "problem": {
+      "needsModifier": "Braucht Strg, Alt oder ⌘ (F1–F12 gehen ohne)",
+      "reserved": "Gehört dem Text oder dem System",
+      "fixed": "Fest für die Ansichten in der Leiste"
+    },
+    "keyNames": {
+      "space": "Leertaste",
+      "backspace": "Rücktaste",
+      "home": "Pos1",
+      "end": "Ende",
+      "pageUp": "Bild↑",
+      "pageDown": "Bild↓",
+      "insert": "Einfg"
+    },
+    "groups": {
+      "general": "Allgemein",
+      "entries": "Einträge",
+      "tabs": "Tabs & Navigation",
+      "fixed": "Fest",
+      "canvas": "Canvas & Zeichnung"
+    },
+    "commands": {
+      "search": "Suche öffnen",
+      "settings": "Einstellungen",
+      "exportMenu": "Exportmenü",
+      "toggleEntryList": "Eintragsliste ein/aus",
+      "newEntry": "Neuer Eintrag",
+      "edit": "Bearbeiten",
+      "done": "Fertig (speichern)",
+      "cancelEdit": "Bearbeiten abbrechen",
+      "findInEntry": "Im Eintrag suchen",
+      "newTab": "Neuer Tab",
+      "closeTab": "Tab schließen",
+      "nextTab": "Nächster Tab",
+      "previousTab": "Vorheriger Tab",
+      "back": "Zurück",
+      "forward": "Vor"
+    },
+    "fixedKeys": {
+      "railView": "1. bis 9. Ansicht in der Leiste",
+      "escape": "Fenster und Menüs schließen",
+      "mouseBackForward": "Zurück / Vor"
+    }
   }
 }

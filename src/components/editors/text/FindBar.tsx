@@ -18,7 +18,7 @@ interface Hit {
  * Find (and, while editing, replace) across all editors of a host, in their
  * order: the hits light up in every editor, the current one stronger, and it
  * is scrolled to. Enter goes to the next hit, Shift+Enter to the previous,
- * Escape closes. Opened with ⌘F / Ctrl+F (`useTextEditorHost`).
+ * Escape closes. Opened with the shortcut "Find in entry" (⌘F / Ctrl+F by default, `lib/entryFind.ts`).
  */
 export default function FindBar({ getEditors, isEditing, initialQuery, onClose }: {
   getEditors: () => Editor[];

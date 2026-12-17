@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { entryBlockSummary } from '../../lib/blocks/entrySummary';
@@ -6,6 +7,7 @@ import { editInArea, useAreaView } from '../../store/tabStore';
 import { useAreaId } from '../layout/areas/AreaContext';
 import { findEntry, useEntryStore } from '../../store/entryStore';
 import Button from './Button';
+import { registerEditStart } from '../../lib/editStart';
 
 /**
  * Done, Delete, Cancel: the buttons of every editing mode, in the head of an
@@ -59,6 +61,11 @@ export function EditActionButtons({ onDone, onDelete, onCancel, busy }: {
 export function EditButton({ onEdit, lockedTitle }: { onEdit: () => void; lockedTitle?: string }) {
   const { t } = useTranslation();
   const locked = lockedTitle !== undefined;
+  // The shortcut for "Edit" does what this button does, in its area.
+  const areaId = useAreaId();
+  const edit = useRef(onEdit);
+  edit.current = onEdit;
+  useEffect(() => (locked ? undefined : registerEditStart(areaId, () => edit.current())), [areaId, locked]);
   return (
     // The tooltip hangs on a wrapper: a locked tone button lets no mouse
     // reach it (`disabled:pointer-events-none`).

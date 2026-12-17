@@ -105,7 +105,8 @@ src/
 │   ├── useGlobalSearch.ts, useDeepLink.ts, useLinkItems.ts
 │   ├── useNewFormRequest.ts     a collection view opens its own "New" when the rail's plus asks
 │   ├── useOutsideClick.ts, useHorizontalWheel.ts
-│   ├── useMouseNavigation.ts    mouse back/forward buttons, browser keys, ⌘[ / ⌘] on macOS
+│   ├── useMouseNavigation.ts    mouse back/forward buttons, browser keys
+│   ├── useAppShortcuts.ts       the app-wide keyboard shortcuts (one handler)
 │   ├── useCollapsedSet.ts, usePersistedFlag.ts, usePointerReorder.ts
 │   ├── useOpenInNewTabAction.tsx, useSaveAsTemplateAction.tsx
 │   ├── useVaultPictures.ts, useFileDrop.ts   the pictures of "Images"; files dropped from the disk

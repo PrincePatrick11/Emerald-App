@@ -20,7 +20,7 @@ For the *components* (which shared building blocks exist, when to use them) see 
 
 **Red means destructive, nothing else.** Via `Button variant="danger"` or `tone="danger"`, not via a per-site red treatment of its own.
 
-**Text holds 4.5:1 against its surface, in both themes.** Icons, control borders and focus rings that carry meaning hold 3:1. Remaining exceptions are [Open Point 5](#open-points). Parchment's solid jade (`#159165`) with its light text is 3.84:1, kept deliberately: a darker green looked worse, and the labels on it are short.
+**Text holds 4.5:1 against its surface, in both themes.** Icons, control borders and focus rings that carry meaning hold 3:1. Remaining exceptions are [Open Point 4](#open-points). Parchment's solid jade (`#159165`) with its light text is 3.84:1, kept deliberately: a darker green looked worse, and the labels on it are short.
 
 **A new component adds its tokens to both theme files in the same commit.** It uses the general tokens first and adds its own only where a value really differs. New rules in `index.css` take tokens, not hex literals; the older per-theme rules there still hold some ([Open Point 2](#open-points)).
 
@@ -166,13 +166,11 @@ Where the code contradicts the rules above today. No prioritisation — each poi
 
 **2. Per-theme component rules with hex values.** `index.css` still has about 210 `html[data-theme=…]` rules for individual components with literal colours. They keep Noctis and Parchment as they are; a third theme falls back to the token-based base rules, so nothing breaks. *Cost: move them onto tokens when a component is touched.*
 
-**3. No keyboard shortcuts for the entry actions.** Edit/Done/Delete/Cancel sit in the entry's head and are always visible, but there is no shortcut for them. *Cost: keyboard shortcuts for Edit/Done/Cancel.*
+**3. `LinkPickerModal`'s six tabs are a hand-written button, not `TabIconButton`.** `TabIconButton`'s active state is wired to the stone tone the sidebars use; the picker needs the jade tone the modal is themed in, and the component has no tone variant for that yet. The deviation is commented at the definition (`LinkPickerModal.tsx`). *Cost: add a `tone` prop to `TabIconButton`, then switch the picker over.*
 
-**4. `LinkPickerModal`'s six tabs are a hand-written button, not `TabIconButton`.** `TabIconButton`'s active state is wired to the stone tone the sidebars use; the picker needs the jade tone the modal is themed in, and the component has no tone variant for that yet. The deviation is commented at the definition (`LinkPickerModal.tsx`). *Cost: add a `tone` prop to `TabIconButton`, then switch the picker over.*
+**4. Contrast of `--accent` as a fill mark.** `--accent` itself stays `#008a57` in Parchment (3.99:1 against the sheet), which holds 3:1 for icons and marks. Text uses `--accent-text`. *Cost: none unless it gets used for text again.*
 
-**5. Contrast of `--accent` as a fill mark.** `--accent` itself stays `#008a57` in Parchment (3.99:1 against the sheet), which holds 3:1 for icons and marks. Text uses `--accent-text`. *Cost: none unless it gets used for text again.*
-
-**6. The start page's choices are hand-written.** The theme cards (`.start-theme`, a small picture of the theme and, for a custom theme, a remove button) and the design card's theme dots (`.start-theme-dot`) and the vault tiles (`.picker-tile`) set their active state through a `className` ternary rather than `Button`'s `tone`: neither is a generic action button, and `SettingsChoiceButton`'s chips do not fit a card with a picture and a remove action. *Cost: a card variant of `SettingsChoiceButton`, then switch the theme cards over.*
+**5. The start page's choices are hand-written.** The theme cards (`.start-theme`, a small picture of the theme and, for a custom theme, a remove button) and the design card's theme dots (`.start-theme-dot`) and the vault tiles (`.picker-tile`) set their active state through a `className` ternary rather than `Button`'s `tone`: neither is a generic action button, and `SettingsChoiceButton`'s chips do not fit a card with a picture and a remove action. *Cost: a card variant of `SettingsChoiceButton`, then switch the theme cards over.*
 
 ---
 

@@ -15,7 +15,8 @@ import {
 
 /**
  * The settings of this installation (`lib/deviceSettings.ts`): language,
- * theme, the interface's font and size, start, dates, motion, tab colours. Applied the moment they change, written to
+ * theme, the interface's font and size, start, dates, motion, tab colours,
+ * keyboard shortcuts. Applied the moment they change, written to
  * `device.json` and its mirror.
  */
 interface DeviceStore {

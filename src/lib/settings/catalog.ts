@@ -1,6 +1,6 @@
 import {
   ALargeSmall, AlignHorizontalJustifyCenter, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
-  Image, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
+  Image, Keyboard, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
   Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
   Weight, WholeWord, Wind, Paintbrush,
 } from 'lucide-react';
@@ -14,6 +14,7 @@ import { normalizeCustomThemes, type CustomTheme } from '../../themes/customThem
 import { asString } from '../helpers';
 import { defaultTabColors, isDefaultTabColors, normalizeTabColors, type TabColorDef } from '../tabColors';
 import { TASK_PRIORITIES, type TaskPriority } from '../../types';
+import { SHORTCUT_COMMANDS, normalizeShortcuts, type ShortcutOverrides } from '../shortcuts';
 import {
   DATE_FORMATS, TIME_FORMATS, WEEK_STARTS, formatTodayAs, formatWeekday,
   type DateFormatChoice, type TimeFormatChoice, type WeekStartChoice,
@@ -41,6 +42,12 @@ export const SETTINGS_SECTIONS = [
   },
   // The themes first (`SECTION_INTRO`), then the interface's font, size and motion.
   { id: 'design', icon: SwatchBook, labelKey: 'start.design', group: 'app' },
+  // The app-wide keyboard shortcuts (`ShortcutsPage`), kept in `device.json`.
+  {
+    id: 'shortcuts', icon: Keyboard, labelKey: 'shortcuts.title', own: true, group: 'app',
+    // One row per command, so the search finds "close tab" too.
+    rows: SHORTCUT_COMMANDS.map((c) => ({ key: `shortcuts.${c.id}`, labelKey: `shortcuts.commands.${c.id}` })),
+  },
   // The automatic backup's plan, shared by every vault backed up (`BackupPlan`); whether a
   // vault is one of them is its own Backup page's. Its values live in `auto-backup.json`.
   {
@@ -433,6 +440,11 @@ export const DEVICE_SETTINGS = [
   ownSetting<'customThemes', CustomTheme[]>({
     key: 'customThemes', section: 'design', scope: 'device', icon: SwatchBook, labelKey: 'start.design',
     default: [], normalize: normalizeCustomThemes,
+  }),
+  // The app-wide keyboard shortcuts the user changed (`lib/shortcuts.ts`); a command not listed keeps its default.
+  ownSetting<'shortcuts', ShortcutOverrides>({
+    key: 'shortcuts', section: 'shortcuts', scope: 'device', icon: Keyboard, labelKey: 'shortcuts.title',
+    default: {}, normalize: normalizeShortcuts,
   }),
 ] as const;
 

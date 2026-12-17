@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Plus, Settings, type LucideIcon } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { useUIStore } from '../../store/uiStore';
 import { AUX_VIEWS, TASKS_VIEW, type ViewId } from '../../lib/modules';
 import { selectActiveView, setActiveView, useTabStore } from '../../store/tabStore';
 import { autoBackupFailed, useAutoBackupStore } from '../../store/autoBackupStore';
@@ -64,7 +65,11 @@ function RailDot({ tone }: { tone: 'accent' | 'danger' }) {
 export default function LeftSidebarRail() {
   const { t } = useTranslation();
   const activeViewType = useTabStore((s) => selectActiveView(s).type);
-  const [createOpen, setCreateOpen] = useState(false);
+  const createOpen = useUIStore((s) => s.createOpen);
+  const setCreateOpen = useUIStore((s) => s.setCreateOpen);
+  // The window belongs to the rail: gone with it (a vault locking, switched),
+  // it does not open again by itself when the rail comes back.
+  useEffect(() => () => useUIStore.getState().setCreateOpen(false), []);
   const railViews = useRailViews();
 
   // The check at startup lives here and not in App.tsx because its only

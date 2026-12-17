@@ -196,7 +196,7 @@ describe('device settings from the catalog', () => {
     expect(normalizeDeviceSettings({})).toEqual({
       version: 1, language: 'en', theme: 'emerald-noctis', lightTheme: 'emerald-parchment', darkTheme: 'emerald-noctis',
       customThemes: [], startup: 'lastVault', dateFormat: 'language', timeFormat: 'language', weekStart: 'language',
-      reduceMotion: false, uiFont: 'inter', uiScale: 100, tabColors: DEFAULT_TAB_COLORS,
+      reduceMotion: false, uiFont: 'inter', uiScale: 100, tabColors: DEFAULT_TAB_COLORS, shortcuts: {},
     });
     expect(normalizeDeviceSettings({ language: 'de', theme: 'emerald-parchment' })).toMatchObject({ language: 'de', theme: 'emerald-parchment' });
     expect(normalizeDeviceSettings({ language: 'xx', theme: 'custom:gone' })).toMatchObject({ language: 'en', theme: 'emerald-noctis' });

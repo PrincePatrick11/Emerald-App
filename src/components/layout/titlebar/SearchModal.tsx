@@ -23,7 +23,8 @@ const LISTBOX_ID = 'global-search-results';
 const PAGE_SIZE = 50;
 
 /**
- * The app's global search, as a modal behind the magnifier in the title bar.
+ * The app's global search, as a modal behind the magnifier in the title bar
+ * and the *Open search* shortcut.
  *
  * Through `lib/globalSearch` it searches titles, tags and content of all modules
  * and lists the hits under the `SearchField`; the entry list searches in a
