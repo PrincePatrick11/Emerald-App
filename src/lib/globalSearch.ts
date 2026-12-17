@@ -1,5 +1,5 @@
 import type { ActiveView, Entry, Language, LexiconEntry, Tag, Task, VaultImage } from '../types';
-import { foldTypography, plainTextFor } from './searchText';
+import { comparable, plainTextFor } from './searchText';
 import { entryView } from '../store/entryViews';
 import { displayTitle } from './entryTitle';
 import i18n from '../i18n';
@@ -104,13 +104,6 @@ function snippetAt(text: string, index: number, length: number): SearchSnippet {
     after: text.slice(index + length, end) + (end < text.length ? '…' : ''),
   };
 }
-
-/**
- * Both sides of every comparison go through this and nothing else — including
- * the result list's own highlighting, which has to land on exactly the
- * characters this function decided were a match.
- */
-export const comparable = (text: string) => foldTypography(text.toLowerCase());
 
 interface FieldMatch {
   matchedIn: SearchHit['matchedIn'];

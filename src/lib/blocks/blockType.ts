@@ -68,6 +68,15 @@ export type PhraseT = (key: string, params?: Record<string, string>) => string;
  */
 export type BlockValueLabel = { labelKey: string; label?: never } | { label: string; labelKey?: never };
 
+/**
+ * A name as names are told apart: spaces at the ends and in a row, and case,
+ * do not count — the same on every system (no locale), since keys made of it
+ * are stored and travel with backups.
+ */
+export function nameForm(name: string): string {
+  return name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 /** The name of a value in the current language (`t` translates a key). */
 export function valueLabel(named: BlockValueLabel, t: (key: string) => string): string {
   return named.label ?? t(named.labelKey);
@@ -222,16 +231,23 @@ export type BlockValueKind = (typeof BLOCK_VALUE_KINDS)[number];
 export type BlockValueOption = BlockValueLabel & { id: string; symbol?: string };
 
 /**
- * One value a type offers views, independent of any entry — the catalog
- * "+ Condition" and the sort list read, also when no entry holds it yet.
+ * One value a type offers views — the catalog "+ Condition" and the sort list
+ * read: independent of any entry (also when no entry holds it yet), or
+ * brought along by the entries that hold it (`BlockFieldValue.offer`).
  * `key` is the same in every entry for the same value (`sigil.targetDate`,
- * `field:<element ID>`), unique across all types.
+ * `field:<element ID>`, `field:name:<kind>:<code>`), unique across all types.
  */
 export type BlockValueOffer = BlockValueLabel & {
   key: string;
   kind: BlockValueKind;
   /** A `choice`'s options, in their natural order (the moon's phases, the signs, a custom choice's own). */
   options?: readonly BlockValueOption[];
+  /**
+   * The options are only those the entries hold now (an offer gathered from
+   * them): a condition on another one is still complete — it matches nothing,
+   * as one on a value no entry holds does — instead of dropping out.
+   */
+  openOptions?: boolean;
   /** Offered to sort by: an order that means something (a date, a number) — not a moon phase. */
   sortable: boolean;
 };
@@ -257,6 +273,18 @@ export interface BlockValueGroup {
 export interface ValueOfferContext {
   /** The live custom block definitions (not in the trash), in their order. */
   definitions: readonly { id: string; name: string; icon: string; elements: readonly unknown[] }[];
+  /**
+   * The offers entries' blocks brought along with their values
+   * (`BlockFieldValue.offer`), with the type of the block — the catalog groups
+   * them under that type's name. None: only what types and definitions offer.
+   */
+  seen?: readonly SeenOffer[];
+}
+
+/** An offer an entry's block brought along with its value (`BlockFieldValue.offer`), and the block's type. */
+export interface SeenOffer {
+  type: string;
+  offer: BlockValueOffer;
 }
 
 /**
@@ -280,6 +308,14 @@ export interface BlockFieldValue {
   value: BlockFieldData | null;
   /** Of several values under one key, the lowest rank (then the first) is the entry's — as in the info line; 0 if missing. */
   rank?: number;
+  /**
+   * The value's own offer, for a value no list of the type's can name
+   * beforehand — what only entries hold (a field of no custom block). The
+   * catalog gathers these from the entries (`ValueOfferContext.seen`): of the
+   * same key in several entries, the first one's kind, every one's options,
+   * and the spelling most of them use.
+   */
+  offer?: BlockValueOffer;
 }
 
 /**
@@ -291,7 +327,8 @@ export interface BlockFieldValue {
  *   options — either the type's own list (one group under the type's name),
  *   or, for a type whose values the user builds, groups made from `ctx`.
  * - `read` is what one block holds, under the offers' keys. A value under a
- *   key the catalog does not offer is ignored.
+ *   key the catalog does not offer is ignored — unless it brings its own
+ *   offer (`BlockFieldValue.offer`): then the entries holding it offer it.
  *
  * Read through `entryBlockValue` (`entrySummary.ts`); the catalog through
  * `blockValueCatalog` (`blockTypes.ts`).
@@ -402,7 +439,7 @@ export interface BlockReadView {
   icon?: LucideIcon;
 }
 
-/** The prefix of the keys of a custom block's fields (`field:<element ID>`); no type's own value offer may use it (`registerBlockType` refuses one). */
+/** The prefix of the keys of fields — a custom block's (`field:<element ID>`) and those by name (`field:name:<kind>:<code>`); no type's own value offer may use it (`registerBlockType` refuses one). */
 export const FIELD_VALUE_PREFIX = 'field:';
 
 /** The prefix of the keys the display choices are stored under; no type's own setting may start with it (`registerBlockType` refuses one). */

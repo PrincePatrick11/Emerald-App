@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Folder, Tag, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { comparable, type SearchHit, type SearchKind, type SearchResults } from '../../../lib/globalSearch';
+import { type SearchHit, type SearchKind, type SearchResults } from '../../../lib/globalSearch';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../../lib/modules';
+import { highlightMatch } from '../../ui/highlightMatch';
 
 /** Icon and badge per hit kind. A total record: a new SearchKind
  *  without an entry here is a compile error, not a runtime hole. */
@@ -32,29 +33,6 @@ export const searchOptionId = (listboxId: string, index: number) => `${listboxId
 function kindIcon(kind: SearchKind): ReactNode {
   const Icon = KIND_META[kind].icon;
   return <Icon size={14} />;
-}
-
-/**
- * Highlights the match in the title.
- *
- * The lookup uses the same case-folded form with which the search found the
- * hit in the first place — otherwise a title with `don’t` would stay unmarked
- * for the input `don't` although it is in the list as a hit.
- * The cut is taken from the original, which only holds because every folding
- * swaps one character for one character.
- */
-function highlight(text: string, query: string): ReactNode {
-  if (!query) return text;
-  const needle = comparable(query);
-  const index = comparable(text).indexOf(needle);
-  if (index < 0) return text;
-  return (
-    <>
-      {text.slice(0, index)}
-      <mark className="search-match">{text.slice(index, index + needle.length)}</mark>
-      {text.slice(index + needle.length)}
-    </>
-  );
 }
 
 interface Props {
@@ -132,7 +110,7 @@ export default function SearchResultList({
 
               <span className="flex-1 min-w-0">
                 <span className="search-result-title block">
-                  {hit.matchedIn === 'title' ? highlight(hit.title, query) : hit.title}
+                  {hit.matchedIn === 'title' ? highlightMatch(hit.title, query) : hit.title}
                 </span>
                 {hit.snippet && (
                   <span className="search-result-snippet block">

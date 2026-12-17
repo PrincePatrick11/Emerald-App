@@ -7,8 +7,9 @@
  * Import rule: imports no store; pure functions over what callers pass.
  */
 import { entrySections, viewEntries, viewEntriesOfSections, type LiveIds, type ValueScope } from '../lib/views';
-import { blockValueCatalog, offersByKey } from '../lib/blocks/blockTypes';
-import type { BlockValueGroup, BlockValueOffer, ValueOfferContext } from '../lib/blocks/blockType';
+import { blockValueCatalog, isSeenGroup, offersByKey } from '../lib/blocks/blockTypes';
+import type { BlockValueGroup, BlockValueOffer, SeenOffer, ValueOfferContext } from '../lib/blocks/blockType';
+import { entryBlockValues } from '../lib/blocks/entrySummary';
 import { localIsoDay } from '../lib/helpers';
 import type { ActiveView, Category, EntrySection, View, Entry, LinkTargetKind, Tag } from '../types';
 
@@ -35,20 +36,47 @@ export interface ValueCatalog {
   refs: Map<string, { group: BlockValueGroup; offer: BlockValueOffer }>;
 }
 
-/** The catalog of block values, once per list of custom blocks — the menus and the filters share it. */
-const catalogCache = new WeakMap<ValueOfferContext['definitions'], ValueCatalog>();
+/** What the entries' blocks bring along (`BlockFieldValue.offer`), merged into groups — once per list of entries. */
+const seenCache = new WeakMap<readonly Entry[], { groups: BlockValueGroup[]; sig: string }>();
 
-/** What views can filter and sort by (`blockValueCatalog`), once per list of custom blocks. */
-export function valueCatalogOf(definitions: ValueOfferContext['definitions']): ValueCatalog {
-  let hit = catalogCache.get(definitions);
+function seenGroupsOf(entries: readonly Entry[]): { groups: BlockValueGroup[]; sig: string } {
+  let hit = seenCache.get(entries);
   if (!hit) {
-    const groups = blockValueCatalog({ definitions });
-    const refs = offersByKey(groups);
-    const offers = new Map([...refs].map(([key, { offer }]) => [key, offer]));
-    hit = { groups, offers, refs };
-    catalogCache.set(definitions, hit);
+    // Offers do not depend on the day; `today` only feeds the summary's cache.
+    const today = localIsoDay();
+    const seen: SeenOffer[] = entries.flatMap((entry) => entryBlockValues(entry, today)
+      .flatMap(({ blockType, offer }) => (offer ? [{ type: blockType, offer }] : [])));
+    const groups = blockValueCatalog({ definitions: [], seen }).filter((g) => seen.length > 0 && isSeenGroup(g));
+    // Merged, it is a few lines per distinct value, however many entries hold it.
+    hit = { groups, sig: JSON.stringify(groups) };
+    seenCache.set(entries, hit);
   }
   return hit;
+}
+
+/**
+ * The last catalog per list of custom blocks, with what the entries brought
+ * along: a list of entries that brings the same keeps the same catalog, so an
+ * edit elsewhere does not re-draw every menu.
+ */
+const catalogCache = new WeakMap<ValueOfferContext['definitions'], { sig: string; catalog: ValueCatalog }>();
+
+/**
+ * What views can filter and sort by (`blockValueCatalog`): what the types and
+ * the custom blocks offer, and what the entries' blocks bring along — fields
+ * of no custom block, offered by the entries holding them. The same object
+ * while neither changes.
+ */
+export function valueCatalogOf(definitions: ValueOfferContext['definitions'], entries: readonly Entry[]): ValueCatalog {
+  const seen = seenGroupsOf(entries);
+  const hit = catalogCache.get(definitions);
+  if (hit && hit.sig === seen.sig) return hit.catalog;
+  const groups = [...blockValueCatalog({ definitions }), ...seen.groups];
+  const refs = offersByKey(groups);
+  const offers = new Map([...refs].map(([key, { offer }]) => [key, offer]));
+  const catalog = { groups, offers, refs };
+  catalogCache.set(definitions, { sig: seen.sig, catalog });
+  return catalog;
 }
 
 /**
@@ -133,7 +161,7 @@ export function entriesOfSection(
 export function valueScope(entries: readonly Entry[], definitions: ValueOfferContext['definitions'], today = localIsoDay()): ValueScope {
   let titles: Map<string, string> | null = null;
   return {
-    offers: valueCatalogOf(definitions).offers,
+    offers: valueCatalogOf(definitions, entries).offers,
     today,
     // Made only when a sort asks: a link to a task keeps the name stored with it.
     titleOf: (link) => {

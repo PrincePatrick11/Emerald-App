@@ -3156,8 +3156,8 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
 .view-condition-part--op { flex-basis: 136px; flex-shrink: 3; }
 .view-condition-part--wide { flex-basis: 164px; }
 
-/* In the narrow filter menu: the comparison just wide enough for "in den
-   letzten", the longest of the four languages, the value wide enough for "Astrology › Sun", the argument takes
+/* In the narrow filter menu: the comparison just wide enough for "in den letzten",   (lang-ok)
+   the longest of the four languages, the value wide enough for "Astrology › Sun", the argument takes
    the rest — wide enough to tell "🌖 Waning gibbous" from "🌘 Waning crescent".
    A "links to" argument is a wide part too and keeps the value's width. */
 .view-conditions--compact .view-condition-part { flex: 1 1 150px; }

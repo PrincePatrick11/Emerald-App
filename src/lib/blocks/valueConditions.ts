@@ -99,7 +99,20 @@ function argFits(argKind: ConditionArgKind, arg: unknown, options?: readonly str
 export function conditionComplete(condition: ValueCondition, offer: BlockValueOffer | undefined): boolean {
   if (!offer) return conditionWellFormed(condition);
   if (!CONDITION_OPS[offer.kind].includes(condition.op)) return false;
-  return argFits(conditionArgKind(offer.kind, condition.op), condition.arg, offer.options?.map((o) => o.id));
+  // Open options (gathered from entries) name only what is held now: another one still counts, and matches nothing.
+  return argFits(conditionArgKind(offer.kind, condition.op), condition.arg, offer.openOptions ? undefined : offer.options?.map((o) => o.id));
+}
+
+/**
+ * Does the condition name an option its value no longer lists? Only an offer
+ * gathered from entries (`openOptions`) keeps such a condition (it is
+ * complete, and matches nothing): its option went with the last entry that
+ * held it. The views say so in red.
+ */
+export function isOptionGone(offer: BlockValueOffer, condition: ValueCondition): boolean {
+  return !!offer.openOptions && conditionArgKind(offer.kind, condition.op) === 'option'
+    && typeof condition.arg === 'string' && condition.arg !== ''
+    && !(offer.options ?? []).some((o) => o.id === condition.arg);
 }
 
 /**

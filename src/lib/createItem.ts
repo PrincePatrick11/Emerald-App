@@ -85,7 +85,7 @@ export function startTagsOf(viewId: string | undefined, sectionId?: string): str
 export function viewShowing(viewId: string): string | undefined {
   const { savedViews } = useViewStore.getState();
   const savedView = viewById(savedViews, viewId);
-  const { offers } = valueCatalogOf(useBlockDefinitionStore.getState().definitions);
+  const { offers } = valueCatalogOf(useBlockDefinitionStore.getState().definitions, useEntryStore.getState().entries);
   const live = {
     categories: new Set(useCategoryStore.getState().categories.map((c) => c.id)),
     tags: new Set(useTagStore.getState().tags.map((tag) => tag.id)),

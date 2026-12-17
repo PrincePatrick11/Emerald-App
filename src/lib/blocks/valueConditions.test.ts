@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BlockValueOffer } from './blockType';
 import {
-  CONDITION_OPS, MAX_CONDITIONS, compareFieldData, conditionComplete, evaluateTree, mapTreeConditions, parseConditionTree,
+  CONDITION_OPS, MAX_CONDITIONS, compareFieldData, conditionComplete, evaluateTree, isOptionGone, mapTreeConditions, parseConditionTree,
   pruneTree, shiftDay, testCondition, treeConditions, type ConditionTree, type ValueCondition,
 } from './valueConditions';
 
@@ -151,5 +151,22 @@ describe('order', () => {
     expect(compareFieldData({ kind: 'bool', value: false }, { kind: 'bool', value: true })).toBeLessThan(0);
     const choice = offer('choice', { options: [{ id: 'z', label: 'aktiv' }, { id: 'a', label: 'ruht' }] });
     expect(compareFieldData({ kind: 'choice', option: 'z' }, { kind: 'choice', option: 'a' }, choice)).toBeLessThan(0);
+  });
+});
+
+describe('an option no entry holds any more', () => {
+  const open = { ...offer('choice', { options: [{ id: 'a', label: 'A' }] }), openOptions: true };
+  const closed = offer('choice', { options: [{ id: 'a', label: 'A' }] });
+
+  it('is gone only where the options are gathered from entries', () => {
+    expect(isOptionGone(open, { key: 'k', op: 'is', arg: 'b' })).toBe(true);
+    expect(isOptionGone(open, { key: 'k', op: 'is', arg: 'a' })).toBe(false);
+    expect(isOptionGone(closed, { key: 'k', op: 'is', arg: 'b' })).toBe(false);
+  });
+
+  it('is not gone without an option or for a comparison that takes none', () => {
+    expect(isOptionGone(open, { key: 'k', op: 'is' })).toBe(false);
+    expect(isOptionGone(open, { key: 'k', op: 'is', arg: '' })).toBe(false);
+    expect(isOptionGone(open, { key: 'k', op: 'empty' })).toBe(false);
   });
 });

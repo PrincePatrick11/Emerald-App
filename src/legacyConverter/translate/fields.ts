@@ -18,7 +18,10 @@ export const STATUS_DEFINITION_ID = 'core-status';
 /** The definition's uses: in the properties, to filter and sort by. */
 const STATUS_USES = { info: false, panel: true, values: true } as const;
 
-/** The converted blocks' fields: in the text only, not again in the properties (decided, F210). */
+/**
+ * The converted blocks' fields: in the text only, not again in the properties (decided, F210).
+ * With each kind's own `initialUses` this comes to `singleFieldUses` (`lib/blocks/fields.ts`), the switches of a single field added by hand.
+ */
 const NOT_IN_PROPERTIES = { info: false, panel: false } as const;
 
 /** The two options of a yes/no the old app showed with words of its own. */
@@ -148,7 +151,8 @@ export function propertyFields(rows: readonly OldRow[], strings: LegacyStrings):
 
 /**
  * Fields as one field block in the text, not in the properties; `null` for
- * none. Its fields have no definition, so views do not offer them.
+ * none. Its fields have no definition: views offer them by name and kind,
+ * as any field added by hand (`namedField` in `lib/blocks/kinds/fields.ts`).
  */
 export function fieldsBlock(fields: readonly FieldSpec[], strings: LegacyStrings): BlockInstance | null {
   if (fields.length === 0) return null;

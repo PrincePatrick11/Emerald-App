@@ -83,3 +83,14 @@ const TYPOGRAPHIC = /[‘’‚‛“”„‟–—−]/g;
 export function foldTypography(text: string): string {
   return text.replace(TYPOGRAPHIC, (character) => FOLDED[character]);
 }
+
+/**
+ * Both sides of every search comparison go through this and nothing else —
+ * the global search's, a searchable `Dropdown`'s — including the highlighting
+ * (`highlightMatch`), which has to land on exactly the characters this
+ * function decided were a match.
+ */
+export const comparable = (text: string) => foldTypography(text.toLowerCase());
+
+/** Does `text` hold the search `query`, compared by `comparable`? An empty query is held by every text. */
+export const matchesQuery = (text: string, query: string): boolean => !query || comparable(text).includes(comparable(query));

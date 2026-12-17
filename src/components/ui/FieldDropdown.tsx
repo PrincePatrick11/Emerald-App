@@ -27,6 +27,8 @@ interface Props<T extends string> {
   ariaLabel?: string;
   /** A longer menu before it scrolls (`Dropdown`'s `tall`). */
   tall?: boolean;
+  /** A search over the options (`Dropdown`'s `search`). */
+  search?: { placeholder: string; empty: string };
 }
 
 /**
@@ -36,7 +38,7 @@ interface Props<T extends string> {
  * view sidebar (`SortSelect`, `variant="sidebar"`), a settings row's choice
  * as a menu (`SettingRow`, `variant="settings"`).
  */
-export default function FieldDropdown<T extends string>({ value, options, onChange, triggerText, align, variant = 'field', ariaLabel, tall }: Props<T>) {
+export default function FieldDropdown<T extends string>({ value, options, onChange, triggerText, align, variant = 'field', ariaLabel, tall, search }: Props<T>) {
   const sidebar = variant === 'sidebar';
   const fieldClasses = sidebar ? SIDEBAR_SELECT_CLASSES
     : variant === 'settings' ? 'input-field settings-field w-full' : OP_PROP_SELECT_CLASSES;
@@ -49,6 +51,7 @@ export default function FieldDropdown<T extends string>({ value, options, onChan
       onChange={onChange}
       align={align}
       tall={tall}
+      search={search}
       portal
       trigger={({ open, toggle }) => (
         <button
@@ -60,7 +63,8 @@ export default function FieldDropdown<T extends string>({ value, options, onChan
           className={`${fieldClasses} cursor-pointer flex items-center gap-2.5 text-left`}
         >
           {sidebar && current?.icon}
-          <span className="flex-1 min-w-0 truncate">{text}</span>
+          {/* Cut where the field is narrow: the whole text as tooltip. */}
+          <span className="flex-1 min-w-0 truncate" title={text}>{text}</span>
           {sidebar
             ? <ChevronsUpDown size={14} className="flex-shrink-0 opacity-60" />
             : <ChevronDown size={variant === 'settings' ? 14 : 12} className="flex-shrink-0 opacity-60" />}

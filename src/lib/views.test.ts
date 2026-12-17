@@ -43,7 +43,8 @@ describe('filterCanMatch', () => {
 describe('conditions and sorts on block values', () => {
   const offers = new Map([['field:n', { key: 'field:n', label: 'Stufe', kind: 'number' as const, sortable: true }]]);
   const scope = { offers, today: '2026-12-14' };
-  const config = JSON.stringify({ elements: [{ id: 'n', kind: 'number', label: 'Stufe', uses: { values: true } }] });
+  // A copy of a custom block: its field is keyed by the element (`field:n`).
+  const config = JSON.stringify({ elements: [{ id: 'n', kind: 'number', label: 'Stufe', uses: { values: true } }], definition: 'd-n' });
   const withLevel = (id: string, level: number | null, updated: string): Entry => ({
     id, title: id, category_id: null, tags: [], deleted_at: null, created_at: updated, updated_at: updated,
     content: serializeBlocks([{

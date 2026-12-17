@@ -79,8 +79,14 @@ export function initialUses(kind: string): FieldUses {
   return usesOf((use) => start.includes(use) && canUse(kind, use));
 }
 
-/** A single field (added on its own) starts with every use off: it is shown in its block, not twice. */
-export const NO_USES: FieldUses = { info: false, panel: false, values: false };
+/**
+ * A single field (added on its own) is shown in its block, not twice: off in
+ * the info line and the properties. Filtering and sorting shows nothing
+ * twice, so that starts as its kind says.
+ */
+function singleFieldUses(kind: string): FieldUses {
+  return { ...initialUses(kind), info: false, panel: false };
+}
 
 /** How the field is used — as stored, off where nothing is; never what its kind cannot do. */
 export function elementUses(element: ElementDef): FieldUses {
@@ -498,9 +504,9 @@ function fieldsBlockOf(elements: ElementDef[]): BlockInstance {
   };
 }
 
-/** A new field block with exactly one element of this kind — shown in its block only (`NO_USES`). */
+/** A new field block with exactly one element of this kind — shown in its block only (`singleFieldUses`). */
 export function createFieldsBlock(kind: string): BlockInstance {
-  return fieldsBlockOf([newElement(knownKind(kind), NO_USES)]);
+  return fieldsBlockOf([newElement(knownKind(kind), singleFieldUses(kind))]);
 }
 
 /**

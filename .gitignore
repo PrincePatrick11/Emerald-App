@@ -71,6 +71,9 @@ CLAUDE.md.backup
 # ...except the files of older versions the import tests read (tools/mcp/README.md)
 !tools/mcp/seed/imports/*.emerald
 !tools/mcp/seed/imports/*.emeralddb
+# ...and the converter's test data, built from sample content by each 0.1.x release (src/legacyConverter/fixtures/build.mjs)
+!src/legacyConverter/fixtures/*/backup.emeralddb
+!src/legacyConverter/fixtures/*/*.emerald
 
 # Build info
 *.tsbuildinfo

@@ -23,8 +23,8 @@ interface EntryBlockSummary {
   info: Readonly<Record<InfoForm, readonly ShownListInfoPart[]>>;
   /** What the visible blocks suggest for the properties, and their rows. */
   properties: BlockSuggestions;
-  /** The values to filter and sort by, in stack order — of hidden blocks too. */
-  values: readonly (BlockFieldValue & { blockId: string })[];
+  /** The values to filter and sort by, in stack order — of hidden blocks too — with the block and its type. */
+  values: readonly (BlockFieldValue & { blockId: string; blockType: string })[];
 }
 
 const NO_INFO: EntryBlockSummary['info'] = { short: [], long: [] };
@@ -58,7 +58,7 @@ function summarize(entry: SummaryEntry, today: string): EntryBlockSummary {
     info: outsidePossible ? collectInfo(blocks, ctx) : NO_INFO,
     properties: outsidePossible ? blockSuggestions(blocks, ctx) : NO_SUGGESTIONS,
     values: outsidePossible
-      ? blocks.flatMap((block) => (resolveBlockType(block)?.values?.read(block, ctx) ?? []).map((v) => ({ ...v, blockId: block.id })))
+      ? blocks.flatMap((block) => (resolveBlockType(block)?.values?.read(block, ctx) ?? []).map((v) => ({ ...v, blockId: block.id, blockType: block.type })))
       : [],
   };
 }

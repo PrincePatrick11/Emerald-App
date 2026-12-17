@@ -1,6 +1,6 @@
 import {
   DISPLAY_KEY_PREFIX, FIELD_VALUE_PREFIX, type BlockActionDef, type BlockCopyContext, type BlockInstanceName, type BlockPreset, type BlockSettingDef, type BlockTypeDef,
-  type BlockValueGroup, type BlockValueOffer, type ReadContext, type ValueOfferContext,
+  type BlockValueGroup, type BlockValueLabel, type BlockValueOffer, type ReadContext, type SeenOffer, type ValueOfferContext,
 } from './blockType';
 import { blockDataVersion, withDataVersion, type RefReporter } from './toolkit';
 import type { BlockInstance } from './types';
@@ -80,10 +80,83 @@ export function blockValueCatalog(ctx: ValueOfferContext): BlockValueGroup[] {
     const offers = def.values?.offers;
     return Array.isArray(offers) && offers.length ? [{ id: def.id, name: { labelKey: def.labelKey }, glyph: def.icon, custom: false, offers }] : [];
   });
-  // What the user built comes after the built-in blocks.
+  // What the user built comes after the built-in blocks, what only entries hold last.
   const built = types.flatMap((def) => (typeof def.values?.offers === 'function' ? def.values.offers(ctx) : []));
-  return [...own, ...built];
+  return [...own, ...built, ...seenGroups(ctx.seen ?? [])];
 }
+
+/**
+ * The offers entries brought along (`BlockFieldValue.offer`): one group per
+ * type, under the type's name, in the registry's order. Of one key, the first
+ * offer's kind, the options of all, each once, and of names and options' words
+ * the spelling most entries use; the offers by name, so the menu stays put
+ * while entries change. Such an offer's options are open (`openOptions`): only
+ * the entries held now name them.
+ */
+function seenGroups(seen: readonly SeenOffer[]): BlockValueGroup[] {
+  if (seen.length === 0) return [];
+  const byType = new Map<string, Map<string, BlockValueOffer>>();
+  const spellings = spellingTally();
+  for (const { type, offer } of seen) {
+    if (!BLOCK_TYPES.has(type)) continue;
+    let offers = byType.get(type);
+    if (!offers) byType.set(type, (offers = new Map()));
+    spellings.count(offer.key, offer);
+    for (const option of offer.options ?? []) spellings.count(optionSpellingKey(offer.key, option.id), option);
+    const known = offers.get(offer.key) ?? { ...offer, options: offer.options ? [] : undefined, openOptions: true };
+    // Every option once — also of one field holding two of the same words.
+    const ids = new Set(known.options?.map((o) => o.id));
+    const added = (offer.options ?? []).filter((o) => !ids.has(o.id) && ids.add(o.id));
+    offers.set(offer.key, added.length ? { ...known, options: [...(known.options ?? []), ...added] } : known);
+  }
+  const byName = (a: BlockValueOffer, b: BlockValueOffer) => offerSortName(a).localeCompare(offerSortName(b)) || a.kind.localeCompare(b.kind);
+  return [...BLOCK_TYPES.values()].flatMap((def) => {
+    const offers = byType.get(def.id);
+    if (!offers) return [];
+    const sorted = [...offers.values()]
+      .map((offer) => spellings.spelled(offer.key, offer))
+      .map((offer) => (offer.options
+        ? { ...offer, options: offer.options.map((o) => spellings.spelled(optionSpellingKey(offer.key, o.id), o)).sort((a, b) => offerSortName(a).localeCompare(offerSortName(b))) }
+        : offer))
+      .sort(byName);
+    return [{ id: `${def.id}${SEEN_GROUP_SUFFIX}`, name: { labelKey: def.labelKey }, glyph: def.icon, custom: false, offers: sorted }];
+  });
+}
+
+/** Where an option's spellings are counted: under its offer's key. */
+const optionSpellingKey = (key: string, optionId: string) => `${key}\n${optionId}`;
+
+/**
+ * How often each spelling of a name is seen, by key; `spelled` gives the one
+ * most entries use — of equals the first in code order (capitals first) — not
+ * whichever entry comes first.
+ */
+function spellingTally() {
+  const tally = new Map<string, Map<string, number>>();
+  return {
+    count(key: string, named: BlockValueLabel) {
+      if (named.label === undefined) return;
+      let counts = tally.get(key);
+      if (!counts) tally.set(key, (counts = new Map()));
+      counts.set(named.label, (counts.get(named.label) ?? 0) + 1);
+    },
+    spelled<T extends BlockValueLabel>(key: string, named: T): T {
+      const counts = tally.get(key);
+      if (!counts) return named;
+      const [label] = [...counts].sort(([a, n], [b, m]) => m - n || (a < b ? -1 : a > b ? 1 : 0))[0];
+      return { ...named, label };
+    },
+  };
+}
+
+/** What sets a group of values entries brought apart from a list of the type's own (`BlockValueGroup.id`). */
+const SEEN_GROUP_SUFFIX = '#entries';
+
+/** Is it a group of values the entries brought along (`seenGroups`)? */
+export const isSeenGroup = (group: BlockValueGroup) => group.id.endsWith(SEEN_GROUP_SUFFIX);
+
+/** A name to order by: the user's own, else its text key (only ties with it). */
+const offerSortName = (named: BlockValueLabel) => named.label ?? named.labelKey;
 
 /** The catalog by key, with the group each offer is in. */
 export function offersByKey(catalog: readonly BlockValueGroup[]): Map<string, { group: BlockValueGroup; offer: BlockValueOffer }> {

@@ -466,7 +466,12 @@ const line = (values) => values.map((v, i) => (i === 0 ? String(v).padEnd(widths
 console.log(line(columns));
 for (const r of rows) console.log(line(columns.map((c) => r[c] ?? '')));
 
-rmSync(workDir, { recursive: true, force: true });
+// On Windows a scratch database can still be held for a moment: the result counts, not the sweep.
+try {
+  rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+} catch (err) {
+  console.warn(`(scratch folder left behind: ${err.code ?? err.message})`);
+}
 if (failures) {
   console.log(`\n${failures} check(s) failed:\n${problems.join('\n')}`);
   process.exit(1);

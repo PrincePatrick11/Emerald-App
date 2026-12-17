@@ -1,0 +1,36 @@
+{
+  "version": "1",
+  "type": "wiki",
+  "title": "Chaosmagie",
+  "createdAt": "2026-04-02T10:00:00.000Z",
+  "content": "<h2>Grundlagen</h2><p>Glaube als Werkzeug. Siehe <span data-type=\"internalLink\" class=\"internal-link\" data-id=\"c0000000-0000-4000-8000-000000000001\" data-entry-type=\"operation\" data-label=\"Sigille Mut\" data-entry-number=\"1\">Sigille Mut</span>.</p><img src=\"C:\\Users\\tester\\AppData\\Roaming\\com.emerald.magical-journal\\images\\2f43bdbc6c12f46491910d9085559039fe57835f7d0680de29e813b78e11a544.png\" style=\"width:50%\"><blockquote><p>Nichts ist wahr.</p></blockquote>",
+  "images": {
+    "C:\\Users\\tester\\AppData\\Roaming\\com.emerald.magical-journal\\images\\2f43bdbc6c12f46491910d9085559039fe57835f7d0680de29e813b78e11a544.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mOwWRCAFTEMLQkASXtLAeEyFQwAAAAASUVORK5CYII="
+  },
+  "meta": {
+    "wikiCategoryId": "paradigm",
+    "wikiCategoryName": "Paradigma",
+    "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mNocluAFTEMLQkAI1VaAVbEl3AAAAAASUVORK5CYII=",
+    "tags": [
+      "Schutz"
+    ],
+    "customProps": [
+      {
+        "name": "Seiten",
+        "type": "number",
+        "value": "42",
+        "meta": null,
+        "showInEntry": false,
+        "sortOrder": 0
+      },
+      {
+        "name": "Gelesen",
+        "type": "toggle",
+        "value": "false",
+        "meta": null,
+        "showInEntry": false,
+        "sortOrder": 1
+      }
+    ]
+  }
+}

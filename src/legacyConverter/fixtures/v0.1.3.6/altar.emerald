@@ -1,0 +1,80 @@
+{
+  "version": "1",
+  "type": "altar",
+  "title": "Hausaltar",
+  "createdAt": "2026-04-15T10:00:00.000Z",
+  "content": "Schutz für das Haus",
+  "images": {
+    "/Users/tester/Library/Application Support/com.emerald.magical-journal/images/79e7ddf75b5993bd4b054b7e011ca9ab6214b90c1776916090e8fd0be596646d.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mOQEzHCihiGlgQAwE8ZAd9vUMEAAAAASUVORK5CYII="
+  },
+  "meta": {
+    "altarBackgroundPreset": "midnight",
+    "altarBackgroundImagePath": "/Users/tester/Library/Application Support/com.emerald.magical-journal/images/79e7ddf75b5993bd4b054b7e011ca9ab6214b90c1776916090e8fd0be596646d.png",
+    "altarBackgroundOverlay": 0.3,
+    "altarBackgroundOverlayColor": "dark",
+    "altarThumbnailData": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAD0lEQVR42mOIwgEYhpYEAGBOQ4HXjRn7AAAAAElFTkSuQmCC",
+    "altarIconData": "🕯️",
+    "altarGridEnabled": true,
+    "altarGridSize": 24,
+    "altarGridOpacity": 0.1,
+    "altarGridColor": "#dce8e2",
+    "altarSnapToGrid": true,
+    "altarRotationSnapEnabled": true,
+    "altarRotationSnapAngle": 45,
+    "altarSnapScaleToGrid": false,
+    "altarResolution": "1920x1080",
+    "altarCategories": [
+      {
+        "name": "Candle",
+        "emoji": "🕯️"
+      },
+      {
+        "name": "Steine",
+        "emoji": "💎"
+      }
+    ],
+    "altarItems": [
+      {
+        "id": "f1000000-0000-4000-8000-000000000002",
+        "name": "Amethyst",
+        "emoji": "💎",
+        "category": "Steine",
+        "note": "",
+        "imageData": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mPY0hOFFTEMLQkAI6BmgQcJdGwAAAAASUVORK5CYII="
+      },
+      {
+        "id": "f1000000-0000-4000-8000-000000000001",
+        "name": "Kerze",
+        "emoji": "🕯️",
+        "category": "Candle",
+        "note": "Weiß"
+      }
+    ],
+    "altarPlacements": [
+      {
+        "itemId": "f1000000-0000-4000-8000-000000000001",
+        "x": 30,
+        "y": 40,
+        "z_index": 1,
+        "width": 10,
+        "height": 12,
+        "rotation": 0,
+        "opacity": 1,
+        "locked": false,
+        "hidden": false
+      },
+      {
+        "itemId": "f1000000-0000-4000-8000-000000000002",
+        "x": 60,
+        "y": 55,
+        "z_index": 2,
+        "width": 8,
+        "height": 8,
+        "rotation": 15,
+        "opacity": 0.8,
+        "locked": true,
+        "hidden": false
+      }
+    ]
+  }
+}

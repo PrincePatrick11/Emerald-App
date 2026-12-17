@@ -29,6 +29,8 @@ writeFileSync(
    export { fieldKinds, fieldKindOf, registerFieldKind } from '${root}/src/lib/blocks/fieldKinds';
    export { instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, remapDefinitionDefaults, definitionImageRefs, definitionCategoryRefs, remapDefinitionCategories } from '${root}/src/lib/blocks/definitions';
    export { entryBlockSummary, entryBlockValue } from '${root}/src/lib/blocks/entrySummary';
+   export { viewEntries } from '${root}/src/lib/views';
+   export { valueCatalogOf } from '${root}/src/store/entryViews';
    export { createSigilBlock, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS } from '${root}/src/lib/blocks/sigil';
    export { parseSigilCharge, serializeSigilCharge } from '${root}/src/lib/blocks/sigilCharge';
    export { extractUniqueLetters, parseSigilCalc, serializeSigilCalc, letterList } from '${root}/src/lib/blocks/sigilCalc';
@@ -92,7 +94,7 @@ const {
   parseFields, serializeFields, createFieldsBlock, isElementEmpty, isHiddenInRead, linkFromSlot, imageFromSlot,
   fieldKinds, fieldKindOf, registerFieldKind,
   internalLinkChipHtml,
-  instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, entryBlockSummary, entryBlockValue,
+  instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, entryBlockSummary, entryBlockValue, viewEntries, valueCatalogOf,
   extractUniqueLetters, parseSigilCalc, serializeSigilCalc, letterList, contentSearchText,
   createSigilBlock, parseSigilCharge, serializeSigilCharge, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS,
   blockBackground, withBlockBackground,
@@ -489,7 +491,7 @@ console.log('\n4d. Custom blocks: copies\n');
     parseFields({ ...filled, attrs: { ...filled.attrs, 'data-block-origin': 'def-1', 'data-block-rev': '1' } }).values['e-result'] === 'gut');
 
   const plainSummary = entryBlockSummary({ id: 'x', content: serializeBlocks([createTextBlock('<p>a</p>'), createFieldsBlock('number')]), created_at: '2026-01-01T12:00:00Z' });
-  check('a summary of text and a single field is empty: a single field starts with every use off',
+  check('a summary of text and an unnamed single field is empty: off in the info line and the panel, and no name to be offered by',
     !plainSummary.effects.lockEntry && plainSummary.effects.concealed.size === 0 && plainSummary.info.short.length === 0 && plainSummary.info.long.length === 0
       && plainSummary.properties.rows.length === 0 && plainSummary.values.length === 0, plainSummary);
 
@@ -579,6 +581,111 @@ console.log('\n4d. Custom blocks: copies\n');
     const astroGroup = catalog.find((g) => g.id === 'core.astro');
     check('astrology offers the signs of sun and moon as choices of twelve',
       astroGroup?.offers.map((o) => `${o.key}:${o.kind}:${o.options.length}`).join() === 'astro.sun:choice:12,astro.moon:choice:12', astroGroup);
+  }
+
+  {
+    // Fields of no custom block — single fields, a template's blocks, what the
+    // converter writes: offered by name and kind, by the entries holding them.
+    const looseBlock = (id, elements, values = {}) => ({
+      id, type: 'core.fields', html: '',
+      attrs: {
+        'data-block-config': JSON.stringify({ elements }),
+        ...(Object.keys(values).length ? { 'data-block-data': JSON.stringify({ values }) } : {}),
+      },
+    });
+    const on = { info: false, panel: false, values: true };
+    const looseEntry = (id, block, extra = {}) => ({
+      id, title: id, content: serializeBlocks([block]), created_at: '2026-01-01T12:00:00Z', updated_at: `2026-01-0${extra.n ?? 1}T12:00:00Z`,
+      category_id: null, tags: [], entry_number: extra.n ?? 1,
+    });
+    const a = looseEntry('n-a', looseBlock('b-a', [
+      { id: 'a1', kind: 'shorttext', label: 'Stimmung', uses: on },
+      { id: 'a2', kind: 'number', label: 'Dauer', uses: on },
+      { id: 'a3', kind: 'select', label: 'Paradigma', options: [{ id: 'x1', label: 'Chaos' }, { id: 'x2', label: 'Thelema' }], uses: on },
+      { id: 'a4', kind: 'number', label: '', uses: on },
+      { id: 'a5', kind: 'date', label: 'Aus', uses: { ...on, values: false } },
+    ], { a1: 'ruhig', a2: 30, a3: 'x1', a4: 7, a5: '2026-01-01' }), { n: 1 });
+    const b = looseEntry('n-b', looseBlock('b-b', [
+      { id: 'b1', kind: 'shorttext', label: '  stimmung ', uses: on },
+      { id: 'b2', kind: 'number', label: 'Dauer', uses: on },
+      { id: 'b3', kind: 'select', label: 'Paradigma', options: [{ id: 'y1', label: 'chaos' }, { id: 'y2', label: 'Wicca' }], uses: on },
+    ], { b1: 'unruhig', b2: 10, b3: 'y2' }), { n: 2 });
+    const c = looseEntry('n-c', looseBlock('b-c', [
+      { id: 'c1', kind: 'shorttext', label: 'Dauer', uses: on },
+    ], { c1: 'one hour' }), { n: 3 });
+    const va = entryBlockSummary(a).values;
+    const vb = entryBlockSummary(b).values;
+    const vc = entryBlockSummary(c).values;
+    const keyOf = (values, name) => values.find((v) => v.offer?.label.trim().toLowerCase() === name && v.offer.kind !== 'text') ?? values.find((v) => v.offer?.label.trim().toLowerCase() === name);
+    check('a field of no custom block is keyed by its name: the same in two entries, spaces and case aside',
+      keyOf(va, 'stimmung')?.key === keyOf(vb, 'stimmung')?.key && keyOf(va, 'stimmung').key.startsWith('field:name:text:')
+        && keyOf(va, 'dauer')?.key === keyOf(vb, 'dauer')?.key, [va, vb]);
+    check('of one name, a field of another kind of value has a key of its own',
+      vc[0]?.key.startsWith('field:name:text:') && vc[0].key !== keyOf(va, 'dauer').key, vc);
+    check('an unnamed field and one switched off for views give no value',
+      va.length === 3 && va.every((v) => v.offer), va);
+    check('a choice compares by its option’s words, not by the field’s own IDs',
+      keyOf(va, 'paradigma').value.option !== undefined && keyOf(va, 'paradigma').value.option === entryBlockSummary(looseEntry('n-b2', looseBlock('b-b2', [
+        { id: 'z', kind: 'select', label: 'Paradigma', options: [{ id: 'q', label: 'CHAOS' }], uses: on }], { z: 'q' }))).values[0].value.option, va);
+    check('a single field from "Add block" starts off in the info line and the panel, on for views as its kind says',
+      JSON.stringify(parseFields(createFieldsBlock('number')).elements[0].uses) === JSON.stringify({ info: false, panel: false, values: true })
+        && parseFields(createFieldsBlock('checklist')).elements[0].uses.values === false);
+
+    const entries = [a, b, c];
+    const noDefinitions = [];
+    const catalog = valueCatalogOf(noDefinitions, entries);
+    const seen = catalog.groups.find((g) => g.id === 'core.fields#entries');
+    check('the entries’ fields are one group under the fields block’s name, after the built-in blocks, by name',
+      seen?.custom === false && seen.name.labelKey === 'blocks.types.fields.label' && catalog.groups.at(-1) === seen
+        && seen.offers.map((o) => `${o.label}:${o.kind}`).join() === 'Dauer:number,Dauer:text,Paradigma:choice,Stimmung:text', seen);
+    const paradigm = seen?.offers.find((o) => o.kind === 'choice');
+    check('a choice offers the words of all its fields, each once',
+      paradigm?.options.map((o) => o.label).join() === 'Chaos,Thelema,Wicca', paradigm);
+    check('the catalog stays the same object while the entries bring the same',
+      valueCatalogOf(noDefinitions, [...entries]) === catalog);
+    const reversed = valueCatalogOf(noDefinitions, [b, a, c]).groups.find((g) => g.id === 'core.fields#entries');
+    check('a name and an option’s words are spelled as most entries do, capitals first among equals — not as the first entry does',
+      reversed?.offers.map((o) => o.label).join() === 'Dauer,Dauer,Paradigma,Stimmung'
+        && reversed.offers.find((o) => o.kind === 'choice').options.map((o) => o.label).join() === 'Chaos,Thelema,Wicca', reversed);
+    {
+      // An option only some entries held: once they are gone, a condition on it still filters — and matches nothing.
+      const onlyB = valueCatalogOf(noDefinitions, [b, c]);
+      const wicca = paradigm.options.find((o) => o.label === 'Wicca').id;
+      const thelema = paradigm.options.find((o) => o.label === 'Thelema').id;
+      const shown = viewEntries([b, c], { filter: { blocks: { mode: 'and', items: [{ key: paradigm.key, op: 'is', arg: thelema }] } }, sort: { by: 'updated', dir: 'desc' } },
+        { categories: new Set(), tags: new Set(), values: { offers: onlyB.offers, today: '2026-06-01' } }).map((e) => e.id).join();
+      check('a choice gathered from entries keeps a condition on an option no entry holds any more: it matches nothing, it does not drop out',
+        onlyB.offers.get(paradigm.key)?.openOptions === true && !onlyB.offers.get(paradigm.key).options.some((o) => o.id === thelema) && shown === '' && !!wicca, shown);
+      // One field with two options of the same words: offered once.
+      const twice = looseEntry('n-twice', looseBlock('b-twice', [
+        { id: 't1', kind: 'select', label: 'Wahl', options: [{ id: 'p', label: 'Ja' }, { id: 'q', label: 'ja' }, { id: 'r', label: '' }, { id: 's', label: '' }], uses: on }]));
+      const twiceOffer = valueCatalogOf(noDefinitions, [twice]).groups.at(-1).offers[0];
+      check('options of the same words are offered once, also within one field',
+        new Set(twiceOffer.options.map((o) => o.id)).size === twiceOffer.options.length && twiceOffer.options.length === 2, twiceOffer.options);
+    }
+    check('a catalog without entries offers no such group', !valueCatalogOf([], []).groups.some((g) => g.id === 'core.fields#entries'));
+
+    const scope = { offers: catalog.offers, today: '2026-06-01' };
+    const live = { categories: new Set(), tags: new Set(), values: scope };
+    const ids = (section) => viewEntries(entries, section, live).map((e) => e.id).join();
+    const dauer = keyOf(va, 'dauer').key;
+    const stimmung = keyOf(va, 'stimmung').key;
+    const chaos = paradigm.options.find((o) => o.label === 'Chaos').id;
+    const updated = { by: 'updated', dir: 'desc' };
+    check('views filter by a named field across entries: a number, a short text, a choice',
+      ids({ filter: { blocks: { mode: 'and', items: [{ key: dauer, op: 'gt', arg: 20 }] } }, sort: updated }) === 'n-a'
+        && ids({ filter: { blocks: { mode: 'and', items: [{ key: stimmung, op: 'contains', arg: 'RUHIG' }] } }, sort: updated }) === 'n-b,n-a'
+        && ids({ filter: { blocks: { mode: 'and', items: [{ key: paradigm.key, op: 'is', arg: chaos }] } }, sort: updated }) === 'n-a');
+    check('views sort by a named field; an entry without it comes last',
+      ids({ filter: {}, sort: { by: 'block', key: dauer, dir: 'asc' } }) === 'n-b,n-a,n-c'
+        && ids({ filter: {}, sort: { by: 'block', key: dauer, dir: 'desc' } }) === 'n-a,n-b,n-c');
+
+    // A copy of a custom block keeps its key by element, and brings no offer along.
+    const copyDef = { id: 'd-keep', name: 'Status', icon: '', elements: [{ id: 'k-date', kind: 'date', label: 'Dauer', uses: on }] };
+    const keptCopy = serializeFields(instantiateDefinition(copyDef, text), { ...parseFields(instantiateDefinition(copyDef, text)), values: { 'k-date': '2026-02-02' } }, text);
+    const kept = entryBlockSummary(looseEntry('n-copy', keptCopy)).values;
+    check('a copy of a custom block is still keyed by its element, offered by its definition alone',
+      kept.map((v) => v.key).join() === 'field:k-date' && !kept[0].offer, kept);
   }
 
   check('definition columns: broken JSON yields the defaults',
@@ -1693,7 +1800,8 @@ console.log('\n7d. A link field names its target by its current title (#192)\n')
   const linkCopy = (id, target, label) => ({
     id, type: 'core.fields',
     html: `<dl><dt>Quelle</dt><dd data-block-slot="el:src">${internalLinkChipHtml({ id: target, targetKind: 'entry', label })}</dd></dl>`, // lang-ok
-    attrs: { 'data-block-config': JSON.stringify({ elements: [{ id: 'src', kind: 'link', label: 'Quelle', uses: { info: true, panel: true, values: true } }] }) }, // lang-ok
+    // A copy of a custom block: its field is keyed by the element.
+    attrs: { 'data-block-config': JSON.stringify({ elements: [{ id: 'src', kind: 'link', label: 'Quelle', uses: { info: true, panel: true, values: true } }], definition: 'd-src' }) }, // lang-ok
   });
   const entryWith = (id, block) => ({ id, content: serializeBlocks([block]), created_at: '2026-01-01T12:00:00Z' });
   const one = entryBlockSummary(entryWith('l1', linkCopy('k1', a, 'Altname'))); // lang-ok

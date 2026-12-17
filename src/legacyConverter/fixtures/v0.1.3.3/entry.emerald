@@ -1,0 +1,44 @@
+{
+  "version": "1",
+  "type": "journal",
+  "title": "Vollmondritual",
+  "createdAt": "2026-04-10T10:00:00.000Z",
+  "content": "<p>Vollmond-Ritual im Garten.</p><p>Siehe <span data-type=\"internalLink\" class=\"internal-link\" data-id=\"b0000000-0000-4000-8000-000000000001\" data-entry-type=\"wiki\" data-label=\"Chaosmagie\" data-entry-number=\"1\">Chaosmagie</span> für Hintergründe.</p><img src=\"/Users/tester/Library/Application Support/com.emerald.magical-journal/images/706892499517c26ae0bf951492d36386d76efe7e271861e3a232a2728ce839ec.png\" style=\"width:60%\"><p><strong>Ergebnis:</strong> ruhig.</p>",
+  "images": {
+    "/Users/tester/Library/Application Support/com.emerald.magical-journal/images/706892499517c26ae0bf951492d36386d76efe7e271861e3a232a2728ce839ec.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mM4YWODFTEMLQkAZZlQAS/gME0AAAAASUVORK5CYII="
+  },
+  "meta": {
+    "moonPhase": "full",
+    "paradigmaTitle": "Chaosmagie",
+    "isBannung": true,
+    "bannungTitle": "Kleines Bannungsritual",
+    "isMeditation": true,
+    "meditationTitle": "Atemmeditation",
+    "meditationDuration": 20,
+    "linkedOps": [
+      {
+        "id": "c0000000-0000-4000-8000-000000000001",
+        "title": "Sigille Mut"
+      }
+    ],
+    "linkedWiki": [
+      {
+        "id": "b0000000-0000-4000-8000-000000000002",
+        "title": "Kleines Bannungsritual"
+      }
+    ],
+    "tags": [
+      "Mond"
+    ],
+    "customProps": [
+      {
+        "name": "Ort",
+        "type": "text",
+        "value": "Garten",
+        "meta": null,
+        "showInEntry": true,
+        "sortOrder": 0
+      }
+    ]
+  }
+}

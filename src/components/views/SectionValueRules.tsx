@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Calendar, ChevronsUpDown, Hash, Link2, Plus, TextCursorInput, ToggleLeft, Trash2, type LucideIcon } from 'lucide-react';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
+import { useEntryStore } from '../../store/entryStore';
 import { valueCatalogOf, type ValueCatalog } from '../../store/entryViews';
-import { valueLabel, type BlockValueGroup, type BlockValueKind, type BlockValueOffer } from '../../lib/blocks/blockType';
+import { nameForm, valueLabel, type BlockValueGroup, type BlockValueKind, type BlockValueOffer } from '../../lib/blocks/blockType';
 import {
-  CONDITION_OPS, MAX_CONDITIONS, MAX_DAYS, MAX_GROUPS, conditionArgKind, conditionComplete, isConditionGroup, treeConditions,
+  CONDITION_OPS, MAX_CONDITIONS, MAX_DAYS, MAX_GROUPS, conditionArgKind, conditionComplete, isConditionGroup, isOptionGone, treeConditions,
   type ConditionArg, type ConditionGroup, type ConditionItem, type ConditionLink, type ConditionMode, type ConditionOp,
   type ConditionTree, type ValueCondition,
 } from '../../lib/blocks/valueConditions';
@@ -41,10 +42,11 @@ const KIND_ICONS: Record<BlockValueKind, LucideIcon> = {
   text: TextCursorInput,
 };
 
-/** The catalog of values views can filter and sort by — the same object until the custom blocks change. */
+/** The catalog of values views can filter and sort by — the same object until the custom blocks or what the entries offer change. */
 export function useValueCatalog(): ValueCatalog {
   const definitions = useBlockDefinitionStore((s) => s.definitions);
-  return valueCatalogOf(definitions);
+  const entries = useEntryStore((s) => s.entries);
+  return valueCatalogOf(definitions, entries);
 }
 
 /** An offer with the block that offers it. */
@@ -53,9 +55,15 @@ interface OfferRef {
   offer: BlockValueOffer;
 }
 
-/** "Sigil › Loaded": the block, then the value. */
+/**
+ * "Sigil › Loaded": the block, then the value — with its kind where the block
+ * has another value of the same name ("Fields › Duration · Number"), as the
+ * menu shows it beside each.
+ */
 function offerName(t: TFunction, { group, offer }: OfferRef): string {
-  return `${valueLabel(group.name, t)} › ${valueLabel(offer, t)}`;
+  const name = valueLabel(offer, t);
+  const twin = group.offers.some((other) => other.key !== offer.key && nameForm(valueLabel(other, t)) === nameForm(name));
+  return `${valueLabel(group.name, t)} › ${name}${twin ? ` · ${t(`views.conditions.kinds.${offer.kind}`)}` : ''}`;
 }
 
 /** A group's heading in a menu: its emoji, its name — and that it is one of the user's own blocks. */
@@ -147,6 +155,12 @@ export function SectionSortSelect({ sort, onChange }: { sort: ViewSort; onChange
 
 /* ---------------- Conditions ---------------- */
 
+/** The words of the search over the values (the menu of "+ Condition", a condition's value). */
+function useValueSearch() {
+  const { t } = useTranslation();
+  return { placeholder: t('views.conditions.searchValue'), empty: t('views.conditions.noValueMatch') };
+}
+
 /** The menu of values to filter by, by block, each with the name of its kind. */
 function valueOptions(t: TFunction, groups: readonly BlockValueGroup[]): DropdownOption<string>[] {
   return groups.flatMap((group) => group.offers.map((offer) => {
@@ -203,6 +217,7 @@ function AddCondition({ options, refs, onAdd }: {
   onAdd: (condition: ValueCondition) => void;
 }) {
   const { t } = useTranslation();
+  const search = useValueSearch();
   return (
     // As wide as its words: the menu opens at least that wide, not across the card.
     <div className="w-max">
@@ -212,6 +227,7 @@ function AddCondition({ options, refs, onAdd }: {
         onChange={(key) => { const ref = refs.get(key); if (ref) onAdd(newCondition(ref.offer)); }}
         portal
         tall
+        search={search}
         trigger={({ open, toggle }) => (
           <button type="button" className="view-condition-add" onClick={toggle} aria-haspopup="listbox" aria-expanded={open}>
             <Plus size={12} />
@@ -347,9 +363,11 @@ function ConditionRow({ condition, refs, options, onChange, onRemove }: {
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
+  const search = useValueSearch();
   const refOf = refs.get(condition.key);
   const offer = refOf?.offer;
   const complete = conditionComplete(condition, offer);
+  const optionGone = !!offer && complete && isOptionGone(offer, condition);
 
   // Another value starts the condition anew: its comparisons are its kind's.
   const pickValue = (key: string) => {
@@ -368,6 +386,7 @@ function ConditionRow({ condition, refs, options, onChange, onRemove }: {
             onChange={pickValue}
             ariaLabel={t('views.conditions.value')}
             tall
+            search={search}
           />
         </Part>
         {offer && (
@@ -388,6 +407,7 @@ function ConditionRow({ condition, refs, options, onChange, onRemove }: {
             <ConditionArgInput
               offer={offer}
               condition={condition}
+              optionGone={optionGone}
               onArg={(arg) => onChange(arg === undefined ? { key: condition.key, op: condition.op } : { ...condition, arg })}
             />
           </>
@@ -396,14 +416,17 @@ function ConditionRow({ condition, refs, options, onChange, onRemove }: {
       </div>
       {!complete && offer && <span className="view-condition-note">{t('views.conditions.pending')}</span>}
       {!offer && <p className="view-section-gone" role="alert">{t('views.conditions.goneHint')}</p>}
+      {optionGone && <p className="view-section-gone" role="alert">{t('views.conditions.optionGoneHint')}</p>}
     </div>
   );
 }
 
 /** The control for a comparison's argument, by what it takes (`conditionArgKind`); nothing for "is empty". */
-function ConditionArgInput({ offer, condition, onArg }: {
+function ConditionArgInput({ offer, condition, optionGone, onArg }: {
   offer: BlockValueOffer;
   condition: ValueCondition;
+  /** The chosen option is one no entry holds any more (`isOptionGone`). */
+  optionGone: boolean;
   onArg: (arg: ConditionArg | undefined) => void;
 }) {
   const { t } = useTranslation();
@@ -447,12 +470,13 @@ function ConditionArgInput({ offer, condition, onArg }: {
         label: `${o.symbol ? `${o.symbol} ` : ''}${valueLabel(o, t) || '…'}`,
       }));
       const chosen = options.find((o) => o.value === arg);
+      // An option no entry holds any more still counts (it matches nothing): named as gone, not as waiting.
       return (
-        <Part empty={!chosen}>
+        <Part empty={!chosen && !optionGone}>
           <FieldDropdown
             value={chosen?.value ?? ''}
             options={options}
-            triggerText={chosen?.label ?? t('views.conditions.pickValue')}
+            triggerText={chosen?.label ?? t(optionGone ? 'views.conditions.optionGone' : 'views.conditions.pickValue')}
             onChange={(id) => onArg(id)}
             ariaLabel={t('views.conditions.argument')}
             tall
