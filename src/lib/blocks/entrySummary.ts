@@ -89,13 +89,19 @@ export function entryBlockValues(entry: SummaryEntry, today?: string): EntryBloc
  * The entry's value under a key (e.g. `sigil.targetDate`) by the info
  * line's rule: the lowest rank, the first among equals — `null` if that one
  * holds none (a loaded charge without a date) or no block gives the key.
+ * A link also carries `ids`, every link under the key from every field, so
+ * "links to" matches any of them; `id` stays the picked one (sorting).
  */
 export function entryBlockValue(entry: SummaryEntry, key: string, today?: string): BlockFieldData | null {
   let best: BlockFieldValue | null = null;
+  const linkIds = new Set<string>();
   for (const v of entryBlockValues(entry, today)) {
-    if (v.key === key && (!best || (v.rank ?? 0) < (best.rank ?? 0))) best = v;
+    if (v.key !== key) continue;
+    if (!best || (v.rank ?? 0) < (best.rank ?? 0)) best = v;
+    if (v.value?.kind === 'link') for (const id of v.value.ids ?? [v.value.id]) linkIds.add(id);
   }
-  return best?.value ?? null;
+  const value = best?.value ?? null;
+  return value?.kind === 'link' ? { ...value, ids: [...linkIds] } : value;
 }
 
 /** On vault switch and after an import: the earlier IDs do not come back. */

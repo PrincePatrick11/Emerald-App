@@ -44,7 +44,7 @@ writeFileSync(
    export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, blockValueCatalog } from '${root}/src/lib/blocks/blockTypes';
    export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext, blockBackground, withBlockBackground } from '${root}/src/lib/blocks/toolkit';
    export { linkValueTitle } from '${root}/src/lib/blocks/blockValue';
-   export { compareFieldData } from '${root}/src/lib/blocks/valueConditions';
+   export { compareFieldData, testCondition } from '${root}/src/lib/blocks/valueConditions';
    export { blockSuggestions, resolveProperty } from '${root}/src/lib/blocks/entryProperties';
    export { createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE } from '${root}/src/lib/blocks/canvas';
    export { resolveStartTemplate, instantiateTemplateBlocks, templateStart, mergeTemplateTags, areBlocksEmpty, fieldsWithTemplate, fieldsWithoutTemplate } from '${root}/src/lib/blocks/templates';
@@ -94,7 +94,7 @@ const {
   parseFields, serializeFields, createFieldsBlock, isElementEmpty, isHiddenInRead, linkFromSlot, imageFromSlot,
   fieldKinds, fieldKindOf, registerFieldKind,
   internalLinkChipHtml,
-  instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, entryBlockSummary, entryBlockValue, viewEntries, valueCatalogOf,
+  instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, entryBlockSummary, entryBlockValue, testCondition, viewEntries, valueCatalogOf,
   extractUniqueLetters, parseSigilCalc, serializeSigilCalc, letterList, contentSearchText,
   createSigilBlock, parseSigilCharge, serializeSigilCharge, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS,
   blockBackground, withBlockBackground,
@@ -1821,6 +1821,18 @@ console.log('\n7d. A link field names its target by its current title (#192)\n')
   const linkData = (v) => ({ kind: 'link', id: v.id, targetKind: v.targetKind, label: v.label });
   const sorted = [value, gone].map(linkData).sort((x, y) => compareFieldData(x, y, undefined, titleOf)).map((v) => linkValueTitle(v, titleOf));
   check('sorting by the field goes by the current titles', sorted.join() === 'Anton,Zebra', sorted);
+  // "Links to" finds an entry by any of its links: several chips in one slot, or several blocks of one key (#370).
+  const c = '99999999-9999-4999-8999-999999999999';
+  const linksTo = (entry, id) => testCondition(entryBlockValue(entry, 'field:src'), { key: 'field:src', op: 'linksTo', arg: { id, targetKind: 'entry', label: '' } }, '2026-01-01');
+  const chip = (id) => internalLinkChipHtml({ id, targetKind: 'entry', label: 'X' }); // lang-ok
+  const twoInOne = linkCopy('k3', a, 'A');
+  twoInOne.html = twoInOne.html.replace('</dd>', `${chip(b)}</dd>`);
+  const multi = entryWith('l3', twoInOne);
+  check('a condition on a link field finds the entry by its second link, not only the first',
+    linksTo(multi, a) && linksTo(multi, b) && !linksTo(multi, c));
+  const twoBlocks = { id: 'l4', content: serializeBlocks([linkCopy('k4', a, 'A'), linkCopy('k5', b, 'B')]), created_at: '2026-01-01T12:00:00Z' };
+  check('and by the link of a second field under the same key', linksTo(twoBlocks, a) && linksTo(twoBlocks, b) && !linksTo(twoBlocks, c));
+  check('sorting still takes the first link', entryBlockValue(multi, 'field:src')?.id === a);
 }
 
 console.log('\n7e. Tags a block gives travel by name (#186)\n');

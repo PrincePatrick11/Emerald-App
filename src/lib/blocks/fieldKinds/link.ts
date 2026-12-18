@@ -1,6 +1,7 @@
 import { Link2 } from 'lucide-react';
 import { isRecord } from '../../helpers';
-import { internalLinkChipHtml, isValidLinkTarget, linkTargetKindOf } from '../../internalLinkHtml';
+import { extractInternalLinks, internalLinkChipHtml, isValidLinkTarget, linkTargetKindOf } from '../../internalLinkHtml';
+import type { BlockFieldData } from '../blockType';
 import type { LinkTargetKind } from '../../../types';
 import { linkFromSlot, normalizeLinkCategoryFilter } from '../toolkit';
 import { storedString, type FieldKindDef, type LinkElement } from './fieldKind';
@@ -28,6 +29,15 @@ function linkValue(stored: unknown): { kind: 'link'; id: string; targetKind: str
   return link ? { kind: 'link', id: link.id, targetKind: link.targetKind, label: link.label } : null;
 }
 
+/** For views: the first link as the value, every link of the slot as `ids`, so a condition finds the entry by any of them. */
+function linkFilterValue(stored: unknown): BlockFieldData | null {
+  const html = storedString(stored);
+  const links = html ? extractInternalLinks(html) : [];
+  if (!links.length) return null;
+  const { id, targetKind, label } = links[0];
+  return { kind: 'link', id, targetKind, label, ids: links.map((l) => l.id) };
+}
+
 /** Link: an entry or task, as a real link chip in the slot — the link table and backlinks see it like any other. */
 export const linkFieldKind: FieldKindDef<LinkElement> = {
   id: 'link',
@@ -48,7 +58,7 @@ export const linkFieldKind: FieldKindDef<LinkElement> = {
   isEmpty: ({ stored }) => !stored,
   uses: ['info', 'panel', 'values'],
   startUses: ['panel', 'values'],
-  filter: { kind: 'link', sortable: true, value: (field) => linkValue(field.stored) },
+  filter: { kind: 'link', sortable: true, value: (field) => linkFilterValue(field.stored) },
   value: (field) => linkValue(field.stored),
   exportValue: ({ stored }) => ({ kind: 'html', html: storedString(stored) ?? '' }),
   withoutLink: (slot, target) => (linkFromSlot(slot)?.id === target ? null : undefined),

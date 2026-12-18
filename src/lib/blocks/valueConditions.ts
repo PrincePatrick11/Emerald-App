@@ -166,7 +166,7 @@ export function testCondition(value: BlockFieldData | null, condition: ValueCond
     case 'bool':
       return op === 'is' && value.value === arg;
     case 'link':
-      return op === 'linksTo' && value.id === (arg as ConditionLink).id;
+      return op === 'linksTo' && (value.ids ?? [value.id]).includes((arg as ConditionLink).id);
     case 'text':
       return op === 'contains' && value.text.toLocaleLowerCase().includes((arg as string).trim().toLocaleLowerCase());
   }

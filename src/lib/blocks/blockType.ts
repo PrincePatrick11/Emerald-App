@@ -298,7 +298,8 @@ export type BlockFieldData =
   | { kind: 'number'; value: number }
   | { kind: 'bool'; value: boolean }
   | { kind: 'choice'; option: string }
-  | { kind: 'link'; id: string; targetKind: string; label: string }
+  /** `ids`: every target the entry holds under the key, for "links to" (`id` is the first, which sorting uses). */
+  | { kind: 'link'; id: string; targetKind: string; label: string; ids?: string[] }
   | { kind: 'text'; text: string };
 
 /** What a block holds under one of its offers' keys. */
