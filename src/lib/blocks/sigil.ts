@@ -55,6 +55,7 @@ export const SIGIL_SETTINGS: readonly BlockSettingDef[] = SIGIL_PARTS.map((part)
   labelKey: sigilPartLabelKey(part),
   kind: 'toggle',
   initial: true,
+  groupLabelKey: sigilTextKey('partsHeading'),
 }));
 
 /** The ID under which a part is locked and concealed. */

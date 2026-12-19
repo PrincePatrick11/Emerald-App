@@ -47,6 +47,16 @@ function isTextField(el: HTMLElement): boolean {
   return true;
 }
 
+/**
+ * Whether a right click on `target` is this menu's (a text field) or the
+ * editor's native one (running text) — a spot nobody else should open a menu
+ * on. A checkbox or date field in a region with a menu of its own is not.
+ */
+export function editMenuOwns(target: EventTarget | null): boolean {
+  const editable = (target as Element | null)?.closest?.<HTMLElement>(EDITABLE_SELECTOR);
+  return !!editable && isTextField(editable);
+}
+
 function canWrite(el: HTMLElement): boolean {
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     return !el.readOnly && !el.disabled;

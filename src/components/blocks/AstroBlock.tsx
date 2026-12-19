@@ -22,7 +22,7 @@ export default function AstroBlock({ block, isEditing, onBlockChange, context }:
   const rows = astroRows(block, context);
   let hint: string | null = null;
   if (!rows) hint = momentSource(block) === 'custom' ? 'blocks.moment.missing' : 'blocks.types.astro.outsideEntry';
-  // Points at the block's floating bar, so only while editing; read mode shows nothing.
+  // Points at the block's settings field, so only while editing; read mode shows nothing.
   else if (rows.length === 0 && isEditing) hint = 'blocks.types.astro.nothingOn';
 
   if (blockDisplayOf(block).view === ASTRO_VIEWS.band && rows && rows.length > 0) {

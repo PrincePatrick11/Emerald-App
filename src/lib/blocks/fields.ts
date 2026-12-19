@@ -1,4 +1,3 @@
-import { ListFilter, PanelRight, Rows3, type LucideIcon } from 'lucide-react';
 import { escapeHtml, decodeHtmlAttr } from '../internalLinkHtml';
 import { generateId, isRecord } from '../helpers';
 import { neutralizeSectionTags } from './blockHtml';
@@ -55,10 +54,10 @@ export function elementKindLabelKey(kind: string): string {
 /* ---------------- Uses outside the block ---------------- */
 
 /** How a field's setting is shown, alike in the builder and in the block's sidebar. */
-export const FIELD_USE_SETTINGS: Readonly<Record<FieldUse, { icon: LucideIcon; labelKey: string; hintKey: string }>> = {
-  info: { icon: Rows3, labelKey: 'blocks.fields.uses.info', hintKey: 'blocks.fields.uses.infoHint' },
-  panel: { icon: PanelRight, labelKey: 'blocks.fields.uses.panel', hintKey: 'blocks.fields.uses.panelHint' },
-  values: { icon: ListFilter, labelKey: 'blocks.fields.uses.values', hintKey: 'blocks.fields.uses.valuesHint' },
+export const FIELD_USE_SETTINGS: Readonly<Record<FieldUse, { shortKey: string; hintKey: string }>> = {
+  info: { shortKey: 'blocks.fields.uses.infoShort', hintKey: 'blocks.fields.uses.infoHint' },
+  panel: { shortKey: 'blocks.fields.uses.panelShort', hintKey: 'blocks.fields.uses.panelHint' },
+  values: { shortKey: 'blocks.fields.uses.valuesShort', hintKey: 'blocks.fields.uses.valuesHint' },
 };
 
 const usesOf = (on: (use: FieldUse) => boolean): FieldUses => ({ info: on('info'), panel: on('panel'), values: on('values') });

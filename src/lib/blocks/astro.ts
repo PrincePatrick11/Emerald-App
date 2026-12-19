@@ -37,20 +37,27 @@ export function signLabelKey(sign: ZodiacSign): string {
 }
 
 const WEEKDAY_LABEL_KEY = blockTypeTextKey(ASTRO_BLOCK_TYPE, 'weekday');
+const PLANETS_LABEL_KEY = blockTypeTextKey(ASTRO_BLOCK_TYPE, 'planets');
 
 export const ASTRO_SETTINGS: readonly BlockSettingDef[] = [
   MOMENT_SETTING,
   ...CELESTIAL_BODIES.map((body): BlockSettingDef => ({
     key: body, labelKey: bodyLabelKey(body), kind: 'toggle', initial: !MODERN.includes(body), symbol: BODY_SYMBOLS[body],
+    groupLabelKey: PLANETS_LABEL_KEY,
   })),
-  { key: ASTRO_WEEKDAY, labelKey: WEEKDAY_LABEL_KEY, kind: 'toggle', initial: true },
+  { key: ASTRO_WEEKDAY, labelKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'showWeekday'), kind: 'toggle', initial: true },
 ];
 
-/** The read views (interface 16): one line per body, or the bodies side by side in a band. */
+/**
+ * The read views (interface 16): one line per body, or the bodies side by
+ * side in a band. No longer offered as a choice; a block that holds the band
+ * keeps it until the read views are redone.
+ */
 export const ASTRO_VIEWS = { list: 'list', band: 'band' } as const;
 
 export const ASTRO_DISPLAY: BlockDisplayCaps = {
   views: {
+    choosable: false,
     options: [
       { id: ASTRO_VIEWS.list, labelKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'viewList'), icon: List },
       { id: ASTRO_VIEWS.band, labelKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'viewBand'), icon: Columns3 },

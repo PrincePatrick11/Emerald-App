@@ -17,9 +17,9 @@ import type { BlockInstance } from './types';
  * value equal to the type's start value is not stored, so a block left alone
  * carries nothing, and a value stored for something the type does not offer
  * (or no longer offers) is the type's start value. They are described as
- * choices (`BlockSettingDef`), so the floating bar draws them with the same
- * parts as the type's own settings, and a change goes the same way — into the
- * live block, rolled back by Cancel.
+ * choices (`BlockSettingDef`), so the block's settings field draws them with
+ * the same parts as the type's own settings, and a change goes the same way —
+ * into the live block, rolled back by Cancel.
  *
  * Not to be confused with `DisplayRules` (a fields block's "hide empty in
  * read mode" and "read only", stored in its config): those say what a block
@@ -57,7 +57,7 @@ export interface BlockDisplay {
 }
 
 /**
- * The display choices a type offers, as settings for the bar, in the order
+ * The display choices a type offers, as settings, in the order
  * alignment, size, read view. A size list or a view list with fewer than two
  * entries offers nothing to choose and is left out.
  */
@@ -87,14 +87,19 @@ export function displaySettingDefs(caps: BlockDisplayCaps | undefined): BlockSet
   return defs;
 }
 
-/** The display choices of a block's type as settings; none for an unreadable block or a type that offers none. */
+/**
+ * The display choices of a block's type as settings, for its settings field;
+ * none for an unreadable block or a type that offers none. A view list the
+ * type no longer offers as a choice (`choosable: false`) is left out.
+ */
 export function blockDisplaySettingsOf(block: BlockInstance, meta: BlockTypeDef | undefined = resolveBlockType(block)): BlockSettingDef[] {
-  return displaySettingDefs(meta?.display);
+  const defs = displaySettingDefs(meta?.display);
+  return meta?.display?.views?.choosable === false ? defs.filter((def) => def.key !== DISPLAY_KEYS.view) : defs;
 }
 
 /** How the block is shown, each choice its stored value if it fits what the type offers, else the type's start value. */
 export function blockDisplayOf(block: BlockInstance, meta: BlockTypeDef | undefined = resolveBlockType(block)): BlockDisplay {
-  const defs = blockDisplaySettingsOf(block, meta);
+  const defs = displaySettingDefs(meta?.display);
   if (defs.length === 0) return {};
   const values = readBlockSettings(block, defs);
   const out: BlockDisplay = {};

@@ -1755,9 +1755,11 @@ console.log('\n7c2. Display: alignment, size, read views (interface 16)\n');
   const keys = [
     ...allDisplay.flatMap((d) => [d.labelKey, ...d.options.map((o) => o.labelKey)]), 'blocks.display.view',
     ...builtIns.flatMap((d) => (d.display?.views?.options ?? []).map((v) => v.labelKey)),
+    // A type's own settings and the headings over its groups of switches in the settings field.
+    ...builtIns.flatMap((d) => (d.settings ?? []).flatMap((s) => [s.labelKey, s.groupLabelKey].filter(Boolean))),
   ];
   const missing = keys.filter((key) => !locales.every((locale) => typeof textOf(locale, key) === 'string'));
-  check('the display texts and every built-in read view\'s name are in all four locales', missing.length === 0, missing);
+  check('the display texts, every built-in read view\'s name and every built-in setting\'s label and group heading are in all four locales', missing.length === 0, missing);
 
   // The figures share one display offer (`figureDisplay`).
   const offer = (id) => builtIns.find((d) => d.id === id)?.display;
@@ -1782,11 +1784,15 @@ console.log('\n7c2. Display: alignment, size, read views (interface 16)\n');
   }
   const astro = builtIns.find((d) => d.id === 'core.astro');
   const plainAstro = { id: 'a1', type: 'core.astro', html: '', attrs: {} };
-  const banded = withBlockSetting(plainAstro, blockDisplaySettingsOf(plainAstro, astro)[0], 'band');
-  check('the astrology band is stored with the block\'s settings and read back; the list is not stored',
+  // No longer offered as a choice: a block that holds the band keeps it until the read views are redone.
+  check('astrology no longer offers its read view as a choice in the settings field',
+    astro.display.views.choosable === false && blockDisplaySettingsOf(plainAstro, astro).length === 0);
+  const astroView = displaySettingDefs(astro.display)[0];
+  const banded = withBlockSetting(plainAstro, astroView, 'band');
+  check('an astrology band already stored is still read back; the list is not stored',
     blockDisplayOf(banded, astro).view === 'band'
       && JSON.parse(banded.attrs['data-block-settings'])[DISPLAY_KEYS.view] === 'band'
-      && withBlockSetting(banded, blockDisplaySettingsOf(banded, astro)[0], 'list').attrs['data-block-settings'] === undefined);
+      && withBlockSetting(banded, astroView, 'list').attrs['data-block-settings'] === undefined);
   check('the text block and the fields block offer no display: they are text and rows already',
     !offer('core.text') && !offer('core.fields'));
   check('no other built-in type offers a display yet',
@@ -2175,7 +2181,7 @@ console.log('\n10. Astrology block (lib/astro.ts, lib/blocks/astro.ts, kinds/ast
   const settingOf = (key) => ASTRO_SETTINGS.find((d) => d.key === key);
   check('Uranus, Neptune and Pluto start switched off',
     ['uranus', 'neptune', 'pluto'].every((k) => settingOf(k)?.initial === false) && settingOf('weekday')?.initial === true);
-  check('each body\'s switch shows the body\'s symbol in the floating bar, the weekday its label',
+  check('each body\'s switch carries the body\'s symbol, the weekday its label',
     ASTRO_SETTINGS.filter((d) => d.kind === 'toggle' && d.key !== 'weekday').every((d) => typeof d.symbol === 'string' && d.symbol.length > 0)
       && settingOf('weekday')?.symbol === undefined && settingOf('sun')?.symbol === '☉' && settingOf('pluto')?.symbol === '♇');
   const sunRow = rows?.find((r) => r.key === 'sun');

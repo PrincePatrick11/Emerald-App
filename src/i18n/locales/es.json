@@ -146,15 +146,17 @@
   },
   "blocks": {
     "add": "Añadir pieza",
+    "insertHere": "Insertar pieza aquí",
+    "insertPill": "Pieza",
     "actions": "Acciones de la pieza",
     "settings": "Ajustes de la pieza",
-    "moreSettings": "Más ajustes",
+    "settingsButton": "Ajustes",
+    "renameHint": "Doble clic para renombrar",
     "dragToMove": "Arrastra para mover",
     "sidebarTitle": "Piezas",
     "actionsTitle": "Acciones",
     "hide": "Ocultar",
     "show": "Mostrar",
-    "hiddenHint": "Oculto — no se muestra en modo lectura",
     "editTitle": "Título …",
     "titlePlaceholder": "Título",
     "display": {
@@ -190,14 +192,15 @@
       },
       "sigil": {
         "label": "Sigilo",
-        "description": "Calculadora, dibujo y carga de un sigilo — activa o desactiva cada parte en la barra de la pieza. Cargado oculta la calculadora y el dibujo y bloquea la entrada o solo este sigilo.",
-        "noParts": "Todas las partes están desactivadas — actívalas en la barra de la pieza.",
+        "description": "Calculadora, dibujo y carga de un sigilo — activa o desactiva cada parte en los ajustes de la pieza. Cargado oculta la calculadora y el dibujo y bloquea la entrada o solo este sigilo.",
+        "noParts": "Todas las partes están desactivadas — actívalas en los ajustes de la pieza.",
         "locksEntry": "Un sigilo cargado bloquea esta entrada: descárgalo primero",
         "parts": {
           "calc": "Calculadora",
           "drawing": "Dibujo",
           "charge": "Carga"
         },
+        "partsHeading": "Partes",
         "intention": "Intención",
         "intentionPlaceholder": "Escribe la frase o intención que quieres reducir a un sigilo…",
         "reduce": "Reducir sigilo",
@@ -258,10 +261,12 @@
       },
       "astro": {
         "label": "Astrología",
-        "description": "Dónde están el Sol, la Luna y los planetas en un momento —signo y grado, ℞ si está retrógrado— y el planeta del día de la semana. Elige cada línea y el momento en la barra de la pieza.",
+        "description": "Dónde están el Sol, la Luna y los planetas en un momento —signo y grado, ℞ si está retrógrado— y el planeta del día de la semana. Elige cada línea y el momento en los ajustes de la pieza.",
         "outsideEntry": "En la entrada muestra dónde están los astros en el momento de su creación.",
-        "nothingOn": "Todos los valores están desactivados: actívalos en la barra de la pieza.",
+        "nothingOn": "Todos los valores están desactivados: actívalos en los ajustes de la pieza.",
         "weekday": "Planeta del día",
+        "showWeekday": "Mostrar planeta del día",
+        "planets": "Planetas",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
         "weekdayValue": "{{weekday}} · {{planet}}",
@@ -314,11 +319,11 @@
       "readOnlyHint": "Tampoco marcar ni alternar en modo lectura",
       "uses": {
         "label": "Mostrar fuera de la pieza",
-        "info": "Línea de información",
+        "infoShort": "Lista",
         "infoHint": "Mostrar el valor en listas y vistas junto a la fecha",
-        "panel": "Barra lateral",
+        "panelShort": "Propiedades",
         "panelHint": "Mostrar «Campo: valor» en las propiedades de la entrada",
-        "values": "Filtrar y ordenar",
+        "valuesShort": "Filtro",
         "valuesHint": "Ofrecer el valor a las vistas para filtrar y ordenar",
         "unavailable": "no es posible con este tipo de campo"
       }
@@ -376,12 +381,11 @@
       "missing": "Aún no se ha elegido un momento."
     },
     "placement": {
+      "heading": "Mostrar",
       "text": "En el texto",
       "textHint": "Mostrar la pieza en el texto de la entrada",
       "properties": "En las propiedades",
-      "propertiesHint": "Mostrar la pieza en las propiedades de la entrada",
-      "onlyProperties": "Solo se muestra en las propiedades.",
-      "nowhere": "No se muestra."
+      "propertiesHint": "Mostrar la pieza en las propiedades de la entrada"
     },
     "runes": {
       "elder": {
@@ -458,6 +462,11 @@
           "name": "Othala"
         }
       }
+    },
+    "slim": {
+      "hidden": "oculta",
+      "onlyProperties": "solo en las propiedades",
+      "nowhere": "no se muestra"
     }
   },
   "editor": {

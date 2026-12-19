@@ -402,17 +402,19 @@ export interface BlockCopyContext {
 
 /**
  * A setting of a block, described by its type and shown alike for every
- * block (the floating bar of the block while editing, `BlockToolbar`).
- * Stored per block (`data-block-settings`), read with
+ * block. Stored per block (`data-block-settings`), read with
  * its start value through `readBlockSettings`.
  *
- * A switch may carry a `symbol` (a character such as "☉"): the bar shows it
- * instead of the label, which becomes its tooltip and accessible name. Or an
- * `icon`: the bar shows it as an icon switch (`IconSwitchGroup`), its tooltip
- * the label and the `hintKey`.
+ * In a block's settings field (`BlockSettingsField`) a switch is a checkbox
+ * with its label, a `symbol` (a character such as "☉") before it; switches
+ * that follow each other under the same `groupLabelKey` stand together under
+ * that heading. In the properties' block list (`BlockSettingsRow`) a switch
+ * with a `symbol` shows only it, the label its tooltip and accessible name;
+ * one with an `icon` is an icon switch (`IconSwitchGroup`), its tooltip the
+ * label and the `hintKey`.
  */
 export type BlockSettingDef =
-  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string; icon?: LucideIcon; hintKey?: string }
+  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string; icon?: LucideIcon; hintKey?: string; groupLabelKey?: string }
   | { key: string; labelKey: string; kind: 'select'; options: readonly BlockSettingOption[]; initial: string };
 
 /** An option of a choice. With an `icon` the bar shows it instead of the label, which becomes its tooltip and accessible name. */
@@ -448,16 +450,21 @@ export const DISPLAY_KEY_PREFIX = 'display.';
 
 /**
  * What a type can do about how it is shown — the same offer for every type
- * that has it: the shell and its floating bar show the choices alike, and
- * store the choice with the block's settings (`blockDisplayOf` in `display.ts`).
+ * that has it: the settings field (`BlockSettingsField`) shows the choices, and
+ * stores the choice with the block's settings (`blockDisplayOf` in `display.ts`).
  * A part missing is not offered. A value not stored is the type's `initial`.
  */
 export interface BlockDisplayCaps {
   align?: { initial: BlockAlign };
   /** `options`: the sizes offered, in this order; missing: all four. */
   size?: { initial: BlockSize; options?: readonly BlockSize[] };
-  /** At least two views, else there is nothing to choose. */
-  views?: { options: readonly BlockReadView[]; initial: string };
+  /**
+   * At least two views, else there is nothing to choose. `choosable: false`:
+   * no longer offered as a choice — a block keeps the view it has stored,
+   * a new one the `initial` (astrology's list and band, until the read views
+   * are redone).
+   */
+  views?: { options: readonly BlockReadView[]; initial: string; choosable?: false };
 }
 
 /** An entry of "Add block" and of the built-in blocks in the Blocks view. A type may offer several (the fields block one per kind of field). */

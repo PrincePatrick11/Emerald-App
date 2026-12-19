@@ -146,15 +146,17 @@
   },
   "blocks": {
     "add": "Baustein hinzufügen",
+    "insertHere": "Baustein hier einfügen",
+    "insertPill": "Baustein",
     "actions": "Baustein-Aktionen",
     "settings": "Baustein-Einstellungen",
-    "moreSettings": "Weitere Einstellungen",
+    "settingsButton": "Einstellungen",
+    "renameHint": "Doppelklick zum Umbenennen",
     "dragToMove": "Ziehen zum Verschieben",
     "sidebarTitle": "Bausteine",
     "actionsTitle": "Aktionen",
     "hide": "Ausblenden",
     "show": "Anzeigen",
-    "hiddenHint": "Ausgeblendet — im Lesemodus nicht sichtbar",
     "editTitle": "Titel …",
     "titlePlaceholder": "Titel",
     "display": {
@@ -190,14 +192,15 @@
       },
       "sigil": {
         "label": "Sigille",
-        "description": "Rechner, Zeichnung und Ladung einer Sigille — jeden Teil in der Leiste des Bausteins ein- oder ausschalten. Geladen verbirgt sie Rechner und Zeichnung und sperrt den Eintrag oder nur diese Sigille.",
-        "noParts": "Alle Teile sind ausgeschaltet — schalte sie in der Leiste des Bausteins ein.",
+        "description": "Rechner, Zeichnung und Ladung einer Sigille — jeden Teil in den Einstellungen des Bausteins ein- oder ausschalten. Geladen verbirgt sie Rechner und Zeichnung und sperrt den Eintrag oder nur diese Sigille.",
+        "noParts": "Alle Teile sind ausgeschaltet — schalte sie in den Einstellungen des Bausteins ein.",
         "locksEntry": "Eine geladene Sigille sperrt diesen Eintrag — erst entladen",
         "parts": {
           "calc": "Rechner",
           "drawing": "Zeichnung",
           "charge": "Ladung"
         },
+        "partsHeading": "Teile",
         "intention": "Intention",
         "intentionPlaceholder": "Schreibe den Satz oder die Absicht auf, die du zu einer Sigille verdichten willst …",
         "reduce": "Sigille kürzen",
@@ -258,10 +261,12 @@
       },
       "astro": {
         "label": "Astrologie",
-        "description": "Wo Sonne, Mond und Planeten zu einem Zeitpunkt stehen – Zeichen und Grad, ℞ für rückläufig – und der Planet des Wochentags. Jede Zeile und den Zeitpunkt in der Leiste des Bausteins wählen.",
+        "description": "Wo Sonne, Mond und Planeten zu einem Zeitpunkt stehen – Zeichen und Grad, ℞ für rückläufig – und der Planet des Wochentags. Jede Zeile und den Zeitpunkt in den Einstellungen des Bausteins wählen.",
         "outsideEntry": "Zeigt im Eintrag, wo die Himmelskörper zu seinem Erstellungszeitpunkt stehen.",
-        "nothingOn": "Alle Werte sind ausgeschaltet – schalte sie in der Leiste des Bausteins ein.",
+        "nothingOn": "Alle Werte sind ausgeschaltet – schalte sie in den Einstellungen des Bausteins ein.",
         "weekday": "Tagesplanet",
+        "showWeekday": "Tagesplanet zeigen",
+        "planets": "Planeten",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
         "weekdayValue": "{{weekday}} · {{planet}}",
@@ -314,11 +319,11 @@
       "readOnlyHint": "Auch im Lesemodus nichts abhaken oder umschalten",
       "uses": {
         "label": "Außerhalb des Bausteins zeigen",
-        "info": "Infozeile",
+        "infoShort": "Liste",
         "infoHint": "Wert in Listen und Ansichten neben dem Datum zeigen",
-        "panel": "Seitenleiste",
+        "panelShort": "Eigenschaften",
         "panelHint": "„Feldname: Wert“ in den Eigenschaften des Eintrags zeigen",
-        "values": "Filtern und sortieren",
+        "valuesShort": "Filter",
         "valuesHint": "Wert Ansichten zum Filtern und Sortieren anbieten",
         "unavailable": "bei dieser Feldart nicht möglich"
       }
@@ -376,12 +381,11 @@
       "missing": "Noch kein Zeitpunkt gewählt."
     },
     "placement": {
+      "heading": "Zeigen",
       "text": "Im Text",
       "textHint": "Den Baustein im Text des Eintrags zeigen",
       "properties": "In den Eigenschaften",
-      "propertiesHint": "Den Baustein in den Eigenschaften des Eintrags zeigen",
-      "onlyProperties": "Wird nur in den Eigenschaften angezeigt.",
-      "nowhere": "Wird nicht angezeigt."
+      "propertiesHint": "Den Baustein in den Eigenschaften des Eintrags zeigen"
     },
     "runes": {
       "elder": {
@@ -458,6 +462,11 @@
           "name": "Othala"
         }
       }
+    },
+    "slim": {
+      "hidden": "ausgeblendet",
+      "onlyProperties": "nur in den Eigenschaften",
+      "nowhere": "nirgends angezeigt"
     }
   },
   "editor": {
