@@ -2060,7 +2060,7 @@
       "gone": "Value gone",
       "goneHint": "No building block offers this value any more — the condition lets no entry through. Pick another value or remove it.",
       "optionGone": "Option gone",
-      "optionGoneHint": "No entry holds this option any more — the condition lets no entry through. Pick another option or remove it.",
+      "optionGoneHint": "No entry holds this option any more. Pick another option or remove it.",
       "noneOffered": "No building block offers values to filter by yet.",
       "matches_one": "Matches {{count}} entry.",
       "matches_other": "Matches {{count}} entries.",
@@ -2455,7 +2455,7 @@
     "canvasStage": "Canvas",
     "canvasPainting": "Drawing",
     "problem": {
-      "needsModifier": "Needs Ctrl, Alt or ⌘ (F1–F12 work without)",
+      "needsModifier": "Needs one of these keys: {{keys}} (F1–F12 work without)",
       "reserved": "Belongs to the text or the system",
       "fixed": "Fixed for the views in the rail"
     },

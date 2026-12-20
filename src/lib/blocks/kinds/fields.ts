@@ -120,13 +120,27 @@ function namedField(element: ElementDef, value: BlockFieldData | null): Pick<Blo
   const own = filter.options?.(element) ?? [];
   // A field's options carry the user's own words (`label`), no text key.
   const words = (option: BlockValueOption) => valueLabel(option, String);
-  const options = own.map((o) => ({ id: namedOptionId(words(o)), label: words(o) }));
   const chosen = value?.kind === 'choice' ? own.find((o) => o.id === value.option) : undefined;
+  // Only the option chosen: the offer's options are those the entries hold now (`openOptions`).
+  const options = chosen ? [{ id: namedOptionId(words(chosen)), label: words(chosen) }] : [];
   return {
     key,
     value: value?.kind === 'choice' ? (chosen ? { kind: 'choice', option: namedOptionId(words(chosen)) } : null) : value,
     offer: { key, label: name, kind: filter.kind, ...(filter.options ? { options } : {}), sortable: filter.sortable },
   };
+}
+
+/**
+ * A copy's field as the entries offer it, for when the vault lacks its custom
+ * block (imported without it, or deleted since): the copy carries the field,
+ * so a view can still filter by it. Of a choice only the option chosen, as
+ * for fields of no custom block. The custom block's own offer, where it is
+ * here, comes first (`valueCatalogOf`).
+ */
+function copyOffer(element: ElementDef, value: BlockFieldData | null): BlockValueOffer | undefined {
+  const offer = fieldOffer(element);
+  if (!offer?.options) return offer ?? undefined;
+  return { ...offer, options: offer.options.filter((o) => value?.kind === 'choice' && o.id === value.option) };
 }
 
 /**
@@ -228,6 +242,8 @@ export const fieldsBlockType: BlockTypeDef = {
   },
   values: {
     offers: fieldOffers,
+    // A field its custom block switched off for views: a copy still switched on does not bring it back.
+    withheld: (ctx) => ctx.definitions.flatMap((def) => (def.elements as ElementDef[]).filter((element) => !fieldOffer(element)).map(fieldValueKey)),
     mayContribute: mayHold,
     read: (block) => {
       const model = parseFields(block);
@@ -236,7 +252,7 @@ export const fieldsBlockType: BlockTypeDef = {
         .flatMap((element): BlockFieldValue[] => {
           const value = fieldFilterValue(element, model);
           const rank = value === null ? 1 : 0;
-          if (model.definition) return [{ key: fieldValueKey(element), value, rank }];
+          if (model.definition) return [{ key: fieldValueKey(element), value, rank, offer: copyOffer(element, value) }];
           const named = namedField(element, value);
           return named ? [{ ...named, rank }] : [];
         });

@@ -131,6 +131,15 @@ async function convertVault(vault: LegacyVault, target: { name: string; path?: s
   }
 }
 
+/**
+ * Lets go of a converted file once the import window is done with it — in
+ * line with the conversions: removing it closes and clears the scratch
+ * databases too, which must not happen under one still running.
+ */
+export function releaseConverted(path: string): Promise<void> {
+  return oneAtATime(() => cleanup(path));
+}
+
 /** What Rust answers for a file that is not text — never a file of 0.1.x, which wrote JSON. */
 const NOT_TEXT = 'EMERALD_UNREADABLE';
 

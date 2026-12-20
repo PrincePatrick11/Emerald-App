@@ -85,6 +85,11 @@ export function blockValueCatalog(ctx: ValueOfferContext): BlockValueGroup[] {
   return [...own, ...built, ...seenGroups(ctx.seen ?? [])];
 }
 
+/** Every key the types hold back from views (`BlockValues.withheld`). */
+export function withheldValueKeys(ctx: ValueOfferContext): Set<string> {
+  return new Set([...BLOCK_TYPES.values()].flatMap((def) => def.values?.withheld?.(ctx) ?? []));
+}
+
 /**
  * The offers entries brought along (`BlockFieldValue.offer`): one group per
  * type, under the type's name, in the registry's order. Of one key, the first

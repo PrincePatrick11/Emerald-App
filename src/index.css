@@ -2000,7 +2000,8 @@
   .icon-crop-stage:focus-visible,
   .kind-chip:focus-visible,
   .kind-cards-all button:focus-visible,
-  .kind-need--missing:focus-visible {
+  .kind-need--missing:focus-visible,
+  button.shortcut-key:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
   }
@@ -5306,7 +5307,6 @@ html[data-theme] .tab-color-add:focus-visible {
   transition: border-color 150ms, background-color 150ms;
 }
 button.shortcut-key:hover { border-color: var(--edge-strong); }
-button.shortcut-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .shortcut-key.is-recording {
   border-color: var(--accent);
   color: var(--accent);

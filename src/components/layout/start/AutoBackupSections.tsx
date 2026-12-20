@@ -12,8 +12,8 @@ import {
 } from '../../../lib/autoBackup';
 import { formatIsoDate, formatTimeDistance, formatWeekday, weekdaysInLocaleOrder } from '../../../lib/formatDate';
 import {
-  BACKUP_INTERVAL_OPTIONS, BACKUP_KEEP_OPTIONS, useAutoBackupStore,
-  type AutoBackupError, type AutoBackupSettings, type BackupInterval, type VaultBackupStatus,
+  AUTO_BACKUP_ERROR_KEYS, BACKUP_INTERVAL_OPTIONS, BACKUP_KEEP_OPTIONS, useAutoBackupStore,
+  type AutoBackupSettings, type BackupInterval, type VaultBackupStatus,
 } from '../../../store/autoBackupStore';
 import type { Translate } from '../../../lib/settings/define';
 import { openSettingsPage } from '../../../store/vaultPickerStore';
@@ -29,16 +29,6 @@ const INTERVAL_HINT_KEYS: Record<BackupInterval, string> = {
   daily: 'autoBackup.dailyHint',
   weekly: 'autoBackup.weeklyHint',
   monthly: 'autoBackup.monthlyHint',
-};
-
-const ERROR_KEYS: Record<AutoBackupError, string> = {
-  dirMissing: 'autoBackup.errorDirMissing',
-  vaultMissing: 'autoBackup.errorVaultMissing',
-  interrupted: 'autoBackup.errorInterrupted',
-  keyMissing: 'autoBackup.errorKeyMissing',
-  tampered: 'autoBackup.errorTampered',
-  marksUnreadable: 'autoBackup.errorMarksUnreadable',
-  failed: 'autoBackup.errorFailed',
 };
 
 const FAILED_KEYS = {
@@ -71,7 +61,7 @@ function intervalText(t: Translate, settings: AutoBackupSettings): string {
 
 /** A vault's newest backup, or what went wrong with it. */
 function statusText(t: Translate, status: VaultBackupStatus | undefined): string {
-  if (status?.error) return t(ERROR_KEYS[status.error]);
+  if (status?.error) return t(AUTO_BACKUP_ERROR_KEYS[status.error]);
   return status?.newest ? t('autoBackup.last', { date: formatIsoDate(status.newest) }) : t('autoBackup.none');
 }
 
@@ -207,7 +197,7 @@ export function BackupPlan() {
   const chosen = new Set(settings.vaults);
   const vaultFailures = vaults.flatMap((v) => {
     const error = chosen.has(v.id) ? statuses[v.id]?.error : null;
-    return error ? [{ id: v.id, text: t('autoBackup.vaultFailed', { name: v.name, error: t(ERROR_KEYS[error]) }) }] : [];
+    return error ? [{ id: v.id, text: t('autoBackup.vaultFailed', { name: v.name, error: t(AUTO_BACKUP_ERROR_KEYS[error]) }) }] : [];
   });
 
   return (

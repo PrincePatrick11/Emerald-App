@@ -166,8 +166,8 @@ export function railViewIndex(chord: string): number | null {
 export type ChordProblem = 'needsModifier' | 'reserved' | 'fixed';
 
 /**
- * Why a combination cannot be bound, or `null` if it can: it needs Ctrl, Alt
- * or ⌘ (only F1–F12 go without), and the editing keys every text field
+ * Why a combination cannot be bound, or `null` if it can: it needs one of
+ * `bindingModifierNames` (only F1–F12 go without), and the editing keys every text field
  * shares, the system's own and the fixed ones stay theirs.
  */
 export function chordProblem(chord: string, mac = isMacOS): ChordProblem | null {
@@ -269,9 +269,14 @@ export function formatShortcut(chord: string, mac = isMacOS): string {
     return `${has('Ctrl') ? '⌃' : ''}${has('Alt') ? '⌥' : ''}${has('Shift') ? '⇧' : ''}${has('Mod') ? '⌘' : ''}${shown}`;
   }
   return [
-    has('Mod') && modifierName('ctrl'),
+    (has('Mod') || has('Ctrl')) && modifierName('ctrl'),
     has('Alt') && modifierName('alt'),
     has('Shift') && modifierName('shift'),
     shown,
   ].filter(Boolean).join('+');
+}
+
+/** The keys a combination needs one of (`chordProblem`'s "needsModifier"), as this keyboard names them. */
+export function bindingModifierNames(mac = isMacOS): string[] {
+  return mac ? ['⌘', '⌃', '⌥'] : [modifierName('ctrl'), modifierName('alt')];
 }

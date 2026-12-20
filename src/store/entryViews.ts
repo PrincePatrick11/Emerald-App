@@ -7,7 +7,7 @@
  * Import rule: imports no store; pure functions over what callers pass.
  */
 import { entrySections, viewEntries, viewEntriesOfSections, type LiveIds, type ValueScope } from '../lib/views';
-import { blockValueCatalog, isSeenGroup, offersByKey } from '../lib/blocks/blockTypes';
+import { blockValueCatalog, isSeenGroup, offersByKey, withheldValueKeys } from '../lib/blocks/blockTypes';
 import type { BlockValueGroup, BlockValueOffer, SeenOffer, ValueOfferContext } from '../lib/blocks/blockType';
 import { entryBlockValues } from '../lib/blocks/entrySummary';
 import { localIsoDay } from '../lib/helpers';
@@ -64,14 +64,21 @@ const catalogCache = new WeakMap<ValueOfferContext['definitions'], { sig: string
 /**
  * What views can filter and sort by (`blockValueCatalog`): what the types and
  * the custom blocks offer, and what the entries' blocks bring along — fields
- * of no custom block, offered by the entries holding them. The same object
- * while neither changes.
+ * of no custom block, and the fields of copies whose custom block is not
+ * here, offered by the entries holding them (not where the vault's own
+ * catalog names or holds back the key). The same object while neither changes.
  */
 export function valueCatalogOf(definitions: ValueOfferContext['definitions'], entries: readonly Entry[]): ValueCatalog {
   const seen = seenGroupsOf(entries);
   const hit = catalogCache.get(definitions);
   if (hit && hit.sig === seen.sig) return hit.catalog;
-  const groups = [...blockValueCatalog({ definitions }), ...seen.groups];
+  const own = blockValueCatalog({ definitions });
+  // What the entries bring along of a key the vault's own catalog names or holds back stays out (a custom block's copies).
+  const named = new Set([...own.flatMap((g) => g.offers.map((o) => o.key)), ...withheldValueKeys({ definitions })]);
+  const brought = seen.groups
+    .map((g) => ({ ...g, offers: g.offers.filter((o) => !named.has(o.key)) }))
+    .filter((g) => g.offers.length > 0);
+  const groups = [...own, ...brought];
   const refs = offersByKey(groups);
   const offers = new Map([...refs].map(([key, { offer }]) => [key, offer]));
   const catalog = { groups, offers, refs };

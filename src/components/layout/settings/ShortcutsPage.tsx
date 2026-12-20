@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react';
 import Button from '../../ui/Button';
 import {
   RAIL_VIEW_COUNT, SHORTCUT_COMMANDS, SHORTCUT_GROUPS, chordOfEvent, chordProblem, conflictOf, defaultShortcut,
-  formatShortcut, railViewChord, shortcutOf, withShortcut, type ChordProblem, type ShortcutId,
+  bindingModifierNames, formatShortcut, railViewChord, shortcutOf, withShortcut, type ChordProblem, type ShortcutId,
 } from '../../../lib/shortcuts';
 import { useDeviceStore } from '../../../store/deviceStore';
 import CanvasShortcutList from '../../editors/canvas/CanvasShortcutList';
@@ -122,7 +122,7 @@ export default function ShortcutsPage() {
             const isRecording = recording === command.id;
             const other = isRecording ? undefined : conflictOf(overrides, command.id);
             let note: string | null = null;
-            if (isRecording && problem) note = t(`shortcuts.problem.${problem}`);
+            if (isRecording && problem) note = t(`shortcuts.problem.${problem}`, { keys: bindingModifierNames().join(', ') });
             else if (other) note = t('shortcuts.conflict', { name: t(`shortcuts.commands.${other}`) });
             return (
               <SettingsRow key={command.id} label={t(`shortcuts.commands.${command.id}`)} setting={`shortcuts.${command.id}`}>

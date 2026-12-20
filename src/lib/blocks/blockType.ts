@@ -339,6 +339,12 @@ export interface BlockValues {
   /** The cheap pre-check on the raw content, as `ListInfoProvider.mayContribute`. */
   mayContribute: (content: string) => boolean;
   read: (block: BlockInstance, ctx: BlockContext) => BlockFieldValue[];
+  /**
+   * Keys a type's own groups (from `ctx`) hold but do not offer — a field its
+   * custom block switched off for views. What entries bring along under such
+   * a key stays out of the catalog too: the vault's own setting decides.
+   */
+  withheld?: (ctx: ValueOfferContext) => string[];
 }
 
 /* ---------------- 6 Effect on the entry ---------------- */

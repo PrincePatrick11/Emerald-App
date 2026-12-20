@@ -44,7 +44,7 @@ writeFileSync(
    export { resolveBlockType, blockReadState, registeredBlockType, blockWithoutLink, blockTextEditors, registerBlockType, blockTypePresets, upgradeBlock, blockSearchText, blockStorageTag, blockActionsOf, withDuplicatedBlock, copiedBlock, entryEffects, blockValueCatalog } from '${root}/src/lib/blocks/blockTypes';
    export { readBlockSettings, withBlockSetting, RefReporter, linkFromSlot, imageFromSlot, blockContext, blockBackground, withBlockBackground } from '${root}/src/lib/blocks/toolkit';
    export { linkValueTitle } from '${root}/src/lib/blocks/blockValue';
-   export { compareFieldData, testCondition } from '${root}/src/lib/blocks/valueConditions';
+   export { compareFieldData, isOptionGone, testCondition } from '${root}/src/lib/blocks/valueConditions';
    export { blockSuggestions, resolveProperty } from '${root}/src/lib/blocks/entryProperties';
    export { createCanvasBlock, parseCanvasBlock, withCanvasScene, withCanvasParts, withCanvasStripTag, CANVAS_BLOCK_TYPE, ALTAR_BLOCK_TYPE } from '${root}/src/lib/blocks/canvas';
    export { resolveStartTemplate, instantiateTemplateBlocks, templateStart, mergeTemplateTags, areBlocksEmpty, fieldsWithTemplate, fieldsWithoutTemplate } from '${root}/src/lib/blocks/templates';
@@ -94,7 +94,7 @@ const {
   parseFields, serializeFields, createFieldsBlock, isElementEmpty, isHiddenInRead, linkFromSlot, imageFromSlot,
   fieldKinds, fieldKindOf, registerFieldKind,
   internalLinkChipHtml,
-  instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, entryBlockSummary, entryBlockValue, testCondition, viewEntries, valueCatalogOf,
+  instantiateDefinition, parseDefinitionElements, parseDefinitionDisplay, entryBlockSummary, entryBlockValue, testCondition, isOptionGone, viewEntries, valueCatalogOf,
   extractUniqueLetters, parseSigilCalc, serializeSigilCalc, letterList, contentSearchText,
   createSigilBlock, parseSigilCharge, serializeSigilCharge, sigilPartBlock, sigilPartId, withSigilPart, shownSigilParts, isSigilBroken, SIGIL_SETTINGS,
   blockBackground, withBlockBackground,
@@ -639,29 +639,36 @@ console.log('\n4d. Custom blocks: copies\n');
       seen?.custom === false && seen.name.labelKey === 'blocks.types.fields.label' && catalog.groups.at(-1) === seen
         && seen.offers.map((o) => `${o.label}:${o.kind}`).join() === 'Dauer:number,Dauer:text,Paradigma:choice,Stimmung:text', seen);
     const paradigm = seen?.offers.find((o) => o.kind === 'choice');
-    check('a choice offers the words of all its fields, each once',
-      paradigm?.options.map((o) => o.label).join() === 'Chaos,Thelema,Wicca', paradigm);
+    check('a choice offers the words its entries have chosen, each once — not every option its fields list',
+      paradigm?.options.map((o) => o.label).join() === 'Chaos,Wicca', paradigm);
     check('the catalog stays the same object while the entries bring the same',
       valueCatalogOf(noDefinitions, [...entries]) === catalog);
     const reversed = valueCatalogOf(noDefinitions, [b, a, c]).groups.find((g) => g.id === 'core.fields#entries');
     check('a name and an option’s words are spelled as most entries do, capitals first among equals — not as the first entry does',
       reversed?.offers.map((o) => o.label).join() === 'Dauer,Dauer,Paradigma,Stimmung'
-        && reversed.offers.find((o) => o.kind === 'choice').options.map((o) => o.label).join() === 'Chaos,Thelema,Wicca', reversed);
+        && reversed.offers.find((o) => o.kind === 'choice').options.map((o) => o.label).join() === 'Chaos,Wicca', reversed);
     {
       // An option only some entries held: once they are gone, a condition on it still filters — and matches nothing.
-      const onlyB = valueCatalogOf(noDefinitions, [b, c]);
+      const onlyA = valueCatalogOf(noDefinitions, [a, c]);
       const wicca = paradigm.options.find((o) => o.label === 'Wicca').id;
-      const thelema = paradigm.options.find((o) => o.label === 'Thelema').id;
-      const shown = viewEntries([b, c], { filter: { blocks: { mode: 'and', items: [{ key: paradigm.key, op: 'is', arg: thelema }] } }, sort: { by: 'updated', dir: 'desc' } },
-        { categories: new Set(), tags: new Set(), values: { offers: onlyB.offers, today: '2026-06-01' } }).map((e) => e.id).join();
+      const shown = viewEntries([a, c], { filter: { blocks: { mode: 'and', items: [{ key: paradigm.key, op: 'is', arg: wicca }] } }, sort: { by: 'updated', dir: 'desc' } },
+        { categories: new Set(), tags: new Set(), values: { offers: onlyA.offers, today: '2026-06-01' } }).map((e) => e.id).join();
       check('a choice gathered from entries keeps a condition on an option no entry holds any more: it matches nothing, it does not drop out',
-        onlyB.offers.get(paradigm.key)?.openOptions === true && !onlyB.offers.get(paradigm.key).options.some((o) => o.id === thelema) && shown === '' && !!wicca, shown);
-      // One field with two options of the same words: offered once.
-      const twice = looseEntry('n-twice', looseBlock('b-twice', [
-        { id: 't1', kind: 'select', label: 'Wahl', options: [{ id: 'p', label: 'Ja' }, { id: 'q', label: 'ja' }, { id: 'r', label: '' }, { id: 's', label: '' }], uses: on }]));
-      const twiceOffer = valueCatalogOf(noDefinitions, [twice]).groups.at(-1).offers[0];
-      check('options of the same words are offered once, also within one field',
-        new Set(twiceOffer.options.map((o) => o.id)).size === twiceOffer.options.length && twiceOffer.options.length === 2, twiceOffer.options);
+        onlyA.offers.get(paradigm.key)?.openOptions === true && !onlyA.offers.get(paradigm.key).options.some((o) => o.id === wicca) && shown === '', shown);
+      // The last entry choosing it chooses another: the option leaves the menu, its condition is gone (red), though the field still lists it.
+      const bChanged = looseEntry('n-b', looseBlock('b-b', [
+        { id: 'b3', kind: 'select', label: 'Paradigma', options: [{ id: 'y1', label: 'chaos' }, { id: 'y2', label: 'Wicca' }], uses: on },
+      ], { b3: 'y1' }), { n: 2 });
+      const afterChange = valueCatalogOf(noDefinitions, [a, bChanged, c]);
+      check('a choice option still listed but no longer chosen in any entry leaves the menu, and a condition on it reads as gone',
+        !afterChange.offers.get(paradigm.key).options.some((o) => o.id === wicca)
+          && isOptionGone(afterChange.offers.get(paradigm.key), { key: paradigm.key, op: 'is', arg: wicca }), afterChange.offers.get(paradigm.key));
+      // Two fields choosing options of the same words: offered once.
+      const twiceField = (id, chosen) => looseEntry(id, looseBlock(`b-${id}`, [
+        { id: 't1', kind: 'select', label: 'Wahl', options: [{ id: 'p', label: 'Ja' }, { id: 'q', label: 'ja' }, { id: 'r', label: '' }], uses: on }], { t1: chosen }));
+      const twiceOffer = valueCatalogOf(noDefinitions, [twiceField('n-t1', 'p'), twiceField('n-t2', 'q')]).groups.at(-1).offers[0];
+      check('options of the same words are offered once',
+        twiceOffer.options.length === 1, twiceOffer.options);
     }
     check('a catalog without entries offers no such group', !valueCatalogOf([], []).groups.some((g) => g.id === 'core.fields#entries'));
 
@@ -680,12 +687,24 @@ console.log('\n4d. Custom blocks: copies\n');
       ids({ filter: {}, sort: { by: 'block', key: dauer, dir: 'asc' } }) === 'n-b,n-a,n-c'
         && ids({ filter: {}, sort: { by: 'block', key: dauer, dir: 'desc' } }) === 'n-a,n-b,n-c');
 
-    // A copy of a custom block keeps its key by element, and brings no offer along.
+    // A copy of a custom block keeps its key by element; it brings its own offer along for a vault without the definition.
     const copyDef = { id: 'd-keep', name: 'Status', icon: '', elements: [{ id: 'k-date', kind: 'date', label: 'Dauer', uses: on }] };
     const keptCopy = serializeFields(instantiateDefinition(copyDef, text), { ...parseFields(instantiateDefinition(copyDef, text)), values: { 'k-date': '2026-02-02' } }, text);
-    const kept = entryBlockSummary(looseEntry('n-copy', keptCopy)).values;
-    check('a copy of a custom block is still keyed by its element, offered by its definition alone',
-      kept.map((v) => v.key).join() === 'field:k-date' && !kept[0].offer, kept);
+    const keptEntry = looseEntry('n-copy', keptCopy);
+    const kept = entryBlockSummary(keptEntry).values;
+    const withDef = valueCatalogOf([copyDef], [keptEntry]);
+    const withoutDef = valueCatalogOf([], [keptEntry]);
+    check('a copy of a custom block is still keyed by its element; with the definition here it is offered once, in its own group',
+      kept.map((v) => v.key).join() === 'field:k-date'
+        && withDef.groups.flatMap((g) => g.offers).filter((o) => o.key === 'field:k-date').length === 1
+        && withDef.refs.get('field:k-date')?.group.custom === true, withDef.groups);
+    check('without the definition here, the copies offer its field from the entries',
+      withoutDef.offers.get('field:k-date')?.kind === 'date', withoutDef.groups);
+    // Switched off in the custom block, left on in its copies ("Leave copies"): the vault's own setting decides.
+    const offDef = { ...copyDef, elements: [{ ...copyDef.elements[0], uses: { ...on, values: false } }] };
+    const switchedOff = valueCatalogOf([offDef], [keptEntry]);
+    check('a field its custom block switched off for views is not offered from copies that still have it on',
+      !switchedOff.offers.has('field:k-date'), switchedOff.groups);
   }
 
   check('definition columns: broken JSON yields the defaults',
@@ -1833,6 +1852,15 @@ console.log('\n7d. A link field names its target by its current title (#192)\n')
   const twoBlocks = { id: 'l4', content: serializeBlocks([linkCopy('k4', a, 'A'), linkCopy('k5', b, 'B')]), created_at: '2026-01-01T12:00:00Z' };
   check('and by the link of a second field under the same key', linksTo(twoBlocks, a) && linksTo(twoBlocks, b) && !linksTo(twoBlocks, c));
   check('sorting still takes the first link', entryBlockValue(multi, 'field:src')?.id === a);
+  {
+    // Entries and views imported without their custom block: the copies still carry the link field, and a saved "links to" condition still finds them.
+    const listed = [multi, twoBlocks].map((e) => ({ ...e, title: e.id, updated_at: e.created_at, category_id: null, tags: [] }));
+    const noDefinition = valueCatalogOf([], listed);
+    const section = { filter: { blocks: { mode: 'and', items: [{ key: 'field:src', op: 'linksTo', arg: { id: b, targetKind: 'entry', label: '' } }] } }, sort: { by: 'updated', dir: 'desc' } };
+    const found = viewEntries(listed, section, { categories: new Set(), tags: new Set(), values: { offers: noDefinition.offers, today: '2026-06-01' } }).map((e) => e.id).sort().join();
+    check('without its custom block in the vault, a saved "links to" condition still finds the entries by their copies',
+      noDefinition.offers.get('field:src')?.kind === 'link' && found === 'l3,l4', { found, offer: noDefinition.offers.get('field:src') });
+  }
 }
 
 console.log('\n7e. Tags a block gives travel by name (#186)\n');

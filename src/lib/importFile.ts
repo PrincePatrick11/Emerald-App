@@ -105,7 +105,7 @@ async function openConverted(path: string, stop?: () => boolean, notLegacy?: () 
     if (!(err instanceof converter.LegacyNotice)) throw err;
     throw notLegacy ? notLegacy() : new EmeraldNotice(err.message);
   } finally {
-    if (!source && converted) await converter.cleanup(converted);
+    if (!source && converted) await converter.releaseConverted(converted);
   }
 }
 
@@ -115,7 +115,7 @@ export function closeImportSource(source: ImportSource): void {
   else if (source.kind !== 'markdown') closeArchive(source.file.ticket);
   // The converted file of an old one is the converter's, and goes with it.
   const converted = source.kind !== 'markdown' ? source.converted : undefined;
-  if (converted) void import('../legacyConverter').then((c) => c.cleanup(converted));
+  if (converted) void import('../legacyConverter').then((c) => c.releaseConverted(converted));
 }
 
 // ── What the window remembers ────────────────────────────────────────────────

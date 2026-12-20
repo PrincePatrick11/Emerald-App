@@ -35,6 +35,17 @@ export interface AutoBackupSettings {
 /** What the last run of a vault came to — kept as a code and translated on render. */
 export type AutoBackupError = 'dirMissing' | 'vaultMissing' | 'interrupted' | 'keyMissing' | 'tampered' | 'marksUnreadable' | 'failed';
 
+/** Each code's text. */
+export const AUTO_BACKUP_ERROR_KEYS: Record<AutoBackupError, string> = {
+  dirMissing: 'autoBackup.errorDirMissing',
+  vaultMissing: 'autoBackup.errorVaultMissing',
+  interrupted: 'autoBackup.errorInterrupted',
+  keyMissing: 'autoBackup.errorKeyMissing',
+  tampered: 'autoBackup.errorTampered',
+  marksUnreadable: 'autoBackup.errorMarksUnreadable',
+  failed: 'autoBackup.errorFailed',
+};
+
 /** Mirrors `VaultBackupStatus` in `auto_backup.rs`. */
 export interface VaultBackupStatus {
   vaultId: string;

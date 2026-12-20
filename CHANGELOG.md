@@ -200,6 +200,12 @@ Version 0.2.0 is a fresh start: the database, backups and `.emerald` files have 
 - **A merged category no longer leaves link filters pointing nowhere.** When two categories are merged (restoring a trashed category whose name an active one took, or renaming one onto a trashed one's name), the category filter of link fields in your own building blocks, in their copies in entries and templates, and in the Trash now points at the surviving category; a filter naming both counts it once. An entry being edited keeps the change when you press Cancel.
 - **A new tag could be lost in the entry's properties window.** Creating a tag and removing another within a moment saved only the second change; tags changed in quick succession now all stay, also a tag fetched back from the Trash. Cancel still restores the tags from before the edit.
 - **The search of the font, emoji and view-symbol pickers did not take the focus on opening.** It does now, so you can type at once; when such a picker closes and takes the focus with it, the focus goes back to its button.
+- **Merge with "Advanced" applies the settings you tick.** After **None**, ticking the Settings card brought nothing in; the chosen groups now come in.
+- **If the backup before "Replace vault" fails, the notice says why,** for example an unreachable backup folder.
+- **Shortcut details.** The note that a shortcut needs a modifier names this computer's keys; on macOS ⌃ with a letter alone stays with the text field even when bound; the key button shows the shared focus ring.
+- **"Replace vault" and a new vault from a backup take the file's categories exactly.** A starter or built-in category takes the file's name, emoji, place and trash state, the file's other categories keep their place and trash state, nothing is matched by name, a starter deleted for good in the backed-up vault does not come back, and a built-in never goes to the Trash. Merge is unchanged.
+- **Views keep filtering on fields of custom building blocks the vault lacks.** When copies of a custom block arrive without its definition (imported without custom blocks, or the block deleted since), their fields stay in the filter menu, so saved conditions like "links to" keep working; a field switched off for views in a block that exists stays out. Choice fields of no custom block offer only the options chosen in entries, and a condition on an option no entry holds any more reads "Option gone".
+- **Closing the import window no longer cuts off a running 0.1.x conversion.**
 
 ## [0.1.3.6] - 2026-08-12
 

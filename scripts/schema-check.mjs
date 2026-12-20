@@ -1466,6 +1466,50 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
       && !!visionsRow && swapJournal.categories?.includes(visionsRow.id), JSON.stringify({ localDreams, swapped, swapJournal, visionsRow }));
   swapDst.close();
 
+  // "Replace vault" takes the file's categories as they are: a seeded starter
+  // or built-in the file carries gets the file's name, emoji, place and trash
+  // state, and a starter the file's vault deleted for good does not come back.
+  {
+    const asIsSrc = await freshVault('backup-as-is-src.db');
+    clearSavedBlocks();
+    await asIsSrc.execute("UPDATE categories SET name = 'Night pictures', emoji = '🌙', sort_order = 42 WHERE id = 'dreams'");
+    await asIsSrc.execute("UPDATE categories SET deleted_at = $1 WHERE id = 'ritual'", [now]);
+    await asIsSrc.execute("UPDATE categories SET emoji = '📔' WHERE id = 'journal'");
+    await reassignCategoryContent(asIsSrc, 'crystals');
+    await asIsSrc.execute("DELETE FROM categories WHERE id = 'crystals'");
+    const namesVault = await freshVault('backup-as-is-names.db');
+    const crystalsName = (await namesVault.select("SELECT name FROM categories WHERE id = 'crystals'"))[0].name;
+    namesVault.close();
+    // A category of its own under the deleted starter's name, and one dragged to the top.
+    await asIsSrc.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin, deleted_at) VALUES ('c-namesake', $1, '💎', 30, 0, $2)", [crystalsName, now]);
+    await asIsSrc.execute("INSERT INTO categories (id, name, emoji, sort_order, is_builtin) VALUES ('c-top', 'Tarot', '🃏', -1, 0)");
+    // Only a crafted file can have a built-in in the trash.
+    const crafted = await collectVaultContent(asIsSrc, FULL);
+    const asIsBackup = { ...crafted, content: { ...crafted.content, data: { ...crafted.content.data, categories: crafted.content.data.categories.map((c) => (c.id === 'sigils' ? { ...c, deleted_at: '1970-01-01T00:00:00.000Z' } : c)) } } };
+    asIsSrc.close();
+    const asIsDst = await freshVault('backup-as-is-dst.db');
+    clearSavedBlocks();
+    const asIsFile = asFile(asIsBackup);
+    await emptyVault(asIsDst);
+    await fillVault(asIsDst, { ...asIsFile.content, data: applyTypeFilters(asIsFile.content.data, allTypesIncluded()) }, asIsFile.files, allTypesIncluded());
+    const rows = Object.fromEntries((await asIsDst.select("SELECT id, name, emoji, sort_order, deleted_at FROM categories")).map((r) => [r.id, r]));
+    check("replace vault: a renamed starter arrives with the file's name, emoji and place",
+      rows.dreams?.name === 'Night pictures' && rows.dreams?.emoji === '🌙' && rows.dreams?.sort_order === 42, rows.dreams);
+    check('replace vault: a starter in the file\'s trash arrives in the trash',
+      rows.ritual != null && rows.ritual.deleted_at === now, rows.ritual);
+    check("replace vault: a built-in takes the file's emoji",
+      rows.journal?.emoji === '📔', rows.journal);
+    check('replace vault: a starter the file\'s vault deleted for good does not come back',
+      rows.crystals === undefined, Object.keys(rows));
+    check("replace vault: a category of its own under a deleted starter's name stays itself — its ID, emoji and trash state",
+      rows['c-namesake']?.emoji === '💎' && rows['c-namesake'].deleted_at === now, rows['c-namesake']);
+    check("replace vault: a category of its own keeps the file's place",
+      rows['c-top']?.sort_order === -1, rows['c-top']);
+    check('replace vault: a built-in never arrives in the trash, even from a crafted file',
+      rows.sigils != null && rows.sigils.deleted_at === null, rows.sigils);
+    asIsDst.close();
+  }
+
   // Merging keeps the same rule: the renamed starter is the same category.
   const mergeDst = await freshVault('backup-starter-merge-dst.db');
   await mergeDst.execute("UPDATE categories SET name = 'Kräuter und Träume' WHERE id = 'dreams'"); // lang-ok
@@ -1604,8 +1648,10 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
       const [herbals] = await db.select("SELECT id FROM categories WHERE name = 'Herbals'");
       const config = await configOf(db, 'Sage');
       const copyFilter = config.elements?.[0]?.linkCategories;
-      check(`${mode}: the copy's link filter points at the category found by name and at the one only the filter named, brought along`,
-        !!herbals && JSON.stringify(copyFilter) === JSON.stringify(filterOf(['c-local-plants', herbals.id])), { herbals, copyFilter });
+      // A merge finds the vault's own "PLANTS" by name; a replace (into a fresh vault) takes the file's category as it is.
+      const plants = mode === 'merge' ? 'c-local-plants' : 'c-plants';
+      check(`${mode}: the copy's link filter points at the category ${mode === 'merge' ? 'found by name' : 'of the file'} and at the one only the filter named, brought along`,
+        !!herbals && JSON.stringify(copyFilter) === JSON.stringify(filterOf([plants, herbals.id])), { herbals, copyFilter });
       check(`${mode}: a field label equal to a category ID the filter does not name stays`, config.elements?.[1]?.label === 'dreams', config.elements?.[1]);
       const definitionFilter = (await definitionOf(db))[0]?.linkCategories;
       // "Categories" chosen brings every live category of the file, also one nothing that arrives names (#335).

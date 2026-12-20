@@ -106,7 +106,7 @@ export function conditionComplete(condition: ValueCondition, offer: BlockValueOf
 /**
  * Does the condition name an option its value no longer lists? Only an offer
  * gathered from entries (`openOptions`) keeps such a condition (it is
- * complete, and matches nothing): its option went with the last entry that
+ * complete: "is" matches nothing, "is not" every entry with a value): its option went with the last entry that
  * held it. The views say so in red.
  */
 export function isOptionGone(offer: BlockValueOffer, condition: ValueCondition): boolean {
@@ -117,7 +117,7 @@ export function isOptionGone(offer: BlockValueOffer, condition: ValueCondition):
 
 /**
  * Complete as far as can be told without the value's offer (the value is no
- * longer offered: its custom block gone or its field switched off). Such a
+ * longer offered: no entry holds it any more, or its field switched off). Such a
  * condition still counts — and matches nothing, as a rule on categories that
  * are all gone does.
  */

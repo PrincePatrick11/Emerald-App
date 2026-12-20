@@ -125,6 +125,8 @@ export function useAppShortcuts(): void {
       if (useVaultPickerStore.getState().open || !hasActiveVault(vault) || vault.locked) return;
       const inText = isTypingTarget(e.target);
       if (inText && mayTypeCharacter(e)) return;
+      // ⌃ + letter alone is macOS's own text editing (⌃A, ⌃K, ⌃F …): in a text field it stays the field's, whatever it is bound to.
+      if (inText && isMacOS && e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && /^Key[A-Z]$/.test(e.code)) return;
       const active = activeShortcuts(useDeviceStore.getState().settings.shortcuts);
       const id = chordsOfEvent(e).map((c) => active.get(c)).find(Boolean);
 

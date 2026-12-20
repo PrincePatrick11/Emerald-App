@@ -2060,7 +2060,7 @@
       "gone": "Wert fehlt",
       "goneHint": "Diesen Wert bietet kein Baustein mehr an — die Bedingung lässt keinen Eintrag durch. Wähle einen anderen Wert oder entferne sie.",
       "optionGone": "Option fehlt",
-      "optionGoneHint": "Kein Eintrag hat diese Option mehr — die Bedingung lässt keinen Eintrag durch. Wähle eine andere Option oder entferne sie.",
+      "optionGoneHint": "Kein Eintrag hat diese Option mehr. Wähle eine andere Option oder entferne sie.",
       "noneOffered": "Noch bietet kein Baustein Werte zum Filtern an.",
       "matches_one": "Passt auf {{count}} Eintrag.",
       "matches_other": "Passt auf {{count}} Einträge.",
@@ -2455,7 +2455,7 @@
     "canvasStage": "Canvas",
     "canvasPainting": "Zeichnung",
     "problem": {
-      "needsModifier": "Braucht Strg, Alt oder ⌘ (F1–F12 gehen ohne)",
+      "needsModifier": "Braucht eine dieser Tasten: {{keys}} (F1–F12 gehen ohne)",
       "reserved": "Gehört dem Text oder dem System",
       "fixed": "Fest für die Ansichten in der Leiste"
     },

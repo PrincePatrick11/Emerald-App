@@ -8,8 +8,8 @@
 //! which reaches Rust before the page hears of it (`note_drop`). The frontend
 //! still names the path it wants to read, but outside the fixed roots that is
 //! honoured only when it is exactly the file remembered here. Nothing else is
-//! loosened: only reading, only the import's two readers (`read_emerald_file`,
-//! and `read_file` for Markdown), only the endings the import window takes,
+//! loosened: only reading, only the import's readers (`read_emerald_file`,
+//! `read_file` for Markdown, and the converter's `legacy_read_source`), only the endings the import window takes,
 //! never a link or a folder, and only the latest choice — each new one
 //! replaces it.
 

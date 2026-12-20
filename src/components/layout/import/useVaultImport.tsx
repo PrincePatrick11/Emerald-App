@@ -136,15 +136,20 @@ export function useVaultImport({ file, advanced, newVaultOnly = false }: {
         return false;
       }
     }
+    // Normal brings everything; the choice of content is Advanced's.
+    // On a merge the Settings card stands for the chosen groups, not for the switch.
+    const mergeGroups = mode === 'merge' && advanced ? settingsGroups : [];
+    const filters = !advanced ? allTypesIncluded()
+      : mode === 'merge' ? { ...typeFilters, includeSettings: mergeGroups.length > 0 }
+      : typeFilters;
     try {
       // No lock after a while without input in the middle of it.
       await withoutAutoLock(() => importDatabase(
         file,
         mode,
         mode === 'add-vault' ? { name: vaultName, path: vaultTarget ?? undefined } : undefined,
-        // Normal brings everything; the choice of content is Advanced's.
-        advanced ? typeFilters : allTypesIncluded(),
-        mode === 'merge' && advanced ? settingsGroups : [],
+        filters,
+        mergeGroups,
       ));
       return true;
     } catch (err) {

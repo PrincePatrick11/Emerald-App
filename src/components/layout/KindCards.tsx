@@ -5,6 +5,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { KindSelection } from '../../lib/dbBackup';
+import type { Need } from '../../lib/kindNeeds';
 
 /**
  * The packing list of a whole vault as cards — the export's "What comes
@@ -54,15 +55,6 @@ export interface CategoryChip {
   on: boolean;
 }
 
-/** One thing the chosen entries need — "Categories", "Tags fehlt", "Images (here already)". */
-export interface EntryNeed {
-  kind: CardKind;
-  /** Left out, and the entries lose it. */
-  missing: boolean;
-  /** Left out, but the vault has what they need. */
-  here?: boolean;
-}
-
 /** The label of a kind. */
 export function kindLabel(t: (key: string) => string, kind: CardKind | 'entries'): string {
   return t(`packing.kind.${kind}`);
@@ -76,9 +68,7 @@ export default function KindCards({ title, entries, cards, onToggle, onAll, chil
     chips: CategoryChip[];
     onChip: (id: string) => void;
     onAll: (on: boolean) => void;
-    needs: EntryNeed[];
-    /** A line under the chips in place of the needs — the restore's "replaced: …". */
-    note?: ReactNode;
+    needs: Need[];
   };
   cards: KindCard[];
   onToggle: (kind: CardKind) => void;
@@ -130,7 +120,7 @@ export default function KindCards({ title, entries, cards, onToggle, onAll, chil
             ))}
           </div>
         )}
-        {entries.note ?? (entries.needs.length > 0 && (
+        {entries.needs.length > 0 && (
           <p className="kind-card-needs">
             <Link2 size={12} className="shrink-0" />
             {t('packing.needs')}
@@ -150,7 +140,7 @@ export default function KindCards({ title, entries, cards, onToggle, onAll, chil
               </span>
             ))}
           </p>
-        ))}
+        )}
       </div>
 
       <div className="kind-cards">
