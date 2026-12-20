@@ -42,6 +42,7 @@ export const imageFieldView: FieldKindView = {
   Read: ({ stored }) => {
     const filename = imageFromSlot(storedString(stored));
     // Gone, it says so where it stood (`VaultPicture`).
-    return filename ? <VaultPicture file={filename} alt="" className="block-field-image" /> : null;
+    return filename ? <VaultPicture file={filename} alt="" className="block-field-image block-field-image--read" /> : null;
   },
+  wide: true,
 };

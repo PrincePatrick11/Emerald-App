@@ -434,12 +434,18 @@ export type BlockAlign = 'left' | 'center' | 'right';
 /** How large a block is drawn: three steps within the text column, `wide` its whole width. */
 export type BlockSize = 'small' | 'medium' | 'large' | 'wide';
 
-/** A way the block can show itself while reading (astrology as a list or a band, a figure as its picture alone). */
+/** A way the block can show itself while reading (a figure complete or as its picture alone, the moon phase short or large). */
 export interface BlockReadView {
   /** Stable: stored with the block. */
   id: string;
   labelKey: string;
   icon?: LucideIcon;
+  /**
+   * In this view the block takes the column's width (a figure complete: its
+   * picture beside its values), whatever its alignment and size say: those act
+   * only in the other views and are offered only while one of them is chosen.
+   */
+  fullWidth?: true;
 }
 
 /** The prefix of the keys of fields — a custom block's (`field:<element ID>`) and those by name (`field:name:<kind>:<code>`); no type's own value offer may use it (`registerBlockType` refuses one). */
@@ -458,13 +464,8 @@ export interface BlockDisplayCaps {
   align?: { initial: BlockAlign };
   /** `options`: the sizes offered, in this order; missing: all four. */
   size?: { initial: BlockSize; options?: readonly BlockSize[] };
-  /**
-   * At least two views, else there is nothing to choose. `choosable: false`:
-   * no longer offered as a choice — a block keeps the view it has stored,
-   * a new one the `initial` (astrology's list and band, until the read views
-   * are redone).
-   */
-  views?: { options: readonly BlockReadView[]; initial: string; choosable?: false };
+  /** At least two views, else there is nothing to choose. */
+  views?: { options: readonly BlockReadView[]; initial: string };
 }
 
 /** An entry of "Add block" and of the built-in blocks in the Blocks view. A type may offer several (the fields block one per kind of field). */

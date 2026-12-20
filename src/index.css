@@ -3850,8 +3850,24 @@ html[data-theme] .prop-segment--active {
 .block-stack--read > .block-stack-item:has(> .block-frame > .block-frame-body:empty) {
   display: none;
 }
+.block-stack--read {
+  /* Between blocks while reading; between two simple blocks right after each other, closer. */
+  --block-read-gap: 2.125rem;
+  --block-read-gap-tight: 0.875rem;
+}
 .block-stack--read > .block-stack-item:not(:has(> .block-frame--hidden, > .block-frame > .block-frame-body:empty)) ~ .block-stack-item {
-  margin-top: 1rem;
+  margin-top: var(--block-read-gap);
+}
+/* A simple block is one named value and nothing else: no title, its body only
+   a list of values holding one value that is neither wide nor set apart (a
+   short text, a number, a date, a choice, yes/no, the moon phase). Simple
+   blocks right after each other stand closer; to text, pictures and larger
+   blocks the normal distance stays. Only direct neighbours: a hidden block in
+   between is no neighbour the reader sees, the block after it keeps the
+   normal distance. Nothing here knows a type. */
+.block-stack--read > .block-stack-item:has(> .block-frame:not(.block-frame--hidden) > .block-frame-body:only-child > .block-fields-wrap:only-child > .block-fields > .block-field:only-child:not(.block-field--wide, .block-field--apart))
+  + .block-stack-item:has(> .block-frame > .block-frame-body:only-child > .block-fields-wrap:only-child > .block-fields > .block-field:only-child:not(.block-field--wide, .block-field--apart)) {
+  margin-top: var(--block-read-gap-tight);
 }
 
 /* Alignment and size (interface 16, `data-align`/`data-size` on the shell),
@@ -5884,9 +5900,11 @@ button.shortcut-key:focus-visible { outline: 2px solid var(--accent); outline-of
   display: none;
 }
 
-/* The sigil block: its parts one below the other — while editing each under
-   its small heading —; the quiet concealment line and the charge status, at
-   the caption step (`.type-caption`). */
+/* The sigil block. While editing its parts one below the other, each under
+   its small heading. While reading the drawing at the left and the values
+   beside it (`.block-figure-beside`), in the form all blocks' values take
+   (`.block-fields`). The quiet
+   concealment line at the caption step (`.type-caption`). */
 .block-sigil {
   display: flex;
   flex-direction: column;
@@ -5899,35 +5917,62 @@ button.shortcut-key:focus-visible { outline: 2px solid var(--accent); outline-of
   gap: 0.5rem;
 }
 
-.block-sigil-concealed,
-.block-sigil-status {
+/* An empty drawing stays mounted (its save may still land after Done) but takes no room; its values say "none yet". */
+.block-sigil-picture--empty {
+  display: none;
+}
+
+.block-sigil-values {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.block-sigil-concealed {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   color: var(--text-subtle);
 }
 
-.block-sigil-status--loaded {
-  color: var(--accent-text);
-}
-
-/* The timer field before "Load sigil". */
+/* The timer's seconds: a number on a line, in the value's type, its unit after it. */
 .block-sigil-timer {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 0.375rem;
-  font-size: 12px;
-  color: var(--text-subtle);
 }
 
 .block-sigil-timer input {
-  width: 3.5rem;
+  width: 3.2ch;
+  padding: 0;
+  font: inherit;
+  text-align: right;
+  color: var(--text-primary);
   background: transparent;
-  color: var(--text-secondary);
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
   outline: none;
+  -moz-appearance: textfield;
+}
+.block-sigil-timer input::-webkit-inner-spin-button,
+.block-sigil-timer input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.block-sigil-timer input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--accent-edge);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* "Load sigil" (or "Unload", or the confirmation) under the timer, at the start of a line of its own. */
+.block-fields > .block-sigil-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  margin-top: -0.25rem;
 }
 
 /* A drawing's picture in read mode (DrawingBlock: paint, the sigil's drawing,
@@ -6107,12 +6152,28 @@ html[data-theme] .block-manager-row--idle,
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
-/* A block's own title, where it has one (`BlockFrame`): a small heading
-   above the block while reading, not the head of a box; editing, the header
-   names the block. The space between blocks is the stack's gap. */
+/* A name in the reading form of the blocks: small, in capitals, quiet — a
+   value's name over its value (`.block-fields`) and a block's own title over
+   the block (`.block-title`), so a picture's or a canvas's name reads as a
+   field's does. In the interface's type, at a fixed size like the panel's
+   section titles. */
+.block-name,
+.block-fields:not(.block-fields--edit) > .block-field > .block-field-label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+/* A block's own title, where it has one (`BlockFrame`): its name above it
+   while reading, not the head of a box; editing, the header names the block.
+   The space between blocks is the stack's gap. */
 .block-title {
   display: block;
-  margin: 0 0 0.375rem;
+  margin: 0 0 0.25rem;
 }
 
 /* Setting the title in place, in the block's header (`BlockFrame`, which
@@ -6173,53 +6234,110 @@ html[data-theme] .block-manager-row--idle,
   }
 }
 
-/* Field rows (FieldsBlock, and every block that shows labelled values:
-   astrology as a list, the moon phase, a sigil's charge, an own moment):
-   quiet rows of name and value like Obsidian's properties, without a box —
-   the name in the caption step, the value in the editor's running text
-   (`.type-*`). While editing the same row holds an input. */
+/* Named values (BlockFieldRow in BlockFields): the fields block, astrology,
+   the moon phase, a sigil's calculator and charge, an own moment. Two looks
+   from the same elements:
+   - Reading (`.block-fields`, also astrology's and the moon's values while
+     editing, which show what they read): the name small in capitals over the
+     value (`.block-name`), the value in the text's type, without a box; the
+     values of one block in columns — three where the block is wide enough,
+     two, one where it is narrow (the wrapper is the size container). A wide
+     value or one set apart has a line of its own.
+   - Editing (`.block-fields--edit`): the name beside the input that holds
+     the value. */
 .block-stack {
-  /* The distance between field rows, and between field lists that close up. */
+  /* The distance between edit rows. */
   --block-field-gap: 0.25rem;
 }
 
-.block-fields {
+.block-fields-wrap {
+  container-type: inline-size;
+}
+
+.block-fields:not(.block-fields--edit) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 1.75rem;
+  row-gap: 1.25rem;
+  margin: 0;
+}
+@container (max-width: 34rem) {
+  .block-fields:not(.block-fields--edit) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 18rem) {
+  .block-fields:not(.block-fields--edit) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.block-fields:not(.block-fields--edit) > .block-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* A value alone in its block, a wide one and one set apart have the whole width. */
+.block-fields:not(.block-fields--edit) > .block-field:only-child,
+.block-fields:not(.block-fields--edit) > .block-field--wide,
+.block-fields:not(.block-fields--edit) > .block-field--apart {
+  grid-column: 1 / -1;
+}
+
+/* Set apart: a hairline above (astrology's weekday planet). */
+.block-fields:not(.block-fields--edit) > .block-field--apart {
+  padding-top: 0.875rem;
+  border-top: 1px solid color-mix(in srgb, var(--border-soft) 55%, transparent);
+}
+
+/* The value in the text's type and colour; it wraps rather than run over its column. */
+.block-fields:not(.block-fields--edit) > .block-field > .block-field-value {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* A glyph before a value (☉, 🌓): quiet, a little apart. */
+.block-field-symbol {
+  margin-right: 0.5rem;
+  color: var(--text-subtle);
+}
+
+/* A picture with its values beside it (a sigil's or a bindrune's "complete"
+   view): the picture at the left, about a quarter of the width; on a narrow
+   page above them, keeping about the size it had beside them. Only ever
+   read, so scoped to the read stack — which also outweighs the block's own
+   column layout. */
+.block-stack--read .block-figure-beside {
+  display: grid;
+  grid-template-columns: minmax(7rem, 27%) minmax(0, 1fr);
+  column-gap: 1.5rem;
+  align-items: start;
+}
+@container (max-width: 26rem) {
+  .block-stack--read .block-figure-beside {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+  }
+  .block-stack--read .block-figure-beside > .block-figure-beside-picture {
+    max-width: 14rem;
+  }
+}
+
+/* Editing: rows of name and input, the name's column giving way in a narrow block. */
+.block-fields--edit {
   display: flex;
   flex-direction: column;
   gap: var(--block-field-gap);
   margin: 0.25rem 0 0.75rem;
 }
 
-/* Reading: lists of fields (`.block-fields--list`: single fields, custom
-   blocks) that follow each other untitled read as one list of properties, at
-   the rows' own distance instead of the page's. Other blocks with rows
-   (astrology, the moon phase) keep the page's distance, so their rows do not
-   run into someone else's. A hidden block in between is no neighbour the
-   reader sees: the list after it keeps the page's distance. */
-.block-stack--read .block-fields {
-  margin: 0;
-}
-.block-stack--read > .block-stack-item:has(> .block-frame:not(.block-frame--hidden) > .block-frame-body > .block-fields--list):not(:has(> .block-frame > .block-title))
-  + .block-stack-item:has(> .block-frame > .block-frame-body > .block-fields--list):not(:has(> .block-frame > .block-title)) {
-  margin-top: var(--block-field-gap);
-}
-
-/* The name's column gives way in a narrow block, so the value keeps the room. */
-.block-field {
+.block-fields--edit > .block-field {
   display: grid;
   grid-template-columns: minmax(5.5rem, min(11rem, 35%)) minmax(0, 1fr);
   gap: 0.75rem;
-  align-items: baseline;
-}
-
-.block-fields--edit .block-field {
   align-items: center;
 }
 
-/* A field whose value needs the full width (text, the sigil parts):
-   name above instead of beside it. */
-.block-field--wide,
-.block-fields--edit .block-field--wide {
+/* A field whose value needs the full width (a text): name above instead of beside it. */
+.block-fields--edit > .block-field--wide {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.125rem;
   align-items: start;
@@ -6227,22 +6345,20 @@ html[data-theme] .block-manager-row--idle,
 
 /* A wide field after another row: its name a little away from the row
    above, so it reads with its own value below rather than with that row. */
-.block-field + .block-field--wide {
+.block-fields--edit > .block-field + .block-field--wide {
   margin-top: 0.375rem;
 }
 
-/* The name: the caption step (`.type-caption`, set by BlockFieldRow), quieter than the value, in its own case. */
+/* The name while editing: the caption step (`.type-caption`, set by BlockFieldRow), in its own case. */
 .block-field-label {
   overflow-wrap: anywhere;
 }
 
-/* The value: running text — it carries `.type-body` (BlockFieldRow). */
 .block-field-value {
   min-width: 0;
 }
 
-/* While editing, a value that holds a control takes the interface's type; a
-   value only shown (a moon line, an astrology row) stays running text. */
+/* While editing, a value that holds a control takes the interface's type. */
 .block-fields--edit .block-field-value:has(input, select, textarea, button, [contenteditable='true']) {
   font-family: inherit;
   font-size: inherit;
@@ -6251,63 +6367,20 @@ html[data-theme] .block-manager-row--idle,
 
 /* A hint inside a block (nothing to show yet, locked): the caption step's
    values (as `.type-caption`, which the many hint sites do not carry), a
-   shade quieter. */
+   shade quieter. A value that is empty says so in the value's own type,
+   quietly (`.block-field-empty`: "none yet"), and so does a unit after a
+   value (`.block-field-unit`: "seconds"). */
 .block-field-hint {
   font-family: var(--font-editor);
   font-size: calc(var(--editor-font-size) * var(--type-caption-scale));
   line-height: 1.5;
   color: var(--text-subtle);
 }
+.block-field-empty,
+.block-field-unit {
+  color: var(--text-subtle);
+}
 
-/* Astrology as a band (AstroBlock): the bodies side by side between two
-   hairlines, each its symbol over its position, centred in equal columns.
-   The band measures itself: narrow, it breaks into two rows as even as possible
-   (`--band-cols-narrow`, set by the view), narrower still into a third (`--band-cols-tiny`); the breakpoints are in em of the caption size. */
-.block-astro-band-wrap {
-  container-type: inline-size;
-  /* The caption size, so the breakpoints below (in em) follow the text size: a column needs about 9.5em for the longest value ("29° Wassermann ℞"). 80em and 40em are sized for the default eight lines (8 × 9.5em, 4 × 9.5em); with more lines the ellipsis below takes over. */
-  font-size: calc(var(--editor-font-size) * var(--type-caption-scale));
-}
-.block-astro-band {
-  display: grid;
-  grid-template-columns: repeat(var(--band-cols, 8), minmax(0, 1fr));
-  row-gap: 0.75rem;
-  column-gap: 0.5rem;
-  margin: 0;
-  padding: 0.75rem 0;
-  list-style: none;
-  border-block: 1px solid var(--border-soft);
-}
-@container (max-width: 80em) {
-  .block-astro-band {
-    grid-template-columns: repeat(var(--band-cols-narrow, 4), minmax(0, 1fr));
-  }
-}
-@container (max-width: 40em) {
-  .block-astro-band {
-    grid-template-columns: repeat(var(--band-cols-tiny, 3), minmax(0, 1fr));
-  }
-}
-.block-astro-band-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.125rem;
-  min-width: 0;
-  text-align: center;
-}
-.block-astro-band-symbol {
-  font-weight: 400;
-  line-height: 1.2;
-}
-.block-astro-band-value {
-  /* Degree, sign and ℞ stay on one line; the band gets fewer columns instead (breakpoints above). */
-  white-space: nowrap;
-  /* A backstop where even the fewer columns are too narrow (many lines): cut, never run over the neighbour; the full value stays in the list view and for screen readers. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
 /* A read view without rows with the block's own moment around it
    (BlockMomentAround): input row above while editing, caption below while reading. */
 .block-moment-around {
@@ -6339,6 +6412,67 @@ html[data-theme] .block-manager-row--idle,
   max-width: 100%;
   max-height: 20rem;
   border-radius: 0.5rem;
+}
+
+/* Reading, a picture field takes the column's whole width, at its own
+   proportions — never cut, never blown up past its own size (a small icon
+   stays sharp); a tall picture stops at a height. */
+.block-field-image--read {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 32rem;
+}
+
+/* Reading, a checklist: its items in the text's type under the name, each
+   with a small box — filled and ticked when done, the item struck through. */
+.block-checklist--read {
+  gap: 0.5rem;
+}
+.block-checklist--read .block-checklist-item {
+  gap: 0.625rem;
+}
+.block-check-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--bg-surface-1) 80%, transparent);
+  color: var(--bg-app);
+  transition: background-color 150ms, border-color 150ms;
+}
+/* Done: the colours of the app's checkbox (`.block-checkbox`), the tick in the app's ground. */
+.block-check-box--on {
+  background-color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+.block-check-box:not(:disabled):hover {
+  border-color: var(--accent-text);
+}
+.block-check-box:focus-visible,
+.block-toggle-word:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.block-checklist--read .block-checklist-item--done > span {
+  color: var(--text-muted);
+}
+
+/* Reading, yes/no is its word like any value; a click still switches it. */
+.block-toggle-word {
+  font: inherit;
+  color: inherit;
+  border-radius: 4px;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 150ms;
+}
+.block-toggle-word:hover {
+  text-decoration-color: var(--text-subtle);
 }
 
 .block-image-field {
@@ -6516,12 +6650,19 @@ html[data-theme] .block-manager-row--idle,
 
 /* The bindrune block (BindruneBlock): the rune bank's tiles are the sigil's
    letter tiles with a rune's shape in them; below them opacity, stroke
-   weight and "hide all" in one row; the names below the picture in read mode
-   are a caption (`.type-caption`). */
+   weight and "hide all" in one row. Reading in full, the picture at the left
+   and the shown runes beside it as the block's value
+   (`.block-figure-beside`). */
 .block-bindrune {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+/* The runes' signs, larger than the text and spaced, as they stand in the picture. */
+.block-bindrune-signs {
+  font-size: calc(var(--editor-font-size) * 1.3);
+  letter-spacing: 0.2em;
 }
 
 .block-bindrune-part {

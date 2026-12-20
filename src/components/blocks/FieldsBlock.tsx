@@ -6,14 +6,14 @@ import {
 } from '../../lib/blocks/fields';
 import { textEditorKey } from '../../lib/blocks/toolkit';
 import { TextEditor } from '../editors/text';
-import BlockFieldRow from './BlockFieldRow';
+import BlockFieldRow, { BlockFields } from './BlockFieldRow';
 import { fieldKindView } from './fieldKindViews';
 import { useFieldFallbackText } from './useFieldFallbackText';
 import type { BlockViewProps } from './blockViews';
 
 /**
  * The field block: labelled values. In edit mode each field's input, in read
- * mode a calm list "Label — Value", empty elements hidden according to the
+ * mode the name over each value, in columns (`BlockFields`), empty elements hidden according to the
  * display rules. What a field shows its kind's views say (`fieldKindViews.ts`);
  * this component knows no kind.
  *
@@ -43,13 +43,13 @@ export default function FieldsBlock({ block, isEditing, onBlockChange, onPersist
   if (elements.length === 0) return null;
 
   return (
-    <div className={isEditing ? 'block-fields block-fields--edit' : 'block-fields block-fields--list'}>
+    <BlockFields edit={isEditing}>
       {elements.map((element) => {
         const kind = elementKind(element);
         const isText = kind.textEditor === true;
         return (
-          // Text needs the full width: label above instead of beside.
-          <BlockFieldRow key={element.id} label={elementLabel(t, element)} wide={isText}>
+          // Text needs the full width, and reading so does what its kind says (a checklist, a picture).
+          <BlockFieldRow key={element.id} label={elementLabel(t, element)} wide={isText || (!isEditing && fieldKindView(element)?.wide === true)}>
             {isText ? (
               // One tree for reading and editing, as with the text block: the editor only switches.
               <FieldText
@@ -72,7 +72,7 @@ export default function FieldsBlock({ block, isEditing, onBlockChange, onPersist
           </BlockFieldRow>
         );
       })}
-    </div>
+    </BlockFields>
   );
 }
 

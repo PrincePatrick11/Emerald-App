@@ -4,7 +4,7 @@ import { localMomentDate, momentSource, storedMoment, withStoredMoment } from '.
 import type { BlockInstance } from '../../lib/blocks/types';
 import { formatDateTime } from '../../lib/formatDate';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
-import BlockFieldRow from './BlockFieldRow';
+import BlockFieldRow, { BlockFields } from './BlockFieldRow';
 import { DateTimeField } from '../ui/DateField';
 
 /**
@@ -44,26 +44,49 @@ export default function BlockMomentRow({ block, isEditing, onBlockChange, captio
   return <BlockFieldRow label={label}>{formatDateTime(date)}</BlockFieldRow>;
 }
 
+interface MomentPlaceProps {
+  block: BlockInstance;
+  isEditing: boolean;
+  onBlockChange: (next: BlockInstance) => void;
+}
+
+/** While editing a block with its own moment, the moment's input row in a list of its own; else nothing. */
+export function BlockMomentEdit({ block, isEditing, onBlockChange }: MomentPlaceProps) {
+  if (!isEditing || momentSource(block) !== 'custom') return null;
+  return (
+    <BlockFields edit>
+      <BlockMomentRow block={block} isEditing onBlockChange={onBlockChange} />
+    </BlockFields>
+  );
+}
+
 /**
- * A read view without rows (an astrology band, a large moon) with the block's
+ * A view's values (`children`, `BlockFieldRow`s) with the block's own moment:
+ * while editing its input row above them — the values themselves read the
+ * same in both modes — while reading the moment as the first value among them.
+ */
+export function BlockMomentFields({ block, isEditing, onBlockChange, children }: MomentPlaceProps & { children: ReactNode }) {
+  return (
+    <>
+      <BlockMomentEdit block={block} isEditing={isEditing} onBlockChange={onBlockChange} />
+      <BlockFields>
+        {!isEditing && <BlockMomentRow block={block} isEditing={false} onBlockChange={onBlockChange} />}
+        {children}
+      </BlockFields>
+    </>
+  );
+}
+
+/**
+ * A read view without rows (a large moon) with the block's
  * own moment around it: while editing its input row above the view, while
  * reading a caption line below it; nothing while the block follows its
  * entry's creation. One place for the rule, so every such view lays it out alike.
  */
-export function BlockMomentAround({ block, isEditing, onBlockChange, children }: {
-  block: BlockInstance;
-  isEditing: boolean;
-  onBlockChange: (next: BlockInstance) => void;
-  children: ReactNode;
-}) {
-  const own = momentSource(block) === 'custom';
+export function BlockMomentAround({ block, isEditing, onBlockChange, children }: MomentPlaceProps & { children: ReactNode }) {
   return (
     <div className="block-moment-around">
-      {isEditing && own && (
-        <div className="block-fields block-fields--edit">
-          <BlockMomentRow block={block} isEditing onBlockChange={onBlockChange} />
-        </div>
-      )}
+      <BlockMomentEdit block={block} isEditing={isEditing} onBlockChange={onBlockChange} />
       {children}
       {!isEditing && <BlockMomentRow block={block} isEditing={false} onBlockChange={onBlockChange} caption />}
     </div>

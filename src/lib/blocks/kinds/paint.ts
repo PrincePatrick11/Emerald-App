@@ -35,5 +35,5 @@ export const paintBlockType: BlockTypeDef = {
   },
   refs: reportDrawing,
   // Read mode shows nothing but its picture: no second view.
-  display: figureDisplay({ align: 'left', size: 'large' }),
+  display: figureDisplay({ align: 'center', size: 'wide' }),
 };

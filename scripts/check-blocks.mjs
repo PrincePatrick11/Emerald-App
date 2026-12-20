@@ -1773,26 +1773,30 @@ console.log('\n7c2. Display: alignment, size, read views (interface 16)\n');
   check('canvas, altar and paint show only their picture anyway: no read views',
     ['core.canvas', 'core.altar', 'core.paint'].every((id) => !offer(id)?.views));
   const startOf = (id) => `${offer(id)?.align?.initial}/${offer(id)?.size?.initial}`;
-  for (const id of ['core.canvas', 'core.altar']) check(`${id} starts centred and as wide as the text`, startOf(id) === 'center/wide', startOf(id));
-  for (const id of ['core.sigil', 'core.bindrune', 'core.paint']) check(`${id} starts large at the left`, startOf(id) === 'left/large', startOf(id));
-  // Astrology and the moon phase offer read views only: they stand in the text like fields, neither aligned nor sized.
-  const viewsOnly = { 'core.astro': ['list,band', 'list'], 'core.moon': ['short,large', 'short'] };
+  for (const id of ['core.canvas', 'core.altar', 'core.paint']) check(`${id} starts centred and as wide as the text`, startOf(id) === 'center/wide', startOf(id));
+  for (const id of ['core.sigil', 'core.bindrune']) check(`${id} starts large at the left`, startOf(id) === 'left/large', startOf(id));
+  // A figure read complete takes the column's width, its picture beside its values: alignment and size act on its picture alone.
+  for (const id of ['core.sigil', 'core.bindrune']) {
+    const meta = builtIns.find((d) => d.id === id);
+    const plain = { id: 'f1', type: id, html: '', attrs: {} };
+    const viewDef = displaySettingDefs(meta.display).find((d) => d.key === DISPLAY_KEYS.view);
+    const sized = { ...plain, attrs: { 'data-block-settings': JSON.stringify({ [DISPLAY_KEYS.size]: 'small', [DISPLAY_KEYS.align]: 'right' }) } };
+    const picture = withBlockSetting(sized, viewDef, 'picture');
+    check(`${id} complete: wide without alignment on the shell (so it clears like a figure), and only the view offered in its settings field`,
+      blockDisplayOf(sized, meta).align === undefined && blockDisplayOf(sized, meta).size === 'wide'
+        && blockDisplaySettingsOf(sized, meta).map((d) => d.key).join() === DISPLAY_KEYS.view, blockDisplayOf(sized, meta));
+    check(`${id} as its picture alone: alignment and size act and are offered`,
+      blockDisplayOf(picture, meta).align === 'right' && blockDisplayOf(picture, meta).size === 'small'
+        && blockDisplaySettingsOf(picture, meta).length === 3, blockDisplayOf(picture, meta));
+  }
+  // The moon phase offers read views only: it stands in the text like a field, neither aligned nor sized.
+  const viewsOnly = { 'core.moon': ['short,large', 'short'] };
   for (const [id, [views, initial]] of Object.entries(viewsOnly)) {
     const o = offer(id);
     check(`${id} offers the read views ${views}, starting with ${initial}, and no alignment or size`,
       o?.views?.options.map((v) => v.id).join() === views && o.views.initial === initial && !o.align && !o.size, o);
   }
-  const astro = builtIns.find((d) => d.id === 'core.astro');
-  const plainAstro = { id: 'a1', type: 'core.astro', html: '', attrs: {} };
-  // No longer offered as a choice: a block that holds the band keeps it until the read views are redone.
-  check('astrology no longer offers its read view as a choice in the settings field',
-    astro.display.views.choosable === false && blockDisplaySettingsOf(plainAstro, astro).length === 0);
-  const astroView = displaySettingDefs(astro.display)[0];
-  const banded = withBlockSetting(plainAstro, astroView, 'band');
-  check('an astrology band already stored is still read back; the list is not stored',
-    blockDisplayOf(banded, astro).view === 'band'
-      && JSON.parse(banded.attrs['data-block-settings'])[DISPLAY_KEYS.view] === 'band'
-      && withBlockSetting(banded, astroView, 'list').attrs['data-block-settings'] === undefined);
+  check('astrology offers no display: its values stand in the text like fields, one read view', !offer('core.astro'));
   check('the text block and the fields block offer no display: they are text and rows already',
     !offer('core.text') && !offer('core.fields'));
   check('no other built-in type offers a display yet',

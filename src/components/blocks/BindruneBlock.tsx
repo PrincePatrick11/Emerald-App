@@ -23,6 +23,7 @@ import DrawingBlock, { type DrawingUnderlay } from './DrawingBlock';
 import { drawBindrune, runeBox, runePath, runeShift } from './bindruneLayer';
 import { DARK_INK, inkFor, INK_PALETTE } from './drawingInk';
 import { useBlockBackground } from './useBlockBackground';
+import BlockFieldRow, { BlockFields } from './BlockFieldRow';
 import type { BlockViewProps } from './blockViews';
 
 /** The brush's size to start with. */
@@ -106,14 +107,16 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key stands for runes, opacity, weight and inks
   }), [layerKey]);
 
-  // "The picture alone" (`FIGURE_VIEWS`): the drawing without the names below it.
+  // "The picture alone" (`FIGURE_VIEWS`): the drawing without the runes beside it.
   const pictureView = !isEditing && blockDisplayOf(block).view === FIGURE_VIEWS.picture;
   const names = bindruneNamesLine(shown, t);
+  // Reading in full: the picture at the left, the shown runes beside it as the block's value.
+  const beside = !isEditing && !pictureView && shown.length > 0;
   const drawing = bindruneDrawing(block);
   const emptyText = t('blocks.types.bindrune.empty');
   const chosen = new Set(model.runes);
   return (
-    <div className="block-bindrune">
+    <div className={beside ? 'block-bindrune block-figure-beside' : 'block-bindrune'}>
       {isEditing && (
         <fieldset className="block-bindrune-part" disabled={!drawingReady}>
           <div className="label-xs">{t('blocks.types.bindrune.runes')}</div>
@@ -163,7 +166,7 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
           )}
         </fieldset>
       )}
-      <div className="block-bindrune-part">
+      <div className={beside ? 'block-bindrune-part block-figure-beside-picture' : 'block-bindrune-part'}>
         {isEditing && <div className="label-xs">{t('blocks.types.bindrune.drawing')}</div>}
         <DrawingBlock
           block={drawing}
@@ -194,7 +197,15 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
           }}
         />
       </div>
-      {!isEditing && !pictureView && names && <p className="type-caption">{names}</p>}
+      {beside && (
+        <BlockFields>
+          <BlockFieldRow label={t('blocks.types.bindrune.runes')}>
+            {/* The signs as drawn; their names for the pointer and for screen readers. */}
+            <span className="block-bindrune-signs" title={names} aria-hidden="true">{shown.map((r) => r.sign).join(' ')}</span>
+            <span className="sr-only">{names}</span>
+          </BlockFieldRow>
+        </BlockFields>
+      )}
       {backgroundDialog}
     </div>
   );

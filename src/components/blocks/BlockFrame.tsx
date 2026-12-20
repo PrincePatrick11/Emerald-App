@@ -184,7 +184,7 @@ export default function BlockFrame({
           {active ? <SettingsButton settings={settings} /> : null}
         </div>
       ) : null}
-      {!isEditing && title ? <div className="label-xs block-title">{title}</div> : null}
+      {!isEditing && title ? <div className="block-name block-title">{title}</div> : null}
       <div className="block-frame-body">{children}</div>
     </div>
   );

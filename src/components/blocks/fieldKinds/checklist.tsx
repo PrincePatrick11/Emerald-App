@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CheckSquare, Plus, Square, X } from 'lucide-react';
+import { Check, CheckSquare, Plus, Square, X } from 'lucide-react';
 import type { ChecklistItem } from '../../../lib/blocks/fieldKinds/checklist';
 import { generateId } from '../../../lib/helpers';
 import type { FieldKindView } from './fieldKindView';
@@ -16,6 +16,22 @@ function CheckButton({ checked, onToggle }: { checked: boolean; onToggle?: () =>
       className={`block-check ${checked ? 'block-check--on' : ''}`}
     >
       <Icon size={14} />
+    </button>
+  );
+}
+
+/** Reading: a small box, filled and ticked when done, beside an item in the text's type. */
+function ReadCheckBox({ checked, onToggle }: { checked: boolean; onToggle?: () => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      disabled={!onToggle}
+      onClick={onToggle}
+      className={`block-check-box ${checked ? 'block-check-box--on' : ''}`}
+    >
+      {checked && <Check size={12} strokeWidth={3} />}
     </button>
   );
 }
@@ -68,10 +84,10 @@ export const checklistFieldView: FieldKindView = {
   Read: ({ stored, onChange }) => {
     const items = itemsOf(stored);
     return (
-      <div className="block-checklist">
+      <div className="block-checklist block-checklist--read">
         {items.map((item) => (
           <div key={item.id} className={`block-checklist-item ${item.checked ? 'block-checklist-item--done' : ''}`}>
-            <CheckButton
+            <ReadCheckBox
               checked={item.checked}
               onToggle={onChange ? () => onChange(items.map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i))) : undefined}
             />
@@ -81,4 +97,5 @@ export const checklistFieldView: FieldKindView = {
       </div>
     );
   },
+  wide: true,
 };

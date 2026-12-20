@@ -87,17 +87,29 @@ export function displaySettingDefs(caps: BlockDisplayCaps | undefined): BlockSet
   return defs;
 }
 
+/** Whether the block's chosen read view takes the column's width (`BlockReadView.fullWidth`), so alignment and size do not act in it. */
+function inFullWidthView(caps: BlockDisplayCaps | undefined, view: unknown): boolean {
+  return caps?.views?.options.find((option) => option.id === view)?.fullWidth === true;
+}
+
 /**
  * The display choices of a block's type as settings, for its settings field;
- * none for an unreadable block or a type that offers none. A view list the
- * type no longer offers as a choice (`choosable: false`) is left out.
+ * none for an unreadable block or a type that offers none. While the chosen
+ * read view takes the column's width, alignment and size are left out: they
+ * act only in the other views.
  */
 export function blockDisplaySettingsOf(block: BlockInstance, meta: BlockTypeDef | undefined = resolveBlockType(block)): BlockSettingDef[] {
   const defs = displaySettingDefs(meta?.display);
-  return meta?.display?.views?.choosable === false ? defs.filter((def) => def.key !== DISPLAY_KEYS.view) : defs;
+  const view = readBlockSettings(block, defs)[DISPLAY_KEYS.view];
+  return inFullWidthView(meta?.display, view) ? defs.filter((def) => def.key === DISPLAY_KEYS.view) : defs;
 }
 
-/** How the block is shown, each choice its stored value if it fits what the type offers, else the type's start value. */
+/**
+ * How the block is shown, each choice its stored value if it fits what the
+ * type offers, else the type's start value. In a read view that takes the
+ * column's width no alignment, and the size "wide" (where the type offers
+ * sizes), so the shell still starts below floating figures like any figure.
+ */
 export function blockDisplayOf(block: BlockInstance, meta: BlockTypeDef | undefined = resolveBlockType(block)): BlockDisplay {
   const defs = displaySettingDefs(meta?.display);
   if (defs.length === 0) return {};
@@ -106,8 +118,9 @@ export function blockDisplayOf(block: BlockInstance, meta: BlockTypeDef | undefi
   const align = values[DISPLAY_KEYS.align];
   const size = values[DISPLAY_KEYS.size];
   const view = values[DISPLAY_KEYS.view];
-  if (typeof align === 'string') out.align = align as BlockAlign;
-  if (typeof size === 'string') out.size = size as BlockSize;
+  const fullWidth = inFullWidthView(meta?.display, view);
+  if (!fullWidth && typeof align === 'string') out.align = align as BlockAlign;
+  if (typeof size === 'string') out.size = fullWidth ? 'wide' : size as BlockSize;
   if (typeof view === 'string') out.view = view;
   return out;
 }
