@@ -229,7 +229,7 @@ export const fieldsBlockType: BlockTypeDef = {
     mayContribute: mayHold,
     rows: (block) => usedFields(block, 'panel')
       .flatMap(({ element: _element, rank: _rank, value, ...field }): BlockPropertyRow[] => (value ? [{ ...field, value }] : [])),
-    overridable: { icon: true, cover: true },
+    overridable: { icon: true },
     // A copy of a custom block carries its name and emoji; a single field is named and iconed after its label or kind.
     name: (block) => {
       const model = parseFields(block);

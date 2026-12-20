@@ -8,7 +8,7 @@ import LinkedEntriesField, { LinkedEntriesSection } from '../fields/LinkedEntrie
 import LinkedTasksSection from '../fields/LinkedTasksSection';
 import { CategoryPropertyRow, PropertiesSection } from '../fields/EntryReadSections';
 import LinkedFromSection from '../fields/LinkedFromSection';
-import CategoryIconCoverRows from '../fields/CategoryIconCoverRows';
+import CategoryIconRows from '../fields/CategoryIconRows';
 import { BlockPropertyRows, useEntryBlockSources } from '../fields/BlockSourced';
 import BlockSidebarArea, { BlockReadActions, useBlocksSectionShows } from '../../blocks/BlockSidebarArea';
 import type { PropertiesSectionDef } from '../../ui/PropertiesFrame';
@@ -20,13 +20,13 @@ import type { Entry } from '../../../types';
  * (`PropertiesFrame`) — the strip of a narrow area shows one icon per
  * section:
  *
- * - General: category, icon and cover image, and the rows the entry's
+ * - General: category and icon, and the rows the entry's
  *   blocks add (the moon phase of its day, a sigil's target date);
  * - Links: the entry's own and the entries linking here; the tasks
  *   linking here; tags;
  * - Blocks: the actions they offer while reading, and their list.
  *
- * What a block suggests or gives (icon, cover, rows, tags) is marked as the
+ * What a block suggests or gives (icon, rows, tags) is marked as the
  * block's (`useEntryBlockSources`). Everything else (status, sigil, charge
  * …) is blocks in the content and brings its own settings. What an entry is
  * follows from its category — changing it here is all there is to "moving"
@@ -69,7 +69,7 @@ function GeneralRows({ entry, isEditing }: { entry: Entry; isEditing: boolean })
   return (
     <PropertiesSection>
       {isEditing
-        ? <CategoryIconCoverRows entry={entry} update={(patch) => updateEntry(entry.id, patch)} blocks={blocks} />
+        ? <CategoryIconRows entry={entry} update={(patch) => updateEntry(entry.id, patch)} blocks={blocks} />
         : <CategoryPropertyRow categoryId={entry.category_id} />}
       <BlockPropertyRows sources={blocks} />
     </PropertiesSection>

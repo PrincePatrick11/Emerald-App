@@ -689,7 +689,6 @@ function ViewProperties({ savedView }: { savedView: View }) {
       <MediaPropertyRow
         rowIcon={<Smile size={14} />}
         label={t('properties.symbol')}
-        kind="icon"
         symbols
         value={savedView.icon}
         onChange={(icon) => void setIcon(icon)}

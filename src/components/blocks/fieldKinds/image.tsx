@@ -23,8 +23,7 @@ export const imageFieldView: FieldKindView = {
         {filename && <VaultPicture file={filename} alt="" className="block-field-image" />}
         <div className="flex items-center gap-2">
           {/* "Change"/"Remove" like the other image pickers (MediaPropertyRow);
-              only the empty state says "Choose image"; "Add cover image"
-              would be wrong here. */}
+              only the empty state says "Choose image". */}
           <button type="button" className="block-insert-btn" onClick={() => void pick()}>
             <ImagePlus size={12} />
             <span>{filename ? t('properties.change') : t('blocks.fields.chooseImage')}</span>

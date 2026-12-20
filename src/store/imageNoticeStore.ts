@@ -3,7 +3,7 @@ import { ImageTooLargeError } from '../lib/imageLimits';
 
 /** Why an image was not inserted — for the paths without their own message line:
  *  pasting from the clipboard, dropping from the file explorer, the toolbar
- *  and the image field. Whoever has a line (cover image) reports there. */
+ *  and the image field. An icon row reports a rejected format on its own line. */
 type ImageNotice = { kind: 'format' } | { kind: 'tooLarge'; maxBytes: number };
 
 interface ImageNoticeState {

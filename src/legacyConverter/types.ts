@@ -75,8 +75,6 @@ export interface ModelEntry {
   entry_number: number;
   /** Emoji, an icon's stored name, or null. */
   icon: string | null;
-  /** A picture's stored name, or null. */
-  cover_image: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

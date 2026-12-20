@@ -14,7 +14,7 @@ import type { BlockInstance, BlockTypeId } from './types';
  *   returns markup or components (the component half lives in
  *   `components/blocks/blockViews.ts`); what comes back is data.
  * - **The user before the block before the category.** Where a block
- *   suggests something the user or the category can also set (icon, cover),
+ *   suggests something the user or the category can also set (the icon),
  *   the user's own value wins — unless the type says its value is not to be
  *   overridden — and the block's beats the category's (`resolveProperty`).
  *
@@ -173,7 +173,7 @@ export type BlockPropertyRow = BlockValueLabel & {
 
 /**
  * What a block adds to the entry's properties: rows of its own, and values it
- * suggests for icon, cover and tags — and the block's own properties, its
+ * suggests for the icon and tags — and the block's own properties, its
  * name and icon, where it carries them itself. Suggested values are told apart from
  * the user's (`resolveProperty` says where each one comes from).
  *
@@ -181,8 +181,8 @@ export type BlockPropertyRow = BlockValueLabel & {
  * written into the entry's own tags, but count in view filters and the
  * tags view. They are reported with the block's references (`block_refs`,
  * kind `tag`), which is why `tags` reads the block alone, without context.
- * A hidden block is still there: it keeps giving its tags, while its rows,
- * icon and cover are not shown (`blockSuggestions`).
+ * A hidden block is still there: it keeps giving its tags, while its rows
+ * and icon are not shown (`blockSuggestions`).
  */
 export interface BlockProperties {
   /** The cheap pre-check on the raw content, as `ListInfoProvider.mayContribute`: lists stay fast. */
@@ -190,12 +190,10 @@ export interface BlockProperties {
   rows?: (block: BlockInstance, ctx: BlockContext) => BlockPropertyRow[];
   /** An emoji or an icon file, or `null`. */
   icon?: (block: BlockInstance, ctx: BlockContext) => string | null;
-  /** A stored picture, or `null`. */
-  cover?: (block: BlockInstance, ctx: BlockContext) => string | null;
   /** Tag IDs. */
   tags?: (block: BlockInstance) => string[];
-  /** May the user's own icon or cover take the place of the block's? */
-  overridable: { icon: boolean; cover: boolean };
+  /** May the user's own icon take the place of the block's? */
+  overridable: { icon: boolean };
   /**
    * What this block is called and its icon in the frame, the block management
    * and the menus, where it carries its own (a custom block's copy, a single

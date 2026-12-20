@@ -30,7 +30,8 @@ import {
 import { asRecord, localIsoDay } from './helpers';
 import { UNCATEGORIZED_KEY } from './groupBy';
 
-const DEFAULT_SORT = { by: 'updated', dir: 'desc' } as const satisfies ViewSort;
+/** Newest first by the entry's date (`created_at`) — what every view starts with. */
+const DEFAULT_SORT = { by: 'created', dir: 'desc' } as const satisfies ViewSort;
 
 /**
  * Only for a `display` that is missing or broken: a fresh vault writes the
@@ -94,7 +95,7 @@ export function parseViewDisplay(raw: unknown): ViewDisplay {
 /** More sections than any page needs; a longer list from a file is cut. */
 const MAX_SECTIONS = 50;
 
-/** A fresh section: every entry, newest change first, as a list. */
+/** A fresh section: every entry, newest first by its date, as a list. */
 export function newSection(id: string, init: Partial<Omit<EntrySection, 'id' | 'kind'>> = {}): EntrySection {
   return { id, kind: 'entries', title: '', filter: {}, sort: DEFAULT_SORT, display: DEFAULT_DISPLAY, ...init };
 }
@@ -389,13 +390,13 @@ function compareEntries(sort: Extract<ViewSort, { by: 'created' | 'title' | 'upd
 
 /**
  * Entries by a block value: each read once, entries without the value last
- * in either direction, ties by the newest change.
+ * in either direction, ties newest first by the entry's date.
  */
 function sortByBlockValue(entries: Entry[], sort: Extract<ViewSort, { by: 'block' }>, scope: ValueScope | undefined): Entry[] {
   const today = scope?.today ?? localIsoDay();
   const offer = scope?.offers.get(sort.key);
   const sign = sort.dir === 'asc' ? 1 : -1;
-  const tie = compareEntries({ by: 'updated', dir: 'desc' });
+  const tie = compareEntries(DEFAULT_SORT);
   return entries
     .map((entry) => ({ entry, value: entryBlockValue(entry, sort.key, today) }))
     .sort((a, b) => {
@@ -456,11 +457,12 @@ export function firstTagOf(
 
 /**
  * The date a view sorts its entries by — and therefore the one its list,
- * the left list and the entry page's header show: the creation date for a
- * view sorted by it, else "last changed".
+ * the left list and the entry page's header show: "last changed" for a view
+ * sorted by it, else the entry's date (`created_at`), also for a sort by
+ * title or a block value and outside any view.
  */
 export function viewDateField(section: Pick<EntrySection, 'sort'> | undefined): 'created' | 'updated' {
-  return section?.sort.by === 'created' ? 'created' : 'updated';
+  return section?.sort.by === 'updated' ? 'updated' : 'created';
 }
 
 /** An entry's date under `viewDateField`. */

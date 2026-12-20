@@ -15,7 +15,7 @@ import type { Entry } from '../../../types';
 
 /**
  * What an entry's blocks put into its properties panel (interface 3): the
- * values they suggest for icon and cover, their rows, the tags they give —
+ * icon they suggest, their rows, the tags they give —
  * each marked as the block's (the rail's "Blocks" icon, the block's name as
  * tooltip). The panel builds the display; the blocks only deliver values.
  */
@@ -32,7 +32,7 @@ export function useEntryBlockSources(entry: Entry): EntryBlockSources {
   const { t } = useTranslation();
   const { content, tags, block_tags: blockTagIds } = entry;
   const suggestions = entryBlockSummary(entry).properties;
-  const needsBlocks = suggestions.icon || suggestions.cover || suggestions.rows.length > 0 || (blockTagIds?.length ?? 0) > 0;
+  const needsBlocks = suggestions.icon || suggestions.rows.length > 0 || (blockTagIds?.length ?? 0) > 0;
   // Parsed only when something is the blocks' — most entries have nothing of theirs here.
   const blocks = useMemo(() => (needsBlocks ? parseBlocks(content) : []), [needsBlocks, content]);
   const blockName = (blockId: string) => {

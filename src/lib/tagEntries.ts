@@ -4,7 +4,7 @@ import { entryDateOf, entryTagIds } from './views';
 import { sortItems } from './sortItems';
 
 /** The date the entries under a tag show and sort by. */
-export const TAG_ENTRY_DATE = 'updated' as const;
+export const TAG_ENTRY_DATE = 'created' as const;
 
 /**
  * Tag ID → the entries carrying it, with the tags their blocks give

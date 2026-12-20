@@ -1505,9 +1505,8 @@ console.log('\n7b. Block interfaces: registry, toolkit, copies, actions, setting
       mayContribute: (c) => c.includes('test.tagger'),
       tags: () => ['moon-tag', '<bad>'],
       icon: () => '🌕',
-      cover: () => null,
       rows: (_b, ctx) => [{ key: 'day', labelKey: 'x', value: { kind: 'date', iso: ctx.entryDate ?? '' } }],
-      overridable: { icon: false, cover: true },
+      overridable: { icon: false },
     },
     listInfo: {
       mayContribute: (c) => c.includes('test.tagger'),
@@ -1881,7 +1880,7 @@ console.log('\n7e. Tags a block gives travel by name (#186)\n');
     properties: {
       mayContribute: (content) => content.includes('test.datatags'),
       tags: (block) => { try { return JSON.parse(block.attrs['data-block-data']).tags ?? []; } catch { return []; } },
-      overridable: { icon: true, cover: true },
+      overridable: { icon: true },
     },
   });
   const tagger = { id: 'tg', type: 'test.datatags', html: '', attrs: { [BLOCK_ATTR.data]: JSON.stringify({ tags: ['t-file'], note: 't-other' }) } };
@@ -1985,9 +1984,9 @@ console.log('\n8. .emerald manifest (lib/emerald/manifest.ts)\n');
   const manifest = {
     format: 'emerald', version: EMERALD_FORMAT_VERSION, kind: 'items', exportedAt: '2026-11-14T00:00:00.000Z',
     items: [
-      { kind: 'entry', id: idA, title: 'A', number: 1, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '', icon: '🌙', cover: null,
+      { kind: 'entry', id: idA, title: 'A', number: 1, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '', icon: '🌙',
         category: { id: 'c-ritual', name: 'Ritual', icon: '🕯️', builtin: false }, tags: ['x'], blocks: contentToBlocks(contentA) },
-      { kind: 'entry', id: idB, title: 'B', number: 2, createdAt: '', updatedAt: '', icon: '', cover: null, category: null, tags: [],
+      { kind: 'entry', id: idB, title: 'B', number: 2, createdAt: '', updatedAt: '', icon: '', category: null, tags: [],
         blocks: contentToBlocks(contentB) },
       { kind: 'template', id: 'tpl', name: 'T', title: 'New', createdAt: '', updatedAt: '', icon: '📄', tags: [], blocks: [] },
     ],

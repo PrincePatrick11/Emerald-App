@@ -165,7 +165,7 @@ export const sigilBlockType: BlockTypeDef = {
       const iso = sigilTargetDate(block)?.iso;
       return iso ? [{ ...TARGET_DATE, value: { kind: 'date', iso } }] : [];
     },
-    overridable: { icon: true, cover: true },
+    overridable: { icon: true },
   },
   values: {
     offers: SIGIL_OFFERS,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeConditions, filterCanMatch, isCompositePage, mainSection, mapCollectionChips, matchesFilter, newSection, parseViewFilter, parseViewSections,
-  parseViewSort, showsEverything, sortModeOf, viewEntries, viewEntriesOfSections,
+  parseViewSort, showsEverything, sortModeOf, viewDateField, viewEntries, viewEntriesOfSections,
 } from './views';
 import { serializeBlocks } from './blocks/blockHtml';
 import type { Entry } from '../types';
@@ -150,7 +150,7 @@ describe('conditions and sorts on block values', () => {
     const filter = parseViewFilter(JSON.stringify({ blocks: all({ key: 'sigil.loaded', op: 'is', arg: true }) }));
     expect(filter).toEqual({ blocks: all({ key: 'sigil.loaded', op: 'is', arg: true }) });
     expect(parseViewSort({ by: 'block', key: 'sigil.targetDate', dir: 'asc' })).toEqual({ by: 'block', key: 'sigil.targetDate', dir: 'asc' });
-    expect(parseViewSort({ by: 'block', dir: 'asc' })).toEqual({ by: 'updated', dir: 'asc' });
+    expect(parseViewSort({ by: 'block', dir: 'asc' })).toEqual({ by: 'created', dir: 'asc' });
     expect(sortModeOf({ by: 'block', key: 'x', dir: 'asc' })).toBe('manual');
   });
 });
@@ -199,5 +199,16 @@ describe('sections of a view', () => {
       category: (id) => (id === 'c1' ? 'C1' : null),
     });
     expect(mapped.filter).toEqual(['tag:T1', 'cat:C1', 'prio:high']);
+  });
+});
+
+describe('the entry\'s date', () => {
+  it('is what views sort by and show unless they sort by "last changed"', () => {
+    expect(parseViewSort(undefined)).toEqual({ by: 'created', dir: 'desc' });
+    expect(newSection('s1').sort).toEqual({ by: 'created', dir: 'desc' });
+    expect(viewDateField(undefined)).toBe('created');
+    expect(viewDateField({ sort: { by: 'title', dir: 'asc' } })).toBe('created');
+    expect(viewDateField({ sort: { by: 'block', key: 'x', dir: 'asc' } })).toBe('created');
+    expect(viewDateField({ sort: { by: 'updated', dir: 'desc' } })).toBe('updated');
   });
 });

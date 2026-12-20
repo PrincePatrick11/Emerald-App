@@ -105,7 +105,7 @@ export async function buildVaultContent(
   for (const entry of model.entries) {
     await run(db, [insert('entries', {
       id: entry.id, title: entry.title, category_id: categoryOf(entry.category_id), entry_number: entry.entry_number,
-      icon: entry.icon, cover_image: entry.cover_image, created_at: entry.created_at, updated_at: entry.updated_at,
+      icon: entry.icon, created_at: entry.created_at, updated_at: entry.updated_at,
       deleted_at: entry.deleted_at,
     })]);
     await run(db, copyBlockStatements({ kind: 'entry', id: entry.id }, blockCopies(entry.blocks), entry.updated_at));
@@ -124,7 +124,7 @@ export async function buildVaultContent(
 
   for (const image of model.images) {
     await run(db, [insert('images', {
-      id: image.id, file: image.file, name: image.name, note: image.note, detached: '[]',
+      id: image.id, file: image.file, name: image.name, note: image.note,
       created_at: image.created_at, updated_at: image.updated_at, deleted_at: image.deleted_at,
     })]);
     await run(db, tagInsertStatements('image', image.id, image.tags));

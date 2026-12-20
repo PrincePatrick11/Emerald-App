@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Folder, Image, Smile } from 'lucide-react';
+import { Folder, Smile } from 'lucide-react';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
 import { useShrunkIcon } from '../../../hooks/useShrunkIcon';
@@ -14,16 +14,15 @@ const NO_CATEGORY = '__none__';
 interface Patch {
   category_id?: string | null;
   icon?: string;
-  cover_image?: string;
 }
 
 /**
- * Category, icon and cover image when editing, in the "Properties" section
- * of every entry. A category change leaves the content as it is. Icon and
- * cover show what a block suggests while the user has set nothing (`blocks`).
+ * Category and icon when editing, in the "Properties" section of every
+ * entry. A category change leaves the content as it is. The icon shows what a
+ * block suggests while the user has set nothing (`blocks`).
  */
-export default function CategoryIconCoverRows({ entry, update, blocks }: {
-  entry: { id: string; category_id: string | null; icon?: string; cover_image?: string };
+export default function CategoryIconRows({ entry, update, blocks }: {
+  entry: { id: string; category_id: string | null; icon?: string };
   update: (patch: Patch) => Promise<void>;
   blocks: EntryBlockSources;
 }) {
@@ -32,14 +31,14 @@ export default function CategoryIconCoverRows({ entry, update, blocks }: {
   // icon drops itself instead of landing on the restored entry.
   const shrinkIcon = useShrunkIcon(
     (icon) => (isDiscarding(entry.id) ? undefined : update({ icon: icon || undefined })),
-    'CategoryIconCoverRows',
+    'CategoryIconRows',
   );
   const setIcon = (icon: string) => trackEntryWrite(entry.id, shrinkIcon(icon));
   const suggested = (s: Suggestion | null) => s && { value: s.value, blockName: blocks.blockName(s.blockId), fixed: !s.overridable };
 
   const changeCategory = (categoryId: string | null) => {
     void update({ category_id: categoryId })
-      .catch((e: unknown) => console.error('[CategoryIconCoverRows] category change failed:', e));
+      .catch((e: unknown) => console.error('[CategoryIconRows] category change failed:', e));
   };
 
   return (
@@ -48,20 +47,10 @@ export default function CategoryIconCoverRows({ entry, update, blocks }: {
       <MediaPropertyRow
         rowIcon={<Smile size={14} />}
         label={t('properties.icon')}
-        kind="icon"
         value={entry.icon}
         suggested={suggested(blocks.suggestions.icon)}
         onChange={(icon) => void setIcon(icon)}
         onRemove={() => void setIcon('')}
-      />
-      <MediaPropertyRow
-        rowIcon={<Image size={14} />}
-        label={t('properties.coverImage')}
-        kind="cover"
-        value={entry.cover_image}
-        suggested={suggested(blocks.suggestions.cover)}
-        onChange={(cover_image) => void update({ cover_image })}
-        onRemove={() => void update({ cover_image: undefined })}
       />
     </>
   );

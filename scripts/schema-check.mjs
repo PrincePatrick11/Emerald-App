@@ -895,8 +895,8 @@ console.log('\n9. Block rows\n');
 
   // The lists read only the index at startup (`fetchEntries`).
   const plan = async (sql) => (await db.select(`EXPLAIN QUERY PLAN ${sql}`)).map((r) => r.detail).join(' | ');
-  const list = await plan('SELECT id, title, category_id, entry_number, icon, cover_image, created_at, updated_at, deleted_at FROM entries WHERE deleted_at IS NULL');
-  check('the list query reads only the index, icon and cover included', list.includes('COVERING INDEX idx_entries_list'), list);
+  const list = await plan('SELECT id, title, category_id, entry_number, icon, created_at, updated_at, deleted_at FROM entries WHERE deleted_at IS NULL');
+  check('the list query reads only the index, the icon included', list.includes('COVERING INDEX idx_entries_list'), list);
   const links = await plan('SELECT entry_id AS owner, tag_id AS tag FROM entry_tags ORDER BY rowid');
   check('the tags of the lists come in one scan of entry_tags', links.includes('entry_tags') && !links.includes('TEMP B-TREE'), links);
   const chunk = await plan('SELECT rowid AS rid, id FROM entries WHERE +deleted_at IS NULL AND rowid > 1 ORDER BY rowid LIMIT 1000');
@@ -952,14 +952,10 @@ console.log('\n10. Readers of the block rows: "Images", image cleanup\n');
     ['a', 'b', 'c', 'd'].every((c) => usedIcons.has(icon(c))), [...usedIcons]);
   check('icon cleanup: an icon nobody names is not', !usedIcons.has(icon('e')));
   check('Images: an icon is no use of a picture', ![...uses.keys()].includes(icon('a')) && !(await collectImageUses(db)).has(icon('d')));
-  // A cover is a picture of "Images", used by its entry.
-  await db.execute("UPDATE entries SET cover_image=$1 WHERE id='u1'", [name('8')]);
-  check('Images: a cover is a use of its entry, with the role cover',
-    ((await collectImageUses(db)).get(name('8')) ?? []).map((u) => `${u.kind}:${u.id}:${u.role}`).join() === 'entry:u1:cover');
-  check('image cleanup: a cover is in use', (await collectUsedImageFilenames(db)).has(name('8')));
+  check('entries have no cover image', !(await db.select('PRAGMA table_info(entries)')).some((c) => c.name === 'cover_image'));
 
   // A picture deleted for good: a text, an image field or a task's description shows "Image no longer available"
-  // and does not hold its file; a drawing, a canvas, a block it cannot read and a cover do.
+  // and does not hold its file; a drawing, a canvas and a block it cannot read do.
   await db.execute(
     `INSERT INTO tasks (id, title, description, created_at, updated_at) VALUES ('tk', 'Task', $1, $2, $2)`,
     [`<p><img src="${name('9')}"></p>`, now],
@@ -968,29 +964,24 @@ console.log('\n10. Readers of the block rows: "Images", image cleanup\n');
   const canvasData = enc({ width: 100, height: 100, elements: [{ id: 'i1', type: 'image', x: 0, y: 0, width: 10, height: 10, ref: canvasPic, props: {} }], background: null });
   await insertWithStack(db, 'entries', { id: 'u6', title: 'Canvas', created_at: now, updated_at: now },
     `<section data-block="core.canvas" data-block-id="cv2" data-block-data="${canvasData}"><img src="${canvasPic}" alt="" data-canvas="image"></section>`);
-  const needed = await filesStillNeeded(db, [shown, tplPic, name('9'), render, layer, name('7'), name('8'), canvasPic, trashed]);
+  const needed = await filesStillNeeded(db, [shown, tplPic, name('9'), render, layer, name('7'), canvasPic, trashed]);
   check("purged pictures: a text, a template's text and a task's description do not keep the file",
     ![shown, tplPic, name('9')].some((f) => needed.has(f)), [...needed]);
-  check('purged pictures: a drawing, a canvas, a block it cannot read and a cover keep it',
-    [render, layer, canvasPic, name('7'), name('8')].every((f) => needed.has(f)), [...needed]);
+  check('purged pictures: a drawing, a canvas and a block it cannot read keep it',
+    [render, layer, canvasPic, name('7')].every((f) => needed.has(f)), [...needed]);
   check('purged pictures: a text in the trash does not keep it either', !needed.has(trashed));
   check('Images: the description of a task is a use that shows "Image no longer available"',
     ((await collectImageUses(db)).get(name('9')) ?? []).map((u) => `${u.kind}:${u.id}:${u.role}`).join() === 'task:tk:content');
-  // What deleting asks about: the places that will show "Image no longer available", and the covers it is taken off.
-  const touched = async (file) => {
-    const { hints, covers } = await placesTouchedByDeleting(db, file);
-    return [hints.map((u) => `${u.kind}:${u.id}`).sort().join(' '), covers.map((u) => u.id).join(' ')];
-  };
-  const [shownHints] = await touched(shown);
+  // What deleting asks about: the places that will show "Image no longer available".
+  const touched = async (file) => (await placesTouchedByDeleting(db, file)).map((u) => `${u.kind}:${u.id}`).sort().join(' ');
+  const shownHints = await touched(shown);
   check('deleting: a picture in a text leaves the hint in its entry', shownHints === 'entry:u1', shownHints);
-  const [canvasHints] = await touched(canvasPic);
+  const canvasHints = await touched(canvasPic);
   check('deleting: a canvas keeps its picture, so it shows no hint', canvasHints === '', canvasHints);
-  const [renderHints] = await touched(render);
+  const renderHints = await touched(render);
   check('deleting: a drawing keeps its render and layers', renderHints === '', renderHints);
-  const [taskHints] = await touched(name('9'));
+  const taskHints = await touched(name('9'));
   check('deleting: a task’s description shows the hint', taskHints === 'task:tk', taskHints);
-  const [, coverIds] = await touched(name('8'));
-  check('deleting: a cover is named among the places it is taken off', coverIds === 'u1', coverIds);
 
   check('readers: schema identical to the fresh vault', JSON.stringify(await readSchema(db)) === JSON.stringify(schemaA));
   db.close();
@@ -1059,7 +1050,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const src = await freshVault('backup-src.db');
   const ico = (c) => `${c.repeat(64)}.webp`;
   const iconCopy = `<section data-block="core.fields" data-block-id="ic" data-block-config="${attr({ elements: [{ id: 'n', kind: 'number', label: 'N' }], name: 'B', icon: ico('a') })}"><dl></dl></section>`;
-  await insertWithStack(src, 'entries', { id: W, title: 'Ziel', icon: ico('b'), cover_image: pic('7'), created_at: now, updated_at: now }, '<p>Ziel</p>' + iconCopy); // lang-ok
+  await insertWithStack(src, 'entries', { id: W, title: 'Ziel', icon: ico('b'), created_at: now, updated_at: now }, '<p>Ziel</p>' + iconCopy); // lang-ok
   await insertWithStack(src, 'entries', { id: J, title: 'Quelle', created_at: now, updated_at: now }, journalStack); // lang-ok
   await insertWithStack(src, 'templates', { id: TPL, name: 'Vorlage', icon: ico('c'), created_at: now, updated_at: now }, `<p>Bild</p><img src="${pic('6')}">`); // lang-ok
   await src.execute("INSERT INTO tags (id,name) VALUES ('t-a','Alpha'), ('t-b','Beta')");
@@ -1100,7 +1091,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
       && backup.data.blocks.every((r) => !('row_id' in r) && !('text' in r)), backup.data.blocks?.[0]);
   check("export: every picture of the blocks travels, the one only in a prefill's JSON too",
     ['1', '2', '3', '4', '5', '6'].every((c) => collected.images.includes(pic(c))), collected.images);
-  check('export: the cover travels as a picture', collected.images.includes(pic('7')));
+  check('export: entries carry no cover image', backup.data.entries.every((r) => !('cover_image' in r)));
   check('export: the manifest carries names only, no picture data', !JSON.stringify(vaultManifestOf(backup)).includes('data:image'));
   check("export: the icons travel as files of their own — the entry's, the template's and a block copy's — the entry's and the template's not among the pictures",
     ['a', 'b', 'c'].every((c) => collected.icons.includes(ico(c))) && !collected.images.includes(ico('b')) && !collected.images.includes(ico('c')), { icons: collected.icons, images: collected.images });
@@ -1117,6 +1108,8 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   // The target vault has none of the source's icon files.
   globalThis.harnessIconFiles = [];
   const restored = asFile(collected);
+  // A file that still names a cover image (crafted, or from a test build) restores without it.
+  restored.content.data.entries.find((r) => r.id === W).cover_image = pic('7');
   const dst = await freshVault('backup-dst.db');
   clearSavedBlocks();
   await doReplace(dst, restored.content, restored.files);
@@ -1137,14 +1130,14 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     (await refRows(dst, 'entry', J)).some((r) => r.role === 'default' && r.target === names.get(pic('5'))));
   check("restore: the vault's own templates keep their blocks",
     (await dst.select("SELECT COUNT(*) AS n FROM blocks WHERE template_id = 'core-sigil'"))[0].n > 0);
-  const [wRow] = await dst.select('SELECT icon, cover_image FROM entries WHERE id = $1', [W]);
+  const [wRow] = await dst.select('SELECT * FROM entries WHERE id = $1', [W]);
   const [tRow] = await dst.select('SELECT icon FROM templates WHERE id = $1', [TPL]);
   check('restore: icons are stored anew and the rows name them', wRow.icon === iconNames.get(ico('b')) && tRow.icon === iconNames.get(ico('c')), { wRow, tRow });
   const symbolIcons = Object.fromEntries((await dst.select("SELECT id, icon FROM views WHERE id IN ('dsym','dgone')")).map((r) => [r.id, r.icon]));
   const [jRow] = await dst.select('SELECT icon FROM entries WHERE id = $1', [J]);
   check("restore: a view keeps its line symbol, an unknown symbol or one on an entry falls back to the default, and none travels as an icon file",
     symbolIcons.dsym === 'symbol:telescope' && !symbolIcons.dgone && !jRow.icon && !collected.icons.some((n) => n.startsWith('symbol:')), { symbolIcons, jRow, icons: collected.icons });
-  check('restore: the cover names the picture stored here', wRow.cover_image === names.get(pic('7')), wRow);
+  check('restore: a cover image in the file is left out', !('cover_image' in wRow), wRow);
   check("restore: the block copy's icon is renamed and referenced as an icon",
     (await refRows(dst, 'entry', W)).some((r) => r.target_kind === 'icon' && r.target === iconNames.get(ico('a'))));
   const tagsOf = async (db, owner, id) => ((await readTagLinks(db, owner, [id])).get(id) ?? []).join();
@@ -1730,7 +1723,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     const shown = { dreams: 'Traumtagebuch' }; // lang-ok
     const categoryRows = new Map((await itemSrc.select('SELECT id, name, emoji, is_builtin FROM categories')).map((c) => [c.id, c]));
     const items = source.map((e) => ({
-      kind: 'entry', id: e.id, title: e.id, number: null, createdAt: now, updatedAt: now, icon: '', cover: null, tags: [],
+      kind: 'entry', id: e.id, title: e.id, number: null, createdAt: now, updatedAt: now, icon: '', tags: [],
       category: manifestCategoryOf(categoryRows.get(e.category), shown[e.category] ?? categoryRows.get(e.category).name),
       blocks: contentToBlocks(e.content),
     }));
@@ -1801,7 +1794,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
         && !details.some((d) => d.file === pic('c')), details);
     const manifest = {
       format: 'emerald', version: EMERALD_FORMAT_VERSION, kind: 'items', exportedAt: now, links: [], omittedImages: [], blockDefinitions: [],
-      items: [{ kind: 'entry', id: '7c000000-0000-4000-8000-0000000000aa', title: 'Pictures', number: null, createdAt: now, updatedAt: now, icon: '', cover: null, tags: [], category: null, blocks: [] }],
+      items: [{ kind: 'entry', id: '7c000000-0000-4000-8000-0000000000aa', title: 'Pictures', number: null, createdAt: now, updatedAt: now, icon: '', tags: [], category: null, blocks: [] }],
       images: [...details, { file: 'not-a-picture', name: 'x', note: '', tags: [] }],
     };
     const parsed = parseManifest(JSON.stringify(manifest));
@@ -1885,7 +1878,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
       properties: {
         mayContribute: (content) => content.includes('test.tagger'),
         tags: (block) => { try { return JSON.parse(block.attrs['data-block-data']).tags ?? []; } catch { return []; } },
-        overridable: { icon: true, cover: true },
+        overridable: { icon: true },
       },
     });
     const tagger = (id, tags) => `<section data-block="test.tagger" data-block-id="${id}" data-block-data="${attr({ tags })}"></section>`;
@@ -2222,8 +2215,9 @@ console.log('\n14. The link directory: every source, the kind of both ends, buil
   db.close();
 
   // A vault of an earlier 0.2.0 schema (v105–v107: views with one filter and a
-  // fixed "All entries") is below the fresh start now: refused, left as it was.
-  for (const version of [105, 107]) {
+  // fixed "All entries"; v108: entries with a cover image) is below the fresh
+  // start now: refused, left as it was.
+  for (const version of [105, 107, 108]) {
     const old = await freshVault(`refused-v${version}.db`);
     clearSavedBlocks();
     await fill(old);

@@ -28,7 +28,7 @@ interface EditBaseline {
 }
 
 /** What a baseline holds: an excerpt of the entry. */
-export type BaselineFields = Partial<Pick<Entry, 'title' | 'content' | 'tags' | 'category_id' | 'icon' | 'cover_image'>>;
+export type BaselineFields = Partial<Pick<Entry, 'title' | 'content' | 'tags' | 'category_id' | 'icon' | 'created_at'>>;
 
 export const baselines = new Map<string, EditBaseline>();
 

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { entriesByTag } from './tagEntries';
 import type { Entry } from '../types';
 
-const entry = (id: string, updated_at: string, tags: string[], block_tags?: string[]) =>
-  ({ id, title: id, created_at: '2026-01-01', updated_at, tags, block_tags }) as unknown as Entry;
+// The date the rows show and sort by is the entry's own (`created_at`); "last changed" plays no part.
+const entry = (id: string, created_at: string, tags: string[], block_tags?: string[]) =>
+  ({ id, title: id, created_at, updated_at: '2026-12-01', tags, block_tags }) as unknown as Entry;
 
 describe('entriesByTag', () => {
   const a = entry('a', '2026-03-01', ['t1']);

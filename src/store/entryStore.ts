@@ -49,9 +49,17 @@ interface EntryState {
   /**
    * `patch` as a function is read inside the write's turn, against the entry as
    * every earlier write left it — for a change that must not overwrite another
-   * one queued before it (the sidebar's tags).
+   * one queued before it (the sidebar's tags). `created_at` is the entry's
+   * date and may change like any field (`setEntryDate`); a value that is no
+   * date is left out.
    */
   updateEntry: (id: string, patch: Partial<Entry> | ((entry: Entry) => Partial<Entry>), options?: WriteOptions) => Promise<void>;
+  /**
+   * The entry's date (`created_at`), date and time — to write up a ritual of
+   * the day before. A change of the entry like any other: "Last modified"
+   * advances, Cancel of a running edit puts the old date back.
+   */
+  setEntryDate: (id: string, date: Date) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   /**
    * Category and tags of many entries in one transaction — all or none.
@@ -78,10 +86,17 @@ export interface EntryBulkPatch {
   touch?: WriteOptions['touch'];
 }
 
+/** `created_at` as the store writes it (ISO, UTC) — `null` for a value that is no date. */
+function toStoredCreatedAt(value: unknown): string | null {
+  if (typeof value !== 'string' || value === '') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 const byCreatedDesc = (a: Entry, b: Entry) => b.created_at.localeCompare(a.created_at);
 
 /** The columns of `idx_entries_list` — the query reads only the index (`ENTRIES_INDEX_DDL`). */
-const LIST_COLUMNS = 'id, title, category_id, entry_number, icon, cover_image, created_at, updated_at, deleted_at';
+const LIST_COLUMNS = 'id, title, category_id, entry_number, icon, created_at, updated_at, deleted_at';
 
 /**
  * The live entries from the database — without content, the first stage of
@@ -312,6 +327,12 @@ export const useEntryStore = create<EntryState>((set, get) => ({
       const { content: _dropped, ...rest } = patch;
       patch = rest;
     }
+    if (patch.created_at !== undefined) {
+      const date = toStoredCreatedAt(patch.created_at);
+      if (date === null) console.warn('[entries] not a date for', id, '— left as stored:', patch.created_at);
+      const { created_at: _date, ...rest } = patch;
+      patch = date === null ? rest : { ...rest, created_at: date };
+    }
     if (!needsWrite(entry, patch, touch)) return;
     const db = await getDb();
     const merged: Entry = { ...entry, ...patch, updated_at: stampFor(entry.updated_at, touch) };
@@ -330,13 +351,13 @@ export const useEntryStore = create<EntryState>((set, get) => ({
     await db.batch([
       [
         `UPDATE entries
-            SET title=$1, category_id=$2, updated_at=$3, cover_image=$4, icon=$5
+            SET title=$1, category_id=$2, updated_at=$3, created_at=$4, icon=$5
           WHERE id=$6`,
         [
           merged.title,
           merged.category_id,
           merged.updated_at,
-          merged.cover_image ?? null,
+          merged.created_at,
           merged.icon ?? null,
           id,
         ],
@@ -346,8 +367,22 @@ export const useEntryStore = create<EntryState>((set, get) => ({
       ...(blocks?.statements ?? []),
     ]);
     blocks?.commit();
-    set((s) => ({ entries: withEntry(s.entries, id, () => merged) }));
+    // A new date moves the entry: the list stays newest first, as loaded.
+    const moved = merged.created_at !== entry.created_at;
+    set((s) => {
+      const entries = withEntry(s.entries, id, () => merged);
+      return { entries: moved ? entries.sort(byCreatedDesc) : entries };
+    });
   }),
+
+  // An invalid date (a cleared input) is left out with a warning, not thrown.
+  setEntryDate: async (id, date) => {
+    if (Number.isNaN(date.getTime())) {
+      console.warn('[entries] not a date for', id, '— left as stored');
+      return;
+    }
+    await get().updateEntry(id, { created_at: date.toISOString() });
+  },
 
   deleteEntry: (id) => get().deleteEntries([id]),
 

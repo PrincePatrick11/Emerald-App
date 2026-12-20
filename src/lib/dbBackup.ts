@@ -37,7 +37,6 @@ import {
   newVaultRecord,
   discardNewVaultDirs,
 } from './vaultManager';
-import { isStoredImage } from './images';
 import { clearSearchTextCache } from './searchText';
 import { clearEntrySummaryCache } from './blocks/entrySummary';
 import { mapTreeConditions } from './blocks/valueConditions';
@@ -158,7 +157,7 @@ export interface EntryFact {
   category: string | null;
   /** Its tags' IDs. */
   tags: string[];
-  /** Whether it shows a picture (cover, block). */
+  /** Whether one of its blocks shows a picture. */
   images: boolean;
   created: string;
   deleted: boolean;
@@ -386,12 +385,9 @@ async function withTagLists(db: Awaited<ReturnType<typeof getDb>>, owner: TagOwn
  * would otherwise strip the icons from the rows behind it.
  */
 const ENTRY_COLUMNS = [
-  'id', 'title', 'category_id', 'entry_number', 'icon', 'cover_image',
+  'id', 'title', 'category_id', 'entry_number', 'icon',
   'created_at', 'updated_at', 'deleted_at',
 ] as const;
-
-/** The image columns of an entry row at import. */
-const IMAGE_FIELDS_ENTRY = imageColumns('entries');
 
 function asEntryRow(row: Row): Row {
   const out: Row = {};
@@ -543,10 +539,6 @@ function collectImageRefs(table: string, rows: Row[] | undefined, into: Set<stri
       const value = row[column];
       // Every stored name in the markup, as the image cleanup keeps them (`collectUsedImageFilenames`).
       if (typeof value === 'string') storedImageNamesIn(value).forEach((ref) => into.add(ref));
-    }
-    for (const column of fields.plain) {
-      const value = row[column];
-      if (isStoredImage(value as string)) into.add(value as string);
     }
   }
 }
@@ -1008,10 +1000,9 @@ async function storeFiles(file: OpenedVaultFile, images: boolean): Promise<Store
 /** Rows that are not in the trash. */
 const liveRows = (rows: Row[] | undefined) => (rows ?? []).filter((r) => isRecord(r) && r.deleted_at == null);
 
-/** The entries that show a picture: by their cover, or by a block that names one (`blockRefs`). */
-function entriesWithPictures(entries: Row[], blocks: Row[] | undefined): Set<string> {
+/** The entries that show a picture: by a block that names one (`blockRefs`). */
+function entriesWithPictures(blocks: Row[] | undefined): Set<string> {
   const out = new Set<string>();
-  for (const row of entries) if (storedImageName(typeof row.cover_image === 'string' ? row.cover_image : null)) out.add(String(row.id));
   for (const row of blocks ?? []) {
     if (!isRecord(row) || typeof row.entry_id !== 'string' || out.has(row.entry_id)) continue;
     const stored = fileBlockRow(row);
@@ -1034,7 +1025,7 @@ function previewOf(backup: VaultContent): BackupPreview {
   }
   // Only show categories that are actually used by entries or tasks in this backup.
   const usedCatIds = new Set([...entries, ...(d.tasks ?? [])].map((r) => String(r.category_id)));
-  const pictured = entriesWithPictures(entries, d.blocks);
+  const pictured = entriesWithPictures(d.blocks);
   return {
     exportedAt: backup.exportedAt,
     entriesCount: entries.length,
@@ -1104,7 +1095,7 @@ export async function vaultKindCounts(
   pictureFiles: readonly { bytes: number }[],
 ): Promise<{ counts: KindCounts; entryFacts: EntryFact[] }> {
   const count = async (table: string) => (await db.select<{ n: number }[]>(`SELECT COUNT(*) AS n FROM ${table} WHERE deleted_at IS NULL`))[0]?.n ?? 0;
-  const entries = await db.select<Row[]>('SELECT id, category_id, cover_image, created_at, deleted_at FROM entries');
+  const entries = await db.select<Row[]>('SELECT id, category_id, created_at, deleted_at FROM entries');
   const tags = await readTagLinks(db, 'entry', entries.map((r) => String(r.id)));
   const pictured = new Set((await db.select<{ id: string }[]>(
     "SELECT DISTINCT b.entry_id AS id FROM block_refs r JOIN blocks b ON b.row_id = r.block_row WHERE r.target_kind = 'image' AND b.entry_id IS NOT NULL",
@@ -1125,7 +1116,7 @@ export async function vaultKindCounts(
     entryFacts: entries.map((row) => ({
       category: row.category_id != null && live.has(String(row.category_id)) ? String(row.category_id) : null,
       tags: tags.get(String(row.id)) ?? [],
-      images: pictured.has(String(row.id)) || !!storedImageName(typeof row.cover_image === 'string' ? row.cover_image : null),
+      images: pictured.has(String(row.id)),
       created: String(row.created_at ?? ''),
       deleted: row.deleted_at != null,
     })),
@@ -1261,8 +1252,6 @@ async function insertVaultImages(
       ...row,
       id,
       file,
-      // The covers it was taken off are this vault's, not the file's.
-      detached: '[]',
       // Live, whatever the file says: a picture arriving in the trash would be
       // purged on a later open, and its file with it, though this vault's own
       // texts may show it.
@@ -1947,7 +1936,7 @@ export async function doReplace(
   // inserted. A fresh vault's built-in and starter ones match by ID.
   const { map: catMap, startTemplates } = await importCategories(db, d, { create: createCategories, converted: backup.converted && 'fill', exact: createCategories });
 
-  const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r) => remapRow(r, IMAGE_FIELDS_ENTRY, pathMap)), catMap));
+  const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []), catMap));
   const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r) => remapRow(r, IMAGE_FIELDS_TASK, pathMap)), catMap);
 
   // Custom blocks added by ID. `db` here is the working copy (`importViaStaging`):
@@ -2037,7 +2026,7 @@ export async function doMerge(
   }
 
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r: Row) =>
-    remapEntry(r, IMAGE_FIELDS_ENTRY, [], true)
+    remapEntry(r, [], [], true)
   ), catMap));
   // A description's link chips point at the copies, like the entries' blocks.
   const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r: Row) => {

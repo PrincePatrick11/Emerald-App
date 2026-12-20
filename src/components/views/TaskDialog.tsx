@@ -26,7 +26,7 @@ import { commitDraftTags, type DraftTag } from '../ui/TagInput';
 import { DraftTagsField } from '../sidebar/fields/TagsField';
 import { SidebarGroup } from '../ui/SidebarColumn';
 import { EditPropertyRow, EditSidebarBody, PropertySelect } from '../sidebar/fields/EditProperties';
-import { CategoryEditRow } from '../sidebar/fields/CategoryIconCoverRows';
+import { CategoryEditRow } from '../sidebar/fields/CategoryIconRows';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
 import LinkedFromSection from '../sidebar/fields/LinkedFromSection';
 import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarRowRemove } from '../sidebar/fields/SidebarSection';

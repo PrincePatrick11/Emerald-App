@@ -85,8 +85,6 @@ export interface ManifestEntry {
   updatedAt: string;
   /** An emoji, or the stored name of a file under `icons/`. */
   icon: string;
-  /** The stored name of a picture under `images/`. */
-  cover: string | null;
   category: ManifestCategory | null;
   tags: string[];
   blocks: ManifestBlock[];
@@ -334,7 +332,6 @@ function readItem(raw: unknown): ManifestItem | null {
     ...common,
     title: text(raw.title),
     number: typeof raw.number === 'number' ? raw.number : null,
-    cover: asString(raw.cover),
     category,
   };
 }

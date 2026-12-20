@@ -32,8 +32,6 @@ export interface Entry {
   entry_number?: number;
   /** Custom icon (emoji or image). */
   icon?: string;
-  /** Cover image. */
-  cover_image?: string;
 }
 
 /**

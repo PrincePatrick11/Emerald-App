@@ -48,7 +48,7 @@ interface UseEntryEditorOptions<TPatch extends BaselineFields, TRestore extends 
   /**
    * What Cancel resets — the whole entry as it was on entering edit mode:
    * title and content, plus everything the sidebar saves directly while
-   * editing (tags, category, icon, cover image). More than `buildPatch`,
+   * editing (tags, category, icon) and the entry's date. More than `buildPatch`,
    * because the autosave does not touch these fields. Default: buildPatch.
    */
   buildRestorePatch?: (content: string) => TRestore;

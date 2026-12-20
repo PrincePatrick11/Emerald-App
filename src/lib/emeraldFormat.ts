@@ -144,7 +144,7 @@ export interface EmeraldExportItem {
  *   too; on by default.
  *
  * Always along, without a setting: category (a built-in or starter one with
- * its ID) and tags by name, icons, cover, the copies of custom blocks in the
+ * its ID) and tags by name, icons, the copies of custom blocks in the
  * content, concealed sigils (concealed), and name, note and tags (by name) of
  * the pictures that are in "Images".
  */
@@ -198,7 +198,6 @@ async function manifestItemOf(item: EmeraldExportItem): Promise<{ manifest: Mani
     createdAt: entry.created_at,
     updatedAt: entry.updated_at,
     icon: entry.icon ?? '',
-    cover: storedImageName(entry.cover_image) ?? null,
     // With its ID — a built-in or starter category is found by it in every
     // vault, whatever its name there — and the name it has here and now.
     category: cat ? manifestCategoryOf(cat, categoryLabel(i18n.t, cat)) : null,
@@ -226,8 +225,7 @@ export async function writeEmeraldFile(path: string, options: EmeraldExportOptio
     contents.push(built.content);
     const files = storedFilesOf(built.content);
     const mode = item.images ?? fallback;
-    const cover = built.manifest.kind === 'entry' ? built.manifest.cover : null;
-    for (const name of cover ? [...files.images, cover] : files.images) {
+    for (const name of files.images) {
       const known = imageModes.get(name);
       imageModes.set(name, known ? gentlestImageMode(known, mode) : mode);
     }
@@ -499,7 +497,8 @@ function instantKey(value: string | undefined): string | null {
 /**
  * The items of a file this vault already has — ID in the file → ID here. An
  * entry by its ID (a file of this vault) or by title and creation date (an
- * entry imported before keeps both); a template by its ID or its name. Only
+ * entry imported before keeps both, unless its date was changed since — then
+ * it comes in again as a copy); a template by its ID or its name. Only
  * what is not in the trash counts.
  */
 export function existingItemsOf(manifest: EmeraldManifest): Map<string, string> {
@@ -604,13 +603,10 @@ async function importBlockDefinitions(
   return rows.filter((row) => !known.has(row.id));
 }
 
-/** The hash parts of the pictures the items use — content and cover — and the definitions prefill. */
+/** The hash parts of the pictures the items' content uses and the definitions prefill. */
 function importedPictureStems(items: readonly ManifestItem[], definitions: readonly ManifestBlockDefinition[]): Set<string> {
   const names = [
-    ...items.flatMap((item) => [
-      ...storedFilesOf(blocksToContent(item.blocks)).images,
-      ...(item.kind === 'entry' && item.cover ? [item.cover] : []),
-    ]),
+    ...items.flatMap((item) => storedFilesOf(blocksToContent(item.blocks)).images),
     ...definitions.flatMap(definitionPictures),
   ];
   return new Set(names.map(storedNameStem));
@@ -627,7 +623,7 @@ function definitionPictures(row: ManifestBlockDefinition): string[] {
  * Creates the items of a manifest — those `options` keep. Entries are created
  * first, all of them, so that links between items of the same file can point
  * at the new ones (and at the ones already here that were left out); then
- * each gets its content, category, tags, icon and cover. If a step fails, the
+ * each gets its content, category, tags and icon. If a step fails, the
  * entries and templates created are removed again; categories, custom blocks
  * and pictures' details it found missing stay, as they would after a
  * successful import. `storedImages`/`iconNames`: the hash part of
@@ -725,13 +721,11 @@ async function importManifest(
         continue;
       }
       const id = idMap.get(item.id)!;
-      const cover = item.cover ? imageNames.get(storedNameStem(item.cover)) : undefined;
       await entryStore.updateEntry(id, {
         title: importedTitle(item),
         content,
         tags,
         icon: iconOf(item.icon),
-        ...(cover ? { cover_image: cover } : {}),
       }, importedStamp(createdAt.get(id)));
     }
     // Last: a prefilled link points at an entry of this import, which a failure

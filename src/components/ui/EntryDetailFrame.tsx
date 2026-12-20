@@ -69,8 +69,6 @@ interface EntryDetailFrameProps {
   /** Edit mode: local title state; view mode: saved title. */
   title: string;
   onTitleChange: (value: string) => void;
-  /** Before the title block (the cover), in the page's column. */
-  aboveTitle?: ReactNode;
   /** Omit = no tag row. Always readOnly; editing happens in the properties panel. */
   tags?: string[];
   /** The body scrolls within the frame; the BlockStack's sticky toolbar needs the scroll area here, not in the editor. */
@@ -87,7 +85,7 @@ interface EntryDetailFrameProps {
  * `setEditActions` and the `editorEpoch` key stay in the view; the frame only
  * shows.
  *
- * Cover, title, tags and body stand in one column (`.entry-column`, clear of
+ * Title, tags and body stand in one column (`.entry-column`, clear of
  * the properties by `.page-inset`): with the
  * setting "Readable line length" on, centred at a readable width, else the
  * area's full width. The header row keeps the full width either way, and the
@@ -95,7 +93,7 @@ interface EntryDetailFrameProps {
  */
 export default function EntryDetailFrame({
   savedView, isEditing, meta,
-  title, onTitleChange, aboveTitle, tags, children,
+  title, onTitleChange, tags, children,
 }: EntryDetailFrameProps) {
   const { t } = useTranslation();
   const setActiveView = useShowHere();
@@ -113,8 +111,6 @@ export default function EntryDetailFrame({
           meta={isEditing ? <EntryStatus tone="accent">{t('editor.editing')}</EntryStatus> : meta}
           actions={ENTRY_ACTIONS}
         />
-
-        {aboveTitle && <div className="page-inset entry-column pt-5 flex-shrink-0">{aboveTitle}</div>}
 
         {/* Title */}
         <div className="page-inset entry-column pt-4 pb-4 flex-shrink-0">

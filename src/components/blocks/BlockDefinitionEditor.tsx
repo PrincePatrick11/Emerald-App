@@ -130,7 +130,6 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, o
           <MediaPropertyRow
             rowIcon={<Smile size={14} />}
             label={t('properties.icon')}
-            kind="icon"
             value={draft.icon}
             onChange={(icon) => void setIcon(icon)}
             fallback={DEFAULT_DEFINITION_ICON}

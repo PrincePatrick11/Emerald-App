@@ -42,12 +42,11 @@ export type SourcedPropertyRow = BlockPropertyRow & { blockId: string };
 /** What the visible blocks of an entry suggest and add. */
 export interface BlockSuggestions {
   icon: Suggestion | null;
-  cover: Suggestion | null;
   /** The rows the blocks add, in stack order. */
   rows: readonly SourcedPropertyRow[];
 }
 
-export const NO_SUGGESTIONS: BlockSuggestions = { icon: null, cover: null, rows: [] };
+export const NO_SUGGESTIONS: BlockSuggestions = { icon: null, rows: [] };
 
 /**
  * User, block, category — a block value that may not be overridden first of all.
@@ -66,12 +65,11 @@ export function resolveProperty(
 
 /**
  * What the visible blocks suggest. The first block (in stack order) that
- * suggests an icon or a cover is the one asked; a hidden block suggests
+ * suggests an icon is the one asked; a hidden block suggests
  * nothing and adds no rows.
  */
 export function blockSuggestions(blocks: readonly BlockInstance[], ctx: BlockContext): BlockSuggestions {
   let icon: Suggestion | null = null;
-  let cover: Suggestion | null = null;
   const rows: SourcedPropertyRow[] = [];
   for (const block of blocks) {
     const properties = resolveBlockType(block)?.properties;
@@ -80,12 +78,8 @@ export function blockSuggestions(blocks: readonly BlockInstance[], ctx: BlockCon
       const value = properties.icon?.(block, ctx);
       if (value) icon = { value, blockId: block.id, overridable: properties.overridable.icon };
     }
-    if (!cover) {
-      const value = properties.cover?.(block, ctx);
-      if (value) cover = { value, blockId: block.id, overridable: properties.overridable.cover };
-    }
     // Kept out of the properties by its switch (`PLACEMENT_SETTINGS`): no rows; what else it suggests stays.
     if (showsInProperties(block)) for (const row of properties.rows?.(block, ctx) ?? []) rows.push({ ...row, blockId: block.id });
   }
-  return icon || cover || rows.length ? { icon, cover, rows } : NO_SUGGESTIONS;
+  return icon || rows.length ? { icon, rows } : NO_SUGGESTIONS;
 }

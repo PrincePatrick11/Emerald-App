@@ -2,7 +2,7 @@ import type Database from './sqlite';
 import { blockRefs, type BlockRefRole } from './blocks/blockRefs';
 import { fromBlockRow, type StoredBlockRow } from './blocks/blockRows';
 import { BLOCK_ATTR, type BlockInstance } from './blocks/types';
-import { IMAGE_FIELDS, storedImageName } from './schema';
+import { storedImageName } from './schema';
 
 /**
  * Where the vault's pictures are used — for "Images": which entries show a
@@ -13,11 +13,8 @@ import { IMAGE_FIELDS, storedImageName } from './schema';
  * are the ones they give.
  */
 
-/**
- * How a place uses a picture — the roles of `block_refs` (`BlockRefRole`) a
- * picture can have, and `cover`: an entry's cover image (`entries.cover_image`).
- */
-export type ImageUseRole = Exclude<BlockRefRole, 'icon' | 'tag' | 'filter'> | 'cover';
+/** How a place uses a picture — the roles of `block_refs` (`BlockRefRole`) a picture can have. */
+export type ImageUseRole = Exclude<BlockRefRole, 'icon' | 'tag' | 'filter'>;
 
 export interface ImageUse {
   kind: 'entry' | 'template' | 'blockDefinition' | 'task';
@@ -33,11 +30,11 @@ function namesIn(text: string | null | undefined): string[] {
 }
 
 /** Which role a place is listed under when it uses a picture in several ways: the one most like a picture of its own. */
-const ROLE_RANK: Record<ImageUseRole, number> = { content: 0, cover: 1, default: 2, background: 3, render: 4, layer: 5 };
+const ROLE_RANK: Record<ImageUseRole, number> = { content: 0, default: 1, background: 2, render: 3, layer: 4 };
 
 interface RefRow {
   file: string;
-  role: Exclude<ImageUseRole, 'cover'>;
+  role: ImageUseRole;
   entry_id: string | null;
   entry_title: string | null;
   template_id: string | null;
@@ -74,15 +71,6 @@ export async function collectImageUses(db: Database): Promise<Map<string, ImageU
     }
   }
 
-  // Covers: the column names the picture.
-  const covers = await db.select<{ id: string; title: string; cover_image: string }[]>(
-    `SELECT e.id, e.title, e.cover_image
-       FROM entries e WHERE e.deleted_at IS NULL AND e.cover_image IS NOT NULL`
-  );
-  for (const cover of covers) {
-    add(cover.cover_image, { kind: 'entry', id: cover.id, title: cover.title, role: 'cover' });
-  }
-
   // A task's description names its pictures in its HTML (`IMAGE_FIELDS`).
   const tasks = await db.select<{ id: string; title: string; description: string }[]>(
     "SELECT id, title, description FROM tasks WHERE deleted_at IS NULL AND description <> ''"
@@ -109,9 +97,9 @@ export function imageRoleLabelKey(role: ImageUseRole): string {
   return `images.roles.${role === 'render' || role === 'layer' ? 'drawing' : role}`;
 }
 
-/** A place that shows the picture as a picture of its own (a text, a field, a canvas, a block default, a cover) — not as a drawing's render or layer, nor as a background. */
+/** A place that shows the picture as a picture of its own (a text, a field, a canvas, a block default) — not as a drawing's render or layer, nor as a background. */
 export function isShownUse(use: ImageUse): boolean {
-  return use.role === 'content' || use.role === 'default' || use.role === 'cover';
+  return use.role === 'content' || use.role === 'default';
 }
 
 /* ---------------- Deleted pictures ---------------- */
@@ -153,27 +141,20 @@ function blocksNaming(db: Database, file: string): Promise<(StoredBlockRow & { e
  * What deleting a picture does to the places that show it, read at that
  * moment: the live entries, templates and tasks that will show "Image no longer available"
  * in its stead (a text, an image field, a task's description — a block that
- * keeps it as part of itself is not one, `blockHoldsPicture`), and the live
- * entries whose cover it is, which it is taken off (`deletePicture`).
+ * keeps it as part of itself is not one, `blockHoldsPicture`).
  */
-export async function placesTouchedByDeleting(db: Database, file: string): Promise<{ hints: ImageUse[]; covers: ImageUse[] }> {
+export async function placesTouchedByDeleting(db: Database, file: string): Promise<ImageUse[]> {
   const uses = (await collectImageUses(db)).get(file) ?? [];
-  if (!uses.length) return { hints: [], covers: [] };
+  if (!uses.length) return [];
   const hintOwners = new Set<string>();
   for (const row of await blocksNaming(db, file)) {
     if (!row.html?.includes(file) || blockHoldsPicture(fromBlockRow(row), file)) continue;
     if (row.entry_id) hintOwners.add(`entry:${row.entry_id}`);
     else if (row.template_id) hintOwners.add(`template:${row.template_id}`);
   }
-  const covers = await db.select<{ id: string; title: string }[]>(
-    'SELECT id, title FROM entries WHERE cover_image = $1 AND deleted_at IS NULL', [file],
-  );
   // One use per place (`collectImageUses`), named by the role it is listed under.
   const byPlace = new Map(uses.map((use) => [`${use.kind}:${use.id}`, use]));
-  return {
-    hints: [...byPlace.values()].filter((use) => use.kind === 'task' || hintOwners.has(`${use.kind}:${use.id}`)),
-    covers: covers.map(({ id, title }) => ({ kind: 'entry', id, title, role: 'cover' })),
-  };
+  return [...byPlace.values()].filter((use) => use.kind === 'task' || hintOwners.has(`${use.kind}:${use.id}`));
 }
 
 /**
@@ -182,9 +163,7 @@ export async function placesTouchedByDeleting(db: Database, file: string): Promi
  * "Image no longer available" in their stead does not hold its file: once the picture is
  * gone for good, the hint stays and the file goes. What keeps it: a block that
  * keeps it as part of itself (`blockKeepsPicture`; entries and templates in
- * the trash too), a custom block's defaults, and a column that is the
- * reference itself (`IMAGE_FIELDS` `plain` — an entry's cover, one in the
- * trash too).
+ * the trash too) and a custom block's defaults.
  */
 export async function filesStillNeeded(db: Database, files: readonly string[]): Promise<Set<string>> {
   const needed = new Set<string>();
@@ -197,16 +176,7 @@ export async function filesStillNeeded(db: Database, files: readonly string[]): 
     const [{ n }] = await db.select<{ n: number }[]>(
       'SELECT COUNT(*) AS n FROM block_definitions WHERE elements LIKE $1', [`%${file}%`],
     );
-    if (n > 0) {
-      needed.add(file);
-      continue;
-    }
-    for (const { table, plain } of IMAGE_FIELDS) {
-      for (const column of plain) {
-        const [{ n: held }] = await db.select<{ n: number }[]>(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = $1`, [file]);
-        if (held > 0) needed.add(file);
-      }
-    }
+    if (n > 0) needed.add(file);
   }
   return needed;
 }

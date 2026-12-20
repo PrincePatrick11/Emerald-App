@@ -4,11 +4,9 @@ import { ChevronDown, ImagePlus, PenTool, Plus, Smile, X } from 'lucide-react';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import ContextMenu, { type ContextMenuAction } from '../../ui/ContextMenu';
 import EmojiPicker from '../../ui/EmojiPicker';
-import { ACCEPTED_IMAGE_MIME, isAcceptedImageFile, isImageIcon } from '../../../lib/helpers';
+import { ACCEPTED_IMAGE_MIME, isImageIcon } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
-import { imageSrc } from '../../../lib/images';
-import { ImageTooLargeError, imageSizeLabel, readIconFile } from '../../../lib/imageLimits';
-import { storeImageFile } from '../../../lib/storeImage';
+import { readIconFile } from '../../../lib/imageLimits';
 import { reportImageError } from '../../../store/imageNoticeStore';
 import { RowIcon } from './SidebarSection';
 import IconCropDialog from './IconCropDialog';
@@ -92,9 +90,8 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
   );
 }
 
-/** The preview in the media button: image as thumbnail (icon 20×18, cover image 44×18) or the emoji. */
-function MediaPreview({ kind, value }: { kind: 'icon' | 'cover'; value: string }) {
-  if (kind === 'cover') return <img src={imageSrc(value)} alt="" className="prop-value-thumb w-11" />;
+/** The preview in the media button: a line symbol, the icon picture as a thumbnail (20×18) or the emoji. */
+function MediaPreview({ value }: { value: string }) {
   const Symbol = viewSymbol(value);
   if (Symbol) return <span className="px-0.5 inline-flex"><Symbol size={16} /></span>;
   return isImageIcon(value)
@@ -103,10 +100,8 @@ function MediaPreview({ kind, value }: { kind: 'icon' | 'cover'; value: string }
 }
 
 /**
- * Icon or cover image as a property: the button shows only the preview (no
- * chevron), or "+ Add" when empty. A click opens a menu: choose image,
- * for the icon also emoji, and Remove. An empty cover image has only the one way
- * and opens the file picker right away.
+ * An icon as a property: the button shows only the preview (no chevron), or
+ * "+ Add" when empty. A click opens a menu: choose image, emoji, and Remove.
  *
  * With `fallback`, "Remove" resets to this icon instead of to nothing and
  * is absent while it already applies: a custom block and a template always
@@ -120,10 +115,9 @@ function MediaPreview({ kind, value }: { kind: 'icon' | 'cover'; value: string }
  * `symbols` offers the views' line symbols (`ViewSymbolPicker`) first, as
  * the views' icon does everywhere.
  */
-export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemove, fallback, suggested, symbols = false }: {
+export function MediaPropertyRow({ rowIcon, label, value, onChange, onRemove, fallback, suggested, symbols = false }: {
   rowIcon: ReactNode;
   label: string;
-  kind: 'icon' | 'cover';
   value?: string | null;
   onChange: (value: string) => void;
   onRemove?: () => void;
@@ -134,7 +128,7 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
 }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; toggleEmoji?: () => void; toggleSymbol?: () => void } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; toggleEmoji: () => void; toggleSymbol?: () => void } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // A chosen icon picture waits here until it is cut to a square or the cut is cancelled.
   const [cropping, setCropping] = useState<string | null>(null);
@@ -148,27 +142,15 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (kind === 'cover' && !isAcceptedImageFile(file)) {
-      showNotice(t('common.unsupportedImageFormat'));
-      return;
-    }
     try {
-      // A cover is a picture of the vault (`images/`, "Images"): stored here, its name goes into the row.
-      const next = kind === 'icon' ? await readIconFile(file) : await storeImageFile(file);
-      // `null`: an icon in a rejected format (SVG too); say so, as with the cover image.
+      const next = await readIconFile(file);
+      // `null`: a rejected format (SVG too); say so.
       if (!next) { showNotice(t('common.unsupportedImageFormat')); return; }
-      // An icon is cut to a square first; a cover is stored already.
-      if (kind === 'icon') setCropping(next);
-      else onChange(next);
+      // Cut to a square first.
+      setCropping(next);
     } catch (err) {
       // Better to set nothing than an empty image: the previous value is better than none.
-      if (kind === 'icon') {
-        reportImageError(err, 'icon');
-      } else if (err instanceof ImageTooLargeError) {
-        showNotice(t('common.imageTooLargeDetail', { max: imageSizeLabel(err.maxBytes, t('common.megabytes')) }));
-      } else {
-        console.error('Failed to read cover image:', err);
-      }
+      reportImageError(err, 'icon');
     }
   };
 
@@ -177,34 +159,29 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
     ? (value === fallback ? undefined : () => onChange(fallback))
     : (value ? onRemove : undefined);
 
-  // Emoji only for the icon: only there is there a picker that opens it.
-  const actions = (toggleEmoji?: () => void, toggleSymbol?: () => void): ContextMenuAction[] => [
+  const actions = (toggleEmoji: () => void, toggleSymbol?: () => void): ContextMenuAction[] => [
     ...(toggleSymbol ? [{ label: t('properties.symbol'), icon: <PenTool size={12} />, onClick: toggleSymbol }] : []),
     { label: t('properties.chooseImage'), icon: <ImagePlus size={12} />, onClick: pickFile },
-    ...(toggleEmoji ? [{ label: t('properties.emoji'), icon: <Smile size={12} />, onClick: toggleEmoji }] : []),
+    { label: t('properties.emoji'), icon: <Smile size={12} />, onClick: toggleEmoji },
     ...(remove ? [{ label: t('properties.remove'), icon: <X size={12} />, onClick: remove, danger: true }] : []),
   ];
 
-  // An empty cover image opens the file picker right away, no menu.
-  const opensMenu = kind === 'icon' || !!value || !!suggested;
-
-  const button = (toggleEmoji?: () => void, toggleSymbol?: () => void) => (
+  const button = (toggleEmoji: () => void, toggleSymbol?: () => void) => (
     <button
       type="button"
-      aria-haspopup={opensMenu ? 'menu' : undefined}
-      aria-expanded={opensMenu ? menu !== null : undefined}
+      aria-haspopup="menu"
+      aria-expanded={menu !== null}
       aria-label={label}
       title={label}
       className={`prop-value-btn${value || suggested ? ' prop-value-btn--media' : ' prop-value-btn--muted'}`}
       onClick={(e) => {
-        if (!opensMenu) { pickFile(); return; }
         const r = e.currentTarget.getBoundingClientRect();
         setMenu({ x: r.right, y: r.bottom + 4, toggleEmoji, toggleSymbol });
       }}
     >
-      {value ? <MediaPreview kind={kind} value={value} /> : suggested ? (
+      {value ? <MediaPreview value={value} /> : suggested ? (
         <>
-          <MediaPreview kind={kind} value={suggested.value} />
+          <MediaPreview value={suggested.value} />
           <FromBlockMark name={suggested.blockName} />
         </>
       ) : (
@@ -222,13 +199,13 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
         {suggested?.fixed ? (
           // The block's value stands: shown, marked, nothing to choose — sized like `.prop-value-btn--media`, without its hover.
           <span className="inline-flex items-center gap-1.5 h-7 px-1">
-            <MediaPreview kind={kind} value={suggested.value} />
+            <MediaPreview value={suggested.value} />
             <FromBlockMark name={suggested.blockName} fixed />
           </span>
         ) : (
           <>
             <input ref={inputRef} type="file" accept={ACCEPTED_IMAGE_MIME} className="hidden" onChange={handleUpload} />
-            {kind === 'icon' ? (() => {
+            {(() => {
               const emoji = (toggleSymbol?: () => void) => (
                 <EmojiPicker
                   value={value && !isImageIcon(value) && !viewSymbol(value) ? value : ''}
@@ -247,7 +224,7 @@ export function MediaPropertyRow({ rowIcon, label, kind, value, onChange, onRemo
                   trigger={({ toggle }) => emoji(toggle)}
                 />
               ) : emoji();
-            })() : button()}
+            })()}
           </>
         )}
       </EditPropertyRow>

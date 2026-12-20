@@ -131,19 +131,27 @@ export function formatEntryDate(date: string | Date): string {
 
 /**
  * The date as numbers with a two-digit year: the chosen date format
- * ("17.12.26", "12/17/26", "26-12-17") or else the app language's usual short form.
+ * ("17.12.26", "12/17/26", "26-12-17") or else the app language's usual short
+ * form. Without the year (`withYear` false): day and month alone in the same
+ * order ("17.12.", "12/17", "12-17").
  */
-function formatDateNumeric(d: Date): string {
+function formatDateNumeric(d: Date, withYear = true): string {
   if (dateOptions.dateFormat !== 'language') {
-    return format(d, DATE_PATTERNS[dateOptions.dateFormat].full.replace('yyyy', 'yy'), { locale: activeLocale });
+    const pattern = DATE_PATTERNS[dateOptions.dateFormat];
+    return format(d, withYear ? pattern.full.replace('yyyy', 'yy') : pattern.dayMonth, { locale: activeLocale });
   }
-  return new Intl.DateTimeFormat(activeLocale.code ?? 'en-US', { day: '2-digit', month: '2-digit', year: '2-digit' }).format(d);
+  const text = new Intl.DateTimeFormat(activeLocale.code ?? 'en-US', {
+    day: '2-digit', month: '2-digit', ...(withYear && { year: '2-digit' as const }),
+  }).format(d);
+  // Some languages drop the padding without a year (es: "7/12"): two digits, as with it.
+  return text.replace(/(^|\D)(\d)(?=\D|$)/g, (_, before: string, digit: string) => `${before}0${digit}`);
 }
 
 /**
  * The date of the narrow left list, by age as in a notes app: today the time,
  * yesterday its word (`yesterday`, translated by the caller), within the last
- * week the short weekday, older (and any later day) the short numeric date. `now` is passed in to keep it
+ * week the short weekday, older (and any later day) the short numeric date —
+ * without the year while it is this year's. `now` is passed in to keep it
  * testable.
  */
 export function formatEntryDateByAge(date: string | Date, now: Date, yesterday: string): string {
@@ -153,7 +161,7 @@ export function formatEntryDateByAge(date: string | Date, now: Date, yesterday: 
   if (days === 0) return formatTimeOfDay(d);
   if (days === 1) return yesterday;
   if (days > 1 && days < 7) return formatWeekday(d.getDay() as Weekday, 'short');
-  return formatDateNumeric(d);
+  return formatDateNumeric(d, d.getFullYear() !== now.getFullYear());
 }
 
 /** Long date ('PPP', enUS: "August 26th, 2026") — the basis of `formatIsoDateLong`, the date atop an entry in PDF and HTML. */

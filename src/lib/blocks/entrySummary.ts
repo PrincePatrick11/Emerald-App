@@ -12,7 +12,7 @@ import { localIsoDay } from '../helpers';
  * What lists, tabs, link chips, the sidebar and menus want to know about the
  * blocks of an entry without opening it — everything the blocks show
  * outside themselves, read through their interfaces: the info line in both
- * forms (1), the suggested icon and cover and the panel rows (3), the
+ * forms (1), the suggested icon and the panel rows (3), the
  * values to filter and sort by (4/9), what they do to the entry (6). Parsed from the `content` that the
  * stores keep in memory anyway, once per content state (and day).
  */

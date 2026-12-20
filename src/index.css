@@ -741,6 +741,15 @@
     color: var(--text-subtle);
   }
 
+  /* The list pushed almost to its narrowest (the side area's minimum, `SIDE_MIN_WIDTH`, is 180px):
+     the dates give way in every row, the titles take their room. */
+  .entry-list-nav {
+    container: entry-list / inline-size;
+  }
+  @container entry-list (max-width: 200px) {
+    .entry-list-when { display: none; }
+  }
+
   /* Next to the rail, the list on the left needs little margin of its own — the rail
      brings its 6px of room along. Search icon and row icons sit 14px after the
      rail on one line, directly under the menu icon of the title bar (there
@@ -2255,7 +2264,7 @@
 }
 
 /* The page column, shared by every page that centres its content: an entry's
-   page (`EntryDetailFrame`: cover, title, tags, blocks), a library page
+   page (`EntryDetailFrame`: title, tags, blocks), a library page
    (`LibraryPageFrame`: title, body) and a list page (`ListPage`: every entry
    view, every collection, Tasks and Trash), always together with
    `.page-inset`, whose padding keeps it clear of the properties window and

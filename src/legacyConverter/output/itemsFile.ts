@@ -39,7 +39,6 @@ export function buildItemsManifest(model: Model): EmeraldManifest {
       createdAt: entry.created_at,
       updatedAt: entry.updated_at,
       icon: entry.icon ?? '',
-      cover: entry.cover_image,
       // A built-in or starter is found by its ID in every vault, any other by this name.
       category: category ? manifestCategoryOf(category, category.name) : null,
       tags: tagNames(entry.tags),

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { de } from 'date-fns/locale/de';
 import { enUS } from 'date-fns/locale/en-US';
+import { es } from 'date-fns/locale/es';
 import {
   LANGUAGE_DATE_OPTIONS, formatDateTime, formatEntryDate, formatEntryDateByAge, formatIsoDate, formatIsoDateShort, formatTimeOfDay, parseTimeOfDay, setDateLocale, setDateOptions,
   weekdaysInLocaleOrder, type DateOptions,
@@ -110,12 +111,27 @@ describe('the left list\'s date by age', () => {
     expect(formatEntryDateByAge(at(1, 23, 30), now, 'Yesterday')).toBe('Yesterday');
     expect(formatEntryDateByAge(at(3), now, 'Yesterday')).toBe('Mo');
     expect(formatEntryDateByAge(at(6), now, 'Yesterday')).toBe('Fr');
-    expect(formatEntryDateByAge(at(7), now, 'Yesterday')).toBe('12/10/26');
+    expect(formatEntryDateByAge(at(7), now, 'Yesterday')).toBe('12/10');
+  });
+
+  it('keeps two digits without the year in a language that drops them (es)', () => {
+    setDateLocale(es);
+    expect(formatEntryDateByAge(new Date(2026, 0, 2), now, 'Ayer')).toBe('02/01');
+  });
+
+  it('drops the year within this year only', () => {
+    setDateLocale(enUS);
+    expect(formatEntryDateByAge(new Date(2026, 0, 2), now, 'Yesterday')).toBe('01/02');
+    expect(formatEntryDateByAge(new Date(2025, 11, 30), now, 'Yesterday')).toBe('12/30/25');
   });
 
   it('follows the chosen date format, and shows a later day as a date', () => {
     with_({ dateFormat: 'ymd-dash' });
-    expect(formatEntryDateByAge(at(10), now, 'Yesterday')).toBe('26-12-07');
-    expect(formatEntryDateByAge(at(-2), now, 'Yesterday')).toBe('26-12-19');
+    expect(formatEntryDateByAge(at(10), now, 'Yesterday')).toBe('12-07');
+    expect(formatEntryDateByAge(at(-2), now, 'Yesterday')).toBe('12-19');
+    expect(formatEntryDateByAge(new Date(2025, 6, 1), now, 'Yesterday')).toBe('25-07-01');
+    with_({ dateFormat: 'dmy-dot' });
+    expect(formatEntryDateByAge(at(10), now, 'Yesterday')).toBe('07.12.');
+    expect(formatEntryDateByAge(new Date(2025, 6, 1), now, 'Yesterday')).toBe('01.07.25');
   });
 });

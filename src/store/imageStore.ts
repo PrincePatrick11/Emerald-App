@@ -111,12 +111,8 @@ export const useImageStore = create<ImageState>((set, get) => ({
     if (!live) {
       const db = await getDb();
       const [row] = await db.select<DbRow[]>('SELECT id FROM images WHERE file=$1', [file]);
-      // In the trash: back first, then changed like a live one. Taken in anew,
-      // not restored as a cover: the covers it was taken off (`detached`) stay as they are.
-      if (row) {
-        await db.execute("UPDATE images SET detached='[]' WHERE id=$1", [row.id]);
-        await get().restoreImage(String(row.id));
-      }
+      // In the trash: back first, then changed like a live one.
+      if (row) await get().restoreImage(String(row.id));
       live = await existing();
     }
     if (live) {
@@ -221,8 +217,8 @@ function withoutFile(files: ReadonlySet<string>, file: string): ReadonlySet<stri
 /**
  * After pictures' details went for good (deleted from the trash, the trash
  * emptied): their files too, unless the vault still needs them as pictures
- * (`purgeableFiles` — a drawing, a canvas, a background, a default, a cover
- * keep them). A text, an image field or a task's description that still names
+ * (`purgeableFiles` — a drawing, a canvas, a background, a default keep
+ * them). A text, an image field or a task's description that still names
  * one keeps showing "Image no longer available" until it is removed there: the files that
  * go are `purgedFiles` for the rest of the session. One still needed is a
  * picture again, unnamed, where it is shown.

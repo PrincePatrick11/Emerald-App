@@ -122,7 +122,6 @@ export function LanguageEditor({ language, onClose, onDone, onDelete, onDiscard,
             <MediaPropertyRow
               rowIcon={<Smile size={14} />}
               label={t('properties.icon')}
-              kind="icon"
               value={draft.icon}
               onChange={(icon) => void setIcon(icon)}
               fallback={DEFAULT_LANGUAGE_ICON}

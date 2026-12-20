@@ -11,7 +11,7 @@ import { createTextBlock, neutralizeSectionTags, parseBlocks } from '../../lib/b
 import { definitionToRow } from '../../lib/blocks/definitions';
 import { createMoonBlock } from '../../lib/blocks/moon';
 import { TEXT_BLOCK_TYPE, type BlockInstance } from '../../lib/blocks/types';
-import { ALTAR_CATEGORY_ID, JOURNAL_CATEGORY_ID, SIGIL_CATEGORY_ID, storedImageName } from '../../lib/schema';
+import { ALTAR_CATEGORY_ID, JOURNAL_CATEGORY_ID, SIGIL_CATEGORY_ID } from '../../lib/schema';
 import { isLegacyEmoji } from '../pictures';
 import type { Model, ModelEntry, ModelTask, ModelTaskLink, PictureResolver, Sql } from '../types';
 import { convertAltars } from './altars';
@@ -225,15 +225,6 @@ export async function translate(oldDb: Sql, pictures: PictureResolver, language:
     return blocks;
   };
 
-  const pictureOrName = async (raw: unknown): Promise<string | null> => {
-    const ref = str(raw);
-    if (!ref) return null;
-    return (await pictures.picture(ref)) ?? storedImageName(ref);
-  };
-
-  /** An operation of the old "Sigils" category: 0.1.x opened it in the sigil view. */
-  const isOldSigilView = (shell: Shell) => shell.source === 'operation' && str(shell.row.category_id) === 'sigils';
-
   // All at once: the pictures every entry names are asked for in one go.
   const entries: ModelEntry[] = await Promise.all(shells.map(async (shell): Promise<ModelEntry> => {
     const { row } = shell;
@@ -247,8 +238,8 @@ export async function translate(oldDb: Sql, pictures: PictureResolver, language:
       category_id: shell.category_id,
       entry_number: shell.entry_number,
       icon,
-      // A sigil's old view showed no cover image.
-      cover_image: hasOwnIcon && !isOldSigilView(shell) ? await pictureOrName(row.cover_image) : null,
+      // An old cover image is left out: today's entries have none, and its
+      // picture comes along only where the content names it too.
       created_at: shell.created_at,
       updated_at: shell.updated_at,
       deleted_at: shell.deleted_at,

@@ -77,10 +77,10 @@ function groupHeading(t: TFunction, group: BlockValueGroup): string {
 
 /** The entry's own sorts, in the menu's order. */
 const ENTRY_SORTS: readonly ViewSort[] = [
-  { by: 'updated', dir: 'desc' },
-  { by: 'updated', dir: 'asc' },
   { by: 'created', dir: 'desc' },
   { by: 'created', dir: 'asc' },
+  { by: 'updated', dir: 'desc' },
+  { by: 'updated', dir: 'asc' },
   { by: 'title', dir: 'asc' },
   { by: 'title', dir: 'desc' },
 ];

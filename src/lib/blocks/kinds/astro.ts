@@ -64,7 +64,7 @@ export const astroBlockType: BlockTypeDef = {
   properties: {
     mayContribute: mayHold,
     rows: (block, ctx) => lightRows(block, ctx).map((row) => ({ key: valueKey(row.key), labelKey: row.labelKey, value: row.value })),
-    overridable: { icon: true, cover: true },
+    overridable: { icon: true },
   },
   values: {
     offers: LIGHT_OFFERS,

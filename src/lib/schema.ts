@@ -15,20 +15,21 @@ import type Database from './sqlite';
  * fresh schema, which still told entries apart by a type, v101, which kept
  * tags as JSON and icons as data URLs in the rows, v102/v103, whose tasks
  * had neither description, due date nor tags, and v104, which kept the views
- * in a table `dashboards`, and v105 to v107, whose views had no sections but
- * one filter and a fixed "All entries": none of them was released, and their
+ * in a table `dashboards`, v105 to v107, whose views had no sections but
+ * one filter and a fixed "All entries", and v108, whose entries had a cover
+ * image and whose pictures a `detached` list: none of them was released, and their
  * data has no way over. Only the released 0.1.x data does, through the
  * converter (`src/legacyConverter/`), which writes a current file that the
  * ordinary import reads.
  */
-export const FRESH_START_VERSION = 108;
+export const FRESH_START_VERSION = 109;
 
 /**
  * What a fresh vault is stamped with. Equals the last step in `MIGRATIONS`
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 108;
+export const BASELINE_VERSION = 109;
 
 /**
  * Tables in dependency order: parents before children.
@@ -173,7 +174,8 @@ export const TABLE_DDL: Record<TableName, string> = {
   // - The moon phase is a block (`core.moon`) that follows from
   //   `created_at`; it is not a column.
   // - `icon`: an emoji, or the stored name of a file in `icons/` (`ICON_FIELDS`).
-  // - `cover_image`: the stored name of a picture in `images/` (`IMAGE_FIELDS`).
+  // - `created_at` is the entry's date: set on creation, changeable by the
+  //   user (a ritual written up the day after); `updated_at` follows every change.
   // - Tags in `entry_tags`.
   entries: `
     CREATE TABLE entries (
@@ -182,7 +184,6 @@ export const TABLE_DDL: Record<TableName, string> = {
       category_id TEXT REFERENCES categories(id) ON DELETE RESTRICT,
       entry_number INTEGER,
       icon TEXT,
-      cover_image TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       deleted_at TEXT
@@ -369,16 +370,14 @@ export const TABLE_DDL: Record<TableName, string> = {
   // a row gives a stored file (`storedImageName`) a name, tags
   // (`image_tags`) and a note. A file without a row is
   // listed too, unnamed, where something shows it; a row keeps its file from the cleanup.
-  // `detached` (JSON) holds, while the picture is in the trash, the entries
-  // whose cover it was, so that restoring it puts it back there. Texts and
-  // fields keep the picture and show "Image no longer available" while it is gone.
+  // Texts and fields keep the picture and show "Image no longer available"
+  // while it is in the trash, and the picture again once it is back.
   images: `
     CREATE TABLE images (
       id TEXT PRIMARY KEY,
       file TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL DEFAULT '',
       note TEXT NOT NULL DEFAULT '',
-      detached TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       deleted_at TEXT
@@ -399,13 +398,13 @@ export const TABLE_DDL: Record<TableName, string> = {
  * `idx_entries_list` carries every column that the lists read at startup
  * (`fetchEntries`, first stage): without it SQLite would read the table, and
  * SQLCipher decrypt every page of it. `deleted_at` leads, so it also serves
- * the range scan of `runPeriodicCleanup`. Icon and cover image are in it: both
- * hold a short stored file name, never a data URL.
+ * the range scan of `runPeriodicCleanup`. The icon is in it: it holds an
+ * emoji or a short stored file name, never a data URL.
  */
 const ENTRIES_INDEX_DDL: readonly string[] = [
   'CREATE INDEX idx_entries_category ON entries(category_id)',
   'CREATE UNIQUE INDEX idx_entries_number ON entries(entry_number)',
-  'CREATE INDEX idx_entries_list ON entries(deleted_at, title, category_id, entry_number, icon, cover_image, created_at, updated_at, id)',
+  'CREATE INDEX idx_entries_list ON entries(deleted_at, title, category_id, entry_number, icon, created_at, updated_at, id)',
 ];
 
 /**
@@ -524,10 +523,10 @@ const SEED_VIEWS: readonly {
   sort: { by: 'created' | 'title' | 'updated'; dir: 'asc' | 'desc' };
   display: { view: 'list' | 'cards'; grouping: 'grouped' | 'flat'; info: 'short' | 'long' };
 }[] = [
-  { nameKey: 'nav.allEntries', icon: 'symbol:layout-list', categories: null, start: true, sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'flat', info: 'long' } },
+  { nameKey: 'nav.allEntries', icon: 'symbol:layout-list', categories: null, start: true, sort: { by: 'created', dir: 'desc' }, display: { view: 'list', grouping: 'flat', info: 'long' } },
   { nameKey: 'nav.journal', icon: 'symbol:book-open', categories: [JOURNAL_CATEGORY_ID, DREAMS_CATEGORY_ID], sort: { by: 'created', dir: 'desc' }, display: { view: 'list', grouping: 'flat', info: 'long' } },
-  { nameKey: 'nav.practice', icon: 'symbol:wand-sparkles', categories: [SIGIL_CATEGORY_ID, ALTAR_CATEGORY_ID, RITUAL_CATEGORY_ID, BINDRUNES_CATEGORY_ID], sort: { by: 'updated', dir: 'desc' }, display: { view: 'list', grouping: 'grouped', info: 'long' } },
-  { nameKey: 'nav.knowledge', icon: 'symbol:library', categories: [DEITIES_CATEGORY_ID, CRYSTALS_CATEGORY_ID], sort: { by: 'title', dir: 'asc' }, display: { view: 'cards', grouping: 'grouped', info: 'long' } },
+  { nameKey: 'nav.practice', icon: 'symbol:wand-sparkles', categories: [SIGIL_CATEGORY_ID, ALTAR_CATEGORY_ID, RITUAL_CATEGORY_ID, BINDRUNES_CATEGORY_ID], sort: { by: 'created', dir: 'desc' }, display: { view: 'list', grouping: 'grouped', info: 'long' } },
+  { nameKey: 'nav.knowledge', icon: 'symbol:library', categories: [DEITIES_CATEGORY_ID, CRYSTALS_CATEGORY_ID], sort: { by: 'created', dir: 'desc' }, display: { view: 'cards', grouping: 'grouped', info: 'long' } },
 ];
 
 /** The content tables with `category_id`. A literal, because it is interpolated into SQL. */
@@ -822,11 +821,8 @@ async function replaceCategoryInViews(db: Database, from: string, to: string | n
 
 /**
  * The columns of a row in which a picture of `images/` can be referenced,
- * besides the blocks (read through `block_refs` and the rows of `blocks`). Two
- * kinds, because they are rewritten differently on import:
- *
- * - `html` — the reference sits in a `src` attribute.
- * - `plain` — the column *is* the reference.
+ * besides the blocks (read through `block_refs` and the rows of `blocks`):
+ * markup whose `src` attributes name it (`html`), rewritten on import.
  *
  * The list has to be complete: `collectUsedImageFilenames` decides which file
  * the cleanup action may delete, and a column missing here would be a
@@ -836,10 +832,8 @@ async function replaceCategoryInViews(db: Database, from: string, to: string | n
 export const IMAGE_FIELDS: {
   table: string;
   html: string[];
-  plain: string[];
 }[] = [
-  { table: 'entries', html: [], plain: ['cover_image'] },
-  { table: 'tasks', html: ['description'], plain: [] },
+  { table: 'tasks', html: ['description'] },
 ];
 
 /**
@@ -915,16 +909,9 @@ export function storedImageName(ref: string | null | undefined): string | null {
   return STORED_IMAGE_RE.test(base) ? base : null;
 }
 
-/**
- * All columns of a table that can hold an image reference.
- *
- * For everything that does not need to distinguish between the two groups — the
- * backup export and both import modes simply want "every column in which an
- * image can be".
- */
+/** All columns of a table that can hold an image reference — what the backup export and both import modes rewrite. */
 export function imageColumns(table: string): string[] {
-  const entry = IMAGE_FIELDS.find((f) => f.table === table);
-  return entry ? [...entry.html, ...entry.plain] : [];
+  return IMAGE_FIELDS.find((f) => f.table === table)?.html ?? [];
 }
 
 /**
@@ -951,8 +938,7 @@ export async function collectUsedImageFilenames(db: Database): Promise<Set<strin
     }
   }
 
-  for (const { table, html, plain } of IMAGE_FIELDS) {
-    const columns = [...html, ...plain];
+  for (const { table, html: columns } of IMAGE_FIELDS) {
     if (!columns.length) continue;
     const rows = await db.select<Record<string, string | null>[]>(
       `SELECT ${columns.join(', ')} FROM ${table}`
@@ -975,11 +961,9 @@ export async function collectUsedImageFilenames(db: Database): Promise<Set<strin
 
   // Images taken into "Images" stay, used anywhere or not. A row in the trash
   // keeps its file until it is deleted for good (`dropPurgedFiles` decides then).
-  // So do the covers it was taken off (`detached`), which a restore puts back.
-  const kept = await db.select<{ file: string; detached: string | null }[]>('SELECT file, detached FROM images');
-  for (const { file, detached } of kept) {
+  const kept = await db.select<{ file: string }[]>('SELECT file FROM images');
+  for (const { file } of kept) {
     if (storedImageName(file)) used.add(file);
-    for (const match of (detached ?? '').matchAll(IMAGE_NAME_RE)) used.add(match[0]);
   }
 
   return used;

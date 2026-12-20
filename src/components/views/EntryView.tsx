@@ -5,7 +5,6 @@ import { entryBlockSummary } from '../../lib/blocks/entrySummary';
 import { resolveProperty } from '../../lib/blocks/entryProperties';
 import { blockValueLine } from '../../lib/blockValueText';
 import { useLinkTitle } from '../../hooks/useLinkItems';
-import { imageSrc } from '../../lib/images';
 import { formatEntryDate } from '../../lib/formatDate';
 import { displayTitle } from '../../lib/entryTitle';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
@@ -29,7 +28,7 @@ import { FaviconGlyph } from '../sidebar/fields/Favicon';
  * the start view when that is unset or gone. The view decides only where
  * "back" leads and which date the header shows (the one it sorts by); what is
  * special about an entry comes from its category and its blocks (the icon a
- * block suggests beside the date, the cover it suggests).
+ * block suggests beside the date).
  *
  * An entry that does not exist (deleted in another tab) shows the
  * view's list instead.
@@ -51,8 +50,6 @@ export default function EntryView() {
   // An entry a block locks (a loaded sigil) never opens in edit mode.
   const summary = entry ? entryBlockSummary(entry) : null;
   const locked = !!summary?.effects.lockEntry;
-  // The user's cover — or the one a block suggests (`resolveProperty`).
-  const cover = entry && summary ? resolveProperty(entry.cover_image, summary.properties.cover, null)?.value : undefined;
   // Beside the date: the entry's icon, only when it comes from a block (the
   // moon phase of the entry's day) — the one lists and tabs show. Its tooltip
   // is that block's panel row.
@@ -68,7 +65,7 @@ export default function EntryView() {
 
   const fieldsOf = (e: NonNullable<typeof entry>) => ({
     title: e.title, content: e.content, tags: e.tags ?? [],
-    category_id: e.category_id ?? null, icon: e.icon, cover_image: e.cover_image,
+    category_id: e.category_id ?? null, icon: e.icon, created_at: e.created_at,
   });
 
   const { triggerAutoSave, cancelAutoSave, flushAutoSave, restoreOnCancel, isDirty, contentRef, handleContentChange } = useEntryEditor({
@@ -76,14 +73,14 @@ export default function EntryView() {
     entityId: entry?.id,
     isEditing,
     ready: !!entry && loadedEntryId === entry.id,
-    // Tags, category, cover and icon belong to the properties panel (saved
+    // Tags, category, icon and the date belong to the properties (saved
     // immediately) and are therefore neither in the patch nor copied into
     // local state: an autosave firing while a panel write is still running
     // would otherwise write the older copy back over it — a tag just added
     // in the sidebar would vanish again, a removed one would come back.
     buildPatch: (content) => ({ title, content }),
     // Cancel restores the entry as it was on entering edit mode — the
-    // sidebar's fields (tags, category, icon, cover) included. The same shape
+    // sidebar's fields (tags, category, icon) and the entry's date included. The same shape
     // as `readStored`, which the guard compares it with. Only called once
     // `ready`, so the entry is there.
     buildRestorePatch: (content) => ({ ...fieldsOf(entry!), title, content }),
@@ -175,13 +172,6 @@ export default function EntryView() {
           )}
           <span>{formatEntryDate(date)}</span>
         </>
-      )}
-      aboveTitle={!isEditing && cover && (
-        <img
-          src={imageSrc(cover)}
-          alt=""
-          className="w-full max-h-48 object-cover rounded-lg border border-edge"
-        />
       )}
       title={isEditing ? title : entry.title}
       onTitleChange={(nextTitle) => { setTitle(nextTitle); triggerAutoSave(); }}

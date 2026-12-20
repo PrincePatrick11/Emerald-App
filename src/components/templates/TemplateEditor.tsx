@@ -80,7 +80,6 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
           <MediaPropertyRow
             rowIcon={<Smile size={14} />}
             label={t('properties.icon')}
-            kind="icon"
             value={draft.icon}
             onChange={(icon) => void setIcon(icon)}
             fallback={DEFAULT_TEMPLATE_ICON}

@@ -55,9 +55,8 @@ function viewOf(use: ImageUse): ActiveView {
  * Changes wait for "Save"; Cancel, the X and Escape ask before they let go of
  * unsaved ones (`useDiscardGuard`), and so does following a place of use.
  * Deleting puts the picture in the trash with Undo; where it is still shown
- * in texts, image fields or task descriptions, or is an entry's cover, it
- * asks first, naming how many places keep it and show "Image no longer
- * available" and how many covers it is taken off (`deletePicture`). Opened
+ * in texts, image fields or task descriptions, it asks first, naming how
+ * many places keep it and show "Image no longer available" (`deletePicture`). Opened
  * with `confirmDelete`, it starts at that question (the right-click menu).
  */
 export default function ImageEditModal({ file, image, confirmDelete = false, onClose }: {
@@ -78,7 +77,7 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   const [pendingTag, setPendingTag] = useState('');
   const [note, setNote] = useState(start.note);
   const [confirmingDelete, setConfirmingDelete] = useState(confirmDelete);
-  const [touched, setTouched] = useState({ hints: 0, covers: 0 });
+  const [touched, setTouched] = useState(0);
 
   const dirty = name !== start.name || note !== start.note || !!pendingTag.trim()
     || tags.length !== start.tags.length || tags.some((id, i) => id !== start.tags[i]);
@@ -87,7 +86,7 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   // Where it is used now, not as of the view's last scan; asked straight away, what deleting does there.
   useEffect(() => {
     void useImageStore.getState().refreshUses();
-    if (confirmDelete) void placesShowing(file).then(({ hints, covers }) => setTouched({ hints: hints.length, covers: covers.length }));
+    if (confirmDelete) void placesShowing(file).then((hints) => setTouched(hints.length));
   }, [confirmDelete, file]);
 
   const save = async () => {
@@ -103,9 +102,9 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
 
   // The places are read at the click, not taken from a scan that may be old.
   const askOrDelete = async () => {
-    const { hints, covers } = await placesShowing(file);
-    if (!hints.length && !covers.length) { await deleteNow(); return; }
-    setTouched({ hints: hints.length, covers: covers.length });
+    const hints = await placesShowing(file);
+    if (!hints.length) { await deleteNow(); return; }
+    setTouched(hints.length);
     setConfirmingDelete(true);
   };
 
@@ -122,10 +121,7 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
       footer={confirmingDelete ? (
         <>
           <p className="mr-auto text-xs text-soft">
-            {[
-              touched.hints > 0 ? t('images.leavesHint', { count: touched.hints }) : '',
-              touched.covers > 0 ? t('images.coversTaken', { count: touched.covers }) : '',
-            ].filter(Boolean).join(' ')}
+            {touched > 0 ? t('images.leavesHint', { count: touched }) : ''}
           </p>
           <Button tone="neutral" onClick={() => setConfirmingDelete(false)}>{t('common.cancel')}</Button>
           <Button tone="danger" onClick={deleteNow}>{t('common.delete')}</Button>

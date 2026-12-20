@@ -69,8 +69,8 @@ export const moonBlockType: BlockTypeDef = {
       const phase = moonPhaseIn(block, ctx);
       return phase ? MOON_PHASE_SYMBOLS[phase] : null;
     },
-    // The user's own icon wins; `cover` is moot, the block suggests none.
-    overridable: { icon: true, cover: true },
+    // The user's own icon wins.
+    overridable: { icon: true },
   },
   values: {
     offers: [PHASE_OFFER],

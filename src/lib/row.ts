@@ -96,7 +96,6 @@ export const fromRow = {
       deleted_at: nullableStr(r.deleted_at),
       entry_number: nullableNum(r.entry_number) ?? undefined,
       icon: r.icon == null ? undefined : String(r.icon),
-      cover_image: r.cover_image == null ? undefined : String(r.cover_image),
     };
   },
 

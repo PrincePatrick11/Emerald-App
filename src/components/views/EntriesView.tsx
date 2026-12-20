@@ -58,7 +58,7 @@ export default function EntriesView() {
   const count = selectedEntries.length;
 
   // The entry's own rows, as in a view; they open in the start view.
-  const rows = useEntryRows({ dateField: 'updated' });
+  const rows = useEntryRows({ dateField: 'created' });
   const { render, menu: rowMenu } = useEntryItems(rows, entries);
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
   const isUncategorized = (e: Entry) => !lookupCategory(catById, e.category_id);
@@ -148,7 +148,9 @@ export default function EntriesView() {
         items={entries}
         itemKey={(e) => e.id}
         itemTitle={rows.title}
-        itemDate={(e) => e.updated_at}
+        // The entry's date, as in the views.
+        itemDate={(e) => e.created_at}
+        dateField="created"
         matchesSearch={(e, query) => visibleTags(entryTagIds(e), tagMap).some((tag) => tag.name.toLowerCase().includes(query))}
         filter={[
           {
