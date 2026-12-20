@@ -23,6 +23,7 @@ interface UseOutsideClickOptions {
   /**
    * A selector for what counts as inside wherever it is: popups that a control
    * inside the popover opens into `body` of their own (a `Dropdown` with `portal`).
+   * While such a popup is open outside `refs`, Escape is left to it.
    */
   inside?: string;
 }
@@ -58,6 +59,11 @@ export function useOutsideClick(
     const escCapture = escape === 'capture';
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // While a popup counted as inside (`inside`) is open, Escape is that
+      // popup's own: e.g. it closes a date field's calendar, not the popover holding it.
+      const { refs, inside } = stateRef.current;
+      if (inside && [...document.querySelectorAll(inside)]
+        .some((el) => !refs.some((r) => r.current?.contains(el)))) return;
       if (escCapture) e.stopPropagation();
       stateRef.current.onDismiss();
     };

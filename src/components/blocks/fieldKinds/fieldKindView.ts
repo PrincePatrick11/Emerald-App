@@ -41,6 +41,8 @@ export interface FieldKindView<E extends ElementDef = ElementDef> {
   Input: ComponentType<FieldInputProps<E>>;
   /** What read mode shows. */
   Read: ComponentType<FieldReadProps<E>>;
+  /** Reading, its value needs the whole width (a list of items, a picture): a line of its own, the name above it. */
+  wide?: boolean;
   /** Settings of its own, in the builder and in the block's sidebar, before "hide when empty". */
   Settings?: ComponentType<FieldSettingsProps<E>>;
   /** Settings only the builder offers (a link's category filter: not editable inside an entry), after "hide when empty". */

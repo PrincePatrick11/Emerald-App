@@ -4,8 +4,9 @@ import { canUse, elementUses, FIELD_USE_SETTINGS, FIELD_USES, type ElementDef, t
 
 /**
  * A field's three settings of how it shows outside its block — info line,
- * properties panel, filter and sort (`FieldUse`) — as three small icon
- * switches in a shared frame (`IconSwitchGroup`), each with its tooltip. The
+ * properties panel, filter and sort (`FieldUse`) — as three small switches
+ * in a shared frame (`IconSwitchGroup`), each a short word ("List",
+ * "Properties", "Filter") like the choices beside it, with its tooltip. The
  * same in the builder and in the block's sidebar. A use the field's kind
  * cannot have stays in its place, greyed out, so the rows line up.
  *
@@ -19,12 +20,12 @@ export default function FieldUseToggles({ element, onChange }: { element: Elemen
     <IconSwitchGroup
       label={t('blocks.fields.uses.label')}
       switches={FIELD_USES.map((use) => {
-        const { icon, labelKey, hintKey } = FIELD_USE_SETTINGS[use];
+        const { shortKey, hintKey } = FIELD_USE_SETTINGS[use];
         const available = canUse(element.kind, use);
         return {
           key: use,
-          icon,
-          title: `${t(labelKey)} — ${t(available ? hintKey : 'blocks.fields.uses.unavailable')}`,
+          text: t(shortKey),
+          title: `${t(shortKey)} — ${t(available ? hintKey : 'blocks.fields.uses.unavailable')}`,
           on: uses[use],
           disabled: !available,
         };

@@ -23,6 +23,16 @@ export function ToggleSwitch({ value, onChange, disabled = false }: { value: boo
 
 export const toggleFieldView: FieldKindView = {
   Input: ({ stored, onChange }) => <ToggleSwitch value={stored === true} onChange={onChange} />,
-  // Switchable while reading, unless the block or the entry says otherwise.
-  Read: ({ stored, onChange }) => <ToggleSwitch value={stored === true} onChange={(v) => onChange?.(v)} disabled={!onChange} />,
+  // Reading, the value as a word like every other value — still switchable by a click, unless the block or the entry says otherwise.
+  Read: function ToggleRead({ stored, onChange }) {
+    const { t } = useTranslation();
+    const value = stored === true;
+    const word = value ? t('blocks.fields.yes') : t('blocks.fields.no');
+    if (!onChange) return <span>{word}</span>;
+    return (
+      <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)} className="block-toggle-word">
+        {word}
+      </button>
+    );
+  },
 };

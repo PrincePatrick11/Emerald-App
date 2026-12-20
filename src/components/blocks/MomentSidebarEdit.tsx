@@ -1,5 +1,4 @@
-import { momentSource } from '../../lib/blocks/moment';
-import BlockMomentRow from './BlockMomentRow';
+import { BlockMomentEdit } from './BlockMomentRow';
 import type { BlockSidebarEditProps } from './blockSidebarViews';
 
 /**
@@ -9,10 +8,5 @@ import type { BlockSidebarEditProps } from './blockSidebarViews';
  * follows its entry's creation.
  */
 export default function MomentSidebarEdit({ block, update }: BlockSidebarEditProps) {
-  if (momentSource(block) !== 'custom') return null;
-  return (
-    <div className="block-fields block-fields--edit">
-      <BlockMomentRow block={block} isEditing onBlockChange={update} />
-    </div>
-  );
+  return <BlockMomentEdit block={block} isEditing onBlockChange={update} />;
 }

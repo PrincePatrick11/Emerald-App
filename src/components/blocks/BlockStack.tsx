@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { CopyPlus, Eye, EyeOff, Pencil, Plus, Puzzle } from 'lucide-react';
+import { CopyPlus, Plus, Puzzle } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import {
   appendEntryLink, editorHas, findEntryLinkPos, removeEntryLink, revealEntryLink, TextEditorHostContext, useTextEditorHost,
@@ -30,7 +30,9 @@ import { findEntry, useEntryStore } from '../../store/entryStore';
 import { createFromPreset } from '../../lib/blocks/presets';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import { blockDisplayOf, blockDisplaySettingsOf } from '../../lib/blocks/display';
-import { blockIcon, blockTitleAttrValue, blockTypeLabel, customBlockTitle, hiddenAttrValue, isBlockHidden, withBlockAttr } from '../../lib/blocks/blockAttrs';
+import {
+  blockIcon, blockLabel, blockTitleAttrValue, blockTypeLabel, customBlockTitle, hiddenAttrValue, isBlockHidden, withBlockAttr,
+} from '../../lib/blocks/blockAttrs';
 import { BLOCK_ATTR, type BlockAttrName, type BlockInstance } from '../../lib/blocks/types';
 import { useBlockSessionStore, type BlockStackApi } from '../../store/blockSessionStore';
 import { useTemplateNoticeStore } from '../../store/templateStore';
@@ -44,7 +46,7 @@ import { BLOCK_VIEWS } from './blockViews';
 import { BlockStackContext, type BlockActionHandler, type BlockStackContextValue } from './blockStackContext';
 import { addBlockActions, commonBlockActions, typeBlockActions } from './blockActions';
 import BlockFrame from './BlockFrame';
-import BlockToolbar from './BlockToolbar';
+import BlockSettingsField from './BlockSettingsField';
 import { BLOCK_SIDEBAR_VIEWS } from './blockSidebarViews';
 import { blockPlacement } from '../../lib/blocks/placement';
 import UnreadableBlock from './UnreadableBlock';
@@ -145,16 +147,22 @@ export default function BlockStack({
     // In read mode the content may have changed from outside (useExternalContentReset).
   }, [isEditing]);
 
-  /** The block whose title is being set in place (its menu's "Title …"). */
+  /** The block whose title is being set in place (a double click on its name). */
   const [renamingId, setRenamingId] = useState<string | null>(null);
 
-  // A selection and a title being set belong to one edit: the next one starts without.
+  /** While editing: the block being worked on — pressed or focused last —, on its surface with its whole header (`BlockFrame`). */
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  // A selection, a title being set and the block worked on belong to one edit: the next one starts without.
   useEffect(() => {
     if (isEditing) return;
     setRenamingId(null);
+    setActiveId(null);
     const { selection, select } = useBlockSessionStore.getState();
     if (selection?.sessionId === sessionId) select(null);
   }, [isEditing, sessionId]);
+
+  useActiveBlockRelease(isEditing && activeId !== null, stackRef, () => setActiveId(null));
 
   const resetEpoch = useExternalContentReset(initialContent, isEditing, blocksRef, setBlocks, onChangeRef);
 
@@ -278,7 +286,7 @@ export default function BlockStack({
 
   /* ---------------- Structural changes ---------------- */
 
-  const [menu, setMenu] = useState<{ x: number; y: number; actions: ContextMenuAction[] } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; actions: ContextMenuAction[]; focusFirst?: boolean } | null>(null);
 
   /**
    * A block that arose by a gesture (add, duplicate) is selected in the
@@ -288,6 +296,7 @@ export default function BlockStack({
   const pendingRevealRef = useRef<string | null>(null);
   const selectNew = (id: string) => {
     useBlockSessionStore.getState().select({ sessionId, blockId: id, revealInSidebar: true });
+    setActiveId(id);
     pendingRevealRef.current = id;
   };
   useEffect(() => {
@@ -470,51 +479,58 @@ export default function BlockStack({
 
   /* ---------------- Menus and presentation ---------------- */
 
-  const openAddMenu = (e: MouseEvent, index: number) => setMenu({
-    x: e.clientX,
-    y: e.clientY,
-    actions: addBlockActions(t, (presetId) => insertAt(index, presetId), definitions),
-  });
-
-  const openBlockMenu = (e: MouseEvent, block: BlockInstance, meta: BlockTypeDef | undefined) => {
-    const hidden = isBlockHidden(block);
+  /** "Add block" for a block at `index`: at the pointer, or — opened by Enter or Space (`detail` 0) — below the button, its first entry focused. */
+  const openAddMenu = (e: MouseEvent<HTMLElement>, index: number) => {
+    const keyboard = e.detail === 0;
+    const box = e.currentTarget.getBoundingClientRect();
     setMenu({
-      x: e.clientX,
-      y: e.clientY,
+      x: keyboard ? box.left : e.clientX,
+      y: keyboard ? box.bottom : e.clientY,
+      focusFirst: keyboard,
+      actions: addBlockActions(t, (presetId) => insertAt(index, presetId), definitions),
+    });
+  };
+
+  /** A block's menu (a right click on it): its type's actions, Duplicate and Remove. */
+  const openBlockMenu = (at: { x: number; y: number }, keyboard: boolean, block: BlockInstance, meta: BlockTypeDef | undefined) => {
+    setMenu({
+      x: at.x,
+      y: at.y,
+      focusFirst: keyboard,
       actions: [
-        { label: t('blocks.editTitle'), icon: <Pencil size={12} />, onClick: () => setRenamingId(block.id) },
-        {
-          label: hidden ? t('blocks.show') : t('blocks.hide'),
-          icon: hidden ? <Eye size={12} /> : <EyeOff size={12} />,
-          onClick: () => setAttr(block.id, BLOCK_ATTR.hidden, hiddenAttrValue(!hidden)),
-        },
         ...typeBlockActions(t, block, (actionId) => runAction(block.id, actionId)),
         ...commonBlockActions(t, meta, {
           duplicate: () => duplicate(block.id),
           remove: () => remove(block.id),
         }),
-      ],
+      // A line between the sections and before Remove, none above the first entry.
+      ].map((action, i, all) => ({ ...action, separator: i > 0 && (action.separator || i === all.length - 1) })),
     });
   };
 
   /**
-   * The floating bar of a block while editing (`BlockFrame` unfolds it from its
-   * "⋯" button): its display choices and its type's settings, both written into
-   * the live block (`setSetting`).
+   * A block's settings field (its header's "Settings"): its type's settings,
+   * what the type brings to the properties' block list, its display choices —
+   * all written into the live block — and "Remove block".
    */
-  const renderToolbar = (block: BlockInstance, meta: BlockTypeDef | undefined) => {
+  const renderSettings = (block: BlockInstance, meta: BlockTypeDef | undefined) => (close: () => void) => {
     const displayDefs = blockDisplaySettingsOf(block, meta);
     const settingDefs = blockSettingsOf(block);
+    const Edit = meta ? BLOCK_SIDEBAR_VIEWS.get(meta.id)?.Edit : undefined;
     return (
-      <BlockToolbar
-        icon={blockIcon(block) ?? Puzzle}
-        name={blockTypeLabel(t, block)}
-        hidden={isBlockHidden(block)}
-        displayDefs={displayDefs}
+      <BlockSettingsField
         settingDefs={settingDefs}
+        displayDefs={displayDefs}
         values={readBlockSettings(block, [...displayDefs, ...settingDefs])}
         onChange={(def, value) => setSetting(block.id, def, value)}
-        onOpenMenu={(e) => openBlockMenu(e, block, meta)}
+        extra={Edit && (
+          <Edit
+            block={block}
+            setAttr={(name, value) => setAttr(block.id, name, value)}
+            update={(next) => updateBlock(block.id, next)}
+          />
+        )}
+        onRemove={() => { close(); remove(block.id); }}
       />
     );
   };
@@ -554,21 +570,11 @@ export default function BlockStack({
   // What the text shows: every block while editing; while reading, not the ones kept out of the text.
   const shown = isEditing ? blocks : blocks.filter((b) => !isOutOfText(b));
 
-  /** A block kept out of the text, while editing: a quiet note where it shows, and the type's own editing view from the properties (an own moment). */
-  const renderOutOfText = (block: BlockInstance, meta: ReturnType<typeof resolveBlockType>) => {
-    const Edit = meta ? BLOCK_SIDEBAR_VIEWS.get(meta.id)?.Edit : undefined;
-    return (
-      <>
-        <p className="block-field-hint">{t(blockPlacement(block).inProperties ? 'blocks.placement.onlyProperties' : 'blocks.placement.nowhere')}</p>
-        {Edit && (
-          <Edit
-            block={block}
-            setAttr={(name, value) => setAttr(block.id, name, value)}
-            update={(next) => updateBlock(block.id, next)}
-          />
-        )}
-      </>
-    );
+  /** Why a block stands as a slim line while editing — hidden, or kept out of the text —, or `null`. */
+  const slimReason = (block: BlockInstance): string | null => {
+    if (isBlockHidden(block)) return t('blocks.slim.hidden');
+    if (isOutOfText(block)) return t(blockPlacement(block).inProperties ? 'blocks.slim.onlyProperties' : 'blocks.slim.nowhere');
+    return null;
   };
 
   const stackClass = [
@@ -606,30 +612,42 @@ export default function BlockStack({
       >
         {shown.map((block, index) => {
           const meta = resolveBlockType(block);
-          // Kept out of the text: only reaches here while editing, as a quiet line.
-          const outOfText = isOutOfText(block);
           return (
-            <StackItem key={`${block.id}:${resetEpoch}`} id={block.id}>
+            <StackItem
+              key={`${block.id}:${resetEpoch}`}
+              id={block.id}
+              // The gap below every block but the last: the pointer in it brings up the insertion line.
+              insertGap={isEditing && index < shown.length - 1
+                ? <InsertGap onInsert={(e) => openAddMenu(e, index + 1)} />
+                : null}
+            >
               {(startDrag) => (
-                <>
-                  <BlockFrame
-                    isEditing={isEditing}
-                    title={customBlockTitle(block)}
-                    renaming={renamingId === block.id}
-                    onRenamed={(title) => {
-                      setRenamingId(null);
-                      if (title !== undefined) setAttr(block.id, BLOCK_ATTR.title, blockTitleAttrValue(title));
-                    }}
-                    typeLabel={blockTypeLabel(t, block)}
-                    hidden={isBlockHidden(block) || (!isEditing && isEmptyInRead(block.id))}
-                    display={blockDisplayOf(block, meta)}
-                    onAdd={(e) => openAddMenu(e, index + 1)}
-                    onGripPointerDown={startDrag}
-                    toolbar={isEditing ? renderToolbar(block, meta) : null}
-                  >
-                    {outOfText ? renderOutOfText(block, meta) : renderBody(block, meta)}
-                  </BlockFrame>
-                </>
+                <BlockFrame
+                  isEditing={isEditing}
+                  title={customBlockTitle(block)}
+                  name={blockLabel(t, block)}
+                  icon={blockIcon(block) ?? Puzzle}
+                  typeLabel={blockTypeLabel(t, block)}
+                  isText={blockTextEditors(block).includes('')}
+                  active={activeId === block.id}
+                  onActivate={() => setActiveId(block.id)}
+                  slimReason={isEditing ? slimReason(block) : null}
+                  hidden={isBlockHidden(block) || (!isEditing && isEmptyInRead(block.id))}
+                  display={blockDisplayOf(block, meta)}
+                  renaming={renamingId === block.id}
+                  onStartRename={() => setRenamingId(block.id)}
+                  onRenamed={(title) => {
+                    setRenamingId(null);
+                    if (title !== undefined) setAttr(block.id, BLOCK_ATTR.title, blockTitleAttrValue(title));
+                  }}
+                  onToggleHidden={() => setAttr(block.id, BLOCK_ATTR.hidden, hiddenAttrValue(!isBlockHidden(block)))}
+                  onDragStart={startDrag}
+                  onOpenMenu={(at, keyboard) => openBlockMenu(at, keyboard, block, meta)}
+                  settings={renderSettings(block, meta)}
+                >
+                  {/* Kept out of the text: only reaches here while editing, as a slim line; its settings are in its field. */}
+                  {isOutOfText(block) ? null : renderBody(block, meta)}
+                </BlockFrame>
               )}
             </StackItem>
           );
@@ -652,7 +670,7 @@ export default function BlockStack({
         </div>
       )}
 
-      {menu && <ContextMenu x={menu.x} y={menu.y} actions={menu.actions} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} actions={menu.actions} focusFirst={menu.focusFirst} onClose={() => setMenu(null)} />}
       {textHost.overlays}
     </TextEditorHostContext.Provider>
     </BlockStackContext.Provider>
@@ -730,9 +748,14 @@ function useExternalContentReset(
   return epoch;
 }
 
-/** A list slot in the stack. Dragging happens only at the handle; otherwise no text
- *  could be selected in the text block any more. */
-function StackItem({ id, children }: { id: string; children: (startDrag: (e: PointerEvent) => void) => ReactNode }) {
+/** A list slot in the stack. Dragging starts only from the block's header or slim line (`BlockFrame`);
+ *  otherwise no text could be selected in the text block any more. */
+function StackItem({ id, insertGap, children }: {
+  id: string;
+  /** What lies in the gap below the block (`InsertGap`), taking no room. */
+  insertGap: ReactNode;
+  children: (startDrag: (e: PointerEvent) => void) => ReactNode;
+}) {
   const controls = useDragControls();
   // Only for the look: a dragged block gets an opaque surface (index.css),
   // until it has sprung back into its slot after release. The ref keeps the
@@ -754,6 +777,60 @@ function StackItem({ id, children }: { id: string; children: (startDrag: (e: Poi
       data-block-item={id}
     >
       {children((e) => controls.start(e))}
+      {insertGap}
     </Reorder.Item>
   );
+}
+
+/**
+ * The gap between two blocks while editing: with the pointer in it (or the
+ * focus on its button) a line appears across, "+ Block" in its middle, which
+ * opens "Add block" for a block right there. Lies over the gap and takes no room.
+ */
+function InsertGap({ onInsert }: { onInsert: (e: MouseEvent<HTMLElement>) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="block-insert-gap">
+      <span className="block-insert-gap-line" aria-hidden="true" />
+      <button type="button" className="block-insert-gap-pill" onClick={onInsert} aria-label={t('blocks.insertHere')}>
+        <Plus size={12} />
+        <span>{t('blocks.insertPill')}</span>
+      </button>
+      <span className="block-insert-gap-line" aria-hidden="true" />
+    </div>
+  );
+}
+
+/**
+ * Lets go of the block being worked on (`release`) while `active`: on a press
+ * on the page around the stack that hits no block and not the text toolbar
+ * (what is portalled out — menus, the settings field — is not on the page),
+ * and on an Escape nothing else took, outside running text and fields.
+ */
+function useActiveBlockRelease(active: boolean, stackRef: MutableRefObject<HTMLDivElement | null>, release: () => void) {
+  const releaseRef = useRef(release);
+  releaseRef.current = release;
+  useEffect(() => {
+    const stack = stackRef.current;
+    if (!active || !stack) return;
+    let page: HTMLElement | null = stack.parentElement;
+    while (page && !/(auto|scroll)/.test(getComputedStyle(page).overflowY)) page = page.parentElement;
+    const onPointerDown = (e: globalThis.PointerEvent) => {
+      const target = e.target as Element;
+      if (!page?.contains(target) || target.closest('[data-block-item], .block-stack-toolbar')) return;
+      releaseRef.current();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const focus = document.activeElement;
+      if (focus?.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="dialog"]')) return;
+      releaseRef.current();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [active, stackRef]);
 }

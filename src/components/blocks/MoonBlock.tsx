@@ -5,14 +5,14 @@ import { momentSource } from '../../lib/blocks/moment';
 import { moonBlockLabelKey, moonPhaseIn, moonPhaseValue, MOON_VIEWS } from '../../lib/blocks/moon';
 import { MOON_PHASE_SYMBOLS } from '../../lib/moonPhase';
 import BlockFieldRow from './BlockFieldRow';
-import BlockMomentRow, { BlockMomentAround } from './BlockMomentRow';
+import { BlockMomentAround, BlockMomentFields } from './BlockMomentRow';
 import type { BlockViewProps } from './blockViews';
 
 /**
  * The moon phase block (`core.moon`): the phase of the entry's day, or of the
  * block's own moment (`BlockMomentRow`). Two read views (`MOON_VIEWS`), shown
- * while editing too, since there is nothing to edit but the moment: short, a
- * labelled row like a single field; large, the phase's symbol big with its
+ * while editing too, since there is nothing to edit but the moment: short, its
+ * name over the phase like a single field; large, the phase's symbol big with its
  * name as a caption below. Without a moment (a template following its entry,
  * an own moment not filled in) it says what it will show, as a row.
  */
@@ -32,14 +32,14 @@ export default function MoonBlock({ block, isEditing, onBlockChange, context }: 
     );
   }
 
+  const value = phase ? moonPhaseValue(phase) : null;
   return (
-    <div className={isEditing ? 'block-fields block-fields--edit' : 'block-fields'}>
-      <BlockMomentRow block={block} isEditing={isEditing} onBlockChange={onBlockChange} />
-      <BlockFieldRow label={t(moonBlockLabelKey)}>
-        {phase
-          ? phraseText(moonPhaseValue(phase), t)
+    <BlockMomentFields block={block} isEditing={isEditing} onBlockChange={onBlockChange}>
+      <BlockFieldRow label={t(moonBlockLabelKey)} symbol={value?.symbol}>
+        {value
+          ? phraseText({ ...value, symbol: undefined }, t)
           : <span className="block-field-hint">{t(missing)}</span>}
       </BlockFieldRow>
-    </div>
+    </BlockMomentFields>
   );
 }

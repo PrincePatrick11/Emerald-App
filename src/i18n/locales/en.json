@@ -146,15 +146,17 @@
   },
   "blocks": {
     "add": "Add building block",
+    "insertHere": "Insert building block here",
+    "insertPill": "Building block",
     "actions": "Building block actions",
     "settings": "Building block settings",
-    "moreSettings": "More settings",
+    "settingsButton": "Settings",
+    "renameHint": "Double-click to rename",
     "dragToMove": "Drag to move",
     "sidebarTitle": "Building blocks",
     "actionsTitle": "Actions",
     "hide": "Hide",
     "show": "Show",
-    "hiddenHint": "Hidden — not shown in read mode",
     "editTitle": "Title …",
     "titlePlaceholder": "Title",
     "display": {
@@ -190,14 +192,15 @@
       },
       "sigil": {
         "label": "Sigil",
-        "description": "Calculator, drawing and charge of one sigil — switch each part on or off in the building block's bar. Once loaded it hides calculator and drawing and locks the entry or only this sigil.",
-        "noParts": "All parts are switched off — switch them on in the building block's bar.",
+        "description": "Calculator, drawing and charge of one sigil — switch each part on or off in the building block's settings. Once loaded it hides calculator and drawing and locks the entry or only this sigil.",
+        "noParts": "All parts are switched off — switch them on in the building block's settings.",
         "locksEntry": "A loaded sigil locks this entry — unload it first",
         "parts": {
           "calc": "Calculator",
           "drawing": "Drawing",
           "charge": "Charge"
         },
+        "partsHeading": "Parts",
         "intention": "Intention",
         "intentionPlaceholder": "Write the sentence or intention you want to reduce into a sigil…",
         "reduce": "Reduce sigil",
@@ -212,17 +215,22 @@
         "saveFailed": "Couldn't save the drawing",
         "loadFailed": "Couldn't load the drawing — close and reopen the entry to try again",
         "targetDate": "Target date",
-        "noTargetDate": "No target date",
+        "noTargetDate": "none yet",
+        "noTechniqueShort": "none yet",
         "technique": "Charging technique",
         "lockScope": "While loaded, lock",
         "lockEntry": "the whole entry",
         "lockSigil": "only this sigil",
         "load": "Load sigil",
         "unload": "Unload sigil",
-        "timerLabel": "Timer:",
+        "timerLabel": "Timer",
         "timerSeconds": "Seconds",
         "loaded": "Loaded",
         "notLoaded": "Not loaded yet",
+        "notLoadedShort": "not yet",
+        "letters": "Letters",
+        "noLettersShort": "none yet",
+        "noDrawingShort": "none yet",
         "hidden": "Hidden while the sigil is loaded",
         "hiddenUntilUnloaded": "hidden until unloaded",
         "revealedSince": "revealed since {{date}}",
@@ -258,15 +266,15 @@
       },
       "astro": {
         "label": "Astrology",
-        "description": "Where the sun, the moon and the planets stand at a moment — sign and degree, ℞ for retrograde — and the planet of the weekday. Choose each line and the moment in the building block's bar.",
+        "description": "Where the sun, the moon and the planets stand at a moment — sign and degree, ℞ for retrograde — and the planet of the weekday. Choose each line and the moment in the building block's settings.",
         "outsideEntry": "Shows where the celestial bodies stand at the moment the entry was created.",
-        "nothingOn": "All values are switched off — switch them on in the building block's bar.",
+        "nothingOn": "All values are switched off — switch them on in the building block's settings.",
         "weekday": "Day planet",
+        "showWeekday": "Show day planet",
+        "planets": "Planets",
         "position": "{{degree}}° {{sign}}",
         "positionRetrograde": "{{degree}}° {{sign}} ℞",
-        "weekdayValue": "{{weekday}} · {{planet}}",
-        "viewList": "List",
-        "viewBand": "Band"
+        "weekdayValue": "{{planet}} · {{weekday}}"
       },
       "bindrune": {
         "label": "Bindrune",
@@ -314,11 +322,11 @@
       "readOnlyHint": "No ticking or toggling in read mode either",
       "uses": {
         "label": "Show outside the building block",
-        "info": "Info line",
+        "infoShort": "List",
         "infoHint": "Show the value in lists and views next to the date",
-        "panel": "Sidebar",
+        "panelShort": "Properties",
         "panelHint": "Show “Field: value” in the entry’s properties",
-        "values": "Filter and sort",
+        "valuesShort": "Filter",
         "valuesHint": "Offer the value to views for filtering and sorting",
         "unavailable": "not possible for this kind of field"
       }
@@ -338,8 +346,8 @@
       "prefillHint": "Every new copy starts with this value — existing entries keep theirs.",
       "copies": {
         "title": "Apply to existing copies?",
-        "question_one": "“Filter and sort” has changed. One copy of this building block in your entries and templates still has the old setting.",
-        "question_other": "“Filter and sort” has changed. {{count}} copies of this building block in your entries and templates still have the old setting.",
+        "question_one": "“Filter” has changed. One copy of this building block in your entries and templates still has the old setting.",
+        "question_other": "“Filter” has changed. {{count}} copies of this building block in your entries and templates still have the old setting.",
         "busy_one": "One more copy is being edited right now and stays as it is.",
         "busy_other": "{{count}} more copies are being edited right now and stay as they are.",
         "hint": "Unless you apply it, the copies stay as they are; only newly inserted building blocks get the new setting.",
@@ -376,12 +384,11 @@
       "missing": "No moment chosen yet."
     },
     "placement": {
+      "heading": "Show",
       "text": "In the text",
       "textHint": "Show the building block in the entry's text",
       "properties": "In the properties",
-      "propertiesHint": "Show the building block in the entry's properties",
-      "onlyProperties": "Shown only in the properties.",
-      "nowhere": "Not shown."
+      "propertiesHint": "Show the building block in the entry's properties"
     },
     "runes": {
       "elder": {
@@ -458,6 +465,11 @@
           "name": "Othala"
         }
       }
+    },
+    "slim": {
+      "hidden": "hidden",
+      "onlyProperties": "only in the properties",
+      "nowhere": "shown nowhere"
     }
   },
   "editor": {
@@ -2135,7 +2147,7 @@
       "includeCategories": "Categories",
       "includeTemplates": "Templates",
       "includeViews": "Views",
-      "includeBlocks": "Custom blocks",
+      "includeBlocks": "Custom building blocks",
       "includeTags": "Tags",
       "includeImages": "Images",
       "includeLexicon": "Lexicon",

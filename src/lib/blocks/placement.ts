@@ -9,7 +9,7 @@ import type { BlockInstance } from './types';
  * in the text (off at the start) and in its entry's properties (on at the
  * start). A type offers them when its row in the properties says all there
  * is (the moon phase). Not in the text, the block still stands there while
- * editing — a quiet line to move, delete and set it — and is left out while
+ * editing — a slim line to move, delete and set it — and is left out while
  * reading; not in the properties, it adds no rows there. Both off is allowed:
  * then it shows nowhere.
  *
@@ -24,6 +24,7 @@ export const IN_TEXT_SETTING: BlockSettingDef = {
   kind: 'toggle',
   icon: Type,
   initial: false,
+  groupLabelKey: 'blocks.placement.heading',
 };
 
 export const IN_PROPERTIES_SETTING: BlockSettingDef = {
@@ -33,6 +34,7 @@ export const IN_PROPERTIES_SETTING: BlockSettingDef = {
   kind: 'toggle',
   icon: PanelRight,
   initial: true,
+  groupLabelKey: 'blocks.placement.heading',
 };
 
 export const PLACEMENT_SETTINGS = [IN_TEXT_SETTING, IN_PROPERTIES_SETTING] as const;

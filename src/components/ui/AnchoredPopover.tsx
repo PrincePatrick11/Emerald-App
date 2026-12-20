@@ -25,6 +25,12 @@ export interface AnchoredPopoverProps {
    * inside it does not close the popover.
    */
   anchorRef?: RefObject<HTMLElement | null>;
+  /**
+   * A selector for what counts as inside wherever it is (`useOutsideClick`):
+   * a popover a control in this one opens into `body` of its own, such as a
+   * date field's calendar.
+   */
+  inside?: string;
 }
 
 /**
@@ -41,6 +47,7 @@ export default function AnchoredPopover({
   wrapperClassName = 'relative flex-shrink-0',
   className = '',
   anchorRef,
+  inside,
 }: AnchoredPopoverProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -54,7 +61,7 @@ export default function AnchoredPopover({
   // popoverRef as well: the popover hangs in the portal and is no longer a descendant
   // of the trigger. `escape: 'capture'` so that Escape closes only the popover
   // and not the surrounding modal (whose bubble handler would otherwise win).
-  useOutsideClick(open, close, { refs: anchorRef ? [ref, popoverRef, anchorRef] : [ref, popoverRef], escape: 'capture' });
+  useOutsideClick(open, close, { refs: anchorRef ? [ref, popoverRef, anchorRef] : [ref, popoverRef], escape: 'capture', inside });
 
   // Under the anchor (`anchorRef`, else the trigger), flipped above where its
   // measured height does not fit below and there is more room above, shifted

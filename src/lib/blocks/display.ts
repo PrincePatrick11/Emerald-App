@@ -17,9 +17,9 @@ import type { BlockInstance } from './types';
  * value equal to the type's start value is not stored, so a block left alone
  * carries nothing, and a value stored for something the type does not offer
  * (or no longer offers) is the type's start value. They are described as
- * choices (`BlockSettingDef`), so the floating bar draws them with the same
- * parts as the type's own settings, and a change goes the same way — into the
- * live block, rolled back by Cancel.
+ * choices (`BlockSettingDef`), so the block's settings field draws them with
+ * the same parts as the type's own settings, and a change goes the same way —
+ * into the live block, rolled back by Cancel.
  *
  * Not to be confused with `DisplayRules` (a fields block's "hide empty in
  * read mode" and "read only", stored in its config): those say what a block
@@ -57,7 +57,7 @@ export interface BlockDisplay {
 }
 
 /**
- * The display choices a type offers, as settings for the bar, in the order
+ * The display choices a type offers, as settings, in the order
  * alignment, size, read view. A size list or a view list with fewer than two
  * entries offers nothing to choose and is left out.
  */
@@ -87,22 +87,40 @@ export function displaySettingDefs(caps: BlockDisplayCaps | undefined): BlockSet
   return defs;
 }
 
-/** The display choices of a block's type as settings; none for an unreadable block or a type that offers none. */
-export function blockDisplaySettingsOf(block: BlockInstance, meta: BlockTypeDef | undefined = resolveBlockType(block)): BlockSettingDef[] {
-  return displaySettingDefs(meta?.display);
+/** Whether the block's chosen read view takes the column's width (`BlockReadView.fullWidth`), so alignment and size do not act in it. */
+function inFullWidthView(caps: BlockDisplayCaps | undefined, view: unknown): boolean {
+  return caps?.views?.options.find((option) => option.id === view)?.fullWidth === true;
 }
 
-/** How the block is shown, each choice its stored value if it fits what the type offers, else the type's start value. */
+/**
+ * The display choices of a block's type as settings, for its settings field;
+ * none for an unreadable block or a type that offers none. While the chosen
+ * read view takes the column's width, alignment and size are left out: they
+ * act only in the other views.
+ */
+export function blockDisplaySettingsOf(block: BlockInstance, meta: BlockTypeDef | undefined = resolveBlockType(block)): BlockSettingDef[] {
+  const defs = displaySettingDefs(meta?.display);
+  const view = readBlockSettings(block, defs)[DISPLAY_KEYS.view];
+  return inFullWidthView(meta?.display, view) ? defs.filter((def) => def.key === DISPLAY_KEYS.view) : defs;
+}
+
+/**
+ * How the block is shown, each choice its stored value if it fits what the
+ * type offers, else the type's start value. In a read view that takes the
+ * column's width no alignment, and the size "wide" (where the type offers
+ * sizes), so the shell still starts below floating figures like any figure.
+ */
 export function blockDisplayOf(block: BlockInstance, meta: BlockTypeDef | undefined = resolveBlockType(block)): BlockDisplay {
-  const defs = blockDisplaySettingsOf(block, meta);
+  const defs = displaySettingDefs(meta?.display);
   if (defs.length === 0) return {};
   const values = readBlockSettings(block, defs);
   const out: BlockDisplay = {};
   const align = values[DISPLAY_KEYS.align];
   const size = values[DISPLAY_KEYS.size];
   const view = values[DISPLAY_KEYS.view];
-  if (typeof align === 'string') out.align = align as BlockAlign;
-  if (typeof size === 'string') out.size = size as BlockSize;
+  const fullWidth = inFullWidthView(meta?.display, view);
+  if (!fullWidth && typeof align === 'string') out.align = align as BlockAlign;
+  if (typeof size === 'string') out.size = fullWidth ? 'wide' : size as BlockSize;
   if (typeof view === 'string') out.view = view;
   return out;
 }

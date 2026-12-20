@@ -26,7 +26,7 @@ import {
  * click passes through untouched. Single-line fields carry names and
  * titles, not spelling; they get our menu.
  */
-const EDITABLE_SELECTOR = 'input, textarea, [contenteditable=""], [contenteditable="true"]';
+export const EDITABLE_SELECTOR = 'input, textarea, [contenteditable=""], [contenteditable="true"]';
 
 /** Everything else (date, checkbox, colour, file) is not a text field, even if
  *  it is an <input>. The export filters have two date fields. */
@@ -45,6 +45,16 @@ interface EditMenuState {
 function isTextField(el: HTMLElement): boolean {
   if (el instanceof HTMLInputElement) return TEXT_INPUT_TYPES.has(el.type);
   return true;
+}
+
+/**
+ * Whether a right click on `target` is this menu's (a text field) or the
+ * editor's native one (running text) — a spot nobody else should open a menu
+ * on. A checkbox or date field in a region with a menu of its own is not.
+ */
+export function editMenuOwns(target: EventTarget | null): boolean {
+  const editable = (target as Element | null)?.closest?.<HTMLElement>(EDITABLE_SELECTOR);
+  return !!editable && isTextField(editable);
 }
 
 function canWrite(el: HTMLElement): boolean {

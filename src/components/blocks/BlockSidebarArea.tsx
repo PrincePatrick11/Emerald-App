@@ -15,7 +15,7 @@ import { blockActionsOf, blockSettingsOf, isOutOfText, resolveBlockType, type Bl
 import { readBlockSettings } from '../../lib/blocks/toolkit';
 import { offersPlacement } from '../../lib/blocks/placement';
 import { useStripSection } from '../ui/PropertiesFrame';
-import { BlockSettingsRow } from './BlockToolbar';
+import BlockSettingsRow from './BlockSettingsRow';
 import {
   blockIcon, blockLabel, blockTitleAttrValue, blockTypeLabel, customBlockTitle, hiddenAttrValue, isBlockHidden,
 } from '../../lib/blocks/blockAttrs';

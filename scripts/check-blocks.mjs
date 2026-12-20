@@ -1774,9 +1774,11 @@ console.log('\n7c2. Display: alignment, size, read views (interface 16)\n');
   const keys = [
     ...allDisplay.flatMap((d) => [d.labelKey, ...d.options.map((o) => o.labelKey)]), 'blocks.display.view',
     ...builtIns.flatMap((d) => (d.display?.views?.options ?? []).map((v) => v.labelKey)),
+    // A type's own settings and the headings over its groups of switches in the settings field.
+    ...builtIns.flatMap((d) => (d.settings ?? []).flatMap((s) => [s.labelKey, s.groupLabelKey].filter(Boolean))),
   ];
   const missing = keys.filter((key) => !locales.every((locale) => typeof textOf(locale, key) === 'string'));
-  check('the display texts and every built-in read view\'s name are in all four locales', missing.length === 0, missing);
+  check('the display texts, every built-in read view\'s name and every built-in setting\'s label and group heading are in all four locales', missing.length === 0, missing);
 
   // The figures share one display offer (`figureDisplay`).
   const offer = (id) => builtIns.find((d) => d.id === id)?.display;
@@ -1790,22 +1792,30 @@ console.log('\n7c2. Display: alignment, size, read views (interface 16)\n');
   check('canvas, altar and paint show only their picture anyway: no read views',
     ['core.canvas', 'core.altar', 'core.paint'].every((id) => !offer(id)?.views));
   const startOf = (id) => `${offer(id)?.align?.initial}/${offer(id)?.size?.initial}`;
-  for (const id of ['core.canvas', 'core.altar']) check(`${id} starts centred and as wide as the text`, startOf(id) === 'center/wide', startOf(id));
-  for (const id of ['core.sigil', 'core.bindrune', 'core.paint']) check(`${id} starts large at the left`, startOf(id) === 'left/large', startOf(id));
-  // Astrology and the moon phase offer read views only: they stand in the text like fields, neither aligned nor sized.
-  const viewsOnly = { 'core.astro': ['list,band', 'list'], 'core.moon': ['short,large', 'short'] };
+  for (const id of ['core.canvas', 'core.altar', 'core.paint']) check(`${id} starts centred and as wide as the text`, startOf(id) === 'center/wide', startOf(id));
+  for (const id of ['core.sigil', 'core.bindrune']) check(`${id} starts large at the left`, startOf(id) === 'left/large', startOf(id));
+  // A figure read complete takes the column's width, its picture beside its values: alignment and size act on its picture alone.
+  for (const id of ['core.sigil', 'core.bindrune']) {
+    const meta = builtIns.find((d) => d.id === id);
+    const plain = { id: 'f1', type: id, html: '', attrs: {} };
+    const viewDef = displaySettingDefs(meta.display).find((d) => d.key === DISPLAY_KEYS.view);
+    const sized = { ...plain, attrs: { 'data-block-settings': JSON.stringify({ [DISPLAY_KEYS.size]: 'small', [DISPLAY_KEYS.align]: 'right' }) } };
+    const picture = withBlockSetting(sized, viewDef, 'picture');
+    check(`${id} complete: wide without alignment on the shell (so it clears like a figure), and only the view offered in its settings field`,
+      blockDisplayOf(sized, meta).align === undefined && blockDisplayOf(sized, meta).size === 'wide'
+        && blockDisplaySettingsOf(sized, meta).map((d) => d.key).join() === DISPLAY_KEYS.view, blockDisplayOf(sized, meta));
+    check(`${id} as its picture alone: alignment and size act and are offered`,
+      blockDisplayOf(picture, meta).align === 'right' && blockDisplayOf(picture, meta).size === 'small'
+        && blockDisplaySettingsOf(picture, meta).length === 3, blockDisplayOf(picture, meta));
+  }
+  // The moon phase offers read views only: it stands in the text like a field, neither aligned nor sized.
+  const viewsOnly = { 'core.moon': ['short,large', 'short'] };
   for (const [id, [views, initial]] of Object.entries(viewsOnly)) {
     const o = offer(id);
     check(`${id} offers the read views ${views}, starting with ${initial}, and no alignment or size`,
       o?.views?.options.map((v) => v.id).join() === views && o.views.initial === initial && !o.align && !o.size, o);
   }
-  const astro = builtIns.find((d) => d.id === 'core.astro');
-  const plainAstro = { id: 'a1', type: 'core.astro', html: '', attrs: {} };
-  const banded = withBlockSetting(plainAstro, blockDisplaySettingsOf(plainAstro, astro)[0], 'band');
-  check('the astrology band is stored with the block\'s settings and read back; the list is not stored',
-    blockDisplayOf(banded, astro).view === 'band'
-      && JSON.parse(banded.attrs['data-block-settings'])[DISPLAY_KEYS.view] === 'band'
-      && withBlockSetting(banded, blockDisplaySettingsOf(banded, astro)[0], 'list').attrs['data-block-settings'] === undefined);
+  check('astrology offers no display: its values stand in the text like fields, one read view', !offer('core.astro'));
   check('the text block and the fields block offer no display: they are text and rows already',
     !offer('core.text') && !offer('core.fields'));
   check('no other built-in type offers a display yet',
@@ -2203,7 +2213,7 @@ console.log('\n10. Astrology block (lib/astro.ts, lib/blocks/astro.ts, kinds/ast
   const settingOf = (key) => ASTRO_SETTINGS.find((d) => d.key === key);
   check('Uranus, Neptune and Pluto start switched off',
     ['uranus', 'neptune', 'pluto'].every((k) => settingOf(k)?.initial === false) && settingOf('weekday')?.initial === true);
-  check('each body\'s switch shows the body\'s symbol in the floating bar, the weekday its label',
+  check('each body\'s switch carries the body\'s symbol, the weekday its label',
     ASTRO_SETTINGS.filter((d) => d.kind === 'toggle' && d.key !== 'weekday').every((d) => typeof d.symbol === 'string' && d.symbol.length > 0)
       && settingOf('weekday')?.symbol === undefined && settingOf('sun')?.symbol === '☉' && settingOf('pluto')?.symbol === '♇');
   const sunRow = rows?.find((r) => r.key === 'sun');

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /**
  * The app's checkbox: block sidebar, the block builder of the blocks view,
  * template dialog and the backup in the settings. The label
@@ -5,10 +7,12 @@
  * in `.block-checkbox` (see index.css), from theme variables instead of as a
  * native checkbox.
  */
-export default function BlockCheckbox({ checked, onChange, label, hint, title, tone, disabled = false }: {
+export default function BlockCheckbox({ checked, onChange, label, lead, hint, title, tone, disabled = false }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
+  /** Quiet before the label, in a column of its own — a setting's symbol (☉). */
+  lead?: ReactNode;
   /** Shown visibly below the label. */
   hint?: string;
   /** Appears on hover, for checkboxes whose consequence the label does not capture. */
@@ -26,6 +30,7 @@ export default function BlockCheckbox({ checked, onChange, label, hint, title, t
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
+      {lead}
       <span>
         {label}
         {hint && <span className="block block-field-hint">{hint}</span>}

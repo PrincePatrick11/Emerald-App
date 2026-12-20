@@ -7,6 +7,7 @@ import {
 import { sigilTextKey } from '../../lib/blocks/sigil';
 import type { BlockInstance } from '../../lib/blocks/types';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
+import BlockFieldRow from './BlockFieldRow';
 
 /**
  * The sigil calculator as a building block: from the intention the letter
@@ -25,6 +26,7 @@ export default function SigilCalc({ value, isEditing, locked, onChange }: {
 }) {
   const calc = parseSigilCalc(value);
   if (isEditing && !locked) return <CalcEditor calc={calc} onChange={(next) => onChange(serializeSigilCalc(value, next))} />;
+  // Reading, the sigil shows the calculator's values among its own (`SigilCalcValues`).
   return <CalcReader calc={calc} locked={isEditing && locked} />;
 }
 
@@ -55,6 +57,30 @@ function LetterBank({ calc, onToggle }: { calc: SigilCalcData; onToggle?: (lette
   );
 }
 
+/**
+ * Reading: the calculator's values for the sigil's list of values — the
+ * intention, where one is written, in a line of its own, and the letters.
+ */
+export function SigilCalcValues({ value }: { value: BlockInstance }) {
+  const { t } = useTranslation();
+  const calc = parseSigilCalc(value);
+  return (
+    <>
+      {calc.intention.trim() && (
+        <BlockFieldRow label={t(sigilTextKey('intention'))} wide>
+          <span className="whitespace-pre-wrap">{calc.intention}</span>
+        </BlockFieldRow>
+      )}
+      <BlockFieldRow label={t(sigilTextKey('letters'))}>
+        {calc.letters.length > 0
+          ? <span className="block-sigil-letters">{calc.letters.join(' ')}</span>
+          : <span className="block-field-empty">{t(sigilTextKey('noLettersShort'))}</span>}
+      </BlockFieldRow>
+    </>
+  );
+}
+
+/** Editing a locked calculator (a loaded sigil): what it holds, as it is. */
 function CalcReader({ calc, locked }: { calc: SigilCalcData; locked: boolean }) {
   const { t } = useTranslation();
   return (

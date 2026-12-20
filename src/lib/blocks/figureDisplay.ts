@@ -11,7 +11,7 @@ import type { BlockAlign, BlockDisplayCaps, BlockReadView, BlockSize } from './b
 export const FIGURE_VIEWS = { full: 'full', picture: 'picture' } as const;
 
 const FIGURE_VIEW_OPTIONS: readonly BlockReadView[] = [
-  { id: FIGURE_VIEWS.full, labelKey: 'blocks.display.viewFull', icon: LayoutList },
+  { id: FIGURE_VIEWS.full, labelKey: 'blocks.display.viewFull', icon: LayoutList, fullWidth: true },
   { id: FIGURE_VIEWS.picture, labelKey: 'blocks.display.viewPicture', icon: Image },
 ];
 
@@ -21,7 +21,9 @@ const FIGURE_VIEW_OPTIONS: readonly BlockReadView[] = [
  * applied while reading, with the type's start values; with `pictureView`
  * also the read view "the picture alone" beside the whole block (for a
  * figure that shows more than its picture). The view itself decides what
- * "the picture alone" leaves out (`FIGURE_VIEWS`).
+ * "the picture alone" leaves out (`FIGURE_VIEWS`). The whole block takes the
+ * column's width, its picture beside its values; alignment and size act on
+ * the picture alone.
  */
 export function figureDisplay({ align, size, pictureView = false }: { align: BlockAlign; size: BlockSize; pictureView?: boolean }): BlockDisplayCaps {
   return {

@@ -408,17 +408,19 @@ export interface BlockCopyContext {
 
 /**
  * A setting of a block, described by its type and shown alike for every
- * block (the floating bar of the block while editing, `BlockToolbar`).
- * Stored per block (`data-block-settings`), read with
+ * block. Stored per block (`data-block-settings`), read with
  * its start value through `readBlockSettings`.
  *
- * A switch may carry a `symbol` (a character such as "☉"): the bar shows it
- * instead of the label, which becomes its tooltip and accessible name. Or an
- * `icon`: the bar shows it as an icon switch (`IconSwitchGroup`), its tooltip
- * the label and the `hintKey`.
+ * In a block's settings field (`BlockSettingsField`) a switch is a checkbox
+ * with its label, a `symbol` (a character such as "☉") before it; switches
+ * that follow each other under the same `groupLabelKey` stand together under
+ * that heading. In the properties' block list (`BlockSettingsRow`) a switch
+ * with a `symbol` shows only it, the label its tooltip and accessible name;
+ * one with an `icon` is an icon switch (`IconSwitchGroup`), its tooltip the
+ * label and the `hintKey`.
  */
 export type BlockSettingDef =
-  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string; icon?: LucideIcon; hintKey?: string }
+  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string; icon?: LucideIcon; hintKey?: string; groupLabelKey?: string }
   | { key: string; labelKey: string; kind: 'select'; options: readonly BlockSettingOption[]; initial: string };
 
 /** An option of a choice. With an `icon` the bar shows it instead of the label, which becomes its tooltip and accessible name. */
@@ -438,12 +440,18 @@ export type BlockAlign = 'left' | 'center' | 'right';
 /** How large a block is drawn: three steps within the text column, `wide` its whole width. */
 export type BlockSize = 'small' | 'medium' | 'large' | 'wide';
 
-/** A way the block can show itself while reading (astrology as a list or a band, a figure as its picture alone). */
+/** A way the block can show itself while reading (a figure complete or as its picture alone, the moon phase short or large). */
 export interface BlockReadView {
   /** Stable: stored with the block. */
   id: string;
   labelKey: string;
   icon?: LucideIcon;
+  /**
+   * In this view the block takes the column's width (a figure complete: its
+   * picture beside its values), whatever its alignment and size say: those act
+   * only in the other views and are offered only while one of them is chosen.
+   */
+  fullWidth?: true;
 }
 
 /** The prefix of the keys of fields — a custom block's (`field:<element ID>`) and those by name (`field:name:<kind>:<code>`); no type's own value offer may use it (`registerBlockType` refuses one). */
@@ -454,8 +462,8 @@ export const DISPLAY_KEY_PREFIX = 'display.';
 
 /**
  * What a type can do about how it is shown — the same offer for every type
- * that has it: the shell and its floating bar show the choices alike, and
- * store the choice with the block's settings (`blockDisplayOf` in `display.ts`).
+ * that has it: the settings field (`BlockSettingsField`) shows the choices, and
+ * stores the choice with the block's settings (`blockDisplayOf` in `display.ts`).
  * A part missing is not offered. A value not stored is the type's `initial`.
  */
 export interface BlockDisplayCaps {

@@ -21,8 +21,8 @@ import MomentSidebarEdit from './MomentSidebarEdit';
  * parts it offers, the moon phase — which shows only in the properties —
  * its own moment.
  *
- * Import rule: `BlockSidebarArea` and `BlockStack` (a block kept out of the
- * text shows its edit view there) import this file; it must not pull in
+ * Import rule: `BlockSidebarArea` and `BlockStack` (every block's settings
+ * field shows its edit view) import this file; it must not pull in
  * anything that loads TipTap, since the sidebar is loaded eagerly.
  */
 interface BlockSidebarReadProps {
