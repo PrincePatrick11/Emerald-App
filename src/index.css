@@ -885,6 +885,30 @@
     color: var(--editor-toolbar-active-text);
   }
 
+  /* A wider area's strip, folded by the window's arrow: its arrow back on top, a hairline before the sections. */
+  .properties-strip-divider {
+    width: 18px;
+    height: 1px;
+    margin: 2px 0;
+    background: var(--panel-border);
+  }
+
+  /* The arrow in the window's head that folds it to the strip. */
+  .properties-fold-btn {
+    @apply flex items-center justify-center w-6 h-6 rounded-md transition-colors;
+    color: var(--text-subtle);
+  }
+
+  .properties-fold-btn:hover {
+    background: var(--interactive-hover);
+    color: var(--text-primary);
+  }
+
+  .properties-fold-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
   .properties-strip-pop {
     position: absolute;
     z-index: 20;
@@ -926,6 +950,205 @@
 
   .entry-status-dot-warning {
     background: var(--warning-text);
+  }
+
+  /* An entry's head (`EntryHead`, Z46): the icon beside title and date line,
+     as tall as both together (the title's line, the gap, the 24px fields),
+     the tags below, then the tasks. It scrolls with the text. */
+  .entry-head {
+    --entry-head-icon: calc(1.5rem * 1.2 + 6px + 24px);
+    margin-bottom: 20px;
+  }
+
+  .entry-head-main {
+    @apply flex items-center min-w-0;
+    gap: 14px;
+  }
+
+  .entry-head-icon {
+    @apply flex items-center justify-center flex-shrink-0;
+    width: var(--entry-head-icon);
+    height: var(--entry-head-icon);
+  }
+
+  /* Reading, the icon stands free and may reach past title and date line. */
+  .entry-head-icon .entry-head-glyph {
+    width: 44px;
+    height: 44px;
+    font-size: 44px;
+  }
+
+  /* Editing, in a square of the fields' look that opens the icon menu. */
+  .entry-head-icon--edit {
+    border: 1px solid var(--field-border);
+    border-radius: 0.375rem;
+    background-color: var(--field-bg);
+    transition: border-color 150ms, background-color 150ms;
+  }
+
+  button.entry-head-icon--edit:hover,
+  button.entry-head-icon--edit[aria-expanded='true'] {
+    border-color: var(--field-border-hover);
+    background-color: var(--field-bg-hover);
+  }
+
+  button.entry-head-icon--edit:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  .entry-head-icon--edit .entry-head-glyph {
+    width: 36px;
+    height: 36px;
+    font-size: 36px;
+  }
+
+  .entry-head-icon-placeholder {
+    color: var(--text-subtle);
+    opacity: 0.7;
+  }
+
+  .entry-head-text {
+    @apply flex flex-col justify-center flex-1 min-w-0;
+    gap: 2px;
+  }
+
+  .entry-head--edit .entry-head-text {
+    gap: 6px;
+  }
+
+  .entry-head-title {
+    line-height: 1.2;
+  }
+
+  /* Reading: date · category as one quiet line under the title. */
+  .entry-head-sub {
+    @apply flex items-center min-w-0 text-[13px] whitespace-nowrap;
+    gap: 6px;
+    color: var(--text-muted);
+  }
+
+  /* Editing: the date and the category as value buttons of the line's height. */
+  .entry-head-sub--edit {
+    color: inherit;
+  }
+
+  .prop-value-btn.entry-head-field {
+    height: 24px;
+    max-width: 200px;
+  }
+
+  .entry-head-tags {
+    margin-top: 14px;
+  }
+
+  /* "+ Tag", "+ Task" and the tag field they open: quiet pills of the chips'
+     height, a thin solid edge. */
+  .head-add-pill {
+    @apply h-6 inline-flex items-center gap-1 px-2 rounded-full text-xs font-medium;
+    border: 1px solid var(--border-soft);
+    color: var(--text-subtle);
+    transition: color 150ms, border-color 150ms, background-color 150ms;
+  }
+
+  button.head-add-pill:hover {
+    color: var(--text-secondary);
+    border-color: var(--field-border-hover);
+    background-color: var(--interactive-hover);
+  }
+
+  .head-add-pill:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  .head-add-pill--field {
+    width: 9rem;
+    color: var(--text-primary);
+    background-color: var(--field-bg);
+    border-color: var(--field-border);
+    outline: none;
+  }
+
+  .head-add-pill--field::placeholder {
+    color: var(--text-subtle);
+  }
+
+  /* An entry's tasks before its text: a small heading, a row per task. */
+  .entry-tasks {
+    margin-top: 18px;
+  }
+
+  .entry-tasks-label {
+    @apply inline-flex items-center gap-1.5 mb-1;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-subtle);
+  }
+
+  .entry-tasks-label--toggle {
+    @apply rounded-md;
+    margin-left: -2px;
+    padding: 2px;
+  }
+
+  .entry-tasks-label--toggle:hover {
+    color: var(--text-secondary);
+  }
+
+  .entry-tasks-label--toggle:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  .entry-tasks-done-mark {
+    color: var(--accent-text);
+  }
+
+  .entry-task-row {
+    @apply flex items-center min-w-0;
+    gap: 10px;
+    height: 30px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+  }
+
+  .entry-task-title {
+    @apply min-w-0 truncate text-left rounded-md;
+    color: var(--text-primary);
+  }
+
+  .entry-task-title:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+  }
+
+  .entry-task-title:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  .entry-task-title--done {
+    color: var(--text-subtle);
+    text-decoration: line-through;
+  }
+
+  .entry-task-add {
+    font-size: 13px;
+    color: var(--text-subtle);
+  }
+
+  .entry-task-add:hover {
+    color: var(--text-secondary);
+  }
+
+  .entry-tasks-add {
+    margin-top: 4px;
+    max-width: 24rem;
   }
 
   /* The entry list search: borderless on the frame, unlike the
@@ -3669,18 +3892,6 @@ html[data-theme='emerald-parchment'] .kind-badge--back {
   text-underline-offset: 2px;
 }
 
-/* The settings of a block below its row (`BlockSettingsBox`):
-   inset surface, inside it label above input as in the rest of the
-   sidebar — 12px, not in capitals, so that it does not compete with the
-   section headers. */
-.block-settings-panel {
-  margin: 4px 0 6px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid var(--field-border);
-  background-color: var(--field-inset-bg);
-}
-
 /* Also a field's name inside a settings card (the password fields, `KeyField`). */
 .panel-field-label,
 .settings-card-body .label-xs {
@@ -3759,7 +3970,6 @@ html[data-theme='emerald-parchment'] .kind-badge--back {
 
 /* Theme bridges give every input border, fill and focus — here they belong
    to `.panel-input`; and Parchment's `*` border rule also hits the box. */
-html[data-theme] .block-settings-panel,
 html[data-theme] .panel-input {
   border-color: var(--field-border);
 }
@@ -5659,14 +5869,19 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
   margin-left: -0.125rem;
 }
 
-/* A hidden block, or one kept out of the text, while editing: one slim line —
-   the crossed-out eye, the name and why, quiet. Nothing covers it. */
+/* A hidden block, or one kept out of the text, while editing: one slim line,
+   paler than a block — the header's name and eye, the eye crossed out, and
+   why. Nothing covers it. */
 .block-slim {
   min-height: 1.625rem;
   /* As the header: "Settings" at the same place in both. */
   margin-right: -0.375rem;
   font-size: 12px;
   color: var(--text-subtle);
+}
+
+.block-frame--slim:not(.block-frame--active) .block-slim {
+  opacity: 0.75;
 }
 
 .block-slim-mark {
@@ -5684,6 +5899,11 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
 }
 
 .block-slim-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -5807,7 +6027,7 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
   padding-top: 0.375rem;
 }
 
-/* What a type brings from the properties' block list may hold field rows
+/* What a type brings along (`blockSidebarViews.ts`) may hold field rows
    (an own moment): in the field they take the interface's type, like
    everything around them, not the text's. */
 .block-settings-field-extra :is(.block-field-label, .block-field-value) {
@@ -5821,8 +6041,15 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
   border-top: 1px solid var(--border-soft);
 }
 
-.block-settings-field-remove {
-  /* The danger row of `ContextMenu` (`.context-menu-item-danger`) brings colour, hover and focus; only the layout is the field's. */
+/* A block without settings (a text): the actions alone, no line above them. */
+.block-settings-field-end:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.block-settings-field-action {
+  /* A row of `ContextMenu` (`.context-menu-item`, Remove also `-danger`) brings colour, hover and focus; only the layout is the field's. */
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -5831,44 +6058,6 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
   border-radius: 0.375rem;
   font-size: 12px;
   transition: background-color 150ms;
-}
-
-/* A block's settings under its row in the properties' block list
-   (`BlockSettingsRow`): the formatting bar's surface, as wide as its buttons. */
-.block-settings-bar {
-  width: fit-content;
-  max-width: 100%;
-}
-
-/* Under its row in the block list (a block of the properties only): the
-   panel is the frame, and a choice wraps between its options rather than
-   inside a label. Narrow, so the groups wrap too: space between them
-   instead of dividers, which would be left hanging at a line's end. */
-.block-settings-panel > .block-settings-bar {
-  margin: 0;
-  column-gap: 0.75rem;
-}
-
-.block-settings-panel > .block-settings-bar .editor-toolbar-btn-label {
-  white-space: nowrap;
-}
-
-.block-settings-panel > .block-settings-bar [role='group'] > div {
-  flex-wrap: wrap;
-}
-
-.block-settings-panel > .block-settings-bar > .editor-toolbar-divider {
-  display: none;
-}
-
-.block-settings-panel > .block-settings-bar + * {
-  margin-top: 0.5rem;
-}
-
-/* A switch shown as its symbol (☉, ☽ …): the size of the bar's icons. */
-.block-settings-symbol {
-  font-size: 14px;
-  line-height: 1;
 }
 
 /* The end of the text while editing (`BlockStack`): "Add block" and "Insert
@@ -6093,9 +6282,9 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
   padding-left: 2.25rem;
 }
 
-/* Rows of the block management (BlockSidebarArea): handle, eye and menu as
-   small icon buttons, the label as a "jump to block" button. Colours via
-   theme variables, so that Parchment is correct without a bridge of its own. */
+/* A row's small icon buttons — a handle, a remove — in the block builder,
+   options, checklists and views. Colours via theme variables, so that
+   Parchment is correct without a bridge of its own. */
 .block-row-action {
   display: inline-flex;
   flex-shrink: 0;
@@ -6109,57 +6298,7 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
   color: var(--text-secondary);
 }
 
-/* A row of the block management at rest: no border, no fill, hover
-   like the other rows of the sidebar. The attribute selector counters
-   Parchment's `*` border rule (see `.settings-nav-item-idle`). */
-html[data-theme] .block-manager-row--idle,
-.block-manager-row--idle {
-  border-color: transparent;
-  color: var(--text-muted);
-}
-
-.block-manager-row--idle:hover {
-  background-color: var(--interactive-hover);
-  color: var(--text-secondary);
-}
-
-.block-row-label {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 4px;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* Eye and menu of a block management row: 24px hit area. */
-.block-manager-icon-btn {
-  display: flex;
-  flex-shrink: 0;
-  width: 1.5rem;
-  height: 1.5rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  color: var(--text-subtle);
-  transition: color 150ms, background-color 150ms;
-}
-
-.block-manager-icon-btn:hover {
-  background-color: var(--interactive-hover);
-  color: var(--text-primary);
-}
-
-.block-manager-icon-btn--on {
-  color: var(--text-secondary);
-}
-
-.block-manager-icon-btn:focus-visible,
-.block-row-action:focus-visible,
-.block-row-label:focus-visible,
-.block-row-rename:focus-visible {
+.block-row-action:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--focus-ring);
 }

@@ -195,8 +195,8 @@ export interface BlockProperties {
   /** May the user's own icon take the place of the block's? */
   overridable: { icon: boolean };
   /**
-   * What this block is called and its icon in the frame, the block management
-   * and the menus, where it carries its own (a custom block's copy, a single
+   * What this block is called and its icon in the frame, the properties' block
+   * list and the menus, where it carries its own (a custom block's copy, a single
    * field); else the type's. Read whether or not `mayContribute` holds.
    */
   name?: (block: BlockInstance) => BlockInstanceName;
@@ -412,10 +412,7 @@ export interface BlockCopyContext {
  * In a block's settings field (`BlockSettingsField`) a switch is a checkbox
  * with its label, a `symbol` (a character such as "☉") before it; switches
  * that follow each other under the same `groupLabelKey` stand together under
- * that heading. In the properties' block list (`BlockSettingsRow`) a switch
- * with a `symbol` shows only it, the label its tooltip and accessible name;
- * one with an `icon` is an icon switch (`IconSwitchGroup`), its tooltip the
- * label and the `hintKey`.
+ * that heading; its `hintKey` is the checkbox's tooltip.
  */
 export type BlockSettingDef =
   | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string; icon?: LucideIcon; hintKey?: string; groupLabelKey?: string }

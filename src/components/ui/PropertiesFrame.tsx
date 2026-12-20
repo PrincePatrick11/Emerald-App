@@ -3,7 +3,7 @@ import {
   type CSSProperties, type PointerEvent, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react';
 import { PANEL_MIN_HEIGHT, clampPanelHeight, clampPanelWidth } from '../../lib/areaLayout';
 import { setPropertiesPanel, usePropertiesPanel } from '../../store/layoutStore';
 import { useUIStore } from '../../store/uiStore';
@@ -55,7 +55,10 @@ export function useStripSection(): string | null {
  *
  * In an area narrower than `NARROW_AREA_PX` the same sections are a strip of
  * icons at the right edge instead; one opens next to it, over the page, and
- * closes on a second click, Escape or a click into the page.
+ * closes on a second click, Escape or a click into the page. The arrow in the
+ * window's head folds a wider area to the same strip, with an arrow of its own
+ * at the top to unfold it; that is kept per area like the size, for every
+ * page shown there, reading or editing.
  *
  * The page keeps clear of window or strip through `--properties-space`
  * (`.page-inset` in index.css), inside its scroll area, so the scrollbar
@@ -94,7 +97,9 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
 
   const width = drag?.width ?? stored.width;
   const height = drag ? drag.height : stored.height;
-  const strip = narrow;
+  // Folded by its arrow: the strip a narrow area shows anyway, which has no arrow of its own there.
+  const collapsed = stored.collapsed && !narrow;
+  const strip = narrow || collapsed;
   const section = strip ? sections.find((s) => s.id === shown) : undefined;
   // Leaving the strip (a wider area) closes its section: it does not pop open again on return.
   useEffect(() => { if (!strip) setShown(null); }, [strip]);
@@ -104,8 +109,8 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
   // A drag the lock or the strip cuts short loses its handle, and with it the
   // pointer-up: it ends here, unsaved.
   useEffect(() => {
-    if (viewLocked || narrow) setDrag(null);
-  }, [viewLocked, narrow]);
+    if (viewLocked || strip) setDrag(null);
+  }, [viewLocked, strip]);
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
@@ -187,7 +192,7 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
     />
   );
 
-  const space = narrow ? STRIP_SPACE : width + PANEL_INSET;
+  const space = strip ? STRIP_SPACE : width + PANEL_INSET;
 
   return (
     <div
@@ -196,7 +201,7 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
       style={{ '--properties-space': `${space}px` } as CSSProperties}
     >
       <div className="flex-1 min-w-0 h-full">{children}</div>
-      {!narrow && (
+      {!strip && (
         <aside
           ref={panelRef}
           aria-label={t('properties.title')}
@@ -205,6 +210,15 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
         >
           <div className="properties-float-header">
             <span className="label-xs truncate">{t('properties.title')}</span>
+            <button
+              type="button"
+              className="properties-fold-btn ml-auto"
+              title={t('properties.collapse')}
+              aria-label={t('properties.collapse')}
+              onClick={() => setPropertiesPanel(areaId, { collapsed: true })}
+            >
+              <ChevronUp size={14} />
+            </button>
           </div>
           <div className="properties-float-body">
             {sections.map((s) => <Fragment key={s.id}>{s.content}</Fragment>)}
@@ -220,6 +234,20 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
       )}
       {strip && (
         <nav ref={stripRef} aria-label={t('properties.title')} className="properties-strip">
+          {collapsed && (
+            <>
+              <button
+                type="button"
+                className="properties-strip-btn"
+                title={t('properties.expand')}
+                aria-label={t('properties.expand')}
+                onClick={() => { setShown(null); setPropertiesPanel(areaId, { collapsed: false }); }}
+              >
+                <ChevronDown size={16} />
+              </button>
+              <span className="properties-strip-divider" aria-hidden />
+            </>
+          )}
           {sections.map((s) => {
             const Icon = s.icon;
             const on = s.id === section?.id;

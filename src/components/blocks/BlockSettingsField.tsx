@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
 import type { BlockSettingDef, BlockSettingValue } from '../../lib/blocks/blockType';
+import type { ContextMenuAction } from '../ui/ContextMenu';
 import BlockCheckbox from './BlockCheckbox';
 import SegmentedControl from '../ui/SegmentedControl';
 
@@ -35,9 +35,10 @@ type OnChange = (def: BlockSettingDef, value: BlockSettingValue) => void;
  * The content of a block's settings field while editing — what its header's
  * "Settings" opens (`BlockFrame`), the same for every type and drawn by none.
  * Built from what the type reports alone: its settings
- * (`BlockTypeDef.settings`), then what it brings to the properties' block
- * list (`BLOCK_SIDEBAR_VIEWS`, passed in as `extra`), then the display
- * choices it offers (`display.ts`); last, apart, "Remove block".
+ * (`BlockTypeDef.settings`), then what it brings along
+ * (`BLOCK_SIDEBAR_VIEWS`, passed in as `extra`), then the display
+ * choices it offers (`display.ts`); last, apart, what is done to the block
+ * as a whole — its type's actions, its title, Duplicate and "Remove block".
  *
  * A choice is its label as a heading over a `SegmentedControl` of its options
  * in words; switches are
@@ -46,14 +47,15 @@ type OnChange = (def: BlockSettingDef, value: BlockSettingValue) => void;
  * field only reports the new value; the stack writes it into the live block,
  * so Cancel rolls it back.
  */
-export default function BlockSettingsField({ settingDefs, displayDefs, values, onChange, extra, onRemove }: {
+export default function BlockSettingsField({ settingDefs, displayDefs, values, onChange, extra, actions }: {
   settingDefs: readonly BlockSettingDef[];
   displayDefs: readonly BlockSettingDef[];
   /** The values of both kinds of settings, by key. */
   values: Record<string, BlockSettingValue>;
   onChange: OnChange;
   extra?: ReactNode;
-  onRemove: () => void;
+  /** At the end, apart: the type's actions, the title, Duplicate and Remove (`danger`), as in the block's menu. */
+  actions: readonly ContextMenuAction[];
 }) {
   const { t } = useTranslation();
   const renderSection = (section: Section) => (
@@ -67,10 +69,18 @@ export default function BlockSettingsField({ settingDefs, displayDefs, values, o
       {extra && <div className="block-settings-field-section block-settings-field-extra">{extra}</div>}
       {sectionsOf(displayDefs).map(renderSection)}
       <div className="block-settings-field-end">
-        <button type="button" className="context-menu-item context-menu-item-danger block-settings-field-remove" onClick={onRemove}>
-          <Trash2 size={14} />
-          <span>{t('blocks.remove')}</span>
-        </button>
+        {actions.map((action, i) => (
+          <button
+            key={i}
+            type="button"
+            className={`context-menu-item block-settings-field-action${action.danger ? ' context-menu-item-danger' : ''}`}
+            disabled={action.disabled}
+            onClick={action.onClick}
+          >
+            {action.icon}
+            <span>{action.label}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { iconSrc } from '../../lib/icons';
 
 /**
  * The glyph of a block: a lucide icon, or the icon of a custom
- * block (emoji or image) at the same size. Frame, management list and
+ * block (emoji or image) at the same size. Frame, the properties' block list and
  * blocks view show it the same way.
  */
 export default function BlockGlyph({ icon, size = 12 }: { icon: GlyphSource; size?: number }) {

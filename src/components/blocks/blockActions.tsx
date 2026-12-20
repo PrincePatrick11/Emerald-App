@@ -1,7 +1,9 @@
 import type { TFunction } from 'i18next';
 import { Copy, Trash2 } from 'lucide-react';
 import type { ContextMenuAction } from '../ui/ContextMenu';
-import { blockActionsOf, type BlockTypeDef } from '../../lib/blocks/blockTypes';
+import { blockActionsOf, isOutOfText, type BlockTypeDef } from '../../lib/blocks/blockTypes';
+import { isBlockHidden } from '../../lib/blocks/blockAttrs';
+import { blockPlacement } from '../../lib/blocks/placement';
 import type { BlockInstance } from '../../lib/blocks/types';
 import type { BlockDefinition } from '../../lib/blocks/definitions';
 import { definitionLabel } from '../../lib/blocks/blockAttrs';
@@ -9,8 +11,8 @@ import { BLOCK_PRESETS, definitionPresetId } from '../../lib/blocks/presets';
 import BlockGlyph from './BlockGlyph';
 
 /**
- * Menu entries shared by the stack (frame menu, insertion line) and the sidebar's
- * block management. Each menu adds its own entries before them.
+ * Menu entries shared by the stack (frame menu, insertion line, settings
+ * field). Each menu adds its own entries before them.
  */
 
 /**
@@ -64,4 +66,15 @@ export function commonBlockActions(
     ...(meta ? [{ label: t('contextMenu.duplicate'), icon: <Copy size={12} />, onClick: duplicate, separator: true }] : []),
     { label: t('blocks.remove'), icon: <Trash2 size={12} />, onClick: remove, danger: true, separator: !meta },
   ];
+}
+
+/**
+ * Why a block does not stand in the text ("hidden", "only in the
+ * properties", "shown nowhere"), or `null` when it does: the slim line while
+ * editing and the block's row in the properties say the same.
+ */
+export function blockAsideReason(t: TFunction, block: BlockInstance): string | null {
+  if (isBlockHidden(block)) return t('blocks.slim.hidden');
+  if (isOutOfText(block)) return t(blockPlacement(block).inProperties ? 'blocks.slim.onlyProperties' : 'blocks.slim.nowhere');
+  return null;
 }

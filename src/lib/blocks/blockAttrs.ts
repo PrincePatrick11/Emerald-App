@@ -24,7 +24,7 @@ export function blockTitleAttrValue(title: string): string | null {
 }
 
 /**
- * What a block is called — one rule for frame, management list, sidebar
+ * What a block is called — one rule for frame, the properties' block list, sidebar
  * section and export: its own title, otherwise its type's name for it.
  */
 export function blockLabel(t: TFunction, block: BlockInstance): string {

@@ -49,7 +49,7 @@ interface EntryState {
   /**
    * `patch` as a function is read inside the write's turn, against the entry as
    * every earlier write left it — for a change that must not overwrite another
-   * one queued before it (the sidebar's tags). `created_at` is the entry's
+   * one queued before it (the head's tags). `created_at` is the entry's
    * date and may change like any field (`setEntryDate`); a value that is no
    * date is left out.
    */

@@ -76,7 +76,7 @@ src/
 │   ├── previewStore.ts          the open preview window (a tag)
 │   ├── viewStore.ts, viewActions.ts, entryViews.ts   views; where an entry opens
 │   ├── blockDefinitionStore.ts  user-built blocks
-│   ├── blockSessionStore.ts     BlockStack ↔ sidebar block manager bridge
+│   ├── blockSessionStore.ts     BlockStack ↔ properties' block list bridge
 │   ├── templateStore.ts, templateApply.ts   templates; applying one
 │   ├── lexiconStore.ts          languages and their words
 │   ├── draftStore.ts            unsaved block/template page drafts

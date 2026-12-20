@@ -144,11 +144,19 @@
     "untitled": "Entrée sans titre",
     "placeholder": "Commencez votre enregistrement..."
   },
+  "entryHead": {
+    "chooseIcon": "Choisir une icône",
+    "changeIcon": "Changer l’icône",
+    "changeDate": "Changer la date",
+    "taskShort": "Tâche",
+    "tasks": "Tâches",
+    "tasksCount": "Tâches · {{done}} sur {{total}}",
+    "addTask": "Ajouter une tâche"
+  },
   "blocks": {
     "add": "Ajouter une brique",
     "insertHere": "Insérer une brique ici",
     "insertPill": "Brique",
-    "actions": "Actions de la brique",
     "settings": "Réglages de la brique",
     "settingsButton": "Réglages",
     "renameHint": "Double-cliquer pour renommer",
@@ -470,7 +478,8 @@
       "hidden": "masquée",
       "onlyProperties": "uniquement dans les propriétés",
       "nowhere": "affichée nulle part"
-    }
+    },
+    "asideRowTitle": "Pas dans le texte : {{reason}}"
   },
   "editor": {
     "done": "Terminé",
@@ -1075,7 +1084,12 @@
     "cropApply": "Appliquer",
     "fromBlock": "De la brique « {{name}} »",
     "fromBlockUnnamed": "D’une brique",
-    "fromBlockFixed": "Défini par la brique « {{name}} » – non modifiable ici"
+    "fromBlockFixed": "Défini par la brique « {{name}} » – non modifiable ici",
+    "collapse": "Replier",
+    "expand": "Déplier",
+    "noIcon": "Aucune",
+    "tagShort": "Étiquette",
+    "tagName": "Étiquette …"
   },
   "filters": {
     "all": "Toutes",

@@ -144,11 +144,19 @@
     "untitled": "Untitled Entry",
     "placeholder": "Begin your record..."
   },
+  "entryHead": {
+    "chooseIcon": "Choose icon",
+    "changeIcon": "Change icon",
+    "changeDate": "Change date",
+    "taskShort": "Task",
+    "tasks": "Tasks",
+    "tasksCount": "Tasks · {{done}} of {{total}}",
+    "addTask": "Add task"
+  },
   "blocks": {
     "add": "Add building block",
     "insertHere": "Insert building block here",
     "insertPill": "Building block",
-    "actions": "Building block actions",
     "settings": "Building block settings",
     "settingsButton": "Settings",
     "renameHint": "Double-click to rename",
@@ -470,7 +478,8 @@
       "hidden": "hidden",
       "onlyProperties": "only in the properties",
       "nowhere": "shown nowhere"
-    }
+    },
+    "asideRowTitle": "Not in the text: {{reason}}"
   },
   "editor": {
     "done": "Done",
@@ -1075,7 +1084,12 @@
     "cropApply": "Apply",
     "fromBlock": "From the building block “{{name}}”",
     "fromBlockUnnamed": "From a building block",
-    "fromBlockFixed": "Set by the building block “{{name}}” – cannot be changed here"
+    "fromBlockFixed": "Set by the building block “{{name}}” – cannot be changed here",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "noIcon": "None",
+    "tagShort": "Tag",
+    "tagName": "Tag …"
   },
   "filters": {
     "all": "All",

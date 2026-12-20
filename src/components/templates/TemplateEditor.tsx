@@ -8,7 +8,7 @@ import TagsField from '../sidebar/fields/TagsField';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
 import { MediaPropertyRow } from '../sidebar/fields/EditProperties';
 import BlockStack from '../blocks/BlockStack';
-import BlockSidebarArea from '../blocks/BlockSidebarArea';
+import BlockSidebarArea, { useBlocksSectionShows } from '../blocks/BlockSidebarArea';
 import { useTemplateStore } from '../../store/templateStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import TemplateCategoriesField from './TemplateCategoriesField';
@@ -39,7 +39,7 @@ interface Props {
  * as title, the title of new entries and the block stack,
  * the same editor as in an entry, always in edit mode. In the sidebar:
  * icon, the categories that start with it, linked entries, tags and the
- * block management.
+ * block list.
  *
  * A draft is edited (`useDraftPage`); only "Done" saves the
  * changed fields. Entries never change: they carry copies.
@@ -70,6 +70,7 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
   const [initialContent] = useState(draft.content);
   const setIcon = useShrunkIcon((icon) => patch({ icon }), 'TemplateEditor');
 
+  const blocksShow = useBlocksSectionShows();
   const sections: PropertiesSectionDef[] = [
     {
       id: 'general',
@@ -95,7 +96,7 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
     },
     { id: 'links', icon: Link, label: t('properties.linkedEntries'), content: <LinkedEntriesField content={draft.content} /> },
     { id: 'tags', icon: Tag, label: t('properties.tags'), content: <TagsField tags={draft.tags} onChange={(tags) => patch({ tags })} /> },
-    { id: 'blocks', icon: Box, label: t('blocks.sidebarTitle'), content: <BlockSidebarArea /> },
+    ...(blocksShow ? [{ id: 'blocks', icon: Box, label: t('blocks.sidebarTitle'), content: <BlockSidebarArea /> }] : []),
   ];
 
   return (

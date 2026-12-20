@@ -10,7 +10,6 @@ import { useLinkSources } from '../../../hooks/useLinkSources';
 import type { Task } from '../../../types';
 import TaskCheck from '../../views/TaskCheck';
 import TaskDueDate from '../../views/TaskDueDate';
-import AddField from '../../ui/AddField';
 import SidebarSection, { SidebarEmpty, SidebarItemRow } from './SidebarSection';
 import { useTaskDialog } from '../../../hooks/useTaskDialog';
 
@@ -20,9 +19,8 @@ import { useTaskDialog } from '../../../hooks/useTaskDialog';
  * and editing show the same list: a row ticks the task off (its whole branch,
  * as in the list) and opens it in the task dialog on a click; the open ones
  * come first, the done ones struck through at the end (`sortLinkedTasks`).
- * Like the tags (`TagsField`/`TagsSection`): without tasks it says so, and
- * only while `editing` a field below creates a task by its title, linked to
- * the entry; its details are set in the dialog. "Linked entries" shows what
+ * Without tasks it says so; tasks are added in the entry's head
+ * (`EntryTasks`), whose list is the same (`useLinkedTasks`). "Linked entries" shows what
  * the entry itself links to, "Linked from" the entries linking here; a task
  * linking here appears only in this section.
  *
@@ -31,22 +29,10 @@ import { useTaskDialog } from '../../../hooks/useTaskDialog';
  * (a middle click on a link in the dialog opens and shows a new tab) it
  * starts afresh instead of carrying the dialog over to that entry.
  */
-export default function LinkedTasksSection({ entryId, editing }: { entryId: string; editing: boolean }) {
+export default function LinkedTasksSection({ entryId }: { entryId: string }) {
   const { t } = useTranslation();
-  const tasks = useTaskStore((s) => s.tasks);
-  const sources = useLinkSources('entry', entryId);
-  const linked = useMemo(() => {
-    const linking = new Set(sources.filter((s) => s.kind === 'task').map((s) => s.id));
-    return sortLinkedTasks(tasks.filter((task) => linking.has(task.id)));
-  }, [tasks, sources]);
-  const createTask = useTaskStore((s) => s.createTask);
-  const addLink = useTaskStore((s) => s.addLink);
+  const linked = useLinkedTasks(entryId);
   const { open: openTask, dialog } = useTaskDialog();
-  // Two writes: a failed link leaves the task without it — it exists, in the
-  // Tasks list, but not here. Either failure is logged; the field is empty again.
-  const create = (title: string) => createTask({ title })
-    .then((task) => addLink(task.id, entryId, 'entry'))
-    .catch((e: unknown) => console.error('[LinkedTasksSection] creating or linking the task failed:', e));
   const frame = currentDueFrame();
 
   return (
@@ -71,14 +57,34 @@ export default function LinkedTasksSection({ entryId, editing }: { entryId: stri
             />
           );
         })}
-        {editing && (
-          <AddField className="mt-1 ml-[9px] mr-3" placeholder={t('properties.addLinkedTask')} onAdd={create} />
-        )}
       </SidebarSection>
 
       {dialog}
     </>
   );
+}
+
+/** The tasks linking to an entry, by hand or in their description: the open ones first, the done ones at the end. */
+export function useLinkedTasks(entryId: string): Task[] {
+  const tasks = useTaskStore((s) => s.tasks);
+  const sources = useLinkSources('entry', entryId);
+  return useMemo(() => {
+    const linking = new Set(sources.filter((s) => s.kind === 'task').map((s) => s.id));
+    return sortLinkedTasks(tasks.filter((task) => linking.has(task.id)));
+  }, [tasks, sources]);
+}
+
+/**
+ * Creates a task by its title, linked to the entry; its details are set in
+ * the task dialog. Two writes: a failed link leaves the task without it — it
+ * exists, in the Tasks list, but not with the entry. Either failure is logged.
+ */
+export function useCreateLinkedTask(entryId: string): (title: string) => Promise<void> {
+  const createTask = useTaskStore((s) => s.createTask);
+  const addLink = useTaskStore((s) => s.addLink);
+  return (title: string) => createTask({ title })
+    .then((task) => addLink(task.id, entryId, 'entry'))
+    .catch((e: unknown) => console.error('[useCreateLinkedTask] creating or linking the task failed:', e));
 }
 
 /** Due date and the priority's flag, dimmed once done. */

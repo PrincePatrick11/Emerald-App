@@ -16,8 +16,8 @@ function useTagCount(tags: string[], blockTags: readonly BlockTagChip[]): number
 /**
  * The tags when editing: the same section as when reading (`TagsSection`,
  * same counter, same open/closed state), the chips with "×", and below them the field
- * "Add tag …". The entry page and a template's page
- * show it the same way. `blockTags` are those the entry's blocks give,
+ * "Add tag …". A template's page shows it this way;
+ * the entry's head uses `TagInput inline`. `blockTags` are those the entry's blocks give,
  * after the user's and marked as theirs (`useEntryBlockSources`).
  */
 export default function TagsField({ tags, onChange, blockTags = [] }: {

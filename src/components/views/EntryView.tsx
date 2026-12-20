@@ -2,15 +2,10 @@ import { useState, useEffect } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
 import { entryBlockSummary } from '../../lib/blocks/entrySummary';
-import { resolveProperty } from '../../lib/blocks/entryProperties';
-import { blockValueLine } from '../../lib/blockValueText';
-import { useLinkTitle } from '../../hooks/useLinkItems';
-import { formatEntryDate } from '../../lib/formatDate';
 import { displayTitle } from '../../lib/entryTitle';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { viewOrStart, useViewStore } from '../../store/viewStore';
 import { entryView } from '../../store/entryViews';
-import { viewDateField, entryDateOf, mainSection } from '../../lib/views';
 import { EDIT_ENDED, useEntryEditor } from '../../hooks/useEntryEditor';
 import { useEntryContentReady } from '../../hooks/useEntryContentReady';
 import { useEditActions } from '../../hooks/useEditActions';
@@ -20,15 +15,14 @@ import { deleteEntryWithUndo } from '../../store/entryActions';
 import BlockStack from '../blocks/BlockStack';
 import EntryDetailFrame from '../ui/EntryDetailFrame';
 import ViewPage from './ViewPage';
-import { FaviconGlyph } from '../sidebar/fields/Favicon';
+import EntryHead from './EntryHead';
 
 /**
  * The one entry page (`{ type: 'entry', id, view }`): every entry opens
  * here, whatever its category, inside the view it was opened from —
  * the start view when that is unset or gone. The view decides only where
- * "back" leads and which date the header shows (the one it sorts by); what is
- * special about an entry comes from its category and its blocks (the icon a
- * block suggests beside the date).
+ * "back" leads; what is special about an entry comes from its category and
+ * its blocks (the icon a block suggests, the rows of its properties).
  *
  * An entry that does not exist (deleted in another tab) shows the
  * view's list instead.
@@ -50,13 +44,6 @@ export default function EntryView() {
   // An entry a block locks (a loaded sigil) never opens in edit mode.
   const summary = entry ? entryBlockSummary(entry) : null;
   const locked = !!summary?.effects.lockEntry;
-  // Beside the date: the entry's icon, only when it comes from a block (the
-  // moon phase of the entry's day) — the one lists and tabs show. Its tooltip
-  // is that block's panel row.
-  const icon = entry && summary ? resolveProperty(entry.icon, summary.properties.icon, null) : null;
-  const blockIcon = icon?.source === 'block' ? icon : null;
-  const blockIconRow = blockIcon ? summary?.properties.rows.find((row) => row.blockId === blockIcon.blockId) : undefined;
-  const linkTitle = useLinkTitle();
   const isEditing = activeView.mode === 'edit' && !locked;
 
   const [title, setTitle] = useState('');
@@ -73,14 +60,14 @@ export default function EntryView() {
     entityId: entry?.id,
     isEditing,
     ready: !!entry && loadedEntryId === entry.id,
-    // Tags, category, icon and the date belong to the properties (saved
+    // Tags, category, icon and the date are fields of the head (saved
     // immediately) and are therefore neither in the patch nor copied into
-    // local state: an autosave firing while a panel write is still running
+    // local state: an autosave firing while such a write is still running
     // would otherwise write the older copy back over it — a tag just added
-    // in the sidebar would vanish again, a removed one would come back.
+    // would vanish again, a removed one would come back.
     buildPatch: (content) => ({ title, content }),
     // Cancel restores the entry as it was on entering edit mode — the
-    // sidebar's fields (tags, category, icon) and the entry's date included. The same shape
+    // head's fields (tags, category, icon, the entry's date) included. The same shape
     // as `readStored`, which the guard compares it with. Only called once
     // `ready`, so the entry is there.
     buildRestorePatch: (content) => ({ ...fieldsOf(entry!), title, content }),
@@ -153,29 +140,17 @@ export default function EntryView() {
 
   if (!entry) return <ViewPage listOf={viewId} />;
 
-  // The date the view sorts by — the same the list shows.
-  const date = entryDateOf(entry, viewDateField(savedView && mainSection(savedView)));
-
   return (
     <EntryDetailFrame
       savedView={savedView}
-      isEditing={isEditing}
-      meta={(
-        <>
-          {blockIcon && (
-            <span
-              className="inline-flex"
-              title={blockIconRow ? blockValueLine(t, blockIconRow, linkTitle) : undefined}
-            >
-              <FaviconGlyph value={blockIcon.value} className="w-4 h-4 text-sm" />
-            </span>
-          )}
-          <span>{formatEntryDate(date)}</span>
-        </>
+      head={(
+        <EntryHead
+          entry={entry}
+          isEditing={isEditing}
+          title={isEditing ? title : entry.title}
+          onTitleChange={(nextTitle) => { setTitle(nextTitle); triggerAutoSave(); }}
+        />
       )}
-      title={isEditing ? title : entry.title}
-      onTitleChange={(nextTitle) => { setTitle(nextTitle); triggerAutoSave(); }}
-      tags={entry.tags ?? []}
     >
       {loadedEntryId === entry.id && (
         <BlockStack

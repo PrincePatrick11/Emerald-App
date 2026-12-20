@@ -144,11 +144,19 @@
     "untitled": "Unbenannter Eintrag",
     "placeholder": "Beginne deine Aufzeichnung..."
   },
+  "entryHead": {
+    "chooseIcon": "Icon wählen",
+    "changeIcon": "Icon ändern",
+    "changeDate": "Datum ändern",
+    "taskShort": "Aufgabe",
+    "tasks": "Aufgaben",
+    "tasksCount": "Aufgaben · {{done}} von {{total}}",
+    "addTask": "Aufgabe hinzufügen"
+  },
   "blocks": {
     "add": "Baustein hinzufügen",
     "insertHere": "Baustein hier einfügen",
     "insertPill": "Baustein",
-    "actions": "Baustein-Aktionen",
     "settings": "Baustein-Einstellungen",
     "settingsButton": "Einstellungen",
     "renameHint": "Doppelklick zum Umbenennen",
@@ -470,7 +478,8 @@
       "hidden": "ausgeblendet",
       "onlyProperties": "nur in den Eigenschaften",
       "nowhere": "nirgends angezeigt"
-    }
+    },
+    "asideRowTitle": "Nicht im Text: {{reason}}"
   },
   "editor": {
     "done": "Fertig",
@@ -1075,7 +1084,12 @@
     "cropApply": "Übernehmen",
     "fromBlock": "Vom Baustein „{{name}}“",
     "fromBlockUnnamed": "Von einem Baustein",
-    "fromBlockFixed": "Vom Baustein „{{name}}“ festgelegt – hier nicht änderbar"
+    "fromBlockFixed": "Vom Baustein „{{name}}“ festgelegt – hier nicht änderbar",
+    "collapse": "Einklappen",
+    "expand": "Ausklappen",
+    "noIcon": "Kein Icon",
+    "tagShort": "Tag",
+    "tagName": "Tag …"
   },
   "filters": {
     "all": "Alle",

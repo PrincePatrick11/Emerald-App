@@ -1,18 +1,20 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Link, SlidersHorizontal, SquareCheckBig, Tag } from 'lucide-react';
+import { Box, Link, SlidersHorizontal, Smile, SquareCheckBig, Tag } from 'lucide-react';
 import { useOwnView } from '../../layout/areas/AreaContext';
 import { findEntry, useEntryStore } from '../../../store/entryStore';
-import TagsField, { TagsSection } from '../fields/TagsField';
-import LinkedEntriesField, { LinkedEntriesSection } from '../fields/LinkedEntriesField';
+import { TagsSection } from '../fields/TagsField';
+import { LinkedEntriesSection } from '../fields/LinkedEntriesField';
 import LinkedTasksSection from '../fields/LinkedTasksSection';
 import { CategoryPropertyRow, PropertiesSection } from '../fields/EntryReadSections';
 import LinkedFromSection from '../fields/LinkedFromSection';
-import CategoryIconRows from '../fields/CategoryIconRows';
-import { BlockPropertyRows, useEntryBlockSources } from '../fields/BlockSourced';
+import { SidebarPropertyRow } from '../fields/SidebarSection';
+import { FaviconGlyph } from '../fields/Favicon';
+import { BlockPropertyRows, useEntryBlockSources, type EntryBlockSources } from '../fields/BlockSourced';
+import FromBlockMark from '../../ui/FromBlockMark';
 import BlockSidebarArea, { BlockReadActions, useBlocksSectionShows } from '../../blocks/BlockSidebarArea';
 import type { PropertiesSectionDef } from '../../ui/PropertiesFrame';
-import { tagListChange } from '../../../lib/tagRefs';
+import { resolveProperty } from '../../../lib/blocks/entryProperties';
 import type { Entry } from '../../../types';
 
 /**
@@ -22,15 +24,16 @@ import type { Entry } from '../../../types';
  *
  * - General: category and icon, and the rows the entry's
  *   blocks add (the moon phase of its day, a sigil's target date);
- * - Links: the entry's own and the entries linking here; the tasks
- *   linking here; tags;
+ * - Links: the entry's own and the entries linking here;
+ * - Tasks: the tasks linking here;
+ * - Tags;
  * - Blocks: the actions they offer while reading, and their list.
  *
+ * Only shown, the same in reading and editing: category, icon and tags are
+ * changed in the entry's head, links in the text, the blocks' settings in
+ * their settings field. A task still ticks off here, as in the head.
  * What a block suggests or gives (icon, rows, tags) is marked as the
- * block's (`useEntryBlockSources`). Everything else (status, sigil, charge
- * …) is blocks in the content and brings its own settings. What an entry is
- * follows from its category — changing it here is all there is to "moving"
- * an entry. Each section reads the open entry itself.
+ * block's (`useEntryBlockSources`). Each section reads the open entry itself.
  */
 export function useEntryPropertiesSections(): PropertiesSectionDef[] {
   const { t } = useTranslation();
@@ -49,67 +52,74 @@ export function useEntryPropertiesSections(): PropertiesSectionDef[] {
   ].filter((s) => s.id !== 'blocks' || blocksShow), [t, blocksShow]);
 }
 
-/** The open entry of the area and whether it is being edited; no entry while it is still loading or gone. */
-function useOpenEntry(): { entry: Entry | undefined; isEditing: boolean } {
+/** The open entry of the area; none while it is still loading or gone. */
+function useOpenEntry(): { entry: Entry | undefined } {
   const activeView = useOwnView();
   const entry = useEntryStore((s) => (activeView.id ? findEntry(s.entries, activeView.id) : undefined));
-  return { entry, isEditing: activeView.mode === 'edit' };
+  return { entry };
 }
 
 function GeneralSection() {
   const { t } = useTranslation();
-  const { entry, isEditing } = useOpenEntry();
+  const { entry } = useOpenEntry();
   if (!entry) return <p className="text-xs text-subtle px-2 py-3">{t('properties.noEntry')}</p>;
-  return <GeneralRows entry={entry} isEditing={isEditing} />;
+  return <GeneralRows entry={entry} />;
 }
 
-function GeneralRows({ entry, isEditing }: { entry: Entry; isEditing: boolean }) {
-  const updateEntry = useEntryStore((s) => s.updateEntry);
+function GeneralRows({ entry }: { entry: Entry }) {
   const blocks = useEntryBlockSources(entry);
   return (
     <PropertiesSection>
-      {isEditing
-        ? <CategoryIconRows entry={entry} update={(patch) => updateEntry(entry.id, patch)} blocks={blocks} />
-        : <CategoryPropertyRow categoryId={entry.category_id} />}
+      <CategoryPropertyRow categoryId={entry.category_id} />
+      <IconPropertyRow entry={entry} blocks={blocks} />
       <BlockPropertyRows sources={blocks} />
     </PropertiesSection>
   );
 }
 
+/** The entry's icon — its own, else the one a block suggests, marked as the block's. */
+function IconPropertyRow({ entry, blocks }: { entry: Entry; blocks: EntryBlockSources }) {
+  const { t } = useTranslation();
+  const icon = resolveProperty(entry.icon, blocks.suggestions.icon, null);
+  return (
+    <SidebarPropertyRow
+      icon={<Smile size={14} />}
+      label={t('properties.icon')}
+      value={icon ? (
+        <>
+          <FaviconGlyph value={icon.value} className="w-4 h-4 text-sm" />
+          {icon.source === 'block' && <FromBlockMark name={blocks.blockName(icon.blockId ?? '')} />}
+        </>
+      ) : t('properties.noIcon')}
+      muted={!icon}
+    />
+  );
+}
+
 function LinksSection() {
-  const { entry, isEditing } = useOpenEntry();
+  const { entry } = useOpenEntry();
   if (!entry) return null;
   return (
     <>
-      {isEditing ? <LinkedEntriesField content={entry.content} /> : <LinkedEntriesSection content={entry.content} />}
+      <LinkedEntriesSection content={entry.content} />
       <LinkedFromSection target={{ kind: 'entry', id: entry.id }} />
     </>
   );
 }
 
 function TasksSection() {
-  const { entry, isEditing } = useOpenEntry();
+  const { entry } = useOpenEntry();
   if (!entry) return null;
-  return <LinkedTasksSection key={entry.id} entryId={entry.id} editing={isEditing} />;
+  return <LinkedTasksSection key={entry.id} entryId={entry.id} />;
 }
 
 function TagsPart() {
-  const updateEntry = useEntryStore((s) => s.updateEntry);
-  const { entry, isEditing } = useOpenEntry();
+  const { entry } = useOpenEntry();
   if (!entry) return null;
-  // Saved at once, one change after another: what this list adds and removes against the one it
-  // was made from, applied to the tags as every earlier save left them — a quick second change
-  // never overwrites a first one still being saved.
-  const onChange = (tags: string[], picked?: string) => {
-    const change = tagListChange(entry.tags ?? [], tags, picked);
-    void updateEntry(entry.id, (current) => ({ tags: change(current.tags ?? []) }));
-  };
-  return <TagsPartOf entry={entry} isEditing={isEditing} onChange={onChange} />;
+  return <TagsPartOf entry={entry} />;
 }
 
-function TagsPartOf({ entry, isEditing, onChange }: { entry: Entry; isEditing: boolean; onChange: (tags: string[], picked?: string) => void }) {
+function TagsPartOf({ entry }: { entry: Entry }) {
   const { blockTags } = useEntryBlockSources(entry);
-  return isEditing
-    ? <TagsField tags={entry.tags ?? []} onChange={onChange} blockTags={blockTags} />
-    : <TagsSection tags={entry.tags ?? []} blockTags={blockTags} />;
+  return <TagsSection tags={entry.tags ?? []} blockTags={blockTags} />;
 }

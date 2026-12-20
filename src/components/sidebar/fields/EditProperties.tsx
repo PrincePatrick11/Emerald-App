@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ImagePlus, PenTool, Plus, Smile, X } from 'lucide-react';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
@@ -53,7 +53,7 @@ export function EditPropertyRow({ icon, label, fill = false, children }: {
  * The value of a choice property (category): value button with
  * chevron, the menu portalled and right-aligned. `muted` for "None".
  */
-export function PropertySelect<T extends string>({ value, options, onChange, text, muted = false, ariaLabel, fill = false }: {
+export function PropertySelect<T extends string>({ value, options, onChange, text, muted = false, ariaLabel, fill = false, align = 'right', buttonClassName = '' }: {
   value: T;
   options: DropdownOption<T>[];
   onChange: (value: T) => void;
@@ -63,6 +63,10 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
   ariaLabel: string;
   /** Fills its row (`EditPropertyRow` with `fill`), the chevron at the far end. */
   fill?: boolean;
+  /** Which edge of the button the menu lines up with. */
+  align?: 'left' | 'right';
+  /** Added to the button's classes (the entry's head sizes it to its line). */
+  buttonClassName?: string;
 }) {
   return (
     <Dropdown
@@ -70,7 +74,7 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
       value={value}
       options={options}
       onChange={onChange}
-      align="right"
+      align={align}
       portal
       trigger={({ open, toggle }) => (
         <button
@@ -80,7 +84,7 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
           aria-expanded={open}
           aria-label={`${ariaLabel}: ${text}`}
           title={text}
-          className={`prop-value-btn${fill ? ' prop-value-btn--fill' : ''}${muted ? ' prop-value-btn--muted' : ''}`}
+          className={`prop-value-btn${fill ? ' prop-value-btn--fill' : ''}${muted ? ' prop-value-btn--muted' : ''}${buttonClassName ? ` ${buttonClassName}` : ''}`}
         >
           <span className="min-w-0 truncate">{text}</span>
           <ChevronDown size={14} />
@@ -101,30 +105,93 @@ function MediaPreview({ value }: { value: string }) {
 
 /**
  * An icon as a property: the button shows only the preview (no chevron), or
- * "+ Add" when empty. A click opens a menu: choose image, emoji, and Remove.
- *
- * With `fallback`, "Remove" resets to this icon instead of to nothing and
- * is absent while it already applies: a custom block and a template always
- * carry an icon.
+ * "+ Add" when empty. A click opens the icon menu (`IconPicker`).
  *
  * `suggested` is what a block of the entry suggests (interface 3): shown,
  * marked as the block's, while the user has set nothing — choosing one of
  * their own takes its place. A `fixed` one may not be overridden: it stands
  * whatever the user set, without a menu.
- *
- * `symbols` offers the views' line symbols (`ViewSymbolPicker`) first, as
- * the views' icon does everywhere.
  */
 export function MediaPropertyRow({ rowIcon, label, value, onChange, onRemove, fallback, suggested, symbols = false }: {
   rowIcon: ReactNode;
   label: string;
+  /** What a block suggests while the user has set nothing; a `fixed` one leaves nothing to choose. */
+  suggested?: { value: string; blockName: string; fixed: boolean } | null;
+} & IconPickerChoice) {
+  const { t } = useTranslation();
+  return (
+    <EditPropertyRow icon={rowIcon} label={label}>
+      {suggested?.fixed ? (
+        // The block's value stands: shown, marked, nothing to choose — sized like `.prop-value-btn--media`, without its hover.
+        <span className="inline-flex items-center gap-1.5 h-7 px-1">
+          <MediaPreview value={suggested.value} />
+          <FromBlockMark name={suggested.blockName} fixed />
+        </span>
+      ) : (
+        <IconPicker
+          label={label}
+          value={value}
+          onChange={onChange}
+          onRemove={onRemove}
+          fallback={fallback}
+          symbols={symbols}
+          align="right"
+          button={({ open, expanded }) => (
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={expanded}
+              aria-label={label}
+              title={label}
+              className={`prop-value-btn${value || suggested ? ' prop-value-btn--media' : ' prop-value-btn--muted'}`}
+              onClick={open}
+            >
+              {value ? <MediaPreview value={value} /> : suggested ? (
+                <>
+                  <MediaPreview value={suggested.value} />
+                  <FromBlockMark name={suggested.blockName} />
+                </>
+              ) : (
+                <>
+                  <Plus size={14} />
+                  <span className="min-w-0 truncate">{t('properties.add')}</span>
+                </>
+              )}
+            </button>
+          )}
+        />
+      )}
+    </EditPropertyRow>
+  );
+}
+
+/** What an icon picker chooses from and writes to. */
+interface IconPickerChoice {
   value?: string | null;
   onChange: (value: string) => void;
   onRemove?: () => void;
   /** The default icon that "Remove" resets to (instead of `onRemove`). */
   fallback?: string;
-  suggested?: { value: string; blockName: string; fixed: boolean } | null;
+  /** The views' line symbols (`ViewSymbolPicker`) first, as the views' icon does everywhere. */
   symbols?: boolean;
+}
+
+/**
+ * The one way to choose an icon: a click on the place's own `button` opens a
+ * menu — the line symbols (with `symbols`), choose image (cut to a square
+ * first, `IconCropDialog`), emoji, and Remove. Used by the properties' icon
+ * row and the entry's head.
+ *
+ * With `fallback`, "Remove" resets to this icon instead of to nothing and
+ * is absent while it already applies: a custom block and a template always
+ * carry an icon.
+ */
+export function IconPicker({ label, value, onChange, onRemove, fallback, symbols = false, align, button }: IconPickerChoice & {
+  label: string;
+  /** Which edge of the button the menu and the pickers line up with. */
+  align: 'left' | 'right';
+  /** The place's trigger; `open` opens the menu under it. */
+  button: (props: { open: (e: MouseEvent<HTMLElement>) => void; expanded: boolean }) => ReactNode;
 }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -166,68 +233,36 @@ export function MediaPropertyRow({ rowIcon, label, value, onChange, onRemove, fa
     ...(remove ? [{ label: t('properties.remove'), icon: <X size={12} />, onClick: remove, danger: true }] : []),
   ];
 
-  const button = (toggleEmoji: () => void, toggleSymbol?: () => void) => (
-    <button
-      type="button"
-      aria-haspopup="menu"
-      aria-expanded={menu !== null}
-      aria-label={label}
-      title={label}
-      className={`prop-value-btn${value || suggested ? ' prop-value-btn--media' : ' prop-value-btn--muted'}`}
-      onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        setMenu({ x: r.right, y: r.bottom + 4, toggleEmoji, toggleSymbol });
-      }}
-    >
-      {value ? <MediaPreview value={value} /> : suggested ? (
-        <>
-          <MediaPreview value={suggested.value} />
-          <FromBlockMark name={suggested.blockName} />
-        </>
-      ) : (
-        <>
-          <Plus size={14} />
-          <span className="min-w-0 truncate">{t('properties.add')}</span>
-        </>
-      )}
-    </button>
+  const trigger = (toggleEmoji: () => void, toggleSymbol?: () => void) => button({
+    expanded: menu !== null,
+    open: (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      setMenu({ x: align === 'right' ? r.right : r.left, y: r.bottom + 4, toggleEmoji, toggleSymbol });
+    },
+  });
+
+  const emoji = (toggleSymbol?: () => void) => (
+    <EmojiPicker
+      value={value && !isImageIcon(value) && !viewSymbol(value) ? value : ''}
+      onChange={onChange}
+      align={align}
+      wrapperClassName="relative min-w-0"
+      trigger={({ toggle }) => trigger(toggle, toggleSymbol)}
+    />
   );
 
   return (
     <>
-      <EditPropertyRow icon={rowIcon} label={label}>
-        {suggested?.fixed ? (
-          // The block's value stands: shown, marked, nothing to choose — sized like `.prop-value-btn--media`, without its hover.
-          <span className="inline-flex items-center gap-1.5 h-7 px-1">
-            <MediaPreview value={suggested.value} />
-            <FromBlockMark name={suggested.blockName} fixed />
-          </span>
-        ) : (
-          <>
-            <input ref={inputRef} type="file" accept={ACCEPTED_IMAGE_MIME} className="hidden" onChange={handleUpload} />
-            {(() => {
-              const emoji = (toggleSymbol?: () => void) => (
-                <EmojiPicker
-                  value={value && !isImageIcon(value) && !viewSymbol(value) ? value : ''}
-                  onChange={onChange}
-                  align="right"
-                  wrapperClassName="relative min-w-0"
-                  trigger={({ toggle }) => button(toggle, toggleSymbol)}
-                />
-              );
-              return symbols ? (
-                <ViewSymbolPicker
-                  value={value ?? ''}
-                  onChange={onChange}
-                  align="right"
-                  wrapperClassName="relative min-w-0"
-                  trigger={({ toggle }) => emoji(toggle)}
-                />
-              ) : emoji();
-            })()}
-          </>
-        )}
-      </EditPropertyRow>
+      <input ref={inputRef} type="file" accept={ACCEPTED_IMAGE_MIME} className="hidden" onChange={handleUpload} aria-label={label} />
+      {symbols ? (
+        <ViewSymbolPicker
+          value={value ?? ''}
+          onChange={onChange}
+          align={align}
+          wrapperClassName="relative min-w-0"
+          trigger={({ toggle }) => emoji(toggle)}
+        />
+      ) : emoji()}
       {notice && <p className="pl-[9px] pr-3 text-xs text-danger">{notice}</p>}
       {cropping && (
         <IconCropDialog
@@ -238,7 +273,7 @@ export function MediaPropertyRow({ rowIcon, label, value, onChange, onRemove, fa
           onUnreadable={() => showNotice(t('common.unsupportedImageFormat'))}
         />
       )}
-      {menu && <ContextMenu align="right" minWidth={120} x={menu.x} y={menu.y} actions={actions(menu.toggleEmoji, menu.toggleSymbol)} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu align={align} minWidth={120} x={menu.x} y={menu.y} actions={actions(menu.toggleEmoji, menu.toggleSymbol)} onClose={() => setMenu(null)} />}
     </>
   );
 }

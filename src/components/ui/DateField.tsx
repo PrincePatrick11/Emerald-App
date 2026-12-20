@@ -67,7 +67,9 @@ export default function DateField({ value, onChange, disabled, clearable = true,
  * (`parseTimeOfDay`), taken on Enter or when it loses the focus. A new moment
  * starts at the current time.
  */
-export function DateTimeField({ value, onChange, disabled, placeholder, ariaLabel, className = 'prop-value-btn' }: {
+export function DateTimeField({
+  value, onChange, disabled, placeholder, ariaLabel, className = 'prop-value-btn', clearable = true, align = 'right', show = formatDateTime,
+}: {
   /** The local moment, or '' / `null` for none. */
   value: string | null;
   onChange: (moment: string) => void;
@@ -75,17 +77,23 @@ export function DateTimeField({ value, onChange, disabled, placeholder, ariaLabe
   placeholder?: string;
   ariaLabel: string;
   className?: string;
+  /** Whether "Clear" is offered. */
+  clearable?: boolean;
+  /** Which edge of the field the calendar lines up with. */
+  align?: 'left' | 'right';
+  /** What the field shows of the moment: date and time by default (an entry's head shows the day). */
+  show?: (moment: Date) => string;
 }) {
   const { t } = useTranslation();
   const chosen = value ? localMomentDate(value) : null;
-  const text = chosen ? formatDateTime(chosen) : placeholder ?? t('dateField.choose');
+  const text = chosen ? show(chosen) : placeholder ?? t('dateField.choose');
   const write = (day: Date, hours: number, minutes: number) => {
     const pad = (n: number) => String(n).padStart(2, '0');
     onChange(`${localIsoDay(day)}T${pad(hours)}:${pad(minutes)}`);
   };
   return (
     <AnchoredPopover
-      align="right"
+      align={align}
       wrapperClassName="relative min-w-0"
       className="date-calendar"
       trigger={({ open, toggle }) => (
@@ -98,7 +106,7 @@ export function DateTimeField({ value, onChange, disabled, placeholder, ariaLabe
           <Calendar
             chosen={chosen}
             onPick={(day) => write(day, time.getHours(), time.getMinutes())}
-            onClear={value ? () => { onChange(''); close(); } : undefined}
+            onClear={clearable && value ? () => { onChange(''); close(); } : undefined}
           >
             <label className="flex items-center gap-2 text-xs text-muted">
               <span className="flex-1">{t('dateField.time')}</span>

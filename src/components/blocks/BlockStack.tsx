@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { CopyPlus, Plus, Puzzle } from 'lucide-react';
+import { CopyPlus, Pencil, Plus, Puzzle } from 'lucide-react';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import {
   appendEntryLink, editorHas, findEntryLinkPos, removeEntryLink, revealEntryLink, TextEditorHostContext, useTextEditorHost,
@@ -44,11 +44,10 @@ import { areBlocksEmpty, instantiateTemplateBlocks, isTextBlockEmpty, type Templ
 import TemplateInsertion, { type TemplateTarget } from '../templates/TemplateInsertion';
 import { BLOCK_VIEWS } from './blockViews';
 import { BlockStackContext, type BlockActionHandler, type BlockStackContextValue } from './blockStackContext';
-import { addBlockActions, commonBlockActions, typeBlockActions } from './blockActions';
+import { addBlockActions, blockAsideReason, commonBlockActions, typeBlockActions } from './blockActions';
 import BlockFrame from './BlockFrame';
 import BlockSettingsField from './BlockSettingsField';
 import { BLOCK_SIDEBAR_VIEWS } from './blockSidebarViews';
-import { blockPlacement } from '../../lib/blocks/placement';
 import UnreadableBlock from './UnreadableBlock';
 import BlockErrorBoundary from './BlockErrorBoundary';
 
@@ -93,8 +92,8 @@ const REVEAL_MS = 1600;
  *
  * It is the text editors' host (`useTextEditorHost`: toolbar, link picker,
  * chip navigation, drops) and the one point of contact for the sidebar's link
- * requests, which also reach link fields. The sidebar's block
- * management serves it via `blockSessionStore`.
+ * requests, which also reach link fields. The properties' block list reads
+ * it via `blockSessionStore`.
  *
  * Text input changes no React state: the new HTML lands in `blocksRef`
  * and goes serialised to `onChange`. It only becomes state on
@@ -114,8 +113,6 @@ export default function BlockStack({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const stackRef = useRef<HTMLDivElement>(null);
-  /** New per mount: the sidebar's state (selection, menus) belongs to this mount only. */
-  const [sessionId] = useState(generateId);
   // Every change dismisses the "Template applied" notice; Undo would otherwise
   // also empty whatever arose afterwards.
   const emit = useCallback(() => {
@@ -153,14 +150,12 @@ export default function BlockStack({
   /** While editing: the block being worked on — pressed or focused last —, on its surface with its whole header (`BlockFrame`). */
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  // A selection, a title being set and the block worked on belong to one edit: the next one starts without.
+  // A title being set and the block worked on belong to one edit: the next one starts without.
   useEffect(() => {
     if (isEditing) return;
     setRenamingId(null);
     setActiveId(null);
-    const { selection, select } = useBlockSessionStore.getState();
-    if (selection?.sessionId === sessionId) select(null);
-  }, [isEditing, sessionId]);
+  }, [isEditing]);
 
   useActiveBlockRelease(isEditing && activeId !== null, stackRef, () => setActiveId(null));
 
@@ -246,7 +241,7 @@ export default function BlockStack({
     for (const block of blocksRef.current.filter(blockCountsLinks)) {
       const next = blockWithoutLink(block, target.id, t);
       if (next === block) continue;
-      apiRef.current.update(block.id, next);
+      updateBlockRef.current(block.id, next);
       return true;
     }
     return false;
@@ -289,13 +284,11 @@ export default function BlockStack({
   const [menu, setMenu] = useState<{ x: number; y: number; actions: ContextMenuAction[]; focusFirst?: boolean } | null>(null);
 
   /**
-   * A block that arose by a gesture (add, duplicate) is selected in the
-   * properties window, its settings expanded, and is scrolled to and highlighted once it
-   * has rendered.
+   * A block that arose by a gesture (add, duplicate) becomes the one worked
+   * on, and is scrolled to and highlighted once it has rendered.
    */
   const pendingRevealRef = useRef<string | null>(null);
   const selectNew = (id: string) => {
-    useBlockSessionStore.getState().select({ sessionId, blockId: id, revealInSidebar: true });
     setActiveId(id);
     pendingRevealRef.current = id;
   };
@@ -446,29 +439,25 @@ export default function BlockStack({
   // After teardown it forwards nothing any more; a stale call would otherwise
   // arrive via `onChange` in the entry that is now open.
   const apiRef = useRef<BlockStackApi>(null!);
+  // The link removal above runs from a stable callback, so it reaches the latest `updateBlock` through a ref too.
+  const updateBlockRef = useRef(updateBlock);
+  updateBlockRef.current = updateBlock;
   apiRef.current = {
-    insert: insertAt, duplicate, remove, reorder, setAttr, update: updateBlock, setSetting, reveal, runAction,
+    reveal, runAction,
     liveBlocks: () => blocksRef.current,
   };
   const mountedRef = useRef(false);
   const api = useMemo<BlockStackApi>(() => {
     const live = () => (mountedRef.current ? apiRef.current : null);
     return {
-      insert: (index, type) => live()?.insert(index, type),
-      duplicate: (id) => live()?.duplicate(id),
-      remove: (id) => live()?.remove(id),
-      reorder: (ids) => live()?.reorder(ids),
-      setAttr: (id, name, value) => live()?.setAttr(id, name, value),
-      update: (id, next) => live()?.update(id, next),
-      setSetting: (id, def, value) => live()?.setSetting(id, def, value),
       reveal: (id) => live()?.reveal(id),
       runAction: (id, actionId) => live()?.runAction(id, actionId),
       liveBlocks: () => live()?.liveBlocks() ?? [],
     };
   }, []);
   useEffect(() => {
-    useBlockSessionStore.getState().publish(areaId, { sessionId, entryId, blocks, isEditing, api });
-  }, [areaId, sessionId, entryId, blocks, isEditing, api]);
+    useBlockSessionStore.getState().publish(areaId, { entryId, blocks, isEditing, api });
+  }, [areaId, entryId, blocks, isEditing, api]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -510,8 +499,9 @@ export default function BlockStack({
 
   /**
    * A block's settings field (its header's "Settings"): its type's settings,
-   * what the type brings to the properties' block list, its display choices —
-   * all written into the live block — and "Remove block".
+   * what the type brings along (field uses, parts, an own moment), its display
+   * choices — all written into the live block —, then its actions, its title,
+   * Duplicate and "Remove block".
    */
   const renderSettings = (block: BlockInstance, meta: BlockTypeDef | undefined) => (close: () => void) => {
     const displayDefs = blockDisplaySettingsOf(block, meta);
@@ -530,7 +520,11 @@ export default function BlockStack({
             update={(next) => updateBlock(block.id, next)}
           />
         )}
-        onRemove={() => { close(); remove(block.id); }}
+        actions={[
+          ...typeBlockActions(t, block, (actionId) => runAction(block.id, actionId)),
+          { label: t('blocks.editTitle'), icon: <Pencil size={12} />, onClick: () => setRenamingId(block.id) },
+          ...commonBlockActions(t, meta, { duplicate: () => duplicate(block.id), remove: () => remove(block.id) }),
+        ].map((action) => ({ ...action, onClick: () => { close(); action.onClick(); } }))}
       />
     );
   };
@@ -569,13 +563,6 @@ export default function BlockStack({
 
   // What the text shows: every block while editing; while reading, not the ones kept out of the text.
   const shown = isEditing ? blocks : blocks.filter((b) => !isOutOfText(b));
-
-  /** Why a block stands as a slim line while editing — hidden, or kept out of the text —, or `null`. */
-  const slimReason = (block: BlockInstance): string | null => {
-    if (isBlockHidden(block)) return t('blocks.slim.hidden');
-    if (isOutOfText(block)) return t(blockPlacement(block).inProperties ? 'blocks.slim.onlyProperties' : 'blocks.slim.nowhere');
-    return null;
-  };
 
   const stackClass = [
     'block-stack',
@@ -631,7 +618,7 @@ export default function BlockStack({
                   isText={blockTextEditors(block).includes('')}
                   active={activeId === block.id}
                   onActivate={() => setActiveId(block.id)}
-                  slimReason={isEditing ? slimReason(block) : null}
+                  slimReason={isEditing ? blockAsideReason(t, block) : null}
                   hidden={isBlockHidden(block) || (!isEditing && isEmptyInRead(block.id))}
                   display={blockDisplayOf(block, meta)}
                   renaming={renamingId === block.id}

@@ -67,8 +67,8 @@ const HEADER_CONTROL = 'button, input, a, [role="button"]:not(.block-header-name
  * holds the focus.
  *
  * A hidden block, or one kept out of the text, stands as a slim line instead
- * while editing: the crossed-out eye, its name and why. Its content stays
- * mounted, out of sight.
+ * while editing, quieter: its name, the crossed-out eye where the header has
+ * the open one, and why. Its content stays mounted, out of sight.
  *
  * The display choices go onto the shell as `data-align`, `data-size` and
  * `data-view`, only those the type offers; the read-mode styles place the
@@ -164,7 +164,18 @@ export default function BlockFrame({
       {showHeader ? (
         <div className={slim ? 'block-slim' : active ? 'block-header' : 'block-header block-header--quiet'} onPointerDown={startDrag}>
           {slim ? (
-            <SlimStart name={name} reason={slimReason ?? ''} hidden={hidden} onShow={onToggleHidden} />
+            <SlimStart
+              name={name}
+              icon={icon}
+              typeLabel={typeLabel}
+              title={title}
+              active={active}
+              renaming={renaming}
+              onRenamed={onRenamed}
+              reason={slimReason ?? ''}
+              hidden={hidden}
+              onShow={onToggleHidden}
+            />
           ) : (
             <HeaderStart
               name={name}
@@ -291,9 +302,20 @@ function HeaderStart({
   );
 }
 
-/** The left of a slim line — a hidden block, or one kept out of the text, while editing: the crossed-out eye, its name and why. */
-function SlimStart({ name, reason, hidden, onShow }: {
+/**
+ * The left of a slim line — a hidden block, or one kept out of the text, while
+ * editing: the header's slots (icon while worked on, name, eye), the eye
+ * crossed out, then why. Hiding a block therefore leaves the eye where it was.
+ */
+function SlimStart({ name, icon, typeLabel, title, active, renaming, onRenamed, reason, hidden, onShow }: {
   name: string;
+  icon: GlyphSource;
+  typeLabel: string;
+  title: string | null;
+  active: boolean;
+  /** "Title …" from the settings field: the name becomes the title field, as in the header. */
+  renaming: boolean;
+  onRenamed: (title: string | undefined) => void;
   reason: string;
   /** Hidden by the eye: the eye shows it again. Kept out of the text, the eye is only a mark — its settings say where it shows. */
   hidden: boolean;
@@ -302,6 +324,12 @@ function SlimStart({ name, reason, hidden, onShow }: {
   const { t } = useTranslation();
   return (
     <>
+      {active ? <BlockGlyph icon={icon} size={14} /> : null}
+      {renaming ? (
+        <BlockTitleField title={title} placeholder={typeLabel} onDone={onRenamed} className="block-header-name block-title-field selectable" />
+      ) : (
+        <span className="block-slim-name">{name}</span>
+      )}
       {hidden ? (
         <button type="button" className="block-header-btn block-header-eye" onClick={onShow} title={t('blocks.show')} aria-label={t('blocks.show')}>
           <EyeOff size={14} />
@@ -309,10 +337,7 @@ function SlimStart({ name, reason, hidden, onShow }: {
       ) : (
         <span className="block-slim-mark" aria-hidden="true"><EyeOff size={14} /></span>
       )}
-      <span className="block-slim-label">
-        <span className="block-slim-name">{name}</span>
-        {` · ${reason}`}
-      </span>
+      <span className="block-slim-label">{reason}</span>
     </>
   );
 }

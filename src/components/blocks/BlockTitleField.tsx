@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import RenameField from '../ui/RenameField';
 
 /**
- * Setting a block's own title in place — in the shell above the block and in
- * the sidebar's block list alike. Enter or leaving the field keeps it (empty
+ * Setting a block's own title in place — in the block's header or its slim
+ * line. Enter or leaving the field keeps it (empty
  * removes the title), Escape drops the change; `onDone` gets the new title,
  * or `undefined` on Escape, exactly once.
  */

@@ -1,7 +1,7 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
-import { Tag, X } from 'lucide-react';
+import { Plus, Tag, X } from 'lucide-react';
 import { chipStyle } from './ChipLine';
 import FromBlockMark from './FromBlockMark';
 import { randomTagColor, useTagMap, useTagStore } from '../../store/tagStore';
@@ -43,6 +43,10 @@ interface TagInputProps {
    *  nor does a dialog that saves later (`onDraftsChange`): whatever the window opens
    *  could leave its view and take the unsaved dialog with it. */
   openable?: boolean;
+  /** In one row with the chips instead of a field below them (an entry's head): "+ Tag" at their end
+   *  opens a small field in its place, `after` follows it (the head's "+ Task"). */
+  inline?: boolean;
+  after?: ReactNode;
 }
 
 /** A tag a block gives, with the name of the block (or blocks) giving it. */
@@ -79,7 +83,7 @@ export async function commitDraftTags(tags: string[], drafts: DraftTag[], pendin
   return [...new Set(result)];
 }
 
-export default function TagInput({ tags, onChange, readOnly = false, chipSize = 'default', flush = false, drafts, onDraftsChange, pending, onPendingChange, existingOnly = false, blockTags = [], openable = true }: TagInputProps) {
+export default function TagInput({ tags, onChange, readOnly = false, chipSize = 'default', flush = false, drafts, onDraftsChange, pending, onPendingChange, existingOnly = false, blockTags = [], openable = true, inline = false, after }: TagInputProps) {
   const { t } = useTranslation();
   const { tags: allTags, ensureTag, getByName } = useTagStore(
     useShallow((s) => ({ tags: s.tags, ensureTag: s.ensureTag, getByName: s.getByName }))
@@ -113,6 +117,8 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
   const input = onPendingChange ? (pending ?? '') : ownInput;
   const setInput = onPendingChange ?? setOwnInput;
   const [open, setOpen] = useState(false);
+  // Inline: whether "+ Tag" has turned into its field.
+  const [adding, setAdding] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const suggestions = allTags.filter(
@@ -169,6 +175,10 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
       // Only the suggestions close: a surrounding `Modal` listens on the document.
       e.stopPropagation();
       setOpen(false);
+    } else if (e.key === 'Escape' && inline) {
+      e.stopPropagation();
+      setInput('');
+      setAdding(false);
     }
   };
 
@@ -228,30 +238,65 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
     </div>
   );
 
-  // Editing happens in the sidebar (`TagsField`), in dialogs (`flush`, with drafts) and in a filter (`existingOnly`): the chips (24px,
+  const ownChips = shown.map((tag) => (
+    <span
+      key={tag.id}
+      className="h-6 inline-flex items-center gap-0.5 pl-2.5 pr-1 rounded-full text-xs font-medium max-w-full border"
+      style={chipStyle(tag.color)}
+    >
+      {canOpen(tag.id) ? <ChipName tag={tag} /> : <span className="min-w-0 truncate">{tag.name}</span>}
+      <button
+        type="button"
+        onClick={() => removeTag(tag.id)}
+        className="tag-chip-remove flex-shrink-0"
+        title={t('properties.removeTag')}
+        aria-label={`${t('properties.removeTag')}: ${tag.name}`}
+      >
+        <X size={12} />
+      </button>
+    </span>
+  ));
+
+  if (inline) {
+    return (
+      <div ref={wrapperRef} className="relative flex flex-wrap items-center gap-1.5">
+        {ownChips}
+        {blockChips}
+        {adding ? (
+          <span className="relative inline-flex">
+            <input
+              ref={inputRef}
+              autoFocus
+              value={input}
+              onChange={(e) => { setInput(e.target.value); setOpen(true); }}
+              onKeyDown={handleKeyDown}
+              onFocus={() => setOpen(true)}
+              // Left empty, the field turns back into "+ Tag"; a picked suggestion keeps it open for the next one.
+              onBlur={() => { if (!input.trim()) { setAdding(false); setOpen(false); } }}
+              placeholder={t('properties.tagName')}
+              aria-label={t('properties.addTag')}
+              className="head-add-pill head-add-pill--field selectable"
+            />
+            {menu}
+          </span>
+        ) : (
+          <button type="button" className="head-add-pill" onClick={() => setAdding(true)}>
+            <Plus size={12} />
+            <span>{t('properties.tagShort')}</span>
+          </button>
+        )}
+        {after}
+      </div>
+    );
+  }
+
+  // Editing happens in a properties section (`TagsField`, templates and windows), in dialogs (`flush`, with drafts) and in a filter (`existingOnly`): the chips (24px,
   // with a round "×") stand on their own, with the field "Add tag …" below.
   return (
     <div ref={wrapperRef} className="relative flex flex-col gap-1">
       {(shown.length > 0 || blockChips.length > 0) && (
         <div className={`flex flex-wrap gap-1.5 pt-0.5 pb-1 ${flush ? '' : 'pl-2.5 pr-3'}`}>
-          {shown.map((tag) => (
-            <span
-              key={tag.id}
-              className="h-6 inline-flex items-center gap-0.5 pl-2.5 pr-1 rounded-full text-xs font-medium max-w-full border"
-              style={chipStyle(tag.color)}
-            >
-              {canOpen(tag.id) ? <ChipName tag={tag} /> : <span className="min-w-0 truncate">{tag.name}</span>}
-              <button
-                type="button"
-                onClick={() => removeTag(tag.id)}
-                className="tag-chip-remove flex-shrink-0"
-                title={t('properties.removeTag')}
-                aria-label={`${t('properties.removeTag')}: ${tag.name}`}
-              >
-                <X size={12} />
-              </button>
-            </span>
-          ))}
+          {ownChips}
           {blockChips}
         </div>
       )}

@@ -3,7 +3,7 @@ import { prefersReducedMotion } from '../themes/theme';
 /**
  * "It's here": scroll to an element and make it flash briefly —
  * for the link chip in the text (`revealEntryLink`) and the block in the stack
- * (jump from block management). DOM only, no components.
+ * (jump from the properties' block list). DOM only, no components.
  */
 
 /** Scrolls the element to the centre; with reduced motion, without animation. */

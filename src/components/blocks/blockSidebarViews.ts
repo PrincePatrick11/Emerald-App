@@ -8,41 +8,27 @@ import CanvasSidebarEdit from './CanvasSidebarEdit';
 import MomentSidebarEdit from './MomentSidebarEdit';
 
 /**
- * Settings that a block type brings into the properties window: one
- * read and one edit variant, like the properties panels. The
- * block management shows them below the row of a selected block whose
- * type is listed here. Lookup goes via the
+ * Settings that a block type brings along beyond its `settings`, shown
+ * in the block's settings field as its `extra` (the name "sidebar" is from
+ * when they stood in the properties window). Lookup goes via the
  * resolved type (`resolveBlockType`): a block with too new a data format
  * gets an edit view here just as little as in the stack.
  *
  * The text block registers nothing: title and visibility apply to every
- * block and are in the management list. The field block brings its
+ * block and are in the header and the settings field. The field block brings its
  * settings along (labels, options, display rules), the canvas block the
  * parts it offers, the moon phase — which shows only in the properties —
  * its own moment.
- *
- * Import rule: `BlockSidebarArea` and `BlockStack` (every block's settings
- * field shows its edit view) import this file; it must not pull in
- * anything that loads TipTap, since the sidebar is loaded eagerly.
  */
-interface BlockSidebarReadProps {
+export interface BlockSidebarEditProps {
   block: BlockInstance;
-}
-
-export interface BlockSidebarEditProps extends BlockSidebarReadProps {
-  /**
-   * Set an instance attribute; goes through the stack, Cancel rolls it
-   * back. Only the edit variant gets write access: a change
-   * in read mode would end up in no autosave and be swallowed by the next
-   * cancel baseline.
-   */
+  /** Set an instance attribute; goes through the stack, Cancel rolls it back. Shown only while editing. */
   setAttr: (name: BlockAttrName, value: string | null) => void;
   /** Replace the whole block (attributes and inner HTML), for types whose fallback travels along. */
   update: (next: BlockInstance) => void;
 }
 
 interface BlockSidebarViews {
-  Read?: ComponentType<BlockSidebarReadProps>;
   Edit?: ComponentType<BlockSidebarEditProps>;
 }
 

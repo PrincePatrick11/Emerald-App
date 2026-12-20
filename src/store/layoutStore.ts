@@ -77,8 +77,9 @@ export function setPropertiesPanel(areaId: string, patch: Partial<PropertiesPane
   const next: PropertiesPanel = {
     width: patch.width === undefined ? current.width : clampPanelWidth(patch.width),
     height: patch.height === undefined ? current.height : patch.height === null ? null : clampPanelHeight(patch.height),
+    collapsed: patch.collapsed ?? current.collapsed,
   };
-  if (next.width === current.width && next.height === current.height) return;
+  if (next.width === current.width && next.height === current.height && next.collapsed === current.collapsed) return;
   setLayout({ ...layout, panels: { ...layout.panels, [areaId]: next } });
 }
 

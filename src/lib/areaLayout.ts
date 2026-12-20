@@ -61,10 +61,16 @@ export interface AreaSplit {
 
 export type AreaNode = AreaLeaf | AreaSplit;
 
-/** The floating properties window of an area that shows tabs: always there, only its size is kept. `height: null` = as tall as its content. */
+/**
+ * The floating properties window of an area that shows tabs: its size and
+ * whether it is folded to the strip of icons. `height: null` = as tall as its
+ * content.
+ */
 export interface PropertiesPanel {
   width: number;
   height: number | null;
+  /** Folded to the strip a narrow area shows anyway (its arrow), for every page of the area. */
+  collapsed: boolean;
 }
 
 export interface Layout {
@@ -98,7 +104,7 @@ export const LEFT_DEFAULT_WIDTH = 226;
 export const PANEL_MIN_WIDTH = 220;
 export const PANEL_MAX_WIDTH = 560;
 export const PANEL_MIN_HEIGHT = 120;
-export const DEFAULT_PANEL: PropertiesPanel = { width: 288, height: null };
+export const DEFAULT_PANEL: PropertiesPanel = { width: 288, height: null, collapsed: false };
 
 /** The narrowest an area with tabs is drawn before areas fold away to the rail. */
 export const AREA_MIN_WIDTH = 320;
@@ -252,10 +258,10 @@ export function withCentre(layout: Layout, centre: AreaNode): Layout {
 }
 
 function savedPanel(raw: unknown): PropertiesPanel | null {
-  // An `open` an older version saved is left behind: the window has no folded state any more.
+  // An `open` an older version saved is left behind: its folded state meant something else, `collapsed` is the strip.
   if (!isRecord(raw) || !isFiniteNumber(raw.width)) return null;
   const height = isFiniteNumber(raw.height) ? clampPanelHeight(raw.height) : null;
-  return { width: clampPanelWidth(raw.width), height };
+  return { width: clampPanelWidth(raw.width), height, collapsed: raw.collapsed === true };
 }
 
 /** A saved layout, checked rather than trusted; anything this version cannot show means the default. */

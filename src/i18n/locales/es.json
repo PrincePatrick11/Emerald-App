@@ -144,11 +144,19 @@
     "untitled": "Entrada sin título",
     "placeholder": "Comienza tu registro..."
   },
+  "entryHead": {
+    "chooseIcon": "Elegir icono",
+    "changeIcon": "Cambiar icono",
+    "changeDate": "Cambiar fecha",
+    "taskShort": "Tarea",
+    "tasks": "Tareas",
+    "tasksCount": "Tareas · {{done}} de {{total}}",
+    "addTask": "Añadir tarea"
+  },
   "blocks": {
     "add": "Añadir pieza",
     "insertHere": "Insertar pieza aquí",
     "insertPill": "Pieza",
-    "actions": "Acciones de la pieza",
     "settings": "Ajustes de la pieza",
     "settingsButton": "Ajustes",
     "renameHint": "Doble clic para renombrar",
@@ -470,7 +478,8 @@
       "hidden": "oculta",
       "onlyProperties": "solo en las propiedades",
       "nowhere": "no se muestra"
-    }
+    },
+    "asideRowTitle": "No está en el texto: {{reason}}"
   },
   "editor": {
     "done": "Listo",
@@ -1075,7 +1084,12 @@
     "cropApply": "Aplicar",
     "fromBlock": "De la pieza «{{name}}»",
     "fromBlockUnnamed": "De una pieza",
-    "fromBlockFixed": "Fijado por la pieza «{{name}}»: no se puede cambiar aquí"
+    "fromBlockFixed": "Fijado por la pieza «{{name}}»: no se puede cambiar aquí",
+    "collapse": "Contraer",
+    "expand": "Expandir",
+    "noIcon": "Ninguno",
+    "tagShort": "Etiqueta",
+    "tagName": "Etiqueta …"
   },
   "filters": {
     "all": "Todas",
