@@ -98,6 +98,8 @@ Nothing is interpolated in between — 13 and 11 are not steps. Large icons in e
 
 Colour is inherited from the surrounding text colour, not set through a `color` prop on the icon.
 
+**Emerald's own set ("emerald cut").** `lib/emeraldIcons.ts` holds one path per symbol on lucide's 24×24 grid, with a live area of 20: stroked at 1.75 with round caps and joins, no fill. Where lucide rounds a box's corner, these cut it at 45° (2 units on a frame, 1 to 1.5 on small shapes); what is round stays round. The set has a symbol for every lucide icon the app shows. In use so far: the rail, the icons of `lib/modules.ts` wherever they appear, and the symbols a view can pick (`lib/viewSymbols.ts`); everything else still imports `lucide-react`, so the two styles stand side by side until the rest is switched over.
+
 ### Heights and Spacing
 
 **Bar heights:**

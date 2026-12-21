@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ListTree } from 'lucide-react';
+import { ListTree } from '../../../lib/emeraldIconSet';
 import { LEFT_AREA } from '../../../lib/areaLayout';
 import { closeFloating, toggleFloating, useFoldStore } from '../../../store/foldStore';
 import { selectAreaView, useTabStore } from '../../../store/tabStore';

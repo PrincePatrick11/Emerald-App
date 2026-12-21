@@ -1,6 +1,6 @@
 /**
  * The line symbols a view can take as its icon — the rail's own style
- * (lucide), as the views of a fresh vault have them.
+ * (`emeraldIconSet.ts`), as the views of a fresh vault have them.
  *
  * A chosen symbol is stored in `views.icon` as `symbol:` plus its lucide
  * name (`symbol:book-open`), beside the two other icon kinds of that column: an
@@ -23,7 +23,7 @@ import {
   Snowflake, Sparkles, Sprout, Star, Sun, Sunrise, Sunset, Sword, Swords, Tag, Target, Telescope,
   Tent, Trees, Trophy, User, Users, Utensils, WandSparkles, Waves, Wind, Wine, Zap,
   type LucideIcon,
-} from 'lucide-react';
+} from './emeraldIconSet';
 
 /**
  * The curated selection, in the order the picker shows it: writing and

@@ -20,7 +20,7 @@ Links name their target by kind `entry` or `task` only (`LinkTargetKind`, `linkT
 
 A second, smaller registry sits in `src/components/editors/text/SuggestionList.tsx` — `TARGET_KIND_ICONS` and `TARGET_KIND_LABEL_KEYS`, keyed by `LinkTargetKind`: the link picker's tabs and the badge of a target without a category.
 
-`modules.ts` imports only `lucide-react` and types (its edge to `types/index.ts` runs both ways, but only as `import type` — a runtime import either direction would be a real cycle). No stores, no React components. Two thinner layers build on top of it:
+`modules.ts` imports only the icon set (`lib/emeraldIconSet.ts`) and types (its edge to `types/index.ts` runs both ways, but only as `import type` — a runtime import either direction would be a real cycle). No stores, no React components. Two thinner layers build on top of it:
 
 - **`src/store/moduleWiring.ts`** — the store-layer half. `moduleWiring` maps each `ContentModuleId` (`entries`, `tasks`) to its store's reload function; `trashWiring` maps each `TrashKind` to its restore/permanently-delete pair.
   - `reloadAllStores()` is the startup/vault-switch reload: tags, categories, views, `block_definitions`, `templates` and the lexicon in parallel, then every module's content. No fetcher reads another store, but loading those first means a list never renders a frame with unresolved category or tag names, and a new entry never starts before its default template could be resolved.

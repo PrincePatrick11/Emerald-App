@@ -7,8 +7,8 @@
  * degrees (2 units on a frame, 1 to 1.5 on small shapes); what is round stays round.
  *
  * The set covers every lucide symbol the app shows: what the interface imports
- * and the curated list in `viewSymbols.ts`. Nothing renders these yet: the app
- * still draws lucide everywhere.
+ * and the curated list in `viewSymbols.ts`. `emeraldIconSet.ts` turns the paths
+ * into components.
  */
 export const EMERALD_ICON_STROKE = 1.75;
 
@@ -201,7 +201,7 @@ export const EMERALD_ICONS = {
   'mouse-pointer-square-dashed': 'M4 8.5V6L6 4H8.5M12.5 4H16M19.5 5.5L20 6V8.5M4 12.5V16M5.5 19.5L6 20H8.5M12 12L21 15L17 17L15 21Z',
   move: 'M12 3V21M3 12H21M9 6L12 3L15 6M9 18L12 21L15 18M6 9L3 12L6 15M18 9L21 12L18 15',
   orbit: 'M14.5 12A2.5 2.5 0 1 1 9.5 12A2.5 2.5 0 1 1 14.5 12ZM20.3 8.5A9 9 0 0 0 5.2 6.1M3.7 15.5A9 9 0 0 0 18.8 17.9M3.8 7.5H3.81M20.2 16.5H20.21',
-  'paint-bucket': 'M18 7.5A7 2.5 0 1 1 4 7.5A7 2.5 0 1 1 18 7.5ZM4 7.5L5.5 19L7.5 20.5H14.5L16.5 19L18 7.5M8 9.8V13L9.5 14.5L11 13V10M20.5 13L22 16L20.5 17.5L19 16Z',
+  'paint-bucket': 'M19.17 10.97A7 2.5 25 1 1 6.48 5.06A7 2.5 25 1 1 19.17 10.97ZM6.48 5.06L2.98 16.11L4.16 18.32L10.5 21.28L12.95 20.76L19.17 10.97M9.13 8.83L7.78 11.73L8.51 13.73L10.5 13L11.77 10.28M20.5 14.5L22 17.5L20.5 19L19 17.5Z',
   palette: 'M9 3H15L21 9V13L18 16H14.5L13.5 17.5L14.5 19.5L13 21H9L3 15V9ZM8 10H8.01M12 7.5H12.01M16 10H16.01',
   'panel-bottom': 'M6 4H18L20 6V18L18 20H6L4 18V6ZM4 15H20',
   'panel-top': 'M6 4H18L20 6V18L18 20H6L4 18V6ZM4 9H20',
@@ -308,38 +308,3 @@ export const EMERALD_ICONS = {
 } as const;
 
 export type EmeraldIconName = keyof typeof EMERALD_ICONS;
-
-/**
- * The lucide exports whose symbol here goes by another name than lucide's own
- * in kebab case (`ChevronLeft` is simply `chevron-left`).
- */
-export const EMERALD_ICON_FOR_LUCIDE: Record<string, EmeraldIconName> = {
-  AlertCircle: 'circle-alert',
-  AlertTriangle: 'triangle-alert',
-  ArrowDown10: 'arrow-down-1-0',
-  Box: 'blocks',
-  CheckSquare: 'tasks',
-  CopyPlus: 'templates',
-  Droplet: 'drop',
-  FileText: 'entry',
-  Files: 'entries',
-  FlaskConical: 'potion',
-  FolderOpen: 'categories',
-  Gem: 'crystal',
-  Grid2x2X: 'grid-2x2-x',
-  Grid3x3: 'grid-3x3',
-  House: 'home',
-  ImageIcon: 'image',
-  KeyRound: 'key',
-  Languages: 'lexicon',
-  LayoutDashboard: 'view',
-  LayoutGrid: 'views',
-  MoreHorizontal: 'more',
-  Pencil: 'edit',
-  Shapes: 'symbols',
-  Sparkles: 'sparkle',
-  Tag: 'tags',
-  Trash2: 'trash',
-  X: 'close',
-  Zap: 'bolt',
-};

@@ -2,7 +2,7 @@
  * The module registry: one source of truth for "which modules exist and what belongs
  * to each" — icon, nav label, view type vocabulary.
  *
- * Import rule of this file: only lucide-react and type imports. No stores,
+ * Import rule of this file: only the icon set (`emeraldIconSet.ts`) and type imports. No stores,
  * no React components — `store/moduleWiring.ts` wires the stores, and the
  * lazily loaded views are held by `components/layout/moduleViews.ts`. This
  * layering prevents import cycles (uiStore needs the types here) and
@@ -29,7 +29,7 @@ import {
   Tag,
   Trash2,
   type LucideIcon,
-} from 'lucide-react';
+} from './emeraldIconSet';
 import type { ActiveView } from '../types';
 
 /**

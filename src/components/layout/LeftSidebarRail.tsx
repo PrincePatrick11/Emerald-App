@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Plus, Settings, type LucideIcon } from 'lucide-react';
+import { Plus, Settings, type LucideIcon } from '../../lib/emeraldIconSet';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import { AUX_VIEWS, TASKS_VIEW, type ViewId } from '../../lib/modules';
