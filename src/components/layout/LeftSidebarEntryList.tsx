@@ -6,8 +6,7 @@ import { DEFAULT_VIEW_ICON, TASKS_VIEW } from '../../lib/modules';
 import { viewDateField, viewSort, entryDateOf, sortModeOf, viewLabel, mainSection, showsEverything } from '../../lib/views';
 import { sortItems } from '../../lib/sortItems';
 import { displayTitle } from '../../lib/entryTitle';
-import { createEntryIn, createItem } from '../../lib/createItem';
-import { CheckSquare, Square, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CheckSquare, Square, Pencil, Trash2 } from 'lucide-react';
 import { openInMain, openInMainNewTab, useActiveView } from '../../store/tabStore';
 import { setSideView, useSideView } from '../../store/layoutStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -38,7 +37,7 @@ const LEFT_LIST_INFO_MAX = 2;
 /**
  * The left side area: one view at a time — a view's entries (the start view
  * while none is chosen) or the tasks — under a compact head that switches it (the area's `view` in
- * the layout), creates in it and sorts it; the search and the list below.
+ * the layout) and sorts it; the search and the list below.
  * Fixed, without tabs; the layout keeps the view like any area's, so the bar
  * can become a full area later without a new model.
  */
@@ -64,7 +63,7 @@ export default function LeftSidebarEntryList() {
   );
 }
 
-/** The head of the side area: the view switch, the view's sorting, New. */
+/** The head of the side area: the view switch, the view's sorting. */
 function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView: View | undefined }) {
   const { t } = useTranslation();
   const savedViews = useViewStore((s) => s.savedViews);
@@ -72,18 +71,13 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
   const [{ sort }, setPrefs] = useViewPrefs(savedView, dateField);
   const blockSort = useBlockSortLabel(savedView && mainSection(savedView)?.sort);
   const TasksIcon = TASKS_VIEW.icon;
-  // A view of collections only has no entries to sort or to make.
+  // A view of collections only has no entries to sort.
   const hasEntries = !!savedView && !!mainSection(savedView);
   // The views in their order, then the tasks — every view, also those without a rail button.
   const choices = savedViews;
   const pick = (next: ActiveView, close: () => void) => { setSideView(next); close(); };
   // A view's own menu, on right-clicking its row in the switch — as on its rail button.
   const [menu, setMenu] = useState<({ view: View } & ViewMenuPlace) | null>(null);
-
-  const onNew = () => {
-    const created = showsTasks ? createItem('tasks') : savedView ? createEntryIn(savedView.id) : null;
-    created?.catch((e: unknown) => console.error('[LeftSidebar] creating failed:', e));
-  };
 
   return (
     <>
@@ -123,14 +117,9 @@ function SideHeader({ showsTasks, savedView }: { showsTasks: boolean; savedView:
             )}
           </HeaderMenuButton>
         )}
-        sort={!showsTasks && hasEntries && (
+        sort={hasEntries && (
           <SortOptions sort={sort} onSort={(s) => setPrefs({ sort: s })} sortDate={dateField} otherSort={blockSort} />
         )}
-        extraActions={showsTasks || hasEntries ? [{
-          label: showsTasks ? t('tasks.newTask') : t('views.newEntry'),
-          icon: <Plus size={14} />,
-          onClick: onNew,
-        }] : []}
       />
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} actions={viewMenuActions(t, menu.view)} focusFirst={menu.keyboard} onClose={() => setMenu(null)} />

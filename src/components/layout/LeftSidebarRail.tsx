@@ -73,7 +73,7 @@ export default function LeftSidebarRail() {
   const railViews = useRailViews();
 
   // The check at startup lives here and not in App.tsx because its only
-  // visible result is the dot on the start page button below. Found or not:
+  // visible result is the dot on the Settings button below. Found or not:
   // it never announces itself — a window that opens unprompted would be
   // the kind of interruption a local app should not have.
   const [updateVersion, setUpdateVersion] = useState<string | null>(null);
@@ -90,7 +90,7 @@ export default function LeftSidebarRail() {
   useImportDrop(true);
   const exportOpen = useExportMenuStore((s) => s.request !== null);
 
-  // A failed automatic backup reports at the start page button, where it is
+  // A failed automatic backup reports at the Settings button, where it is
   // set: failing silently is the last thing it should do.
   const backupFailed = useAutoBackupStore((s) => autoBackupFailed(s) && !s.errorSeen);
 
@@ -118,39 +118,33 @@ export default function LeftSidebarRail() {
           native on macOS) — buttons of their own up here were a second place
           for the same thing. */}
 
-      {/* Main nav icons — they never touch the entry-list panel. Groups are set
-          apart by space alone: lines would be more dividers in a frame that has none. */}
+      {/* Top: New and the views marked "In the rail", in their order (drag to
+          move). Groups are set apart by space alone: lines would be more
+          dividers in a frame that has none. Every view button carries
+          `data-view-id` for selectors that outlive a session. */}
       <div className="w-full flex-shrink-0 flex flex-col items-center gap-3 pb-2">
         <div className={RAIL_GROUP}>
           <RailButton onClick={() => setCreateOpen(true)} title={t('createItem.title')}>
             <Plus size={18} />
           </RailButton>
-          {/* The collection of views, where they are made and changed. */}
-          {viewButton('views', AUX_VIEWS.views)}
-          {/* Every entry, to look after many at once. */}
-          {viewButton('entries', AUX_VIEWS.entries)}
-        </div>
-        {/* The views marked "In the rail", in their order (drag to move),
-            then the tasks. Every view button carries `data-view-id` for
-            selectors that outlive a session. */}
-        <div className={RAIL_GROUP}>
           {railViews.group}
-          {viewButton('tasks', TASKS_VIEW)}
-        </div>
-        <div className={RAIL_GROUP}>
-          {viewButton('lexicon', AUX_VIEWS.lexicon)}
-        </div>
-        <div className={RAIL_GROUP}>
-          {viewButton('templates', AUX_VIEWS.templates)}
-          {viewButton('blocks', AUX_VIEWS.blocks)}
         </div>
         {/* The areas a narrow window folded away; each floats over the others on a click. */}
         <FoldedAreasRail />
       </div>
 
-      {/* Bottom nav — always visible, read from the bottom: start page,
-          Trash, Tags, Categories, Images, Symbols */}
+      {/* Bottom: every collection, then Settings. */}
       <div className="sidebar-bottom-bar w-full flex-[1_0_auto] flex flex-col items-center justify-end gap-3 py-2">
+        <div className={RAIL_GROUP}>
+          {viewButton('views', AUX_VIEWS.views)}
+          {viewButton('entries', AUX_VIEWS.entries)}
+          {viewButton('tasks', TASKS_VIEW)}
+        </div>
+        <div className={RAIL_GROUP}>
+          {viewButton('templates', AUX_VIEWS.templates)}
+          {viewButton('blocks', AUX_VIEWS.blocks)}
+          {viewButton('lexicon', AUX_VIEWS.lexicon)}
+        </div>
         <div className={RAIL_GROUP}>
           {viewButton('symbols', AUX_VIEWS.symbols)}
           {viewButton('images', AUX_VIEWS.images)}

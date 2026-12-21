@@ -158,7 +158,7 @@ where one only clicks, right-clicks or types, the tool is now the shorter way.
 │ .left-sidebar-rail        │ .view-header: search · Display · Sort · Filter  │
 │   button.rail-button ×16  │   · New … (on every list, in every area)        │
 │ side head: view switch,   │ view / collection list, or an entry page        │
-│   sort, "+" (.view-header │                                                 │
+│   sort (.view-header      │                                                 │
 │   --side); rows below =   │                                                 │
 │   .sidebar-item           │                                                 │
 └───────────────────────────┴─────────────────────────────────────────────────┘
@@ -190,14 +190,14 @@ Top to bottom the rail holds:
 | Target | Icon class | Kind |
 | --- | --- | --- |
 | Create new | `lucide-plus` | opens the "Create new" modal: a search field (focused; typing filters, Enter takes the first tile left), then one group per view in rail order with a tile per category (a view without rules: "Uncategorized"), "More categories", and "Collections" (Task, Category, Tag, Template, Block, Language, Image, View). Tiles are `.create-item-tile`, headings `.create-item-group`; pick a tile by its icon (`.create-item-tile:has(.lucide-tag)`) or its emoji, not by text |
-| Views | `lucide-layout-grid` | collection of every view; a row opens the view's page (section card, properties) |
-| Entries | `lucide-files` | collection of every entry; "Select" (or Ctrl- or Shift-click) shows tick boxes and the bulk actions: category, tags, select all, move to trash |
 | All entries / Journal / Practice / Knowledge | `lucide-layout-list` / `lucide-book-open` / `lucide-wand-sparkles` / `lucide-library` | views marked "In the rail"; `data-view-id` is a UUID, so select by icon |
 | own views | any (default `lucide-layout-dashboard`) | views with "In the rail" on, in their order |
+| Views | `lucide-layout-grid` | collection of every view; a row opens the view's page (section card, properties) |
+| Entries | `lucide-files` | collection of every entry; "Select" (or Ctrl- or Shift-click) shows tick boxes and the bulk actions: category, tags, select all, move to trash |
 | Tasks | `lucide-square-check-big` | list of tasks |
-| Lexicon | `lucide-languages` | collection |
 | Templates | `lucide-copy-plus` | collection |
 | Blocks | `lucide-box` | collection |
+| Lexicon | `lucide-languages` | collection |
 | Symbols | `lucide-shapes` | collection |
 | Images | `lucide-images` | collection |
 | Categories | `lucide-folder-open` | collection |
@@ -213,7 +213,7 @@ Every view button also carries `data-view-id` — the only stable handle for a u
 
 **Collections** (Templates, Building blocks, Symbols, Images, Categories, Tags, Lexicon) share one layout: heading `h1.entry-view-title`, search `input.list-toolbar-input`, items as `.panel-interactive` (Images: `.image-tile`), and in the list's head (`.view-header`) the primary button (`button.view-header-primary`: "New template", "New building block", "Add images", "New category", "New language") and the Display, Sort and Filter buttons (`button.view-header-button`, each opening a `.view-header-menu` portalled to the body: layout toggle List / Cards / Timeline, sort rows as `menuitemradio`, `.filter-row` chips for tags or categories). Find a head button by its lucide icon (`.lucide-panels-top-left`, `.lucide-arrow-up-down`, `.lucide-filter`) — its label is translated and hidden in narrow areas.
 
-**Creating an entry:** `button.view-header-primary` ("New entry") in a view's head, the "+" in the left list's head (creates in the view it shows), or the rail's "Create new" plus.
+**Creating an entry:** `button.view-header-primary` ("New entry") in a view's head, or the rail's "Create new" plus.
 
 ## Core flows
 

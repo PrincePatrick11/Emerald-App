@@ -190,7 +190,7 @@ The global search reads a task's title, its tags' names and the plain text of it
 
 ## Lexicon
 
-The Lexicon (rail, below Tasks) is a module without entries: it holds **languages** you keep yourself — Enochian, runes, one you made up — and translates a text with them. It reaches no network (see [`security.md`](../security.md#content-security-policy)). What a language does not know stays untranslated and is marked as such: a word list cannot guess, and pretending otherwise would be the worse answer.
+The Lexicon (rail, bottom, after Templates and Blocks) is a module without entries: it holds **languages** you keep yourself — Enochian, runes, one you made up — and translates a text with them. It reaches no network (see [`security.md`](../security.md#content-security-policy)). What a language does not know stays untranslated and is marked as such: a word list cannot guess, and pretending otherwise would be the worse answer.
 
 **Two tables, one store.** `languages` and `lexicon_entries` (see [`database.md`](../database.md#languages)) are both read by `lexiconStore`, since every view needs both at once — the view counts the words, the language page lists them, the translate field reads them. `lexiconRows.ts` holds the raw row access the store and the backup import share, the same split as `blockDefinitionRows.ts`/`templateRows.ts`.
 
