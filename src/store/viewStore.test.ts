@@ -91,6 +91,20 @@ describe('the start view', () => {
     expect(await useViewStore.getState().deleteView('a')).toBe(true);
   });
 
+  it('puts a view that was out of the rail into it', async () => {
+    useViewStore.setState({ savedViews: initial.map((d) => (d.id === 'c' ? { ...d, in_rail: false } : d)) });
+    await useViewStore.getState().setStartView('c');
+    expect(useViewStore.getState().savedViews.find((d) => d.id === 'c')?.in_rail).toBe(true);
+  });
+
+  it('leaves it out of the rail again when the write fails', async () => {
+    const outOfRail = initial.map((d) => (d.id === 'c' ? { ...d, in_rail: false } : d));
+    useViewStore.setState({ savedViews: outOfRail });
+    db.fail = true;
+    await useViewStore.getState().setStartView('c');
+    expect(useViewStore.getState().savedViews).toEqual(outOfRail);
+  });
+
   it('stays when the database refuses the delete', async () => {
     db.execute.mockResolvedValueOnce({ rowsAffected: 0, lastInsertId: 0 });
     expect(await useViewStore.getState().deleteView('b')).toBe(false);

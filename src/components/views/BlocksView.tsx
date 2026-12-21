@@ -16,6 +16,7 @@ import BlockDefinitionEditor from '../blocks/BlockDefinitionEditor';
 import { createItem } from '../../lib/createItem';
 import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
 import ListSection from '../ui/ListSection';
+import UnsavedDot from '../ui/UnsavedDot';
 import CollectionList, { useCollectionState } from './CollectionList';
 
 /**
@@ -130,10 +131,10 @@ function BlockList({ onCreate, onDelete }: {
         title: definitionLabel(t, def),
         meta: (
           <span className="tabular-nums">
-            {def.id in drafts && <span className="italic">{t('editor.unsaved')} · </span>}
             {t('blocks.library.fieldCount', { count: def.elements.length })}
           </span>
         ),
+        trailing: def.id in drafts && <UnsavedDot />,
         view: { type: 'blocks', id: def.id },
       })}
       contextActions={(def) => [

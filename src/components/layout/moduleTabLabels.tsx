@@ -30,14 +30,17 @@ import { useTemplateStore } from '../../store/templateStore';
 import { useLexiconStore } from '../../store/lexiconStore';
 import { viewById, viewOrStart, useViewStore } from '../../store/viewStore';
 import ViewGlyph from '../ui/ViewGlyph';
+import { useBlockDraftStore, useLanguageDraftStore, useTemplateDraftStore, type DraftStore } from '../../store/draftStore';
+import { useViewUnsaved } from '../../store/viewEdit';
+import { useDraftUnsaved, useEntryUnsaved } from '../../hooks/useUnsaved';
 import type { ActiveView } from '../../types';
 
 /** What a tab shows of its page. */
 export interface TabLabel {
   title: string;
   icon: ReactNode;
-  /** The page is being edited — the tab carries a dot. */
-  editing: boolean;
+  /** The page carries unsaved changes — the tab carries the dot (`UnsavedDot`). */
+  unsaved: boolean;
 }
 
 export type TabLabelHook = (view: ActiveView) => TabLabel;
@@ -53,32 +56,35 @@ function iconValue(icon: string | null | undefined, fallback: ReactNode): ReactN
 
 /** A view without a record of its own: its name and glyph. */
 function plainLabel({ icon: Icon, navLabelKey }: { icon: LucideIcon; navLabelKey: string }): TabLabelHook {
-  return (view) => {
+  return () => {
     const { t } = useTranslation();
-    return { title: t(navLabelKey), icon: <Icon size={ICON_SIZE} />, editing: view.mode === 'edit' };
+    return { title: t(navLabelKey), icon: <Icon size={ICON_SIZE} />, unsaved: false };
   };
 }
 
 /**
  * A library page (block, template, language): the record's name and icon, the
- * library's while it has none. `alwaysEditing`: blocks and templates have no
- * read view, their page is always a draft — as long as the record still exists
- * (a deleted one falls back to the list).
+ * library's while it has none. Unsaved while its draft store keeps a draft —
+ * as long as the record still exists (a deleted one falls back to the list).
+ * `alwaysEditing`: blocks and templates have no read view; a language's draft
+ * counts only on its edit page.
  */
-function libraryLabel<T extends { name: string; icon?: string | null }>(
+function libraryLabel<T extends { name: string; icon?: string | null }, D>(
   meta: { icon: LucideIcon; navLabelKey: string },
   useRecord: (id: string | undefined) => T | undefined,
   label: (t: TFunction, record: T) => string,
+  drafts: DraftStore<D>,
   alwaysEditing: boolean,
 ): TabLabelHook {
   return (view) => {
     const { t } = useTranslation();
     const record = useRecord(view.id);
+    const unsaved = useDraftUnsaved(drafts, record && view.id, alwaysEditing || view.mode === 'edit');
     const Icon = meta.icon;
     return {
       title: record ? label(t, record) : t(meta.navLabelKey),
       icon: view.id ? iconValue(record?.icon, <Icon size={ICON_SIZE} />) : <Icon size={ICON_SIZE} />,
-      editing: view.mode === 'edit' || (alwaysEditing && !!record),
+      unsaved,
     };
   };
 }
@@ -91,7 +97,7 @@ const useEntryLabel: TabLabelHook = (view) => {
   return {
     title: displayTitle(t, 'entry', entry?.title),
     icon: entry ? iconValue(entryIcon(entry, category), null) : <ENTRY_ICON size={ICON_SIZE} />,
-    editing: view.mode === 'edit',
+    unsaved: useEntryUnsaved(view),
   };
 };
 
@@ -103,19 +109,20 @@ const useViewLabel: TabLabelHook = (view) => {
   return {
     title: savedView ? viewLabel(t, savedView) : t(AUX_VIEWS.view.navLabelKey),
     icon: savedView ? <ViewGlyph savedView={savedView} size={ICON_SIZE} /> : <Icon size={ICON_SIZE} />,
-    editing: view.mode === 'edit',
+    unsaved: false,
   };
 };
 
-/** The collection of views, or a view's own page there: its name and glyph. */
+/** The collection of views, or a view's own page there: its name and glyph, the dot for changes since the page opened. */
 const useViewsLabel: TabLabelHook = (view) => {
   const { t } = useTranslation();
   const savedView = useViewStore((s) => viewById(s.savedViews, view.id));
+  const unsaved = useViewUnsaved(view.id);
   const Icon = AUX_VIEWS.views.icon;
   return {
     title: savedView ? viewLabel(t, savedView) : t(AUX_VIEWS.views.navLabelKey),
     icon: savedView ? <ViewGlyph savedView={savedView} size={ICON_SIZE} /> : <Icon size={ICON_SIZE} />,
-    editing: false,
+    unsaved,
   };
 };
 
@@ -126,7 +133,7 @@ const useTasksLabel: TabLabelHook = (view) => {
   return {
     title: task ? displayTitle(t, 'task', task.title) : t(TASKS_VIEW.navLabelKey),
     icon: <Icon size={ICON_SIZE} />,
-    editing: view.mode === 'edit',
+    unsaved: false,
   };
 };
 
@@ -139,18 +146,21 @@ export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
     AUX_VIEWS.blocks,
     (id) => useBlockDefinitionStore((s) => (id ? s.definitions.find((d) => d.id === id) : undefined)),
     definitionLabel,
+    useBlockDraftStore,
     true,
   ),
   templates: libraryLabel(
     AUX_VIEWS.templates,
     (id) => useTemplateStore((s) => (id ? s.templates.find((tpl) => tpl.id === id) : undefined)),
     templateLabel,
+    useTemplateDraftStore,
     true,
   ),
   lexicon: libraryLabel(
     AUX_VIEWS.lexicon,
     (id) => useLexiconStore((s) => (id ? s.languages.find((l) => l.id === id) : undefined)),
     (_t, language) => language.name,
+    useLanguageDraftStore,
     false,
   ),
   entries: plainLabel(AUX_VIEWS.entries),
@@ -162,14 +172,14 @@ export const TAB_LABELS: Record<ViewId, TabLabelHook> = {
 };
 
 /** Should a view type ever slip through unknown: a neutral tab instead of a crash. */
-export const FALLBACK_TAB_LABEL: TabLabelHook = () => ({ title: '', icon: <MoreHorizontal size={ICON_SIZE} />, editing: false });
+export const FALLBACK_TAB_LABEL: TabLabelHook = () => ({ title: '', icon: <MoreHorizontal size={ICON_SIZE} />, unsaved: false });
 
 function LabelOf({ view, children }: { view: ActiveView; children: (label: TabLabel) => ReactNode }) {
   return <>{children((TAB_LABELS[view.type] ?? FALLBACK_TAB_LABEL)(view))}</>;
 }
 
 /**
- * The label of `view` — title, icon, edit dot — handed to `children`, for
+ * The label of `view` — title, icon, the dot for unsaved changes — handed to `children`, for
  * whatever shows a page the way its tab does (a folded area's rail button, a
  * window naming its area). Keyed by the view's type inside, so a page that
  * changes kind swaps the label hook cleanly.

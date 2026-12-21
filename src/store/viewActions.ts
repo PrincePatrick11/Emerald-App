@@ -10,22 +10,34 @@ import { START_VIEW } from '../lib/tabs';
 import type { ActiveView } from '../types';
 
 /** Text a view's page holds back while typing, by view id — written before the view is copied or deleted. */
-const pendingEdits = new Map<string, Set<() => void>>();
+const pendingEdits = new Map<string, Set<PendingText>>();
+
+interface PendingText {
+  /** Writes it. */
+  flush: () => void;
+  /** Drops it: the field shows the saved text again. */
+  discard: () => void;
+}
 
 /** A page's way to hand over its unsaved text; the returned function takes it back. */
-export function holdViewEdit(id: string, flush: () => void): () => void {
+export function holdViewEdit(id: string, text: PendingText): () => void {
   const held = pendingEdits.get(id) ?? new Set();
-  held.add(flush);
+  held.add(text);
   pendingEdits.set(id, held);
   return () => {
-    held.delete(flush);
+    held.delete(text);
     if (held.size === 0 && pendingEdits.get(id) === held) pendingEdits.delete(id);
   };
 }
 
 /** Writes what is still being typed on view `id`'s page, so a copy or an undo carries it. */
 function flushViewEdits(id: string): void {
-  for (const flush of pendingEdits.get(id) ?? []) flush();
+  for (const text of pendingEdits.get(id) ?? []) text.flush();
+}
+
+/** Drops what is still being typed on view `id`'s pages, before Cancel puts the view back: written later, it would undo that. */
+export function discardViewEdits(id: string): void {
+  for (const text of pendingEdits.get(id) ?? []) text.discard();
 }
 
 /** Does the page show view `id` — its list, or its own page in the collection? An entry opened from it stays open. */

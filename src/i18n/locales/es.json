@@ -324,6 +324,7 @@
       "hideEmpty": "Ocultar vacío en modo lectura",
       "readOnly": "Solo lectura",
       "readOnlyHint": "Tampoco marcar ni alternar en modo lectura",
+      "hideEmptyShort": "Ocultar vacíos",
       "uses": {
         "label": "Mostrar fuera de la pieza",
         "info": "En listas",
@@ -363,7 +364,6 @@
       },
       "linkCategories": "Categorías",
       "linkCategoriesHint": "Solo se ofrecen entradas y tareas de estas categorías, en cada copia nueva. Un enlace ya puesto se mantiene. Sin ninguna marcada, se ofrece todo.",
-      "display": "Visualización",
       "fieldCount": "{{count}} campo",
       "fieldCount_other": "{{count}} campos"
     },
@@ -489,7 +489,6 @@
     "delete": "Eliminar",
     "edit": "Editar",
     "lockedByBlock": "Una pieza bloquea esta entrada",
-    "editing": "editando…",
     "confirm": "Confirmar",
     "editLink": "Editar enlace",
     "removeLink": "Quitar enlace",
@@ -1026,7 +1025,11 @@
     "allTags": "Todas las etiquetas",
     "clearTag": "Mostrar todas las etiquetas",
     "window": "Imagen",
-    "added": "Añadida"
+    "addedOn": "Añadida el {{date}}",
+    "file": "Archivo",
+    "size": "Tamaño",
+    "format": "Formato",
+    "pixels": "{{width}} × {{height}} px"
   },
   "tags": {
     "new": "Nueva etiqueta",
@@ -1092,6 +1095,8 @@
     "collapse": "Contraer",
     "expand": "Expandir",
     "noIcon": "Ninguno",
+    "on": "Activado",
+    "off": "Desactivado",
     "tagShort": "Etiqueta",
     "tagName": "Etiqueta …"
   },
@@ -1628,7 +1633,6 @@
     }
   },
   "tabBar": {
-    "editing": "Editando",
     "closeTab": "Cerrar pestaña",
     "newTab": "Nueva pestaña",
     "pin": "Fijar",
@@ -1708,10 +1712,12 @@
     "categoryStartHint": "Con qué empieza una entrada nueva en una categoría. También puedes elegirlo en la categoría, en Categorías.",
     "categoryStartOnDefault": "Con la plantilla predeterminada: {{names}}",
     "categoryStartNoneOnDefault": "Cada categoría tiene su propia plantilla inicial.",
-    "startsIn": "Empieza en",
-    "startsInHint": "Una entrada nueva en estas categorías empieza con esta plantilla.",
+    "assigned": "Asignada",
+    "assignedLead": "Asignada a:",
+    "assignedNone": "Sin categoría asignada",
+    "addCategory": "Categoría",
+    "unassign": "Quitar «{{name}}»",
     "startsInOther": "Ahora: {{name}}",
-    "startsInNoCategories": "Aún no hay categorías",
     "categoryStartEmpty": "Inicio vacío (sin plantilla predeterminada): {{names}}"
   },
   "lexicon": {
@@ -2029,8 +2035,8 @@
     "edit": "Editar",
     "open": "Abrir",
     "openHint": "Mostrar la vista",
-    "menu": "Más acciones",
-    "startCannotGo": "Esta es la vista de inicio. Se puede eliminar cuando otra vista sea la de inicio.",
+    "startChipHint": "La vista de inicio es lo que muestra un área sin pestañas abiertas, también al iniciar la app sin restaurar pestañas. Para que otra vista sea la de inicio, haz clic en este chip en su página.",
+    "startStaysInRail": "La vista de inicio siempre está en la barra.",
     "startNoDelete": "La vista de inicio no se puede eliminar.",
     "startBadge": "Inicio",
     "groupRail": "En la barra",
@@ -2046,8 +2052,6 @@
     "noColor": "Sin color",
     "inRail": "En la barra",
     "startView": "Vista de inicio",
-    "description": "Descripción",
-    "descriptionPlaceholder": "¿Para qué sirve esta vista?",
     "filterBlocks": "Piezas",
     "sortByBlock": "Por pieza: {{sort}}",
     "sortEntry": "Entrada",

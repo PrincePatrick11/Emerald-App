@@ -324,6 +324,7 @@
       "hideEmpty": "Hide empty in read mode",
       "readOnly": "Read-only",
       "readOnlyHint": "No ticking or toggling in read mode either",
+      "hideEmptyShort": "Hide empty",
       "uses": {
         "label": "Show outside the building block",
         "info": "In lists",
@@ -363,7 +364,6 @@
       },
       "linkCategories": "Categories",
       "linkCategoriesHint": "Only entries and tasks of these categories are offered, in every new copy. A link already set stays. With none checked, everything is offered.",
-      "display": "Display",
       "fieldCount": "{{count}} field",
       "fieldCount_other": "{{count}} fields"
     },
@@ -489,7 +489,6 @@
     "delete": "Delete",
     "edit": "Edit",
     "lockedByBlock": "A building block locks this entry",
-    "editing": "editing…",
     "confirm": "Confirm",
     "editLink": "Edit link",
     "removeLink": "Remove link",
@@ -1026,7 +1025,11 @@
     "allTags": "All tags",
     "clearTag": "Show all tags",
     "window": "Image",
-    "added": "Added"
+    "addedOn": "Added {{date}}",
+    "file": "File",
+    "size": "Size",
+    "format": "Format",
+    "pixels": "{{width}} × {{height}} px"
   },
   "tags": {
     "new": "New tag",
@@ -1092,6 +1095,8 @@
     "collapse": "Collapse",
     "expand": "Expand",
     "noIcon": "None",
+    "on": "On",
+    "off": "Off",
     "tagShort": "Tag",
     "tagName": "Tag …"
   },
@@ -1628,7 +1633,6 @@
     }
   },
   "tabBar": {
-    "editing": "Editing",
     "closeTab": "Close tab",
     "newTab": "New tab",
     "pin": "Pin",
@@ -1708,10 +1712,12 @@
     "categoryStartHint": "What a new entry in a category starts with. You can also set this on the category, under Categories.",
     "categoryStartOnDefault": "On the default template: {{names}}",
     "categoryStartNoneOnDefault": "Every category has a start template of its own.",
-    "startsIn": "Starts in",
-    "startsInHint": "A new entry in these categories starts with this template.",
+    "assigned": "Assigned",
+    "assignedLead": "Assigned:",
+    "assignedNone": "Not assigned to any category",
+    "addCategory": "Category",
+    "unassign": "Remove “{{name}}”",
     "startsInOther": "Now: {{name}}",
-    "startsInNoCategories": "No categories yet",
     "categoryStartEmpty": "Starting empty (no default template set): {{names}}"
   },
   "lexicon": {
@@ -2029,8 +2035,8 @@
     "edit": "Edit",
     "open": "Open",
     "openHint": "Show the view itself",
-    "menu": "More actions",
-    "startCannotGo": "This is the start view. It can be deleted once another view is the start view.",
+    "startChipHint": "The start view is what an area without open tabs shows, also when the app starts without restoring tabs. To make another view the start view, click this chip on its page.",
+    "startStaysInRail": "The start view always stands in the rail.",
     "startNoDelete": "The start view cannot be deleted.",
     "startBadge": "Start",
     "groupRail": "In the rail",
@@ -2046,8 +2052,6 @@
     "noColor": "No colour",
     "inRail": "In the rail",
     "startView": "Start view",
-    "description": "Description",
-    "descriptionPlaceholder": "What is this view for?",
     "filterBlocks": "Building blocks",
     "sortByBlock": "By building block: {{sort}}",
     "sortEntry": "Entry",

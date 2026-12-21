@@ -3,16 +3,19 @@ import { useTranslation } from 'react-i18next';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
 import type { PropertiesSectionDef } from '../ui/PropertiesFrame';
 import { Box, FolderOpen, Link, SlidersHorizontal, Smile, Tag } from 'lucide-react';
-import LinkedEntriesField from '../sidebar/fields/LinkedEntriesField';
-import TagsField from '../sidebar/fields/TagsField';
+import { LinkedEntriesSection } from '../sidebar/fields/LinkedEntriesField';
+import { TagsSection } from '../sidebar/fields/TagsField';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
-import { MediaPropertyRow } from '../sidebar/fields/EditProperties';
+import { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
+import { FaviconGlyph } from '../sidebar/fields/Favicon';
+import TagInput from '../ui/TagInput';
+import PageHead, { PageHeadIcon, PageHeadSub, PageHeadTags, PageHeadTitle } from '../ui/PageHead';
 import BlockStack from '../blocks/BlockStack';
 import BlockSidebarArea, { useBlocksSectionShows } from '../blocks/BlockSidebarArea';
 import { useTemplateStore } from '../../store/templateStore';
 import { useCategoryStore } from '../../store/categoryStore';
-import TemplateCategoriesField from './TemplateCategoriesField';
-import { useTemplateDraftStore, type TemplateDraft } from '../../store/draftStore';
+import { TemplateCategoriesHead, TemplateCategoriesSection } from './TemplateCategoriesField';
+import { useTemplateDraftStore, type TemplateCategoryChanges, type TemplateDraft } from '../../store/draftStore';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import { useDraftPage } from '../../hooks/useDraftPage';
 import { useShrunkIcon } from '../../hooks/useShrunkIcon';
@@ -35,11 +38,12 @@ interface Props {
 }
 
 /**
- * A template's page (`LibraryPageFrame`, like a custom block): name
- * as title, the title of new entries and the block stack,
- * the same editor as in an entry, always in edit mode. In the sidebar:
- * icon, the categories that start with it, linked entries, tags and the
- * block list.
+ * A template's page (`LibraryPageFrame`, like a custom block), always in
+ * edit mode: a head like an entry's (Z49, way B) — icon, name, the
+ * categories it is assigned to as boxes with "+ Category", the tags with
+ * "+ Tag" — then the title of new entries and the block stack, the same
+ * editor as in an entry. The properties window only shows: icon, categories,
+ * linked entries, tags and the block list.
  *
  * A draft is edited (`useDraftPage`); only "Done" saves the
  * changed fields. Entries never change: they carry copies.
@@ -71,6 +75,9 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
   const setIcon = useShrunkIcon((icon) => patch({ icon }), 'TemplateEditor');
 
   const blocksShow = useBlocksSectionShows();
+  const assignment = { templateId: template.id, changes: draft.categories, onChange: (categories: TemplateCategoryChanges) => patch({ categories }) };
+  const icon = draft.icon || DEFAULT_TEMPLATE_ICON;
+  // Only shown: icon, categories and tags are changed in the head, like an entry's.
   const sections: PropertiesSectionDef[] = [
     {
       id: 'general',
@@ -78,24 +85,13 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
       label: t('properties.general'),
       content: (
         <PropertiesSection>
-          <MediaPropertyRow
-            rowIcon={<Smile size={14} />}
-            label={t('properties.icon')}
-            value={draft.icon}
-            onChange={(icon) => void setIcon(icon)}
-            fallback={DEFAULT_TEMPLATE_ICON}
-          />
+          <SidebarPropertyRow icon={<Smile size={14} />} label={t('properties.icon')} value={<FaviconGlyph value={icon} className="w-4 h-4 text-sm" />} />
         </PropertiesSection>
       ),
     },
-    {
-      id: 'categories',
-      icon: FolderOpen,
-      label: t('templates.startsIn'),
-      content: <TemplateCategoriesField templateId={template.id} changes={draft.categories} onChange={(categories) => patch({ categories })} />,
-    },
-    { id: 'links', icon: Link, label: t('properties.linkedEntries'), content: <LinkedEntriesField content={draft.content} /> },
-    { id: 'tags', icon: Tag, label: t('properties.tags'), content: <TagsField tags={draft.tags} onChange={(tags) => patch({ tags })} /> },
+    { id: 'categories', icon: FolderOpen, label: t('templates.assigned'), content: <TemplateCategoriesSection {...assignment} /> },
+    { id: 'links', icon: Link, label: t('properties.linkedEntries'), content: <LinkedEntriesSection content={draft.content} /> },
+    { id: 'tags', icon: Tag, label: t('properties.tags'), content: <TagsSection tags={draft.tags} /> },
     ...(blocksShow ? [{ id: 'blocks', icon: Box, label: t('blocks.sidebarTitle'), content: <BlockSidebarArea /> }] : []),
   ];
 
@@ -104,10 +100,33 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
       backLabel={t('nav.templates')}
       onBack={onClose}
       draft={{ dirty, busy, onDone: () => void finish(), onCancel: cancel, onDelete }}
-      name={draft.name}
-      nameLabel={t('templates.name')}
-      namePlaceholder={t('templates.namePlaceholder')}
-      onNameChange={(name) => patch({ name })}
+      head={(
+        <PageHead
+          isEditing
+          icon={(
+            <PageHeadIcon
+              label={t('entryHead.changeIcon')}
+              glyph={<FaviconGlyph value={icon} className="entry-head-glyph" />}
+              value={draft.icon}
+              onChange={(next) => void setIcon(next)}
+              fallback={DEFAULT_TEMPLATE_ICON}
+            />
+          )}
+          title={(
+            <PageHeadTitle
+              value={draft.name}
+              onChange={(name) => patch({ name })}
+              placeholder={t('templates.namePlaceholder')}
+              ariaLabel={t('templates.name')}
+            />
+          )}
+          sub={<PageHeadSub fields><TemplateCategoriesHead {...assignment} /></PageHeadSub>}
+        >
+          <PageHeadTags>
+            <TagInput tags={draft.tags} onChange={(tags) => patch({ tags })} inline />
+          </PageHeadTags>
+        </PageHead>
+      )}
       sections={sections}
     >
       <div className="max-w-3xl mb-6">

@@ -11,6 +11,8 @@ const OWN_ICON_CLASSES = {
   16: 'w-4 h-4 text-sm',
   18: 'w-[18px] h-[18px] text-[16px]',
   20: 'w-5 h-5 text-base',
+  // The icon field of a view's head: an own icon as large as an entry's there.
+  24: 'entry-head-glyph',
 } as const;
 
 /**

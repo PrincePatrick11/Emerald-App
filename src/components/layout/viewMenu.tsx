@@ -38,7 +38,7 @@ export function viewMenuActions(t: TFunction, view: View, ordering: ContextMenuA
   ];
 }
 
-/** The ⋯ menu on a view's page and its row in the collection: open it, duplicate, delete. */
+/** A view's row in the collection, on right-click: open it, duplicate, delete. */
 export function viewPageActions(t: TFunction, view: View): ContextMenuAction[] {
   return [
     { label: t('views.open'), icon: <Eye size={12} />, onClick: () => setActiveView({ type: 'view', id: view.id }) },

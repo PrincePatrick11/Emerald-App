@@ -197,7 +197,7 @@ async function readDraftsFile(vaultId: string): Promise<{ drafts: Record<string,
 
 /**
  * The drafts of the vault that is being opened right now: what a crash left
- * behind then shows up again as "Unsaved" in the lists, and
+ * behind then shows up again with the `UnsavedDot` in the lists, and
  * the page continues there. Those of the previous vault only leave
  * memory — their file stays, it belongs to that vault.
  *
@@ -245,7 +245,7 @@ export async function detachDrafts(): Promise<void> {
  * custom blocks, templates and the lexicon's languages, one store each. In the store rather than in the view,
  * because MainArea unmounts the view when switching to another module — an
  * open tab would otherwise silently lose its work. The lists read their
- * "Unsaved" hint from it.
+ * `UnsavedDot` from it.
  */
 function createDraftStore<T>(
   kind: DraftKind,

@@ -1804,6 +1804,7 @@ async function importViews(
   }
   const now = nowIso();
   // Replace: the file's start view, the first live one if it names none. Merge: none.
+  // The start view always stands in the rail (`setStartView`), whatever the file says.
   const startId = mode === 'replace' ? (live.find((raw) => Boolean(raw.is_start)) ?? live[0])?.id : undefined;
   for (const raw of valid) {
     if (local.has(raw.id) || (raw.deleted_at == null && localNames.has(nameKey(raw.name)))) continue;
@@ -1837,7 +1838,7 @@ async function importViews(
     await db.execute(
       `INSERT INTO views (id, name, icon, color, description, in_rail, is_start, position, sections, created_at, updated_at, deleted_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [row.id, row.name, row.icon, row.color, row.description, row.in_rail ? 1 : 0, row.id === startId ? 1 : 0, row.position,
+      [row.id, row.name, row.icon, row.color, row.description, row.in_rail || row.id === startId ? 1 : 0, row.id === startId ? 1 : 0, row.position,
         JSON.stringify(sections), row.created_at || now, row.updated_at || now, row.deleted_at],
     );
     local.add(row.id);

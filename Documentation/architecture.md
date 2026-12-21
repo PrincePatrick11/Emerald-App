@@ -79,9 +79,10 @@ src/
 │   ├── blockSessionStore.ts     BlockStack ↔ properties' block list bridge
 │   ├── templateStore.ts, templateApply.ts   templates; applying one
 │   ├── lexiconStore.ts          languages and their words
-│   ├── draftStore.ts            unsaved block/template page drafts
+│   ├── draftStore.ts            unsaved block/template/language page drafts
 │   ├── autoBackupStore.ts       the automatic backup's setting and what it did last, per vault
 │   ├── entryEdit.ts             entry baselines for Cancel
+│   ├── viewEdit.ts, viewEditState.ts   view page baselines for Cancel
 │   ├── leaveGuardStore.ts       edit guards, "save / discard / keep editing"
 │   ├── uiStore.ts               list preferences, view lock, edit actions
 │   ├── layoutStore.ts           the area tree: the left side area and its width, properties windows
@@ -102,7 +103,8 @@ src/
 ├── hooks/
 │   ├── useEntryEditor.ts        auto-save, Cancel
 │   ├── useEditActions.ts        registers Done/Cancel/Delete for the page's head
-│   ├── useDraftPage.ts          draft lifecycle of block/template pages
+│   ├── useDraftPage.ts          draft lifecycle of block/template/language pages
+│   ├── useUnsaved.ts            whether an entry or draft page has unsaved changes
 │   ├── useGlobalSearch.ts, useDeepLink.ts, useLinkItems.ts
 │   ├── useNewFormRequest.ts     a collection view opens its own "New" when the rail's plus asks
 │   ├── useOutsideClick.ts, useHorizontalWheel.ts
@@ -262,7 +264,7 @@ All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from Ty
 | `copy_image_file(source, vault_id)` | Copy a file from an arbitrary path into the vault's `images/` under its content name. png/jpg/jpeg/gif/webp/svg only; rejects symlinks, canonicalizes the source and confines it to the allowed storage roots. Returns the filename. |
 | `read_image_as_base64(filename, vault_id)` | A stored image, opened if sealed, as a data-URL — only for the PDF export (renders in a `file://` webview), a picture the `.emerald` export compresses; everything else uses the `emerald-img` scheme. |
 | `read_image_file(source)` | An *external* image file as a data-URL, without storing it, so the frontend can scale it to the vault's image limits before `save_image`. Same checks as `copy_image_file` (`checked_image_source`), plus a 64 MB source cap. |
-| `read_vault_drafts(vault_id)` / `write_vault_drafts(vault_id, contents)` | The vault's `drafts.json` — unsaved drafts of block and template pages (`store/draftStore.ts`), sealed in an encrypted vault. An empty object removes the file. `async`, since it is written after every pause in typing; a rename or remove that fails is retried briefly, since on Windows a scanner or sync client may hold the file. |
+| `read_vault_drafts(vault_id)` / `write_vault_drafts(vault_id, contents)` | The vault's `drafts.json` — unsaved drafts of block, template and language pages (`store/draftStore.ts`), sealed in an encrypted vault. An empty object removes the file. `async`, since it is written after every pause in typing; a rename or remove that fails is retried briefly, since on Windows a scanner or sync client may hold the file. |
 | `read_vault_settings(vault_id)` / `write_vault_settings(vault_id, contents)` | The vault's `settings.json` — see [Vault Settings](architecture/storage.md#vault-settings) and [`security.md`](security.md#vault-json-files) for atomicity and symlink handling. |
 | `list_image_files(vault_id)` / `delete_image_files(vault_id, filenames)` | Back the *Unused images* cleanup; `delete_image_files` also removes the files of pictures deleted for good (Trash, retention purge). Confined to the vault's folder; reject any name that is not 64 hex digits plus a known extension. |
 | `save_icon(data_url, vault_id)` / `read_icon_as_base64(filename, vault_id)` / `list_icon_files(vault_id)` / `delete_icon_files(vault_id, filenames)` | The same four for the vault's `icons/` (uploaded icons, already 128px; `save_icon` refuses a data URL above 2 MB). Sealed under the icons' own context; shown through `emerald-img` under `/{vaultId}/icons/{name}`. See [Icons](database.md#icons). |

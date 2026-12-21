@@ -324,6 +324,7 @@
       "hideEmpty": "Masquer si vide en mode lecture",
       "readOnly": "Lecture seule",
       "readOnlyHint": "Pas de cochage ni de bascule en mode lecture non plus",
+      "hideEmptyShort": "Masquer si vide",
       "uses": {
         "label": "Afficher hors de la brique",
         "info": "Dans les listes",
@@ -363,7 +364,6 @@
       },
       "linkCategories": "Catégories",
       "linkCategoriesHint": "Seules les entrées et tâches de ces catégories sont proposées, dans chaque nouvelle copie. Un lien déjà posé reste. Sans aucune case cochée, tout est proposé.",
-      "display": "Affichage",
       "fieldCount": "{{count}} champ",
       "fieldCount_other": "{{count}} champs"
     },
@@ -489,7 +489,6 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "lockedByBlock": "Une brique verrouille cette entrée",
-    "editing": "en cours de modification…",
     "confirm": "Confirmer",
     "editLink": "Modifier le lien",
     "removeLink": "Supprimer le lien",
@@ -1026,7 +1025,11 @@
     "allTags": "Toutes les étiquettes",
     "clearTag": "Afficher toutes les étiquettes",
     "window": "Image",
-    "added": "Ajoutée"
+    "addedOn": "Ajoutée le {{date}}",
+    "file": "Fichier",
+    "size": "Taille",
+    "format": "Format",
+    "pixels": "{{width}} × {{height}} px"
   },
   "tags": {
     "new": "Nouvelle étiquette",
@@ -1092,6 +1095,8 @@
     "collapse": "Replier",
     "expand": "Déplier",
     "noIcon": "Aucune",
+    "on": "Activé",
+    "off": "Désactivé",
     "tagShort": "Étiquette",
     "tagName": "Étiquette …"
   },
@@ -1628,7 +1633,6 @@
     }
   },
   "tabBar": {
-    "editing": "En cours de modification",
     "closeTab": "Fermer l'onglet",
     "newTab": "Nouvel onglet",
     "pin": "Épingler",
@@ -1708,10 +1712,12 @@
     "categoryStartHint": "Ce par quoi commence une nouvelle entrée dans une catégorie. Tu peux aussi le choisir sur la catégorie, sous Catégories.",
     "categoryStartOnDefault": "Avec le modèle par défaut : {{names}}",
     "categoryStartNoneOnDefault": "Chaque catégorie a son propre modèle de départ.",
-    "startsIn": "Commence dans",
-    "startsInHint": "Une nouvelle entrée dans ces catégories commence avec ce modèle.",
+    "assigned": "Assigné",
+    "assignedLead": "Assigné à :",
+    "assignedNone": "Aucune catégorie assignée",
+    "addCategory": "Catégorie",
+    "unassign": "Retirer « {{name}} »",
     "startsInOther": "Actuel : {{name}}",
-    "startsInNoCategories": "Pas encore de catégories",
     "categoryStartEmpty": "Départ vide (aucun modèle par défaut) : {{names}}"
   },
   "lexicon": {
@@ -2029,8 +2035,8 @@
     "edit": "Modifier",
     "open": "Ouvrir",
     "openHint": "Afficher la vue",
-    "menu": "Autres actions",
-    "startCannotGo": "C’est la vue de départ. Elle peut être supprimée dès qu’une autre vue est la vue de départ.",
+    "startChipHint": "La vue de départ est ce qu’affiche une zone sans onglet ouvert, y compris au démarrage de l’app si les onglets ne sont pas restaurés. Pour faire d’une autre vue la vue de départ, cliquez sur ce chip sur sa page.",
+    "startStaysInRail": "La vue de départ est toujours dans la barre.",
     "startNoDelete": "La vue de départ ne peut pas être supprimée.",
     "startBadge": "Départ",
     "groupRail": "Dans la barre",
@@ -2046,8 +2052,6 @@
     "noColor": "Aucune couleur",
     "inRail": "Dans la barre",
     "startView": "Vue de départ",
-    "description": "Description",
-    "descriptionPlaceholder": "À quoi sert cette vue ?",
     "filterBlocks": "Briques",
     "sortByBlock": "Par brique : {{sort}}",
     "sortEntry": "Entrée",

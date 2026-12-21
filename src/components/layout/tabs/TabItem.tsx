@@ -6,18 +6,18 @@ import { closeTab, selectArea, selectTab, useTabStore } from '../../../store/tab
 import { FALLBACK_TAB_LABEL, TAB_LABELS } from '../moduleTabLabels';
 import type { ActiveView } from '../../../types';
 import { opensMenu, pillClickAction } from './tabPointer';
+import UnsavedDot from '../../ui/UnsavedDot';
 import TabMenu from './TabMenu';
 import { useTabColorFill } from './useTabColorFill';
 
 /**
- * Title, icon and edit dot of one tab. Mounted keyed by the view's type, so
+ * Title, icon and the dot for unsaved changes of one tab. Mounted keyed by the view's type, so
  * the label hook of a kind of view stays the same for as long as it renders.
  * A pinned tab shows only the icon; the title stays its tooltip and, unseen,
  * its accessible name.
  */
 const TabTitle = memo(function TabTitle({ view, pinned }: { view: ActiveView; pinned: boolean }) {
-  const { t } = useTranslation();
-  const { title, icon, editing } = (TAB_LABELS[view.type] ?? FALLBACK_TAB_LABEL)(view);
+  const { title, icon, unsaved } = (TAB_LABELS[view.type] ?? FALLBACK_TAB_LABEL)(view);
   return (
     <button
       type="button"
@@ -26,7 +26,7 @@ const TabTitle = memo(function TabTitle({ view, pinned }: { view: ActiveView; pi
     >
       <span className="tab-icon flex-shrink-0">{icon}</span>
       <span className={pinned ? 'sr-only' : 'tab-title truncate'}>{title}</span>
-      {editing && <span className="tab-edit-dot h-1.5 w-1.5 flex-shrink-0 rounded-full" title={t('tabBar.editing')} />}
+      {unsaved && <UnsavedDot className="tab-unsaved-dot h-1.5 w-1.5" />}
     </button>
   );
 });

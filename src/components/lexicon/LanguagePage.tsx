@@ -70,9 +70,9 @@ export function LanguagePage({ language, onClose, onEdit }: {
 /**
  * A language while editing (`{ type: 'lexicon', id, mode: 'edit' }`): name,
  * icon, words and alphabet as one draft (`useDraftPage`), saved with "Done"
- * and dropped with "Cancel" — both lead back to the read view. Above the
- * title "Editing…", on the tab the dot, as with an entry; leaving with
- * changes any other way asks.
+ * and dropped with "Cancel" — both lead back to the read view. Changes show
+ * as the dot for unsaved changes (`UnsavedDot`), as with an entry; leaving
+ * with changes any other way asks.
  */
 export function LanguageEditor({ language, onClose, onDone, onDelete, onDiscard, isNew }: {
   language: Language;
@@ -108,7 +108,7 @@ export function LanguageEditor({ language, onClose, onDone, onDelete, onDiscard,
     <LibraryPageFrame
       backLabel={t('nav.lexicon')}
       onBack={onClose}
-      draft={{ dirty, busy, onDone: () => void finish(), onCancel: cancel, onDelete, markUnsaved: false }}
+      draft={{ dirty, busy, onDone: () => void finish(), onCancel: cancel, onDelete }}
       name={draft.name}
       nameLabel={t('lexicon.name')}
       namePlaceholder={t('lexicon.namePlaceholder')}

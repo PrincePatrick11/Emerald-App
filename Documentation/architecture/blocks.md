@@ -292,7 +292,7 @@ The card and the exports show that stored picture, read mode it too where the bl
 
 ### User-built blocks
 
-**Copies, without any link.** The Blocks view (`views/BlocksView.tsx`, on the rail) is a `ListPage` of `block_definitions` rows (`blockDefinitionStore`) with a read-only "Built-in blocks" section (`BLOCK_PRESETS`) below. `{ type: 'blocks', id }` renders `BlockDefinitionEditor`, a page shaped like an entry in edit mode, its settings in the floating properties window (`LibraryPageFrame` → `PropertiesFrame`); page shell and draft lifecycle (`LibraryPageFrame`, `useDraftPage`) are shared with [the template page](templates.md#the-view-and-the-template-page). The icon is an emoji or an uploaded icon, a file of the vault's `icons/` brought down to 128px (`useShrunkIcon`); every copy carries its name and points at the same file (`block_refs`, kind `icon`). `BlockGlyph` renders either.
+**Copies, without any link.** The Blocks view (`views/BlocksView.tsx`, on the rail) is a `ListPage` of `block_definitions` rows (`blockDefinitionStore`) with a read-only "Built-in blocks" section (`BLOCK_PRESETS`) below. `{ type: 'blocks', id }` renders `BlockDefinitionEditor`, a page shaped like an entry in edit mode: icon, name and the display rules in its head (`PageHead`), a floating properties window that only shows (`LibraryPageFrame` → `PropertiesFrame`); page shell and draft lifecycle (`LibraryPageFrame`, `useDraftPage`) are shared with [the template page](templates.md#the-view-and-the-template-page). The icon is an emoji or an uploaded icon, a file of the vault's `icons/` brought down to 128px (`useShrunkIcon`); every copy carries its name and points at the same file (`block_refs`, kind `icon`). `BlockGlyph` renders either.
 
 **Definition:** name, icon, elements and display rules (`readHideEmpty`, `readOnly`). A copy carries no title of its own: like any block it shows a heading only once one is given. Removing a field removes it from the definition.
 
@@ -307,7 +307,7 @@ The card and the exports show that stored picture, read mode it too where the bl
 
 ### Drafts
 
-A block page edits a **draft**; only Done calls `updateDefinition`. The draft is mirrored into `useBlockDraftStore` (`store/draftStore.ts`, see [the template page](templates.md#the-view-and-the-template-page)) rather than view state, since `MainArea` unmounts a view on module switch; the list reads it for its "Unsaved" marker.
+A block page edits a **draft**; only Done calls `updateDefinition`. The draft is mirrored into `useBlockDraftStore` (`store/draftStore.ts`, see [the template page](templates.md#the-view-and-the-template-page)) rather than view state, since `MainArea` unmounts a view on module switch; the list reads it for its `UnsavedDot`.
 
 Drafts are written along into the vault's `drafts.json` (debounced, `write_vault_drafts`), so a crash loses nothing that was typed.
 

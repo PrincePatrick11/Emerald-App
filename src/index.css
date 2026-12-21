@@ -940,18 +940,6 @@
     color: var(--text-subtle);
   }
 
-  .entry-status-dot {
-    @apply w-1.5 h-1.5 rounded-full;
-  }
-
-  .entry-status-dot-accent {
-    background: var(--accent);
-  }
-
-  .entry-status-dot-warning {
-    background: var(--warning-text);
-  }
-
   /* An entry's head (`EntryHead`, Z46): the icon beside title and date line,
      as tall as both together (the title's line, the gap, the 24px fields),
      the tags below, then the tasks. It scrolls with the text. */
@@ -1021,6 +1009,21 @@
     line-height: 1.2;
   }
 
+  /* The title and, in the picture window, the dot for unsaved changes beside it. */
+  .entry-head-title-row {
+    @apply flex items-center gap-2 min-w-0;
+  }
+
+  .entry-head-title-row > :first-child {
+    @apply flex-1 min-w-0;
+  }
+
+  /* Unsaved changes (`UnsavedDot`): beside Done, in the overviews and the picture window's head; a little smaller in the tab. */
+  .unsaved-dot {
+    @apply inline-block w-2 h-2 rounded-full flex-shrink-0;
+    background: var(--warning-text);
+  }
+
   /* Reading: date · category as one quiet line under the title. */
   .entry-head-sub {
     @apply flex items-center min-w-0 text-[13px] whitespace-nowrap;
@@ -1072,6 +1075,79 @@
 
   .head-add-pill--field::placeholder {
     color: var(--text-subtle);
+  }
+
+  /* A view's icon field, tinted in its colour. */
+  .entry-head-icon--tone {
+    border-color: color-mix(in srgb, var(--head-icon-tone) 50%, transparent);
+    background-color: color-mix(in srgb, var(--head-icon-tone) 16%, var(--field-bg));
+  }
+
+  button.entry-head-icon--tone:hover,
+  button.entry-head-icon--tone[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--head-icon-tone) 70%, transparent);
+    background-color: color-mix(in srgb, var(--head-icon-tone) 24%, var(--field-bg));
+  }
+
+  /* A quiet word before the line's fields ("Assigned:"). */
+  .entry-head-lead {
+    color: var(--text-subtle);
+  }
+
+  /* A value in the head's line that is removed by its "×" (a template's category). */
+  .prop-value-btn.head-box {
+    cursor: default;
+    gap: 4px;
+    padding-right: 3px;
+  }
+
+  .head-box-remove {
+    @apply flex items-center justify-center flex-shrink-0 rounded-md;
+    width: 18px;
+    height: 18px;
+    color: var(--text-subtle);
+    transition: color 150ms, background-color 150ms;
+  }
+
+  .head-box-remove:hover {
+    color: var(--text-primary);
+    background-color: var(--interactive-hover);
+  }
+
+  .head-box-remove:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  /* A switch as a chip in the head's line: on, a tick on the chosen fill; off, a dashed edge with "+". */
+  .head-toggle-chip {
+    @apply h-6 inline-flex items-center gap-1 px-2 rounded-full text-xs font-medium min-w-0;
+    border: 1px dashed var(--choice-border);
+    color: var(--text-subtle);
+    transition: color 150ms, border-color 150ms, background-color 150ms;
+  }
+
+  .head-toggle-chip:not([aria-disabled='true']):hover {
+    color: var(--text-secondary);
+    border-color: var(--choice-border-hover);
+    background-color: var(--interactive-hover);
+  }
+
+  .head-toggle-chip--on,
+  .head-toggle-chip--on:not([aria-disabled='true']):hover {
+    border-style: solid;
+    border-color: var(--choice-active-border);
+    background-color: var(--choice-active-bg);
+    color: var(--choice-active-text);
+  }
+
+  .head-toggle-chip[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .head-toggle-chip:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
   }
 
   /* An entry's tasks before its text: a small heading, a row per task. */
@@ -3317,21 +3393,9 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
   background-color: var(--interactive-hover);
 }
 
-/* A view's page (`ViewsView`): the icon framed beside the title, its section
-   as a card of label/control lines, the chosen categories as tinted chips with
-   a dashed "+ Category" after them, and the start view's mark in the collection. */
-.view-page-icon {
-  display: flex;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem; /* rounded-lg: a framed tile beside the title */
-  border: 1px solid var(--edge);
-  background-color: var(--well);
-}
-
+/* A view's page (`ViewsView`): its section as a card of label/control lines,
+   the chosen categories as tinted chips with a dashed "+ Category" after them,
+   and the start view's mark in the collection. */
 .view-section-card {
   display: flex;
   flex-direction: column;
@@ -4825,6 +4889,13 @@ html[data-theme] .tab-color-add:focus-visible {
   align-items: center;
   gap: 0.75rem;
   min-width: 0;
+}
+
+/* A head like an entry's (the picture window) fills the heading; the column's gap follows it. */
+.item-window-heading > .entry-head {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
 }
 
 .item-window-side {
@@ -7499,12 +7570,8 @@ html[data-theme] .tab-icon {
   color: var(--text-subtle);
 }
 
-html[data-theme] .tab-edit-dot {
-  background: var(--accent);
-}
-
-/* A pinned tab shows only its icon; the edit dot sits on the icon's corner. */
-html[data-theme] .tab-item-pinned .tab-edit-dot {
+/* A pinned tab shows only its icon; the dot for unsaved changes sits on the icon's corner. */
+html[data-theme] .tab-item-pinned .tab-unsaved-dot {
   position: absolute;
   top: 5px;
   right: 5px;
@@ -7558,7 +7625,7 @@ html[data-theme] .tab-item[data-attention] {
 }
 
 /* A tab in a narrow strip shrinks to its icon instead of being cut off: below
-   ~80px the title goes (it stays the tooltip), the edit dot moves onto the icon's
+   ~80px the title goes (it stays the tooltip), the unsaved dot moves onto the icon's
    corner, and an idle tab loses its close button. The active one keeps the
    button, so it drops its title earlier, at ~110px; its colour stripe and
    underline are unaffected. The tab's own padding sits on its title button and
@@ -7588,7 +7655,7 @@ html[data-theme] .tab-item[data-attention] {
   }
 
   /* On the corner of the centred icon. */
-  .tab-item-fluid.tab-item-idle .tab-edit-dot {
+  .tab-item-fluid.tab-item-idle .tab-unsaved-dot {
     position: absolute;
     top: 5px;
     left: calc(50% + 2px);
@@ -7617,7 +7684,7 @@ html[data-theme] .tab-item[data-attention] {
   }
 
   /* On the corner of the centred icon. */
-  .tab-item-fluid.tab-item-active .tab-edit-dot {
+  .tab-item-fluid.tab-item-active .tab-unsaved-dot {
     position: absolute;
     top: 5px;
     left: calc(50% + 2px);

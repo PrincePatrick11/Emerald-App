@@ -87,7 +87,7 @@ type CollectionItemLook = {
   cardIcon?: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
-  /** At the end of a row, below the meta on a card ("unsaved", a count). */
+  /** At the end of a row, below the meta on a card (the `UnsavedDot` of a draft, a count). */
   trailing?: ReactNode;
 } & ({ view: ActiveView; onOpen?: undefined } | { view?: undefined; onOpen: () => void });
 

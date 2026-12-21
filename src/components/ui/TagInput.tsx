@@ -1,9 +1,10 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
-import { Plus, Tag, X } from 'lucide-react';
+import { Tag, X } from 'lucide-react';
 import { chipStyle } from './ChipLine';
 import FromBlockMark from './FromBlockMark';
+import { HeadAddPill } from './PageHead';
 import { randomTagColor, useTagMap, useTagStore } from '../../store/tagStore';
 import { generateId } from '../../lib/helpers';
 import { tagNameKey } from '../../lib/tagRefs';
@@ -280,17 +281,14 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
             {menu}
           </span>
         ) : (
-          <button type="button" className="head-add-pill" onClick={() => setAdding(true)}>
-            <Plus size={12} />
-            <span>{t('properties.tagShort')}</span>
-          </button>
+          <HeadAddPill label={t('properties.tagShort')} onClick={() => setAdding(true)} />
         )}
         {after}
       </div>
     );
   }
 
-  // Editing happens in a properties section (`TagsField`, templates and windows), in dialogs (`flush`, with drafts) and in a filter (`existingOnly`): the chips (24px,
+  // Editing happens in a properties section (`DraftTagsField`, the task dialog), in dialogs (`flush`, with drafts) and in a filter (`existingOnly`): the chips (24px,
   // with a round "×") stand on their own, with the field "Add tag …" below.
   return (
     <div ref={wrapperRef} className="relative flex flex-col gap-1">

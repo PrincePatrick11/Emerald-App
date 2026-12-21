@@ -324,6 +324,7 @@
       "hideEmpty": "Leer im Lesen ausblenden",
       "readOnly": "Schreibgeschützt",
       "readOnlyHint": "Auch im Lesemodus nichts abhaken oder umschalten",
+      "hideEmptyShort": "Leer ausblenden",
       "uses": {
         "label": "Außerhalb des Bausteins zeigen",
         "info": "In Listen",
@@ -363,7 +364,6 @@
       },
       "linkCategories": "Kategorien",
       "linkCategoriesHint": "Nur Einträge und Aufgaben dieser Kategorien werden angeboten, in jeder neuen Kopie. Ein bereits gesetzter Link bleibt stehen. Ohne Auswahl werden alle angeboten.",
-      "display": "Anzeige",
       "fieldCount": "{{count}} Feld",
       "fieldCount_other": "{{count}} Felder"
     },
@@ -489,7 +489,6 @@
     "delete": "Löschen",
     "edit": "Bearbeiten",
     "lockedByBlock": "Ein Baustein sperrt diesen Eintrag",
-    "editing": "wird bearbeitet…",
     "confirm": "Bestätigen",
     "editLink": "Link bearbeiten",
     "removeLink": "Link entfernen",
@@ -1026,7 +1025,11 @@
     "allTags": "Alle Tags",
     "clearTag": "Alle Tags zeigen",
     "window": "Bild",
-    "added": "Hinzugefügt"
+    "addedOn": "Hinzugefügt {{date}}",
+    "file": "Datei",
+    "size": "Größe",
+    "format": "Format",
+    "pixels": "{{width}} × {{height}} px"
   },
   "tags": {
     "new": "Neuer Tag",
@@ -1092,6 +1095,8 @@
     "collapse": "Einklappen",
     "expand": "Ausklappen",
     "noIcon": "Kein Icon",
+    "on": "An",
+    "off": "Aus",
     "tagShort": "Tag",
     "tagName": "Tag …"
   },
@@ -1628,7 +1633,6 @@
     }
   },
   "tabBar": {
-    "editing": "Wird bearbeitet",
     "closeTab": "Tab schließen",
     "newTab": "Neuer Tab",
     "pin": "Anheften",
@@ -1708,10 +1712,12 @@
     "categoryStartHint": "Womit ein neuer Eintrag in einer Kategorie beginnt. Dasselbe stellst du auch an der Kategorie ein, unter Kategorien.",
     "categoryStartOnDefault": "Mit der Standardvorlage: {{names}}",
     "categoryStartNoneOnDefault": "Jede Kategorie hat eine eigene Startvorlage.",
-    "startsIn": "Startet in",
-    "startsInHint": "Ein neuer Eintrag in diesen Kategorien beginnt mit dieser Vorlage.",
+    "assigned": "Zugewiesen",
+    "assignedLead": "Zugewiesen:",
+    "assignedNone": "Keiner Kategorie zugewiesen",
+    "addCategory": "Kategorie",
+    "unassign": "„{{name}}“ entfernen",
     "startsInOther": "Jetzt: {{name}}",
-    "startsInNoCategories": "Noch keine Kategorien",
     "categoryStartEmpty": "Leerer Start (keine Standardvorlage eingestellt): {{names}}"
   },
   "lexicon": {
@@ -2029,8 +2035,8 @@
     "edit": "Bearbeiten",
     "open": "Öffnen",
     "openHint": "Die Ansicht selbst zeigen",
-    "menu": "Weitere Aktionen",
-    "startCannotGo": "Das ist die Startansicht. Löschen geht erst, wenn eine andere Ansicht Startansicht ist.",
+    "startChipHint": "Jeder Bereich ohne offenen Tab zeigt die Startansicht, auch beim Start der App, wenn keine Tabs wiederhergestellt werden. Eine andere Ansicht machst du zur Startansicht, indem du dort diesen Chip anklickst.",
+    "startStaysInRail": "Die Startansicht steht immer in der Leiste.",
     "startNoDelete": "Die Startansicht lässt sich nicht löschen.",
     "startBadge": "Start",
     "groupRail": "In der Leiste",
@@ -2046,8 +2052,6 @@
     "noColor": "Keine Farbe",
     "inRail": "In der Leiste",
     "startView": "Startansicht",
-    "description": "Beschreibung",
-    "descriptionPlaceholder": "Wofür ist diese Ansicht?",
     "filterBlocks": "Bausteine",
     "sortByBlock": "Nach Baustein: {{sort}}",
     "sortEntry": "Eintrag",
