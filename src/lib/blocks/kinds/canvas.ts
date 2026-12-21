@@ -23,6 +23,8 @@ export const SAVE_PICTURE_ACTION = 'savePicture';
 const CANVAS_ACTIONS: readonly BlockActionDef[] = [{
   id: SAVE_PICTURE_ACTION,
   labelKey: 'blocks.canvas.savePicture',
+  nameKey: 'blocks.canvas.saveRow',
+  buttonKey: () => 'blocks.canvas.saveButton',
   icon: ImageDown,
   inRead: true,
   // Nothing on it, nothing to save — read mode does not even show the editor then.

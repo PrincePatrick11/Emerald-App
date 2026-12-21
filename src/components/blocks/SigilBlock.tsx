@@ -32,10 +32,12 @@ interface PartProps {
   /** Read mode: write at once; absent if the entry allows no change. */
   onPersist?: (next: BlockInstance) => void;
   background: CanvasBackground | null;
+  /** Choosing the background in the drawing's bar. */
+  onBackgroundChange: (background: CanvasBackground | null) => void;
 }
 
 /** The drawing: the paint editor while editing, its stored picture while reading. */
-function DrawingPart({ value, isEditing, locked, onChange, onPersist, background }: PartProps) {
+function DrawingPart({ value, isEditing, locked, onChange, onPersist, background, onBackgroundChange }: PartProps) {
   const { t } = useTranslation();
   return (
     <DrawingBlock
@@ -46,6 +48,7 @@ function DrawingPart({ value, isEditing, locked, onChange, onPersist, background
       locked={locked}
       profile={sigilDrawingProfile}
       background={background}
+      onBackgroundChange={onBackgroundChange}
       palette={INK_PALETTE}
       startColor={inkFor(background)}
       startSize={START_SIZE}
@@ -88,9 +91,10 @@ const PART_VIEWS: Record<SigilPartName, (props: PartProps) => ReactNode> = {
  * into the block (`withSigilPart`) — while editing through `onBlockChange`,
  * in read mode (charging, a drawing saved late) through `onPersist`.
  *
- * The drawing lies on the block's background, chosen with "Background …"
- * from the block's menu while editing (`useBlockBackground`); its stored
- * picture carries it.
+ * The drawing lies on the block's background, chosen with the canvas
+ * editor's background button at the end of the drawing's bar while editing
+ * (`DrawingBlock`'s `onBackgroundChange`; `useBlockBackground` parses it);
+ * its stored picture carries it.
  *
  * What the charge does — lock and conceal calculator and drawing — the view
  * reads from the entry's effects like every other view, by the part's ID: a
@@ -112,12 +116,8 @@ export default function SigilBlock({ block, isEditing, onBlockChange, onPersist,
     latest.current = next;
     onPersist(next);
   });
-  const { background, dialog } = useBlockBackground({
-    block,
-    isEditing,
-    title: t(sigilTextKey('backgroundTitle')),
-    onChange: (next) => change(withBlockBackground(latest.current, next)),
-  });
+  const background = useBlockBackground(block);
+  const changeBackground = (next: CanvasBackground | null) => change(withBlockBackground(latest.current, next));
 
   const shownParts = shownSigilPartList(block);
   const pictureView = !isEditing && blockDisplayOf(block).view === FIGURE_VIEWS.picture;
@@ -140,6 +140,7 @@ export default function SigilBlock({ block, isEditing, onBlockChange, onPersist,
       onChange: (next) => change(merged(next)),
       onPersist: persist && ((next) => persist(merged(next))),
       background,
+      onBackgroundChange: changeBackground,
     });
   };
 
@@ -154,7 +155,6 @@ export default function SigilBlock({ block, isEditing, onBlockChange, onPersist,
     return (
       <div className="block-sigil">
         {parts.map((part) => partSlot(part, 'block-sigil-part', <div className="label-xs">{t(sigilPartLabelKey(part))}</div>))}
-        {dialog}
       </div>
     );
   }
@@ -197,7 +197,6 @@ export default function SigilBlock({ block, isEditing, onBlockChange, onPersist,
           </div>
         ),
       ]}
-      {dialog}
     </div>
   );
 }

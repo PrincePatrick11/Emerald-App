@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { AlertTriangle, Check, CloudOff, type LucideIcon } from 'lucide-react';
+import { Switch } from '../../ui/Switch';
 import HelpTip from './HelpTip';
 
 /**
@@ -73,6 +74,27 @@ export function SettingsRow({ icon: Icon, label, help, htmlFor, wide, setting, c
       </span>
       {children && <div className={wide ? 'w-full' : 'settings-row-control'}>{children}</div>}
     </div>
+  );
+}
+
+/**
+ * A row whose control is a `Switch`: a click on the name toggles it, `help`
+ * stands behind the "?". A block's settings field draws every on/off setting
+ * with it.
+ */
+export function SettingsSwitchRow({ icon, label, help, checked, disabled, onChange }: {
+  icon?: LucideIcon;
+  label: string;
+  help?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <SettingsRow icon={icon} label={label} help={help} htmlFor={id}>
+      <Switch id={id} checked={checked} disabled={disabled} onChange={onChange} />
+    </SettingsRow>
   );
 }
 

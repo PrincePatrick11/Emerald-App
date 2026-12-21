@@ -177,7 +177,7 @@
       "sizeMedium": "Mittel",
       "sizeLarge": "Groß",
       "sizeWide": "Breit",
-      "view": "Darstellung im Lesen",
+      "view": "Im Lesen",
       "viewFull": "Vollständig",
       "viewPicture": "Nur das Bild"
     },
@@ -218,8 +218,6 @@
         "letterBank": "Buchstabensatz",
         "noLetters": "Noch keine Buchstaben vorbereitet.",
         "emptyDrawing": "Noch keine Zeichnung",
-        "background": "Hintergrund …",
-        "backgroundTitle": "Hintergrund der Zeichnung",
         "saveFailed": "Die Zeichnung ließ sich nicht speichern",
         "loadFailed": "Die Zeichnung ließ sich nicht laden — den Eintrag schließen und neu öffnen",
         "targetDate": "Zieldatum",
@@ -294,8 +292,6 @@
         "hideAll": "Alle ausblenden",
         "showAll": "Alle einblenden",
         "empty": "Noch keine Binderune",
-        "background": "Hintergrund …",
-        "backgroundTitle": "Hintergrund der Binderune",
         "saveFailed": "Die Binderune ließ sich nicht speichern",
         "loadFailed": "Die Binderune ließ sich nicht laden — den Eintrag schließen und neu öffnen"
       }
@@ -325,11 +321,14 @@
       "addOption": "Option hinzufügen",
       "optionPlaceholder": "Neue Option",
       "removeOption": "Option entfernen",
-      "hideEmpty": "Leer im Lesemodus ausblenden",
-      "readOnly": "Komplett schreibgeschützt",
+      "hideEmpty": "Leer im Lesen ausblenden",
+      "readOnly": "Schreibgeschützt",
       "readOnlyHint": "Auch im Lesemodus nichts abhaken oder umschalten",
       "uses": {
         "label": "Außerhalb des Bausteins zeigen",
+        "info": "In Listen",
+        "panel": "In den Eigenschaften",
+        "values": "Zum Filtern",
         "infoShort": "Liste",
         "infoHint": "Wert in Listen und Ansichten neben dem Datum zeigen",
         "panelShort": "Eigenschaften",
@@ -383,20 +382,23 @@
         "text": "Text",
         "symbols": "Symbole",
         "drawing": "Zeichnen"
-      }
+      },
+      "saveRow": "Als Bild speichern",
+      "saveButton": "Speichern …"
     },
     "moment": {
       "label": "Zeitpunkt",
-      "created": "Erstellung des Eintrags",
+      "created": "Erstellung",
       "custom": "Eigener Zeitpunkt",
+      "date": "Datum",
       "missing": "Noch kein Zeitpunkt gewählt."
     },
     "placement": {
       "heading": "Zeigen",
       "text": "Im Text",
-      "textHint": "Den Baustein im Text des Eintrags zeigen",
+      "textHint": "Baustein beim Lesen im Text des Eintrags zeigen",
       "properties": "In den Eigenschaften",
-      "propertiesHint": "Den Baustein in den Eigenschaften des Eintrags zeigen"
+      "propertiesHint": "Den Wert als Zeile in den Eigenschaften des Eintrags zeigen"
     },
     "runes": {
       "elder": {
@@ -799,7 +801,9 @@
       "delete": "Entf"
     },
     "background": {
-      "title": "Hintergrund",
+      "titleNone": "Hintergrund: Keiner",
+      "titleColor": "Hintergrund: Farbe",
+      "titleImage": "Hintergrund: Bild",
       "fill": "Füllung",
       "none": "Keine",
       "color": "Farbe",

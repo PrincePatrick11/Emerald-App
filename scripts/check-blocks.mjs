@@ -1773,11 +1773,13 @@ console.log('\n7c2. Display: alignment, size, read views (interface 16)\n');
   const keys = [
     ...allDisplay.flatMap((d) => [d.labelKey, ...d.options.map((o) => o.labelKey)]), 'blocks.display.view',
     ...builtIns.flatMap((d) => (d.display?.views?.options ?? []).map((v) => v.labelKey)),
-    // A type's own settings and the headings over its groups of switches in the settings field.
-    ...builtIns.flatMap((d) => (d.settings ?? []).flatMap((s) => [s.labelKey, s.groupLabelKey].filter(Boolean))),
+    // A type's own settings, the headings over its cards, their "?" and a choice's options in the settings field.
+    ...builtIns.flatMap((d) => (d.settings ?? []).flatMap((s) => [s.labelKey, s.groupLabelKey, s.hintKey, ...(s.options ?? []).map((o) => o.labelKey)].filter(Boolean))),
+    // A type's actions: in the menu, and as a row of the settings field — its name and the word on its button.
+    ...builtIns.flatMap((d) => (d.actions ?? []).flatMap((a) => [a.labelKey, a.nameKey].filter(Boolean))), 'blocks.canvas.saveButton',
   ];
   const missing = keys.filter((key) => !locales.every((locale) => typeof textOf(locale, key) === 'string'));
-  check('the display texts, every built-in read view\'s name and every built-in setting\'s label and group heading are in all four locales', missing.length === 0, missing);
+  check('the display texts, every built-in read view\'s name, every built-in setting\'s and action\'s texts in the settings field are in all four locales', missing.length === 0, missing);
 
   // The figures share one display offer (`figureDisplay`).
   const offer = (id) => builtIns.find((d) => d.id === id)?.display;

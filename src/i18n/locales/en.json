@@ -177,7 +177,7 @@
       "sizeMedium": "Medium",
       "sizeLarge": "Large",
       "sizeWide": "Wide",
-      "view": "Read view",
+      "view": "While reading",
       "viewFull": "Complete",
       "viewPicture": "Picture only"
     },
@@ -218,8 +218,6 @@
         "letterBank": "Letter bank",
         "noLetters": "No letters prepared yet.",
         "emptyDrawing": "No drawing yet",
-        "background": "Background…",
-        "backgroundTitle": "Drawing background",
         "saveFailed": "Couldn't save the drawing",
         "loadFailed": "Couldn't load the drawing — close and reopen the entry to try again",
         "targetDate": "Target date",
@@ -294,8 +292,6 @@
         "hideAll": "Hide all",
         "showAll": "Show all",
         "empty": "No bindrune yet",
-        "background": "Background…",
-        "backgroundTitle": "Background of the bindrune",
         "saveFailed": "Couldn't save the bindrune",
         "loadFailed": "Couldn't load the bindrune — close and reopen the entry to try again"
       }
@@ -326,10 +322,13 @@
       "optionPlaceholder": "New option",
       "removeOption": "Remove option",
       "hideEmpty": "Hide empty in read mode",
-      "readOnly": "Fully read-only",
+      "readOnly": "Read-only",
       "readOnlyHint": "No ticking or toggling in read mode either",
       "uses": {
         "label": "Show outside the building block",
+        "info": "In lists",
+        "panel": "In the properties",
+        "values": "For filtering",
         "infoShort": "List",
         "infoHint": "Show the value in lists and views next to the date",
         "panelShort": "Properties",
@@ -383,20 +382,23 @@
         "text": "Text",
         "symbols": "Symbols",
         "drawing": "Drawing"
-      }
+      },
+      "saveRow": "Save as picture",
+      "saveButton": "Save…"
     },
     "moment": {
       "label": "Moment",
-      "created": "Entry created",
+      "created": "Creation",
       "custom": "Own moment",
+      "date": "Date",
       "missing": "No moment chosen yet."
     },
     "placement": {
       "heading": "Show",
       "text": "In the text",
-      "textHint": "Show the building block in the entry's text",
+      "textHint": "Show the block in the entry’s text while reading",
       "properties": "In the properties",
-      "propertiesHint": "Show the building block in the entry's properties"
+      "propertiesHint": "Show the value as a row in the entry’s properties"
     },
     "runes": {
       "elder": {
@@ -799,7 +801,9 @@
       "delete": "Del"
     },
     "background": {
-      "title": "Background",
+      "titleNone": "Background: None",
+      "titleColor": "Background: Colour",
+      "titleImage": "Background: Picture",
       "fill": "Fill",
       "none": "None",
       "color": "Colour",

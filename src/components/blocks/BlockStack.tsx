@@ -44,7 +44,7 @@ import { areBlocksEmpty, instantiateTemplateBlocks, isTextBlockEmpty, type Templ
 import TemplateInsertion, { type TemplateTarget } from '../templates/TemplateInsertion';
 import { BLOCK_VIEWS } from './blockViews';
 import { BlockStackContext, type BlockActionHandler, type BlockStackContextValue } from './blockStackContext';
-import { addBlockActions, blockAsideReason, commonBlockActions, typeBlockActions } from './blockActions';
+import { addBlockActions, blockAsideReason, commonBlockActions, typeBlockActions, typeBlockRows } from './blockActions';
 import BlockFrame from './BlockFrame';
 import BlockSettingsField from './BlockSettingsField';
 import { BLOCK_SIDEBAR_VIEWS } from './blockSidebarViews';
@@ -499,9 +499,9 @@ export default function BlockStack({
 
   /**
    * A block's settings field (its header's "Settings"): its type's settings,
-   * what the type brings along (field uses, parts, an own moment), its display
-   * choices — all written into the live block —, then its actions, its title,
-   * Duplicate and "Remove block".
+   * what the type brings along (field uses, parts, an own moment), its actions
+   * as rows and its display choices — all written into the live block —, then
+   * its title, Duplicate and "Remove block".
    */
   const renderSettings = (block: BlockInstance, meta: BlockTypeDef | undefined) => (close: () => void) => {
     const displayDefs = blockDisplaySettingsOf(block, meta);
@@ -520,8 +520,8 @@ export default function BlockStack({
             update={(next) => updateBlock(block.id, next)}
           />
         )}
-        actions={[
-          ...typeBlockActions(t, block, (actionId) => runAction(block.id, actionId)),
+        typeActions={typeBlockRows(t, block, (actionId) => { close(); runAction(block.id, actionId); })}
+        endActions={[
           { label: t('blocks.editTitle'), icon: <Pencil size={12} />, onClick: () => setRenamingId(block.id) },
           ...commonBlockActions(t, meta, { duplicate: () => duplicate(block.id), remove: () => remove(block.id) }),
         ].map((action) => ({ ...action, onClick: () => { close(); action.onClick(); } }))}

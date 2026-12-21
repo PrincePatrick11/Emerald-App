@@ -7,7 +7,8 @@ import { canUse, elementUses, FIELD_USE_SETTINGS, FIELD_USES, type ElementDef, t
  * properties panel, filter and sort (`FieldUse`) — as three small switches
  * in a shared frame (`IconSwitchGroup`), each a short word ("List",
  * "Properties", "Filter") like the choices beside it, with its tooltip. The
- * same in the builder and in the block's sidebar. A use the field's kind
+ * builder's look; the block's settings field shows the uses as switch rows
+ * (`FieldsSidebarEdit`). A use the field's kind
  * cannot have stays in its place, greyed out, so the rows line up.
  *
  * A change names the one use and its new state; the caller applies it to

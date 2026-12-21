@@ -1,29 +1,37 @@
 import { useTranslation } from 'react-i18next';
-import { CANVAS_PART_KEYS, parseCanvasBlock, withCanvasParts } from '../../lib/blocks/canvas';
-import { SwitchRow } from '../ui/Switch';
+import { Image, PenTool, Sparkles, Square, Type, type LucideIcon } from 'lucide-react';
+import { CANVAS_PART_KEYS, parseCanvasBlock, withCanvasParts, type CanvasParts } from '../../lib/blocks/canvas';
+import SettingsSection, { SettingsSwitchRow } from '../layout/settings/SettingsSection';
 import type { BlockSidebarEditProps } from './blockSidebarViews';
 
+const PART_ICONS: Record<keyof CanvasParts, LucideIcon> = {
+  images: Image,
+  shapes: Square,
+  text: Type,
+  symbols: Sparkles,
+  drawing: PenTool,
+};
+
 /**
- * The settings of a canvas block, below its row in edit mode: which parts it
- * offers (the "Images" strip, shapes, text, symbols, drawing). Switched off,
- * a part adds nothing new; what is on the canvas stays. In a template they
- * travel with the block.
+ * The settings of a canvas block in its settings field: which parts it
+ * offers (the "Images" strip, shapes, text, symbols, drawing), a card of
+ * switches. Switched off, a part adds nothing new; what is on the canvas
+ * stays. In a template they travel with the block.
  */
 export default function CanvasSidebarEdit({ block, update }: BlockSidebarEditProps) {
   const { t } = useTranslation();
   const { parts } = parseCanvasBlock(block);
   return (
-    <div className="min-w-0 space-y-2">
-      <p className="panel-subheading">{t('blocks.canvas.parts')}</p>
+    <SettingsSection title={t('blocks.canvas.parts')}>
       {CANVAS_PART_KEYS.map((key) => (
-        <SwitchRow
+        <SettingsSwitchRow
           key={key}
-          variant="panel"
-          checked={parts[key]}
+          icon={PART_ICONS[key]}
           label={t(`blocks.canvas.part.${key}`)}
+          checked={parts[key]}
           onChange={(checked) => update(withCanvasParts(block, { ...parts, [key]: checked }))}
         />
       ))}
-    </div>
+    </SettingsSection>
   );
 }

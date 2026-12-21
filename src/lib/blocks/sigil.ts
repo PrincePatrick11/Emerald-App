@@ -1,3 +1,4 @@
+import { Calculator, PenTool, Sparkles, type LucideIcon } from 'lucide-react';
 import { decodeHtmlAttr } from '../internalLinkHtml';
 import { generateId } from '../helpers';
 import { neutralizeSectionTags, taggedSlots } from './blockHtml';
@@ -49,11 +50,14 @@ export const sigilTextKey = (key: string) => blockTypeTextKey(SIGIL_BLOCK_TYPE, 
 /** A part's name: its switch in the settings, its heading in the app and the export, and, in the export, the drawing's alt text. */
 export const sigilPartLabelKey = (part: SigilPartName) => sigilTextKey(`parts.${part}`);
 
+const PART_ICONS: Record<SigilPartName, LucideIcon> = { calc: Calculator, drawing: PenTool, charge: Sparkles };
+
 /** The parts as the block's settings: one switch each, all on to start with. */
 export const SIGIL_SETTINGS: readonly BlockSettingDef[] = SIGIL_PARTS.map((part) => ({
   key: part,
   labelKey: sigilPartLabelKey(part),
   kind: 'toggle',
+  icon: PART_ICONS[part],
   initial: true,
   groupLabelKey: sigilTextKey('partsHeading'),
 }));

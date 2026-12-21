@@ -15,7 +15,7 @@ export type IconSwitch = SwitchBase & ({ icon: LucideIcon; text?: never } | { te
 /**
  * Small switches side by side in a shared frame, each on or off by itself —
  * an icon, or a short word (`text`) — with its tooltip: the look of a field's
- * uses in the builder and the settings field (`FieldUseToggles`).
+ * uses in the builder (`FieldUseToggles`).
  */
 export default function IconSwitchGroup({ label, switches, onToggle }: {
   label: string;

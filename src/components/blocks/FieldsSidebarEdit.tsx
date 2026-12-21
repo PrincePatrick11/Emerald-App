@@ -1,21 +1,24 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EyeOff, Lock, Type } from 'lucide-react';
 import {
-  canBeEmpty, elementLabel, elementKindLabelKey, parseFields, serializeFields, withFieldUse, type ElementDef, type FieldsModel,
+  canBeEmpty, canUse, elementLabel, elementKindLabelKey, elementUses, parseFields, serializeFields, withFieldUse,
+  FIELD_USE_SETTINGS, FIELD_USES, type ElementDef, type FieldsModel,
 } from '../../lib/blocks/fields';
 import { useFieldFallbackText } from './useFieldFallbackText';
-import FieldUseToggles from './FieldUseToggles';
 import { fieldKindView } from './fieldKindViews';
-import { SwitchRow } from '../ui/Switch';
+import SettingsSection, { SettingsRow, SettingsSwitchRow } from '../layout/settings/SettingsSection';
 import type { BlockSidebarEditProps } from './blockSidebarViews';
 
 /**
- * The settings of a field block, expanded below its row in edit mode: per
- * element the label, where it shows outside the block (info line, panel,
- * filter and sort), the settings of its own kind (a choice's options), and whether it is hidden when empty in
- * read mode; for the whole block "completely
- * read-only". Every change rewrites the block (JSON + fallback)
- * via the stack, and Cancel rolls it back. Labels and inputs in the
- * sidebar's style (`.panel-field-label`, `.panel-input`).
+ * The settings of a field block in its settings field, as cards of rows like
+ * the settings page's: per element its label, the settings of its own kind
+ * (a choice's options, a card of their own), and where it shows outside the
+ * block ("Show": in lists, in the properties, for filtering); then whether an
+ * empty element is hidden while reading and whether the block is read-only.
+ * With several elements each one's cards are titled by its name, and its
+ * "hide when empty" stands on its first card. Every change rewrites the block
+ * (JSON + fallback) via the stack, and Cancel rolls it back.
  */
 export default function FieldsSidebarEdit({ block, update }: BlockSidebarEditProps) {
   const { t } = useTranslation();
@@ -26,57 +29,83 @@ export default function FieldsSidebarEdit({ block, update }: BlockSidebarEditPro
   const patchElement = (id: string, patch: Partial<ElementDef>) =>
     write({ ...model, elements: model.elements.map((el) => (el.id === id ? { ...el, ...patch } : el)) });
   const elements = model.elements;
+  const several = elements.length > 1;
+
+  const hideEmptyRow = (element: ElementDef) => canBeEmpty(element.kind) && (
+    <SettingsSwitchRow
+      icon={EyeOff}
+      label={t('blocks.fields.hideEmpty')}
+      checked={element.hideWhenEmpty ?? model.display.readHideEmpty}
+      onChange={(checked) => patchElement(element.id, {
+        // Same as the block rule: no value of its own; the block's rule applies.
+        hideWhenEmpty: checked === model.display.readHideEmpty ? undefined : checked,
+      })}
+    />
+  );
 
   return (
-    <div className="min-w-0 space-y-3">
-      {elements.map((element, index) => {
-        const hides = element.hideWhenEmpty ?? model.display.readHideEmpty;
+    <>
+      {elements.map((element) => {
         const Settings = fieldKindView(element)?.Settings;
+        const uses = elementUses(element);
         return (
-          <div key={element.id} className="space-y-2">
-            {/* Several elements: one quiet subsection each, from the second on with a line before it. */}
-            {elements.length > 1 && (
-              <p className={`panel-subheading${index > 0 ? ' panel-subheading--divided' : ''}`}>{elementLabel(t, element)}</p>
-            )}
-            <label className="block">
-              <span className="panel-field-label">{t('blocks.fields.label')}</span>
-              <input
-                className="panel-input selectable"
-                value={element.label}
-                placeholder={t(elementKindLabelKey(element.kind))}
-                onChange={(e) => patchElement(element.id, { label: e.target.value })}
-              />
-            </label>
-
-            <div>
-              <span className="panel-field-label">{t('blocks.fields.uses.label')}</span>
-              <FieldUseToggles element={element} onChange={(use, on) => patchElement(element.id, { uses: withFieldUse(element, use, on).uses })} />
-            </div>
+          <div key={element.id} className="block-settings-field-cards">
+            <SettingsSection title={several ? elementLabel(t, element) : undefined}>
+              <LabelRow element={element} onChange={(label) => patchElement(element.id, { label })} />
+              {several && hideEmptyRow(element)}
+            </SettingsSection>
 
             {Settings && <Settings element={element} variant="panel" onPatch={(patch) => patchElement(element.id, patch)} />}
 
-            {canBeEmpty(element.kind) && (
-              <SwitchRow
-                variant="panel"
-                checked={hides}
-                label={t('blocks.fields.hideEmpty')}
-                onChange={(checked) => patchElement(element.id, {
-                  // Same as the block rule: no value of its own; the block's rule applies.
-                  hideWhenEmpty: checked === model.display.readHideEmpty ? undefined : checked,
-                })}
-              />
-            )}
+            <SettingsSection title={t('blocks.placement.heading')} description={t('blocks.fields.uses.label')}>
+              {FIELD_USES.map((use) => {
+                const available = canUse(element.kind, use);
+                const { icon, labelKey, hintKey } = FIELD_USE_SETTINGS[use];
+                return (
+                  <SettingsSwitchRow
+                    key={use}
+                    icon={icon}
+                    label={t(labelKey)}
+                    help={t(available ? hintKey : 'blocks.fields.uses.unavailable')}
+                    checked={uses[use]}
+                    disabled={!available}
+                    onChange={(on) => patchElement(element.id, { uses: withFieldUse(element, use, on).uses })}
+                  />
+                );
+              })}
+            </SettingsSection>
           </div>
         );
       })}
 
-      <SwitchRow
-        variant="panel"
-        checked={model.display.readOnly}
-        label={t('blocks.fields.readOnly')}
-        hint={t('blocks.fields.readOnlyHint')}
-        onChange={(readOnly) => write({ ...model, display: { ...model.display, readOnly } })}
+      <SettingsSection>
+        {/* One element: its "hide when empty" beside the block's "read-only", as both are about reading. */}
+        {!several && elements[0] && hideEmptyRow(elements[0])}
+        <SettingsSwitchRow
+          icon={Lock}
+          label={t('blocks.fields.readOnly')}
+          help={t('blocks.fields.readOnlyHint')}
+          checked={model.display.readOnly}
+          onChange={(readOnly) => write({ ...model, display: { ...model.display, readOnly } })}
+        />
+      </SettingsSection>
+    </>
+  );
+}
+
+/** An element's label, typed in at the right of its row. */
+function LabelRow({ element, onChange }: { element: ElementDef; onChange: (label: string) => void }) {
+  const { t } = useTranslation();
+  const id = useId();
+  return (
+    <SettingsRow icon={Type} label={t('blocks.fields.label')} htmlFor={id}>
+      <input
+        id={id}
+        className="input-field settings-field selectable block-settings-field-input"
+        value={element.label}
+        placeholder={t(elementKindLabelKey(element.kind))}
+        onChange={(e) => onChange(e.target.value)}
       />
-    </div>
+    </SettingsRow>
   );
 }

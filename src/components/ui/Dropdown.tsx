@@ -77,6 +77,9 @@ const TALL_MENU_MAX_HEIGHT = 384;
  */
 const MENU_FOCUS_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End']);
 
+/** The open menu wherever it hangs — for a popover holding a `portal` dropdown, which counts it as inside (`useOutsideClick`'s `inside`). */
+export const DROPDOWN_MENU_SELECTOR = '.list-toolbar-menu';
+
 export default function Dropdown<T extends string>({
   label, value, options, onChange, align = 'left', portal = false, trigger, tall = false, className, search,
 }: Props<T>) {

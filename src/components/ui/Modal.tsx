@@ -125,14 +125,22 @@ export default function Modal({
     };
   }, [self]);
 
+  // One listener for the modal's life, calling the latest `onClose`: were it
+  // added again whenever `onClose` changes (an inline arrow, on every render),
+  // a render in the middle of an Escape — another listener on the same press
+  // changing state, such as the block stack letting its block go — would
+  // swap it out while the press is being dispatched, and the press would
+  // skip it.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!dismissible) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && openModals[openModals.length - 1] === self) onClose();
+      if (e.key === 'Escape' && openModals[openModals.length - 1] === self) closeRef.current();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [onClose, dismissible, self]);
+  }, [dismissible, self]);
 
   // A modal with no way out must not cover the title bar. On Windows
   // and Linux the window runs without system decoration, and there the bar *is*

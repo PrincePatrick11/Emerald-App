@@ -177,7 +177,7 @@
       "sizeMedium": "Moyen",
       "sizeLarge": "Grand",
       "sizeWide": "Large",
-      "view": "Affichage en lecture",
+      "view": "En lecture",
       "viewFull": "Complet",
       "viewPicture": "Image seule"
     },
@@ -218,8 +218,6 @@
         "letterBank": "Jeu de lettres",
         "noLetters": "Aucune lettre préparée pour le moment.",
         "emptyDrawing": "Pas encore de dessin",
-        "background": "Arrière-plan…",
-        "backgroundTitle": "Arrière-plan du dessin",
         "saveFailed": "Le dessin n’a pas pu être enregistré",
         "loadFailed": "Le dessin n’a pas pu être chargé — fermez puis rouvrez l’entrée",
         "targetDate": "Date cible",
@@ -294,8 +292,6 @@
         "hideAll": "Tout masquer",
         "showAll": "Tout afficher",
         "empty": "Pas encore de rune liée",
-        "background": "Arrière-plan…",
-        "backgroundTitle": "Arrière-plan de la rune liée",
         "saveFailed": "La rune liée n’a pas pu être enregistrée",
         "loadFailed": "La rune liée n’a pas pu être chargée — fermez puis rouvrez l’entrée"
       }
@@ -326,10 +322,13 @@
       "optionPlaceholder": "Nouvelle option",
       "removeOption": "Supprimer l'option",
       "hideEmpty": "Masquer si vide en mode lecture",
-      "readOnly": "Entièrement en lecture seule",
+      "readOnly": "Lecture seule",
       "readOnlyHint": "Pas de cochage ni de bascule en mode lecture non plus",
       "uses": {
         "label": "Afficher hors de la brique",
+        "info": "Dans les listes",
+        "panel": "Dans les propriétés",
+        "values": "Pour filtrer",
         "infoShort": "Liste",
         "infoHint": "Afficher la valeur dans les listes et les vues, à côté de la date",
         "panelShort": "Propriétés",
@@ -383,20 +382,23 @@
         "text": "Texte",
         "symbols": "Symboles",
         "drawing": "Dessin"
-      }
+      },
+      "saveRow": "Enregistrer comme image",
+      "saveButton": "Enregistrer…"
     },
     "moment": {
       "label": "Moment",
-      "created": "Création de l’entrée",
+      "created": "Création",
       "custom": "Moment choisi",
+      "date": "Date",
       "missing": "Aucun moment choisi pour l’instant."
     },
     "placement": {
       "heading": "Afficher",
       "text": "Dans le texte",
-      "textHint": "Afficher la brique dans le texte de l’entrée",
+      "textHint": "Afficher la brique dans le texte de l’entrée à la lecture",
       "properties": "Dans les propriétés",
-      "propertiesHint": "Afficher la brique dans les propriétés de l’entrée"
+      "propertiesHint": "Afficher la valeur comme ligne dans les propriétés de l’entrée"
     },
     "runes": {
       "elder": {
@@ -799,7 +801,9 @@
       "delete": "Suppr"
     },
     "background": {
-      "title": "Arrière-plan",
+      "titleNone": "Arrière-plan : Aucun",
+      "titleColor": "Arrière-plan : Couleur",
+      "titleImage": "Arrière-plan : Image",
       "fill": "Remplissage",
       "none": "Aucun",
       "color": "Couleur",

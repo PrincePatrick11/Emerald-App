@@ -1,5 +1,4 @@
-import { Wallpaper } from 'lucide-react';
-import type { BlockActionDef, BlockExportPart, BlockTypeDef } from '../blockType';
+import type { BlockExportPart, BlockTypeDef } from '../blockType';
 import {
   BINDRUNE_BLOCK_TYPE, bindruneDrawing, bindruneSigns, createBindruneBlock,
   isBindruneBroken, parseBindrune, runeNameKey, shownRunes,
@@ -8,7 +7,7 @@ import { figureDisplay } from '../figureDisplay';
 import { drawingImage } from '../paint';
 import { htmlPlainText } from '../plainText';
 import { RuneIcon } from '../../runeIcon';
-import { BACKGROUND_ACTION, backgroundFile, blockBackground, blockTypeTextKey, type RefReporter } from '../toolkit';
+import { backgroundFile, blockBackground, blockTypeTextKey, type RefReporter } from '../toolkit';
 import type { BlockInstance } from '../types';
 import { reportDrawing } from './paint';
 
@@ -53,15 +52,6 @@ function bindruneExport(block: BlockInstance): BlockExportPart[] {
   return parts;
 }
 
-/** "Background …" while editing. */
-const BINDRUNE_ACTIONS: readonly BlockActionDef[] = [{
-  id: BACKGROUND_ACTION,
-  labelKey: blockTypeTextKey(BINDRUNE_BLOCK_TYPE, 'background'),
-  icon: Wallpaper,
-  inRead: false,
-  available: () => true,
-}];
-
 export const bindruneBlockType: BlockTypeDef = {
   id: BINDRUNE_BLOCK_TYPE,
   origin: 'core',
@@ -86,7 +76,6 @@ export const bindruneBlockType: BlockTypeDef = {
   export: bindruneExport,
   searchText: bindruneSearchText,
   refs: bindruneRefs,
-  actions: BINDRUNE_ACTIONS,
   // "The picture alone": the drawing without the runes' names.
   display: figureDisplay({ align: 'left', size: 'large', pictureView: true }),
 };

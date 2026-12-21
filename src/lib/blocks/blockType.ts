@@ -393,6 +393,13 @@ export interface BlockActionDef {
   inRead: boolean;
   /** Offered only if this holds (a canvas with nothing on it has no picture to save). */
   available?: (block: BlockInstance) => boolean;
+  /**
+   * In the block's settings field the action is a row: its name (`nameKey`,
+   * else `labelKey`) and a button at the right saying `buttonKey` — what is
+   * set now or the deed ("Save …").
+   */
+  nameKey?: string;
+  buttonKey?: (block: BlockInstance) => string;
 }
 
 /* ---------------- 12 Copy ---------------- */
@@ -409,14 +416,26 @@ export interface BlockCopyContext {
  * block. Stored per block (`data-block-settings`), read with
  * its start value through `readBlockSettings`.
  *
- * In a block's settings field (`BlockSettingsField`) a switch is a checkbox
- * with its label, a `symbol` (a character such as "☉") before it; switches
- * that follow each other under the same `groupLabelKey` stand together under
- * that heading; its `hintKey` is the checkbox's tooltip.
+ * In a block's settings field (`BlockSettingsField`, built like the app's
+ * settings page) every setting is a row — its `icon`, its name, a "?" with
+ * its `hintKey`, the control at the right: a switch for a toggle, segments
+ * for a choice, a menu for a choice too long for segments (`menu`).
+ * Settings that follow each other under the same `groupLabelKey` (or none)
+ * stand on one card, titled by it. A card of switches that all carry a
+ * `symbol` (a character such as "☉") and no icon is a row of symbols to
+ * switch, each named by its tooltip.
  */
 export type BlockSettingDef =
-  | { key: string; labelKey: string; kind: 'toggle'; initial: boolean; symbol?: string; icon?: LucideIcon; hintKey?: string; groupLabelKey?: string }
-  | { key: string; labelKey: string; kind: 'select'; options: readonly BlockSettingOption[]; initial: string };
+  | {
+    key: string; labelKey: string; kind: 'toggle'; initial: boolean;
+    symbol?: string; icon?: LucideIcon; hintKey?: string; groupLabelKey?: string;
+  }
+  | {
+    key: string; labelKey: string; kind: 'select'; options: readonly BlockSettingOption[]; initial: string;
+    icon?: LucideIcon; hintKey?: string; groupLabelKey?: string;
+    /** A menu to open instead of segments, for options too long to stand side by side. */
+    menu?: boolean;
+  };
 
 /** An option of a choice. With an `icon` the bar shows it instead of the label, which becomes its tooltip and accessible name. */
 export interface BlockSettingOption {

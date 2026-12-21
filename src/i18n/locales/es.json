@@ -177,7 +177,7 @@
       "sizeMedium": "Mediano",
       "sizeLarge": "Grande",
       "sizeWide": "Ancho",
-      "view": "Vista de lectura",
+      "view": "En lectura",
       "viewFull": "Completo",
       "viewPicture": "Solo la imagen"
     },
@@ -218,8 +218,6 @@
         "letterBank": "Banco de letras",
         "noLetters": "Aún no hay letras preparadas.",
         "emptyDrawing": "Aún no hay dibujo",
-        "background": "Fondo…",
-        "backgroundTitle": "Fondo del dibujo",
         "saveFailed": "No se pudo guardar el dibujo",
         "loadFailed": "No se pudo cargar el dibujo — cierra y vuelve a abrir la entrada",
         "targetDate": "Fecha objetivo",
@@ -294,8 +292,6 @@
         "hideAll": "Ocultar todas",
         "showAll": "Mostrar todas",
         "empty": "Aún no hay runa ligada",
-        "background": "Fondo…",
-        "backgroundTitle": "Fondo de la runa ligada",
         "saveFailed": "No se pudo guardar la runa ligada",
         "loadFailed": "No se pudo cargar la runa ligada — cierra y vuelve a abrir la entrada"
       }
@@ -326,10 +322,13 @@
       "optionPlaceholder": "Nueva opción",
       "removeOption": "Eliminar opción",
       "hideEmpty": "Ocultar vacío en modo lectura",
-      "readOnly": "Totalmente de solo lectura",
+      "readOnly": "Solo lectura",
       "readOnlyHint": "Tampoco marcar ni alternar en modo lectura",
       "uses": {
         "label": "Mostrar fuera de la pieza",
+        "info": "En listas",
+        "panel": "En las propiedades",
+        "values": "Para filtrar",
         "infoShort": "Lista",
         "infoHint": "Mostrar el valor en listas y vistas junto a la fecha",
         "panelShort": "Propiedades",
@@ -383,20 +382,23 @@
         "text": "Texto",
         "symbols": "Símbolos",
         "drawing": "Dibujo"
-      }
+      },
+      "saveRow": "Guardar como imagen",
+      "saveButton": "Guardar…"
     },
     "moment": {
       "label": "Momento",
-      "created": "Creación de la entrada",
+      "created": "Creación",
       "custom": "Momento propio",
+      "date": "Fecha",
       "missing": "Aún no se ha elegido un momento."
     },
     "placement": {
       "heading": "Mostrar",
       "text": "En el texto",
-      "textHint": "Mostrar la pieza en el texto de la entrada",
+      "textHint": "Mostrar la pieza en el texto de la entrada al leer",
       "properties": "En las propiedades",
-      "propertiesHint": "Mostrar la pieza en las propiedades de la entrada"
+      "propertiesHint": "Mostrar el valor como fila en las propiedades de la entrada"
     },
     "runes": {
       "elder": {
@@ -799,7 +801,9 @@
       "delete": "Supr"
     },
     "background": {
-      "title": "Fondo",
+      "titleNone": "Fondo: Ninguno",
+      "titleColor": "Fondo: Color",
+      "titleImage": "Fondo: Imagen",
       "fill": "Relleno",
       "none": "Ninguno",
       "color": "Color",

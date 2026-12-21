@@ -9,6 +9,7 @@ import type { BlockDefinition } from '../../lib/blocks/definitions';
 import { definitionLabel } from '../../lib/blocks/blockAttrs';
 import { BLOCK_PRESETS, definitionPresetId } from '../../lib/blocks/presets';
 import BlockGlyph from './BlockGlyph';
+import type { BlockSettingsActionRow } from './BlockSettingsField';
 
 /**
  * Menu entries shared by the stack (frame menu, insertion line, settings
@@ -40,7 +41,8 @@ export function addBlockActions(
 /**
  * What the block's type brings to its menu while editing: its actions
  * (`BlockTypeDef.actions`, carried out by the mounted view through `run`).
- * Its settings are not here but in its settings field (`BlockSettingsField`).
+ * Its settings are not here but in its settings field (`BlockSettingsField`),
+ * where the same actions stand as rows (`typeBlockRows`).
  */
 export function typeBlockActions(t: TFunction, block: BlockInstance, run: (actionId: string) => void): ContextMenuAction[] {
   const actions: ContextMenuAction[] = blockActionsOf(block, { reading: false }).map((action) => {
@@ -50,6 +52,21 @@ export function typeBlockActions(t: TFunction, block: BlockInstance, run: (actio
   // A section of its own: the menu's own entries come before, Duplicate and Remove after (`commonBlockActions`).
   if (actions.length) actions[0] = { ...actions[0], separator: true };
   return actions;
+}
+
+/**
+ * The block type's actions as rows of its settings field
+ * (`BlockSettingsField`): name (`nameKey`), icon, and the button's word —
+ * what is set now or the deed (`buttonKey`) —, carried out like the menu's.
+ */
+export function typeBlockRows(t: TFunction, block: BlockInstance, run: (actionId: string) => void): BlockSettingsActionRow[] {
+  return blockActionsOf(block, { reading: false }).map((action) => ({
+    id: action.id,
+    icon: action.icon,
+    name: t(action.nameKey ?? action.labelKey),
+    button: t(action.buttonKey?.(block) ?? action.labelKey),
+    onClick: () => run(action.id),
+  }));
 }
 
 /**

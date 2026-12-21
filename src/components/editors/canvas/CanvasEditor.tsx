@@ -83,12 +83,14 @@ export interface CanvasEditorProps {
   /** The element types, by name; default the built-in image, shape and text. */
   types?: CanvasTypes;
   features?: CanvasFeatures;
-  /** Painted behind the artboard, filling it (DOM: an image, a gradient); `canvasBackground`, if set, takes its place. */
+  /** Painted behind the artboard, filling it (DOM: an image, a gradient); over `canvasBackground` where both are set (a drawing's underlay on its background). */
   background?: ReactNode;
   /**
    * The artboard's own background (fill, picture, tint), drawn behind the
    * elements and saved with the exports. With `onCanvasBackgroundChange` the
-   * bar offers to change it.
+   * bar offers to change it (`BackgroundPanel`) — in a paint-only editor
+   * (`paintElementId`) at the end of the paint bar —, each change a step of
+   * the editor's history.
    */
   canvasBackground?: CanvasBackground | null;
   onCanvasBackgroundChange?: (background: CanvasBackground) => void;
@@ -120,7 +122,7 @@ export interface CanvasEditorProps {
   onInsertImage?: () => void;
   /** Drawn over the viewport, e.g. a hint while something is dragged in. */
   overlay?: ReactNode;
-  /** Extra controls at the end of the toolbar. */
+  /** Extra controls at the end of the scene bar (not shown in the paint bar). */
   toolbarEnd?: ReactNode;
   /**
    * The tools in the toolbar, after undo, instead of a column over the
@@ -1129,6 +1131,11 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
                 palette={paint.palette}
                 layersOpen={layersOpen}
                 onToggleLayers={() => setLayersOpen((v) => !v)}
+                // A paint-only editor (a drawing block) has no scene bar: the
+                // artboard's background is set from the paint bar, the same button and panel.
+                background={paintElementId && onCanvasBackgroundChange
+                  ? { value: canvasBackground ?? EMPTY_BACKGROUND, onChange: onCanvasBackgroundChange, images: backgroundImages }
+                  : undefined}
                 end={(<>
                   {keysButton}
                   {!paintElementId && (
@@ -1163,9 +1170,11 @@ const CanvasEditor = forwardRef<CanvasEditorHandle, CanvasEditorProps>(function 
             style={{ left: view.x, top: view.y, width: width * view.zoom, height: height * view.zoom }}
           >
             <div className="canvas-artboard-inner" style={{ width, height, transform: `scale(${view.zoom})` }}>
-              {hasBackground(canvasBackground)
-                ? <div className="h-full w-full" style={{ background: backgroundCss(canvasBackground, backgroundImages?.resolve ?? ((src) => src)) }} />
-                : background}
+              {hasBackground(canvasBackground) ? (
+                <div className="relative h-full w-full" style={{ background: backgroundCss(canvasBackground, backgroundImages?.resolve ?? ((src) => src)) }}>
+                  {background && <div className="absolute inset-0">{background}</div>}
+                </div>
+              ) : background}
             </div>
           </div>
           {size.width > 0 && size.height > 0 && (
