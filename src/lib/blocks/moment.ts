@@ -1,3 +1,4 @@
+import { Clock } from '../emeraldIconSet';
 import { readBlockData, withBlockData } from './blockJson';
 import type { BlockContext, BlockSettingDef } from './blockType';
 import { readBlockSettings } from './toolkit';
@@ -19,6 +20,8 @@ export const MOMENT_SETTING: BlockSettingDef = {
   key: 'moment',
   labelKey: 'blocks.moment.label',
   kind: 'select',
+  icon: Clock,
+  menu: true,
   options: [
     { value: 'created', labelKey: 'blocks.moment.created' },
     { value: 'custom', labelKey: 'blocks.moment.custom' },

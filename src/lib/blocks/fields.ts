@@ -1,3 +1,4 @@
+import { List, ListFilter, PanelRight, type LucideIcon } from '../emeraldIconSet';
 import { escapeHtml, decodeHtmlAttr } from '../internalLinkHtml';
 import { generateId, isRecord } from '../helpers';
 import { neutralizeSectionTags } from './blockHtml';
@@ -53,11 +54,15 @@ export function elementKindLabelKey(kind: string): string {
 
 /* ---------------- Uses outside the block ---------------- */
 
-/** How a field's setting is shown, alike in the builder and in the block's sidebar. */
-export const FIELD_USE_SETTINGS: Readonly<Record<FieldUse, { shortKey: string; hintKey: string }>> = {
-  info: { shortKey: 'blocks.fields.uses.infoShort', hintKey: 'blocks.fields.uses.infoHint' },
-  panel: { shortKey: 'blocks.fields.uses.panelShort', hintKey: 'blocks.fields.uses.panelHint' },
-  values: { shortKey: 'blocks.fields.uses.valuesShort', hintKey: 'blocks.fields.uses.valuesHint' },
+/**
+ * How a field's use is shown: in the builder a short word (`shortKey`) with
+ * its hint as tooltip, in the block's settings field a row with `icon`, its
+ * name (`labelKey`: "In lists" …) and the hint behind the "?".
+ */
+export const FIELD_USE_SETTINGS: Readonly<Record<FieldUse, { shortKey: string; labelKey: string; hintKey: string; icon: LucideIcon }>> = {
+  info: { shortKey: 'blocks.fields.uses.infoShort', labelKey: 'blocks.fields.uses.info', hintKey: 'blocks.fields.uses.infoHint', icon: List },
+  panel: { shortKey: 'blocks.fields.uses.panelShort', labelKey: 'blocks.fields.uses.panel', hintKey: 'blocks.fields.uses.panelHint', icon: PanelRight },
+  values: { shortKey: 'blocks.fields.uses.valuesShort', labelKey: 'blocks.fields.uses.values', hintKey: 'blocks.fields.uses.valuesHint', icon: ListFilter },
 };
 
 const usesOf = (on: (use: FieldUse) => boolean): FieldUses => ({ info: on('info'), panel: on('panel'), values: on('values') });

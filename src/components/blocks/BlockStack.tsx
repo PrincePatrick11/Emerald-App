@@ -39,12 +39,13 @@ import { useTemplateNoticeStore } from '../../store/templateStore';
 import { useAreaId } from '../layout/areas/AreaContext';
 import { getAreaView, setAreaView } from '../../store/tabStore';
 import { startTagsOf } from '../../lib/createItem';
+import { isDiscarding, trackEntryWrite } from '../../store/entryEdit';
 import { applyTemplateFields, undoTemplateFields } from '../../store/templateApply';
 import { areBlocksEmpty, instantiateTemplateBlocks, isTextBlockEmpty, type Template } from '../../lib/blocks/templates';
 import TemplateInsertion, { type TemplateTarget } from '../templates/TemplateInsertion';
 import { BLOCK_VIEWS } from './blockViews';
 import { BlockStackContext, type BlockActionHandler, type BlockStackContextValue } from './blockStackContext';
-import { addBlockActions, blockAsideReason, commonBlockActions, typeBlockActions } from './blockActions';
+import { addBlockActions, blockAsideReason, commonBlockActions, typeBlockActions, typeBlockRows } from './blockActions';
 import BlockFrame from './BlockFrame';
 import BlockSettingsField from './BlockSettingsField';
 import { BLOCK_SIDEBAR_VIEWS } from './blockSidebarViews';
@@ -379,8 +380,8 @@ export default function BlockStack({
   /**
    * Insert a template: its blocks go below the content (an empty stack is
    * replaced), like any block change through the editor. Title and tags go
-   * through the entry's store, as from the properties sidebar; Cancel rolls
-   * everything back.
+   * through the entry's store, as from the properties sidebar, and its tasks
+   * are created; Cancel rolls everything back.
    */
   const applyTemplate = (template: Template) => {
     if (!templateTarget || !isEditing) return;
@@ -389,9 +390,13 @@ export default function BlockStack({
     commit(next.length > 0 ? next : [createTextBlock()]);
     const { flush } = templateTarget;
     // Save the deferred input first: title and tags are checked against the store.
-    void flush()
-      .then(() => applyTemplateFields(entryId, template))
+    const applied = flush().then(() => applyTemplateFields(entryId, template));
+    // Cancel and deleting wait for it, or its tasks would arrive after them.
+    trackEntryWrite(entryId, applied);
+    void applied
       .then(() => {
+        // Cancel takes the block back.
+        if (isDiscarding(entryId)) return;
         // A block that locks the entry (a loaded sigil) ends the edit: the entry can only be read until it is lifted.
         if (!entryEffects(blocksRef.current, { today: localIsoDay() }).lockEntry) return;
         const activeView = getAreaView(areaId);
@@ -400,7 +405,7 @@ export default function BlockStack({
       .catch((e: unknown) => console.error('[BlockStack] applying template fields failed:', e));
   };
 
-  /** Undo after the automatic insertion: empty stack, title and tags of the template reverted. */
+  /** Undo after the automatic insertion: empty stack, title, tags and tasks of the template reverted. */
   const undoTemplate = (template: Template) => {
     if (!templateTarget) return;
     commit([createTextBlock()]);
@@ -499,9 +504,9 @@ export default function BlockStack({
 
   /**
    * A block's settings field (its header's "Settings"): its type's settings,
-   * what the type brings along (field uses, parts, an own moment), its display
-   * choices — all written into the live block —, then its actions, its title,
-   * Duplicate and "Remove block".
+   * what the type brings along (field uses, parts, an own moment), its actions
+   * as rows and its display choices — all written into the live block —, then
+   * its title, Duplicate and "Remove block".
    */
   const renderSettings = (block: BlockInstance, meta: BlockTypeDef | undefined) => (close: () => void) => {
     const displayDefs = blockDisplaySettingsOf(block, meta);
@@ -520,8 +525,8 @@ export default function BlockStack({
             update={(next) => updateBlock(block.id, next)}
           />
         )}
-        actions={[
-          ...typeBlockActions(t, block, (actionId) => runAction(block.id, actionId)),
+        typeActions={typeBlockRows(t, block, (actionId) => { close(); runAction(block.id, actionId); })}
+        endActions={[
           { label: t('blocks.editTitle'), icon: <Pencil size={12} />, onClick: () => setRenamingId(block.id) },
           ...commonBlockActions(t, meta, { duplicate: () => duplicate(block.id), remove: () => remove(block.id) }),
         ].map((action) => ({ ...action, onClick: () => { close(); action.onClick(); } }))}

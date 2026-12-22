@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
-import { anchoredStyle, UNPLACED_MENU_STYLE, useMenuPosition } from '../../lib/menuPlacement';
+import { anchoredStyle, MENU_GAP, UNPLACED_MENU_STYLE, useMenuPosition } from '../../lib/menuPlacement';
 
 /** Minimum distance to the window edge so the popover does not stick to it. */
 const VIEWPORT_MARGIN = 12;
@@ -66,14 +66,23 @@ export default function AnchoredPopover({
   // Under the anchor (`anchorRef`, else the trigger), flipped above where its
   // measured height does not fit below and there is more room above, shifted
   // back at the window edge; following the page while it scrolls, its own
-  // grid included, as it always did (`track-all`).
-  const placement = useMenuPosition(open, anchorRef ?? ref, popoverRef, (anchor, box) => anchoredStyle(anchor, {
-    needed: box?.offsetHeight ?? 0,
-    reserve: VIEWPORT_MARGIN,
-    align,
-    width: box?.offsetWidth ?? 0,
-    edge: VIEWPORT_MARGIN,
-  }).style, { follow: 'track-all', deps: [align], focusBackRef: ref });
+  // grid included, as it always did (`track-all`). The room on the side it
+  // opened to goes along as `--anchored-room`: a popover that may be taller
+  // than the window caps its `max-height` with it and scrolls. Above or below
+  // is judged by its full height (`scrollHeight` and border), not the capped
+  // one: else a capped popover placed again while the page scrolls would stay
+  // on its side and shrink with the room there. The gap comes off the room
+  // only: in `reserve` it would also move the point where it flips.
+  const placement = useMenuPosition(open, anchorRef ?? ref, popoverRef, (anchor, box) => {
+    const { style, room } = anchoredStyle(anchor, {
+      needed: box ? box.scrollHeight + box.offsetHeight - box.clientHeight : 0,
+      reserve: VIEWPORT_MARGIN,
+      align,
+      width: box?.offsetWidth ?? 0,
+      edge: VIEWPORT_MARGIN,
+    });
+    return { ...style, '--anchored-room': `${Math.max(0, room - MENU_GAP)}px` } as CSSProperties;
+  }, { follow: 'track-all', deps: [align], focusBackRef: ref });
 
   return (
     <div ref={ref} className={wrapperClassName}>

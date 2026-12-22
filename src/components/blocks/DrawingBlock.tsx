@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  backgroundCss, CanvasEditor, drawCanvasBackground, hasBackground, layerImageRefs, loadLayerImages, paintOnlyProfile, renderPaintPng,
+  CanvasEditor, drawCanvasBackground, hasBackground, layerImageRefs, loadLayerImages, paintOnlyProfile, renderPaintPng,
   type CanvasBackground, type CanvasElement, type CanvasProfile, type DrawingProps, type DrawingTypeOptions, type LayerImages,
 } from '../editors/canvas';
 import { canvasImageSrc, imageSrc, loadCanvasImage, saveImage } from '../../lib/images';
@@ -58,7 +58,7 @@ export interface DrawingUnderlay {
  * - After teardown (other entry, cancel) nothing is written any more.
  */
 export default function DrawingBlock({
-  block, isEditing, onBlockChange, onPersist, locked = false, profile = paintOnlyProfile, background = null, underlay, readView, onReadyChange, palette, startColor, startSize, texts,
+  block, isEditing, onBlockChange, onPersist, locked = false, profile = paintOnlyProfile, background = null, onBackgroundChange, underlay, readView, onReadyChange, palette, startColor, startSize, texts,
 }: Pick<BlockViewProps, 'block' | 'isEditing' | 'onBlockChange' | 'onPersist'> & {
   /** Editing not allowed: the picture, with `texts.locked` above it while editing. */
   locked?: boolean;
@@ -66,6 +66,12 @@ export default function DrawingBlock({
   profile?: (drawing: DrawingTypeOptions) => CanvasProfile;
   /** What the drawing lies on, in the editor and in the stored picture; none: the paper while painting, transparent in the picture. */
   background?: CanvasBackground | null;
+  /**
+   * Choosing it while painting: the canvas editor's own background button and
+   * panel at the end of its bar, a change a step of its history; the new
+   * background, `null` for none. Absent: no button (the paint block).
+   */
+  onBackgroundChange?: (background: CanvasBackground | null) => void;
   /** Drawn between the background and the strokes; none: nothing. */
   underlay?: DrawingUnderlay;
   /** What read mode shows instead of the stored picture (the place draws it itself); none: the stored picture. */
@@ -165,6 +171,7 @@ export default function DrawingBlock({
         background={hasBackground(background) ? background : null}
         underlay={underlay}
         onReadyChange={onReadyChange}
+        onBackgroundChange={onBackgroundChange}
         palette={palette}
         startColor={startColor}
         startSize={startSize}
@@ -194,12 +201,13 @@ const DRAWING_ID = 'sigil-drawing';
  * source could not be read back. If one cannot be loaded the editor is not
  * shown, since its next save would lose that image.
  */
-function DrawingEditor({ block, profile: makeProfile, background, underlay, onReadyChange, palette, startColor, startSize, loadFailed, onChange, onClose }: {
+function DrawingEditor({ block, profile: makeProfile, background, onBackgroundChange, underlay, onReadyChange, palette, startColor, startSize, loadFailed, onChange, onClose }: {
   block: BlockViewProps['block'];
   profile: (drawing: DrawingTypeOptions) => CanvasProfile;
   background: CanvasBackground | null;
   underlay: DrawingUnderlay | undefined;
   onReadyChange: ((ready: boolean) => void) | undefined;
+  onBackgroundChange: ((background: CanvasBackground | null) => void) | undefined;
   palette: readonly string[];
   startColor: string;
   loadFailed: string;
@@ -337,14 +345,15 @@ function DrawingEditor({ block, profile: makeProfile, background, underlay, onRe
       paintElementId={DRAWING_ID}
       historyKey={block.id}
       paint={{ ...profile.paint, palette: [...palette], startColor, startSize }}
-      // Drawn here, not through `canvasBackground`: that would make a change
-      // from the block's menu a step of the editor's history, which this
-      // place could not hand back (it keeps the background, not the editor).
+      // The artboard's background is the canvas editor's own: it draws it,
+      // offers its button and panel, and an undo hands an earlier one back
+      // here. None is stored as none (`null`). The paper (where there is no
+      // background) and the place's underlay lie over it.
+      canvasBackground={background}
+      onCanvasBackgroundChange={onBackgroundChange && ((next) => onBackgroundChange(hasBackground(next) ? next : null))}
+      backgroundImages={BLOCK_BACKGROUND_IMAGES}
       background={(
-        <div
-          className={`relative h-full w-full ${background ? '' : 'canvas-paper'}`}
-          style={background ? { background: backgroundCss(background, BLOCK_BACKGROUND_IMAGES.resolve) } : undefined}
-        >
+        <div className={`relative h-full w-full ${background ? '' : 'canvas-paper'}`}>
           {underlay?.view}
         </div>
       )}

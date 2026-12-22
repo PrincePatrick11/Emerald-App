@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { Check, ChevronDown, ChevronRight, Plus, Smile } from '../../lib/emeraldIconSet';
+import { Check, ChevronDown, ChevronRight } from '../../lib/emeraldIconSet';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useEntryStore } from '../../store/entryStore';
 import { categoryLabel } from '../../lib/categories';
@@ -11,17 +11,17 @@ import { localMomentDate } from '../../lib/blocks/moment';
 import { resolveProperty } from '../../lib/blocks/entryProperties';
 import { tagListChange } from '../../lib/tagRefs';
 import type { Entry } from '../../types';
-import { ENTRY_TITLE_HEADING_CLASSES, ENTRY_TITLE_INPUT_CLASSES } from '../ui/EntryDetailFrame';
+import { ENTRY_TITLE_HEADING_CLASSES } from '../ui/EntryDetailFrame';
+import PageHead, { HeadAddPill, PageHeadIcon, PageHeadSub, PageHeadTags, PageHeadTitle } from '../ui/PageHead';
 import { DateTimeField } from '../ui/DateField';
 import TagInput from '../ui/TagInput';
-import AddField from '../ui/AddField';
 import { fromBlockTitle } from '../ui/FromBlockMark';
 import { FaviconGlyph } from '../sidebar/fields/Favicon';
-import { IconPicker } from '../sidebar/fields/EditProperties';
 import { CategoryPicker, useEntryIconAndCategory } from '../sidebar/fields/CategoryFields';
 import { useEntryBlockSources } from '../sidebar/fields/BlockSourced';
 import { useCreateLinkedTask, useLinkedTasks } from '../sidebar/fields/LinkedTasksSection';
 import { useTaskDialog } from '../../hooks/useTaskDialog';
+import TaskAddRow from './TaskAddRow';
 import TaskCheck from './TaskCheck';
 
 /**
@@ -36,7 +36,8 @@ import TaskCheck from './TaskCheck';
  * menu, the tags carry their "×" and "+ Tag", and "+ Task" adds a task linked
  * to the entry. Icon, date, category and tags are written straight to the
  * store, like every field outside the text, and Cancel restores them; tasks
- * are records of their own, which Cancel leaves alone.
+ * are records of their own, which Cancel leaves alone — except those a
+ * template brought in this edit (`withdrawTemplateTasks`).
  */
 export default function EntryHead({ entry, isEditing, title, onTitleChange }: {
   entry: Entry;
@@ -51,25 +52,16 @@ export default function EntryHead({ entry, isEditing, title, onTitleChange }: {
   useEffect(() => { if (!isEditing) setAddingTask(false); }, [isEditing]);
   const hasTasks = useLinkedTasks(entry.id).length > 0;
   return (
-    <div className={`entry-head${isEditing ? ' entry-head--edit' : ''}`}>
-      <div className="entry-head-main">
-        <EntryHeadIcon entry={entry} isEditing={isEditing} />
-        <div className="entry-head-text">
-          {isEditing ? (
-            <input
-              autoFocus
-              type="text"
-              value={title}
-              onChange={(e) => onTitleChange(e.target.value)}
-              placeholder={t('entries.untitled')}
-              className={`${ENTRY_TITLE_INPUT_CLASSES} entry-head-title`}
-            />
-          ) : (
-            <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} entry-head-title`}>{displayTitle(t, 'entry', title)}</h1>
-          )}
-          {isEditing ? <EditSubline entry={entry} /> : <ReadSubline entry={entry} />}
-        </div>
-      </div>
+    <PageHead
+      isEditing={isEditing}
+      icon={<EntryHeadIcon entry={entry} isEditing={isEditing} />}
+      title={isEditing ? (
+        <PageHeadTitle autoFocus value={title} onChange={onTitleChange} placeholder={t('entries.untitled')} />
+      ) : (
+        <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} entry-head-title`}>{displayTitle(t, 'entry', title)}</h1>
+      )}
+      sub={isEditing ? <EditSubline entry={entry} /> : <ReadSubline entry={entry} />}
+    >
       <EntryHeadTags
         entry={entry}
         isEditing={isEditing}
@@ -83,7 +75,7 @@ export default function EntryHead({ entry, isEditing, title, onTitleChange }: {
         adding={isEditing && addingTask}
         onAddingChange={setAddingTask}
       />
-    </div>
+    </PageHead>
   );
 }
 
@@ -107,25 +99,13 @@ function EntryHeadIcon({ entry, isEditing }: { entry: Entry; isEditing: boolean 
   }
   const label = t(icon ? 'entryHead.changeIcon' : 'entryHead.chooseIcon');
   return (
-    <IconPicker
+    <PageHeadIcon
       label={label}
+      title={fromBlock ? `${label} · ${fromBlock}` : label}
+      glyph={glyph}
       value={entry.icon}
       onChange={setIcon}
       onRemove={() => setIcon('')}
-      align="left"
-      button={({ open, expanded }) => (
-        <button
-          type="button"
-          className="entry-head-icon entry-head-icon--edit"
-          aria-haspopup="menu"
-          aria-expanded={expanded}
-          aria-label={label}
-          title={fromBlock ? `${label} · ${fromBlock}` : label}
-          onClick={open}
-        >
-          {glyph ?? <Smile size={16} className="entry-head-icon-placeholder" />}
-        </button>
-      )}
     />
   );
 }
@@ -144,11 +124,11 @@ function ReadSubline({ entry }: { entry: Entry }) {
   const date = valid ? formatEntryDate(entry.created_at) : '';
   if (!date && !category) return null;
   return (
-    <div className="entry-head-sub">
+    <PageHeadSub>
       {date && <span>{date}</span>}
       {date && category && <span aria-hidden>·</span>}
       {category && <span className="truncate">{category.emoji} {categoryLabel(t, category)}</span>}
-    </div>
+    </PageHeadSub>
   );
 }
 
@@ -158,7 +138,7 @@ function EditSubline({ entry }: { entry: Entry }) {
   const setEntryDate = useEntryStore((s) => s.setEntryDate);
   const { setCategory } = useEntryIconAndCategory(entry.id);
   return (
-    <div className="entry-head-sub entry-head-sub--edit">
+    <PageHeadSub fields>
       <DateTimeField
         value={localMoment(entry.created_at)}
         onChange={(moment) => {
@@ -174,7 +154,7 @@ function EditSubline({ entry }: { entry: Entry }) {
         className="prop-value-btn entry-head-field"
       />
       <CategoryPicker value={entry.category_id} onChange={setCategory} align="left" buttonClassName="entry-head-field" />
-    </div>
+    </PageHeadSub>
   );
 }
 
@@ -186,7 +166,7 @@ function EntryHeadTags({ entry, isEditing, addTask }: { entry: Entry; isEditing:
   const tags = entry.tags ?? [];
   if (!isEditing) {
     if (tags.length === 0 && blockTags.length === 0) return null;
-    return <div className="entry-head-tags"><TagInput tags={tags} onChange={() => {}} readOnly blockTags={blockTags} /></div>;
+    return <PageHeadTags><TagInput tags={tags} onChange={() => {}} readOnly blockTags={blockTags} /></PageHeadTags>;
   }
   // Saved at once, one change after another: what this list adds and removes against the one it
   // was made from, applied to the tags as every earlier save left them — a quick second change
@@ -196,20 +176,15 @@ function EntryHeadTags({ entry, isEditing, addTask }: { entry: Entry; isEditing:
     void updateEntry(entry.id, (current) => ({ tags: change(current.tags ?? []) }));
   };
   return (
-    <div className="entry-head-tags">
+    <PageHeadTags>
       <TagInput
         tags={tags}
         onChange={onChange}
         blockTags={blockTags}
         inline
-        after={addTask && (
-          <button type="button" className="head-add-pill" onClick={addTask}>
-            <Plus size={12} />
-            <span>{t('entryHead.taskShort')}</span>
-          </button>
-        )}
+        after={addTask && <HeadAddPill label={t('entryHead.taskShort')} onClick={addTask} />}
       />
-    </div>
+    </PageHeadTags>
   );
 }
 
@@ -275,20 +250,7 @@ function EntryTasks({ entryId, isEditing, adding, onAddingChange }: {
         </>
       )}
       {/* Editing, a task can be added also while the done list is folded. */}
-      {isEditing && (adding ? (
-            <AddField
-              autoFocus
-              className="entry-tasks-add"
-              placeholder={t('properties.addLinkedTask')}
-              onAdd={create}
-              onDone={() => onAddingChange(false)}
-            />
-          ) : (
-            <button type="button" className="entry-task-row entry-task-add" onClick={() => onAddingChange(true)}>
-              <Plus size={16} />
-              <span>{t('entryHead.addTask')}</span>
-            </button>
-          ))}
+      {isEditing && <TaskAddRow adding={adding} onAddingChange={onAddingChange} onAdd={create} />}
       {dialog}
     </section>
   );

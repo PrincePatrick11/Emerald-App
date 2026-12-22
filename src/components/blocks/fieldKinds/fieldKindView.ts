@@ -32,7 +32,7 @@ export interface FieldReadProps<E extends ElementDef = ElementDef> {
 export interface FieldSettingsProps<E extends ElementDef = ElementDef> {
   element: E;
   onPatch: (patch: Partial<E>) => void;
-  /** The builder's look, or the block sidebar's (`panel`). */
+  /** The builder's look, or (`panel`) a card of its own in the block's settings field, titled like the settings page's. */
   variant: 'builder' | 'panel';
 }
 

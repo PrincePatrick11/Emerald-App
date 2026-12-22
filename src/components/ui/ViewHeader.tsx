@@ -8,6 +8,7 @@ import { claimMenuOpenKey, moveMenuFocus } from '../../lib/menuKeys';
 import { anchoredStyle, MENU_GAP, UNPLACED_MENU_STYLE, useMenuPosition } from '../../lib/menuPlacement';
 import { ListSearchField } from './ListToolbar';
 import { DATE_CALENDAR_SELECTOR } from './DateField';
+import { DROPDOWN_MENU_SELECTOR } from './Dropdown';
 import type { ListExtraAction, ListPrimaryAction } from './ListPage';
 
 /** The width of a head menu; the view switch's menu is as wide as it needs. */
@@ -51,7 +52,7 @@ export function HeaderMenuButton({ icon, label, text, badge, active, wide, roomy
 
   const close = () => setOpen(false);
   // A dropdown or calendar inside the menu (a filter condition's value) opens on `body`: a click there is no click outside.
-  useOutsideClick(open, close, { refs: [buttonRef, menuRef], inside: `.list-toolbar-menu, ${DATE_CALENDAR_SELECTOR}` });
+  useOutsideClick(open, close, { refs: [buttonRef, menuRef], inside: `${DROPDOWN_MENU_SELECTOR}, ${DATE_CALENDAR_SELECTOR}` });
 
   // Escape closes the menu alone and gives the focus back to its button.
   useLayoutEffect(() => {

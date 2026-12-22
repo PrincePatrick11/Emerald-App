@@ -29,7 +29,7 @@ export const FRESH_START_VERSION = 109;
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 109;
+export const BASELINE_VERSION = 110;
 
 /**
  * Tables in dependency order: parents before children.
@@ -52,6 +52,7 @@ export const TABLES = [
   'block_refs',
   'entry_tags',
   'template_tags',
+  'template_tasks',
   'tasks',
   'task_links',
   'links',
@@ -253,6 +254,19 @@ export const TABLE_DDL: Record<TableName, string> = {
       PRIMARY KEY (template_id, tag_id)
     )`,
 
+  // The tasks a template brings (`lib/templateTasks.ts`): each becomes a new,
+  // open task linked to the entry made from it. Plain rows of the template, not
+  // tasks: the Tasks list, the search and the links know nothing of them. What
+  // else such a task may bring one day (a due date counted from the entry's
+  // creation) is a column here.
+  template_tasks: `
+    CREATE TABLE template_tasks (
+      id TEXT PRIMARY KEY,
+      template_id TEXT NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0
+    )`,
+
   // A task of the Tasks module (`store/taskStore.ts`). Subtasks to any depth
   // through `parent_task_id`. `description` is HTML like a text block's
   // (pictures in it by stored name, `IMAGE_FIELDS`), `due_date` a day as
@@ -443,6 +457,8 @@ const INDEX_DDL: readonly string[] = [
   // view filter by tag, merging tags).
   'CREATE INDEX idx_entry_tags_tag ON entry_tags(tag_id)',
   'CREATE INDEX idx_template_tags_tag ON template_tags(tag_id)',
+  // A template's tasks in their order.
+  'CREATE INDEX idx_template_tasks_template ON template_tasks(template_id, position)',
   'CREATE INDEX idx_task_tags_tag ON task_tags(tag_id)',
   'CREATE INDEX idx_image_tags_tag ON image_tags(tag_id)',
 ];
@@ -843,7 +859,8 @@ export const IMAGE_FIELDS: {
  * which is no file and which `storedImageName` passes by. A custom
  * block's copies carry its icon in `blocks.config` and name it in
  * `block_refs` (`target_kind` 'icon'). `collectUsedIconFilenames` and the
- * backup read exactly these.
+ * backup read exactly these, and beside them the icons of the rail's groups
+ * in `settings.json` (`railIconFiles`).
  */
 export const ICON_FIELDS: readonly { table: string; column: string }[] = [
   { table: 'entries', column: 'icon' },

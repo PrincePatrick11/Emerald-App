@@ -15,6 +15,7 @@ import TranslatePanel from '../lexicon/TranslatePanel';
 import type { Language } from '../../types';
 import { createItem } from '../../lib/createItem';
 import { useLibraryItemRemove } from '../../hooks/useLibraryItemRemove';
+import UnsavedDot from '../ui/UnsavedDot';
 import CollectionList, { useCollectionState } from './CollectionList';
 
 /**
@@ -121,7 +122,7 @@ function LanguageList({ onCreate, onDelete }: {
             )}
           </span>
         ),
-        trailing: language.id in drafts && <span className="text-xs italic text-subtle flex-shrink-0">{t('editor.unsaved')}</span>,
+        trailing: language.id in drafts && <UnsavedDot />,
         // A language with an edit left open goes straight back to it.
         view: language.id in drafts ? { type: 'lexicon', id: language.id, mode: 'edit' } : { type: 'lexicon', id: language.id },
       })}

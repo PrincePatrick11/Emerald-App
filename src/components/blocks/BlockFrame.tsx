@@ -6,6 +6,8 @@ import type { BlockDisplay } from '../../lib/blocks/display';
 import AnchoredPopover from '../ui/AnchoredPopover';
 import { EDITABLE_SELECTOR, editMenuOwns } from '../ui/EditContextMenu';
 import { DATE_CALENDAR_SELECTOR } from '../ui/DateField';
+import { DROPDOWN_MENU_SELECTOR } from '../ui/Dropdown';
+import { HELP_NOTE_SELECTOR } from '../layout/settings/HelpTip';
 import { opensMenu } from '../layout/tabs/tabPointer';
 import BlockGlyph from './BlockGlyph';
 import BlockTitleField from './BlockTitleField';
@@ -45,6 +47,9 @@ interface BlockFrameProps {
   settings: (close: () => void) => ReactNode;
   children: ReactNode;
 }
+
+/** The popups a block's settings field opens into the page, counted as inside it. */
+const SETTINGS_POPUPS = [DATE_CALENDAR_SELECTOR, DROPDOWN_MENU_SELECTOR, HELP_NOTE_SELECTOR].join(', ');
 
 /** What a press on the header must not start a drag from: its own controls and the title field — not the name, which drags like the rest. */
 const HEADER_CONTROL = 'button, input, a, [role="button"]:not(.block-header-name)';
@@ -214,8 +219,9 @@ function SettingsButton({ settings }: { settings: (close: () => void) => ReactNo
       align="right"
       wrapperClassName="relative flex-shrink-0"
       className="block-settings-popover"
-      // The field may hold a date field whose calendar is a popover of its own.
-      inside={DATE_CALENDAR_SELECTOR}
+      // The field may hold what opens a popup of its own: a date field's
+      // calendar, a menu, the note behind a "?".
+      inside={SETTINGS_POPUPS}
       trigger={({ open, toggle }) => (
         <button
           type="button"

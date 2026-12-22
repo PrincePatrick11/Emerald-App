@@ -4,35 +4,13 @@ import { useTagMap, visibleTags } from '../../../store/tagStore';
 import SidebarSection, { SidebarEmpty } from './SidebarSection';
 import type { BlockTagChip } from '../../ui/TagInput';
 
-/** Open/closed state of the tags; reading and editing share it. */
+/** Open/closed state of the tags, shared by every tags section. */
 const OPEN_KEY = 'entry-sidebar-tags-open';
 
 /** The user's tags and the blocks' that are not in the trash. */
 function useTagCount(tags: string[], blockTags: readonly BlockTagChip[]): number {
   const tagMap = useTagMap();
   return visibleTags(tags, tagMap).length + blockTags.filter((tag) => tagMap.has(tag.id)).length;
-}
-
-/**
- * The tags when editing: the same section as when reading (`TagsSection`,
- * same counter, same open/closed state), the chips with "×", and below them the field
- * "Add tag …". A template's page shows it this way;
- * the entry's head uses `TagInput inline`. `blockTags` are those the entry's blocks give,
- * after the user's and marked as theirs (`useEntryBlockSources`).
- */
-export default function TagsField({ tags, onChange, blockTags = [] }: {
-  tags: string[];
-  onChange: (tags: string[], picked?: string) => void;
-  blockTags?: readonly BlockTagChip[];
-}) {
-  const { t } = useTranslation();
-  const count = useTagCount(tags, blockTags);
-  return (
-    <SidebarSection storageKey={OPEN_KEY} label={t('properties.tags')} count={count}>
-      {count === 0 && <SidebarEmpty>{t('properties.noTags')}</SidebarEmpty>}
-      <div className="mt-1"><TagInput tags={tags} onChange={onChange} blockTags={blockTags} /></div>
-    </SidebarSection>
-  );
 }
 
 /**

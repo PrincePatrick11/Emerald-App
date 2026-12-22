@@ -1,3 +1,4 @@
+import { defaultRailLayout } from '../railLayout';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import en from '../../i18n/locales/en.json';
 import { ALL_SETTINGS, SETTINGS_SECTIONS, VAULT_SETTING_GROUPS } from './catalog';
@@ -87,6 +88,7 @@ describe('vault settings from the catalog', () => {
       },
       templates: { defaultTemplateId: null },
       tabs: { openInBackground: true, restoreOnStart: true, newTabShows: 'currentView', listClickOpens: 'sameTab' },
+      rail: { layout: defaultRailLayout() },
       tasks: { defaultPriority: 'medium' },
       export: { pdfPaper: 'a4' },
       security: { autoLockMinutes: null },

@@ -10,6 +10,7 @@ import { EDIT_ENDED, useEntryEditor } from '../../hooks/useEntryEditor';
 import { useEntryContentReady } from '../../hooks/useEntryContentReady';
 import { useEditActions } from '../../hooks/useEditActions';
 import { guardKey } from '../../store/leaveGuardStore';
+import { pendingEntryWrites } from '../../store/entryEdit';
 import { findEntry, useEntryStore } from '../../store/entryStore';
 import { deleteEntryWithUndo } from '../../store/entryActions';
 import BlockStack from '../blocks/BlockStack';
@@ -98,6 +99,8 @@ export default function EntryView() {
     if (!entry) return;
     cancelAutoSave();
     await updateEntry(entry.id, { title, content: contentRef.current });
+    // A template still being inserted belongs to this edit: the next one must not start before it is through.
+    await pendingEntryWrites(entry.id);
     setActiveView(entryView(entry.id, viewId, 'view'));
   };
 

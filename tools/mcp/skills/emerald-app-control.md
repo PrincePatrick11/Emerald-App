@@ -156,9 +156,9 @@ where one only clicks, right-clicks or types, the tool is now the shorter way.
 │                                          .window-control ×3 (Min/Max/Close) │
 ├─ rail + list ─────────────┬─ main.app-main (sheet) ─────────────────────────┤
 │ .left-sidebar-rail        │ .view-header: search · Display · Sort · Filter  │
-│   button.rail-button ×16  │   · New … (on every list, in every area)        │
+│   button.rail-button ×12  │   · New … (on every list, in every area)        │
 │ side head: view switch,   │ view / collection list, or an entry page        │
-│   sort, "+" (.view-header │                                                 │
+│   sort (.view-header      │                                                 │
 │   --side); rows below =   │                                                 │
 │   .sidebar-item           │                                                 │
 └───────────────────────────┴─────────────────────────────────────────────────┘
@@ -185,23 +185,28 @@ language-independent (`snapshot` shows it as `icon=book-open`):
 document.querySelector('.left-sidebar-rail button:has(.lucide-book-open)').click()
 ```
 
-Top to bottom the rail holds:
+Top to bottom the rail holds, as it is by default — each vault arranges the bottom part for itself
+(Settings → Rail), so on a changed vault find a button by `[data-rail-item=<id>]` (`views`, `templates`, `blocks`,
+`entries`, `tasks`, `tags`, `categories`, `images`, `symbols`, `lexicon`, `trash`, `settings`). A **group** is a
+button that opens a menu portalled to `body` (`data-rail-group` is `content`, `collections` or a UUID for a
+group of the vault's own; any of them may be renamed or deleted); reach a member in two steps:
+
+```js
+document.querySelector('[data-rail-group=collections]').click()   // or content
+await new Promise(s => setTimeout(s, 100));
+document.querySelector('.rail-group-menu [data-rail-item=tags]').click()
+```
 
 | Target | Icon class | Kind |
 | --- | --- | --- |
 | Create new | `lucide-plus` | opens the "Create new" modal: a search field (focused; typing filters, Enter takes the first tile left), then one group per view in rail order with a tile per category (a view without rules: "Uncategorized"), "More categories", and "Collections" (Task, Category, Tag, Template, Block, Language, Image, View). Tiles are `.create-item-tile`, headings `.create-item-group`; pick a tile by its icon (`.create-item-tile:has(.lucide-tag)`) or its emoji, not by text |
-| Views | `lucide-layout-grid` | collection of every view; a row opens the view's page (section card, properties) |
-| Entries | `lucide-files` | collection of every entry; "Select" (or Ctrl- or Shift-click) shows tick boxes and the bulk actions: category, tags, select all, move to trash |
 | All entries / Journal / Practice / Knowledge | `lucide-layout-list` / `lucide-book-open` / `lucide-wand-sparkles` / `lucide-library` | views marked "In the rail"; `data-view-id` is a UUID, so select by icon |
 | own views | any (default `lucide-layout-dashboard`) | views with "In the rail" on, in their order |
-| Tasks | `lucide-square-check-big` | list of tasks |
-| Lexicon | `lucide-languages` | collection |
+| Views | `lucide-layout-grid` | collection of every view; a row opens the view's page (section card, properties) |
 | Templates | `lucide-copy-plus` | collection |
 | Blocks | `lucide-box` | collection |
-| Symbols | `lucide-shapes` | collection |
-| Images | `lucide-images` | collection |
-| Categories | `lucide-folder-open` | collection |
-| Tags | `lucide-tag` | collection |
+| Content (group) | `lucide-layers` | `[data-rail-group=content]`: Entries (`entries`; "Select", or Ctrl- or Shift-click, shows tick boxes and the bulk actions: category, tags, select all, move to trash), Tasks (`tasks`) |
+| Collections (group) | `lucide-library-big` | `[data-rail-group=collections]`: Tags (`tags`), Categories (`categories`), Images (`images`), Symbols (`symbols`), Lexicon (`lexicon`) |
 | Trash | `lucide-trash2` | list |
 | Settings (start page) | `lucide-settings` | leaves the vault view, opens on General |
 
@@ -213,7 +218,7 @@ Every view button also carries `data-view-id` — the only stable handle for a u
 
 **Collections** (Templates, Building blocks, Symbols, Images, Categories, Tags, Lexicon) share one layout: heading `h1.entry-view-title`, search `input.list-toolbar-input`, items as `.panel-interactive` (Images: `.image-tile`), and in the list's head (`.view-header`) the primary button (`button.view-header-primary`: "New template", "New building block", "Add images", "New category", "New language") and the Display, Sort and Filter buttons (`button.view-header-button`, each opening a `.view-header-menu` portalled to the body: layout toggle List / Cards / Timeline, sort rows as `menuitemradio`, `.filter-row` chips for tags or categories). Find a head button by its lucide icon (`.lucide-panels-top-left`, `.lucide-arrow-up-down`, `.lucide-filter`) — its label is translated and hidden in narrow areas.
 
-**Creating an entry:** `button.view-header-primary` ("New entry") in a view's head, the "+" in the left list's head (creates in the view it shows), or the rail's "Create new" plus.
+**Creating an entry:** `button.view-header-primary` ("New entry") in a view's head, or the rail's "Create new" plus.
 
 ## Core flows
 
@@ -281,7 +286,7 @@ await mcp.call_tool("click", { selector: ".settings-page-main [data-setting='lan
 // language names are shown natively, so the German option reads "Deutsch" in every language
 await mcp.call_tool("click", { selector: "text=Deutsch" });
 ```
-The settings are one page, the start page (rail `lucide-settings`, which opens it on General). Its navigation on the left has the search, then APP (`general`, `design`, `backupPlan`, `updates`), then VAULT (`editor`, `entries`, `images`, `areas`, `security`, `backup`, `sync` disabled, `danger`) — greyed out while no vault is open — and at its foot `vaults`, the vault tiles; each is `.settings-page-nav-item[data-section=<id>]`. `‹ Back` (`.entry-back-link`) or Escape goes back to the vault. Each setting row carries `data-setting="<key>"` — `group.field` for a vault setting, the plain key (`startup`, `dateFormat`) for a device setting. The database export is in the export menu, restoring in Import, the automatic backup on the `backup` and `backupPlan` pages. There is no settings modal.
+The settings are one page, the start page (rail `lucide-settings`, which opens it on General). Its navigation on the left has the search, then APP (`general`, `design`, `backupPlan`, `updates`), then VAULT (`editor`, `entries`, `images`, `areas`, `rail`, `security`, `backup`, `sync` disabled, `danger`) — greyed out while no vault is open — and at its foot `vaults`, the vault tiles; each is `.settings-page-nav-item[data-section=<id>]`. `‹ Back` (`.entry-back-link`) or Escape goes back to the vault. Each setting row carries `data-setting="<key>"` — `group.field` for a vault setting, the plain key (`startup`, `dateFormat`) for a device setting. The database export is in the export menu, restoring in Import, the automatic backup on the `backup` and `backupPlan` pages. There is no settings modal.
 
 ### Switch theme
 The theme choice is on the settings page's Design section (`[data-section=design]`): a card per theme (`button[aria-label=Noctis]`, `Parchment`) and one to import a theme.
@@ -368,8 +373,8 @@ const result = await mcp.call_tool("screenshot", {});
 Call `status`, then check the UI with `eval`:
 
 ```js
-const icons = ['plus','layout-list','book-open','wand-sparkles','library','square-check-big','languages',
-               'copy-plus','box','shapes','images','folder-open','tag','trash2','settings'];
+const icons = ['plus','layout-list','book-open','wand-sparkles','library','layout-grid',
+               'copy-plus','box','layers','library-big','trash2','settings'];
 const missing = icons.filter(i => !document.querySelector(`.left-sidebar-rail button:has(.lucide-${i})`));
 document.querySelector('.left-sidebar-rail button:has(.lucide-wand-sparkles)').click();
 await new Promise(s => setTimeout(s, 700));
@@ -380,7 +385,8 @@ JSON.stringify({ railSelectorsMissing: missing, heading,
 ```
 
 Expected: `railSelectorsMissing: []`, `heading: "Practice"` (in English), `pass: true`.
-If `railSelectorsMissing` is not empty, the rail has changed — update this skill
+The icons are those of the default arrangement (Settings → Rail → Reset).
+If `railSelectorsMissing` is not empty there, the rail has changed — update this skill
 before running tests.
 
 ## When something does not work

@@ -139,6 +139,36 @@ export function mapCollectionChips(
   return { ...section, filter: [...new Set(filter)] };
 }
 
+/**
+ * Sections with every category or tag in `gone` replaced by `to` (or dropped)
+ * — the in-memory twin of what the database does when one is merged or gone
+ * for good (`replaceTagsInViews`, `replaceCategoryInViews`); `null` if none
+ * named one. An emptied list stays: the section then shows nothing. For the
+ * loaded views and for what a view's page would write back with Cancel.
+ */
+export function replaceIdsInSections(
+  sections: readonly ViewSection[],
+  key: 'categories' | 'tags',
+  gone: ReadonlySet<string>,
+  to: string | null,
+): ViewSection[] | null {
+  const moved = (id: string) => (gone.has(id) ? to : id);
+  let changed = false;
+  const next = sections.map((section): ViewSection => {
+    if (section.kind === 'collection') {
+      const prefix = key === 'tags' ? TAG_CHIP : CATEGORY_CHIP;
+      if (!section.filter.some((chip) => chip.startsWith(prefix) && chip !== NO_CATEGORY_CHIP && gone.has(chip.slice(prefix.length)))) return section;
+      changed = true;
+      return mapCollectionChips(section, key === 'tags' ? { tag: moved, category: (id) => id } : { tag: (id) => id, category: moved });
+    }
+    const ids = section.filter[key];
+    if (!ids?.some((id) => gone.has(id))) return section;
+    changed = true;
+    return { ...section, filter: { ...section.filter, [key]: [...new Set(ids.map(moved).filter((id): id is string => id !== null))] } };
+  });
+  return changed ? next : null;
+}
+
 /** How many items a section shows on a page of several, before "Show all". */
 export const SECTION_LIMIT = 10;
 

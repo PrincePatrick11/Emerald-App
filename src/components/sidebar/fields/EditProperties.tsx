@@ -2,7 +2,7 @@ import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ImagePlus, PenTool, Plus, Smile, X } from '../../../lib/emeraldIconSet';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
-import ContextMenu, { type ContextMenuAction } from '../../ui/ContextMenu';
+import ContextMenu, { type ContextMenuEntry } from '../../ui/ContextMenu';
 import EmojiPicker from '../../ui/EmojiPicker';
 import { ACCEPTED_IMAGE_MIME, isImageIcon } from '../../../lib/helpers';
 import { iconSrc } from '../../../lib/icons';
@@ -180,14 +180,16 @@ interface IconPickerChoice {
  * The one way to choose an icon: a click on the place's own `button` opens a
  * menu — the line symbols (with `symbols`), choose image (cut to a square
  * first, `IconCropDialog`), emoji, and Remove. Used by the properties' icon
- * row and the entry's head.
+ * row, a page's head (`PageHeadIcon`) and the rail's groups (`RailSettings`).
  *
  * With `fallback`, "Remove" resets to this icon instead of to nothing and
  * is absent while it already applies: a custom block and a template always
  * carry an icon.
  */
-export function IconPicker({ label, value, onChange, onRemove, fallback, symbols = false, align, button }: IconPickerChoice & {
+export function IconPicker({ label, value, onChange, onRemove, fallback, symbols = false, extraActions = [], align, button }: IconPickerChoice & {
   label: string;
+  /** More of the menu, before "Remove" (a view's colour in its head). */
+  extraActions?: ContextMenuEntry[];
   /** Which edge of the button the menu and the pickers line up with. */
   align: 'left' | 'right';
   /** The place's trigger; `open` opens the menu under it. */
@@ -226,10 +228,11 @@ export function IconPicker({ label, value, onChange, onRemove, fallback, symbols
     ? (value === fallback ? undefined : () => onChange(fallback))
     : (value ? onRemove : undefined);
 
-  const actions = (toggleEmoji: () => void, toggleSymbol?: () => void): ContextMenuAction[] => [
+  const actions = (toggleEmoji: () => void, toggleSymbol?: () => void): ContextMenuEntry[] => [
     ...(toggleSymbol ? [{ label: t('properties.symbol'), icon: <PenTool size={12} />, onClick: toggleSymbol }] : []),
     { label: t('properties.chooseImage'), icon: <ImagePlus size={12} />, onClick: pickFile },
     { label: t('properties.emoji'), icon: <Smile size={12} />, onClick: toggleEmoji },
+    ...extraActions,
     ...(remove ? [{ label: t('properties.remove'), icon: <X size={12} />, onClick: remove, danger: true }] : []),
   ];
 

@@ -22,6 +22,7 @@ import { fromRow, type DbRow } from '../lib/row';
 import { serialized, serialKey } from '../lib/serialize';
 import { insertTemplateStatements, nextTemplateSortOrder } from '../lib/templateRows';
 import { readTagLinks, tagStatements } from '../lib/tagRefs';
+import { newTemplateTasks, readTemplateTasks, templateTaskStatements } from '../lib/templateTasks';
 import { contentOf, loadBlocks, planContentWrite, type BlockOwner } from '../lib/blockStore';
 import {
   DEFAULT_TEMPLATE_ICON, resolveStartTemplate, templateStart, templateToRow,
@@ -31,7 +32,7 @@ import i18n from '../i18n';
 import { withUsableTags } from '../lib/templateTags';
 import { useSettingsStore } from './settingsStore';
 
-export type TemplatePatch = Partial<Pick<Template, 'name' | 'icon' | 'title' | 'content' | 'tags'>>;
+export type TemplatePatch = Partial<Pick<Template, 'name' | 'icon' | 'title' | 'content' | 'tags' | 'tasks'>>;
 
 /** What a new template brings along. */
 type TemplateInit = Omit<TemplatePatch, 'name'>;
@@ -58,10 +59,12 @@ async function selectActive(db: Database): Promise<Template[]> {
   );
   // The block stack comes from the block rows (`blocks`).
   const ids = rows.map((r) => String(r.id));
-  const [blocks, tags] = await Promise.all([loadBlocks(db, 'template', ids), readTagLinks(db, 'template', ids)]);
+  const [blocks, tags, tasks] = await Promise.all([
+    loadBlocks(db, 'template', ids), readTagLinks(db, 'template', ids), readTemplateTasks(db),
+  ]);
   return rows.map((r) => {
     const template = fromRow.template({ ...r, tags: tags.get(String(r.id)) ?? [] });
-    return { ...template, content: contentOf(blocks.get(template.id) ?? []) };
+    return { ...template, tasks: tasks.get(template.id) ?? [], content: contentOf(blocks.get(template.id) ?? []) };
   });
 }
 
@@ -85,6 +88,7 @@ export const useTemplateStore = create<TemplateState>((set, get) => ({
       title: init.title ?? '',
       content: blocks.content,
       tags: init.tags ?? [],
+      tasks: init.tasks ?? [],
       sort_order: await nextTemplateSortOrder(db),
       created_at: now,
       updated_at: now,
@@ -123,6 +127,7 @@ export const useTemplateStore = create<TemplateState>((set, get) => ({
         [row.name, row.icon, row.title, row.updated_at, id],
       ],
       ...(patch.tags !== undefined ? tagStatements('template', id, updated.tags) : []),
+      ...(patch.tasks !== undefined ? templateTaskStatements(id, updated.tasks) : []),
       ...(blocks?.statements ?? []),
     ]);
     blocks?.commit();
@@ -137,6 +142,8 @@ export const useTemplateStore = create<TemplateState>((set, get) => ({
       title: source.title,
       content: source.content,
       tags: source.tags,
+      // Rows of their own, so IDs of their own.
+      tasks: newTemplateTasks(source.tasks.map((task) => task.title)),
     });
   },
 

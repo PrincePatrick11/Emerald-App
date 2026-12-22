@@ -13,7 +13,7 @@ export type { RulerGuide } from './Rulers';
 export {
   EMPTY_BACKGROUND, backgroundCss, drawCanvasBackground, hasBackground, parseCanvasBackground, type CanvasBackground, type CanvasFill,
 } from './background';
-export { BackgroundFields, type CanvasBackgroundImages } from './BackgroundPanel';
+export { type CanvasBackgroundImages } from './BackgroundPanel';
 export type { CanvasSymbolLibrary } from './symbols/library';
 export {
   byZ,

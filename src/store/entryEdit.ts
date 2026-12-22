@@ -1,6 +1,7 @@
 import type { ViewId } from '../lib/modules';
 import { isInEdit, useTabStore } from './tabStore';
 import { guardKey, registerEditProbe } from './leaveGuardStore';
+import { forgetTemplateTasks } from './templateTasks';
 import type { Entry } from '../types';
 
 /**
@@ -100,8 +101,10 @@ export function endDiscard(id: string): void {
 
 /**
  * A change that only writes after some work of its own — an image icon is
- * shrunk first. Cancel waits for it after `beginDiscard`. Dropping a late write is the caller's job: its write
- * checks `isDiscarding` first, or it would land after Cancel's restore.
+ * shrunk first, an inserted template writes title, tags and tasks after its
+ * blocks. Cancel (after `beginDiscard`), "Done" and deleting wait for it.
+ * Dropping a late write is the caller's job: its write checks `isDiscarding`
+ * first, or it would land after Cancel's restore.
  */
 const pending = new Map<string, Promise<unknown>>();
 
@@ -118,7 +121,9 @@ export async function pendingEntryWrites(id: string): Promise<void> {
 
 useTabStore.subscribe((s) => {
   for (const [key, { scope, id }] of baselines) {
-    if (!isInEdit(s, scope, id)) baselines.delete(key);
+    if (isInEdit(s, scope, id)) continue;
+    baselines.delete(key);
+    forgetTemplateTasks(id);
   }
 });
 

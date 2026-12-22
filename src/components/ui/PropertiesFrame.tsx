@@ -60,6 +60,9 @@ export function useStripSection(): string | null {
  * at the top to unfold it; that is kept per area like the size, for every
  * page shown there, reading or editing.
  *
+ * Without sections there is neither window nor strip, and the page takes the
+ * area's whole width.
+ *
  * The page keeps clear of window or strip through `--properties-space`
  * (`.page-inset` in index.css), inside its scroll area, so the scrollbar
  * stays at the area's right edge.
@@ -95,6 +98,8 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
     return () => observer.disconnect();
   }, []);
 
+  // A page whose head holds all it has (a custom block, a view) has no properties: no window, no strip.
+  const none = sections.length === 0;
   const width = drag?.width ?? stored.width;
   const height = drag ? drag.height : stored.height;
   // Folded by its arrow: the strip a narrow area shows anyway, which has no arrow of its own there.
@@ -192,16 +197,16 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
     />
   );
 
-  const space = strip ? STRIP_SPACE : width + PANEL_INSET;
+  const space = none ? 0 : strip ? STRIP_SPACE : width + PANEL_INSET;
 
   return (
     <div
       ref={frameRef}
-      className={`properties-frame relative h-full flex${strip ? ' properties-frame--strip' : ''}`}
+      className={`properties-frame relative h-full flex${strip && !none ? ' properties-frame--strip' : ''}`}
       style={{ '--properties-space': `${space}px` } as CSSProperties}
     >
       <div className="flex-1 min-w-0 h-full">{children}</div>
-      {!strip && (
+      {!strip && !none && (
         <aside
           ref={panelRef}
           aria-label={t('properties.title')}
@@ -232,7 +237,7 @@ export default function PropertiesFrame({ sections, children }: { sections: Prop
           )}
         </aside>
       )}
-      {strip && (
+      {strip && !none && (
         <nav ref={stripRef} aria-label={t('properties.title')} className="properties-strip">
           {collapsed && (
             <>

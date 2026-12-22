@@ -134,9 +134,11 @@ writeFileSync(
   `export { runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks } from '${root}/src/lib/db';
    export { TABLES, TABLE_DDL, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames, collectUsedIconFilenames, replaceTagsInViews } from '${root}/src/lib/schema';
    export { readTagLinks, replaceTagId, tagStatements } from '${root}/src/lib/tagRefs';
+   export { readTemplateTasks, templateTasksFrom, templateTaskStatements } from '${root}/src/lib/templateTasks';
    export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
+   export { useSettingsStore, mergeSettingsGroup } from '${root}/src/store/settingsStore';
    export { rebuildLinks, taskLinkStatements, linkSourcesOf } from '${root}/src/lib/linkDirectory';
    export { clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, rewriteBlocksOfType, dropBlockTagStatements, placeholders } from '${root}/src/lib/blockStore';
    export { recategorizeDefinitionRows } from '${root}/src/lib/blockDefinitionRows';
@@ -183,11 +185,12 @@ const {
   runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks,
   TABLES, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames,
   collectUsedIconFilenames, replaceTagsInViews, readTagLinks, replaceTagId, tagStatements,
+  readTemplateTasks, templateTasksFrom, templateTaskStatements,
   assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, insertBlockDefinitions,
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
   rebuildLinks, taskLinkStatements, linkSourcesOf,
-  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, recategorizeDefinitionRows, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
+  invalidateVaultCache, useSettingsStore, mergeSettingsGroup, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, recategorizeDefinitionRows, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
   imageDetailsOf, importImageDetails,
 } = await import(pathToFileURL(bundlePath).href);
 
@@ -396,16 +399,34 @@ console.log('\n2. Vaults from another version are refused and stay as they were\
     check(`a vault of v${version} (tasks without description, due date, tags) is refused as outdated, unchanged`, await refuses(plainTasks, VAULT_OUTDATED));
   }
 
+  // The steps there are: a vault of the fresh start ends with the schema of a fresh one.
+  {
+    const old = await freshVault('v109.db');
+    await old.execute('DROP TABLE template_tasks');
+    await old.execute('UPDATE schema_version SET version = 109');
+    await runMigrations(old);
+    check('a vault of v109 gets the table of the templates\' tasks and equals a fresh one',
+      JSON.stringify(await readSchema(old)) === JSON.stringify(schemaA)
+        && (await old.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === BASELINE_VERSION);
+    old.close();
+  }
+
   // The mechanism for the steps to come: a vault at the baseline runs a
   // step above it once, stamps it, and keeps the schema otherwise.
   const db = await freshVault('future-step.db');
   let ran = 0;
-  const step = { version: BASELINE_VERSION + 1, name: 'harness_step', up: async (d) => { ran++; await d.execute('CREATE TABLE harness_step (id TEXT)'); } };
+  const step = { version: BASELINE_VERSION + 1, name: 'harness_step', up: async () => { ran++; return [['CREATE TABLE harness_step (id TEXT)']]; } };
   await runMigrations(db, [step], step.version);
   await runMigrations(db, [step], step.version);
   const stamped = (await db.select('SELECT version FROM schema_version ORDER BY version')).map((r) => r.version).join();
   check('a migration step above the fresh start runs once and is stamped',
     ran === 1 && stamped === `${BASELINE_VERSION},${step.version}`, `${ran} / ${stamped}`);
+  // A step whose stamp cannot be written leaves nothing behind, so the next open can run it again.
+  const cut = { version: step.version + 1, name: null, up: async () => [['CREATE TABLE harness_cut (id TEXT)']] };
+  const failed = await runMigrations(db, [cut], cut.version).then(() => false, () => true);
+  await runMigrations(db, [{ ...cut, name: 'harness_cut' }], cut.version);
+  check('a step cut short before its stamp leaves nothing behind and runs again',
+    failed && (await db.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === cut.version);
   check('the runner refuses steps that do not end at the baseline',
     await throwsCode(() => runMigrations(db, [step]), 'BASELINE_VERSION'));
   db.close();
@@ -1058,9 +1079,11 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   await src.batch([
     ...tagStatements('entry', W, ['t-b', 't-a']),
     ...tagStatements('template', TPL, ['t-a']),
+    ...templateTaskStatements(TPL, [{ id: 'tt2', title: 'Second' }, { id: 'tt1', title: 'First' }]),
     ...tagStatements('image', 'img1', ['t-b']),
   ]);
-  globalThis.harnessIconFiles = [ico('a'), ico('b'), ico('c')];
+  // 'e' is the picture of a group of the rail: only the settings name it.
+  globalThis.harnessIconFiles = [ico('a'), ico('b'), ico('c'), ico('e')];
   // A view's line symbol is neither file nor emoji; one this version does not know is dropped on the way in.
   await src.execute(
     `INSERT INTO views (id,name,icon,created_at,updated_at) VALUES ('dsym','S','symbol:telescope',$1,$1), ('dgone','G','symbol:no-such-symbol',$1,$1)`,
@@ -1083,7 +1106,13 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const sigilBefore = await blockRows(src, 'template', 'core-sigil');
   const journalTplBefore = await blockRows(src, 'template', 'core-journal');
 
+  const settingsBefore = useSettingsStore.getState().settings;
+  useSettingsStore.setState({ settings: mergeSettingsGroup(settingsBefore, 'rail', { layout: { slots: [{ group: 'content', icon: ico('e'), items: [] }], hidden: [] } }) });
+  const withSettings = await collectVaultContent(src, { ...FULL, includeSettings: true });
   const collected = await collectVaultContent(src, FULL);
+  useSettingsStore.setState({ settings: settingsBefore });
+  check("export: the picture of a rail group travels with the settings, and only with them",
+    withSettings.icons.includes(ico('e')) && !collected.icons.includes(ico('e')), withSettings.icons);
   const backup = collected.content;
   check('export: a manifest of the kind vault, the blocks as rows, no content on their owners',
     vaultManifestOf(backup).kind === 'vault' && vaultManifestOf(backup).version === EMERALD_FORMAT_VERSION && Array.isArray(backup.data.blocks) && backup.data.blocks.length > 0
@@ -1144,6 +1173,18 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('restore: entries, templates and pictures get their tags back, in their order',
     (await tagsOf(dst, 'entry', W)) === 't-b,t-a' && (await tagsOf(dst, 'template', TPL)) === 't-a' && (await tagsOf(dst, 'image', 'img1')) === 't-b',
     [await tagsOf(dst, 'entry', W), await tagsOf(dst, 'template', TPL), await tagsOf(dst, 'image', 'img1')]);
+  const templateTasksOf = async (db, id) => ((await readTemplateTasks(db, id)).get(id) ?? []).map((t) => t.title).join();
+  check('export and restore: a template keeps its tasks, in their order, and none becomes a task of the vault',
+    backup.data.templates.find((r) => r.id === TPL)?.tasks.map((t) => t.title).join() === 'Second,First'
+      && (await templateTasksOf(dst, TPL)) === 'Second,First'
+      && (await dst.select("SELECT COUNT(*) AS n FROM tasks WHERE title IN ('First','Second')"))[0].n === 0,
+    await templateTasksOf(dst, TPL));
+  check('a file\'s template tasks: only those with a title, under IDs of their own',
+    templateTasksFrom([{ id: 'tt1', title: ' A ' }, { title: '  ' }, { title: 5 }, null, 'B']).map((t) => `${t.title}:${t.id === 'tt1'}`).join() === 'A:false'
+      && templateTasksFrom(undefined).length === 0);
+  await dst.execute('DELETE FROM templates WHERE id = $1', [TPL]);
+  check('deleting a template for good takes its tasks with it (CASCADE)',
+    (await dst.select('SELECT COUNT(*) AS n FROM template_tasks'))[0].n === 0);
   const [restoredTask] = await dst.select('SELECT * FROM tasks WHERE id = $1', [TASK]);
   check('restore: the task has its fields back — description with the picture stored here, due date, priority, done',
     restoredTask?.description === taskDescription.replace(pic('9'), names.get(pic('9')))
@@ -1386,7 +1427,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     // Replace vault with templates but a file without categories: the fresh categories keep their start templates.
     const startsDst = await ownVault('backup-kinds-starts.db');
     const startsOf = async (db) => JSON.stringify(await db.select('SELECT id, template_id FROM categories WHERE template_id IS NOT NULL ORDER BY id'));
-    const freshStarts = await startsOf(await freshVault('backup-kinds-starts-seed.db'));
+    const freshStartsSeed = await freshVault('backup-kinds-starts-seed.db');
+    const freshStarts = await startsOf(freshStartsSeed);
+    freshStartsSeed.close();
     clearSavedBlocks();
     const startsFile = asFile(noCategories);
     await emptyVault(startsDst);
@@ -1398,7 +1441,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     // Replace vault with a partial choice: emptied, only the chosen comes back.
     const replaceDst = await ownVault('backup-kinds-replace.db');
     const seededViews = async (db) => (await db.select('SELECT name FROM views WHERE deleted_at IS NULL ORDER BY position')).map((r) => r.name).join();
-    const freshViews = await seededViews(await freshVault('backup-kinds-seed.db'));
+    const freshViewsSeed = await freshVault('backup-kinds-seed.db');
+    const freshViews = await seededViews(freshViewsSeed);
+    freshViewsSeed.close();
     clearSavedBlocks();
     const replaceTypes = choose({ categoryIds: ['dreams'], includeUncategorized: false, includeTags: true, includeImages: true });
     const replaceFile = asFile(full);

@@ -1,4 +1,4 @@
-import { AlignCenter, AlignLeft, AlignRight } from '../emeraldIconSet';
+import { AlignCenter, AlignLeft, AlignRight, BookOpen, Scaling } from '../emeraldIconSet';
 import {
   DISPLAY_KEY_PREFIX,
   type BlockAlign, type BlockDisplayCaps, type BlockSettingDef, type BlockSettingOption, type BlockSize, type BlockTypeDef,
@@ -65,13 +65,13 @@ export function displaySettingDefs(caps: BlockDisplayCaps | undefined): BlockSet
   if (!caps) return [];
   const defs: BlockSettingDef[] = [];
   if (caps.align) {
-    defs.push({ key: DISPLAY_KEYS.align, labelKey: 'blocks.display.align', kind: 'select', options: ALIGN_OPTIONS, initial: caps.align.initial });
+    defs.push({ key: DISPLAY_KEYS.align, labelKey: 'blocks.display.align', kind: 'select', icon: AlignCenter, options: ALIGN_OPTIONS, initial: caps.align.initial });
   }
   if (caps.size) {
     const sizes = caps.size.options ?? BLOCK_SIZES;
     if (sizes.length > 1) {
       defs.push({
-        key: DISPLAY_KEYS.size, labelKey: 'blocks.display.size', kind: 'select',
+        key: DISPLAY_KEYS.size, labelKey: 'blocks.display.size', kind: 'select', icon: Scaling,
         options: sizes.map((size) => ({ value: size, labelKey: SIZE_LABEL_KEYS[size] })),
         initial: caps.size.initial,
       });
@@ -79,7 +79,7 @@ export function displaySettingDefs(caps: BlockDisplayCaps | undefined): BlockSet
   }
   if (caps.views && caps.views.options.length > 1) {
     defs.push({
-      key: DISPLAY_KEYS.view, labelKey: 'blocks.display.view', kind: 'select',
+      key: DISPLAY_KEYS.view, labelKey: 'blocks.display.view', kind: 'select', icon: BookOpen,
       options: caps.views.options.map((view) => ({ value: view.id, labelKey: view.labelKey, icon: view.icon })),
       initial: caps.views.initial,
     });

@@ -170,6 +170,8 @@ export const fromRow = {
       title: str(r.title),
       content: str(r.content),
       tags: jsonArray<unknown>(r.tags).filter((t): t is string => typeof t === 'string'),
+      // Not in the row: whoever reads a template adds them (`readTemplateTasks`).
+      tasks: [],
       sort_order: num(r.sort_order, 0),
       created_at: str(r.created_at),
       updated_at: str(r.updated_at),

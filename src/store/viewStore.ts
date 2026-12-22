@@ -17,7 +17,7 @@ import { getDb } from '../lib/db';
 import { generateId, nowIso } from '../lib/helpers';
 import { fromRow, toInt, type DbRow } from '../lib/row';
 import { reportSaveError } from './saveNoticeStore';
-import { CATEGORY_CHIP, mapCollectionChips, newSection, startViewOf } from '../lib/views';
+import { newSection, replaceIdsInSections, startViewOf } from '../lib/views';
 import type { View, ViewSection } from '../types';
 
 /** What can be changed on a view besides its place and the start mark. */
@@ -38,9 +38,10 @@ interface ViewState {
   createView: (name: string) => Promise<View | null>;
   /** A copy after the original, under `name`, never the start view. `null` if it could not be saved. */
   duplicateView: (id: string, name: string) => Promise<View | null>;
-  updateView: (id: string, patch: ViewPatch) => Promise<void>;
-  /** Makes `id` the one start view; the previous one stops being it. */
-  setStartView: (id: string) => Promise<void>;
+  /** `false` if it could not be saved; the view is then as before. */
+  updateView: (id: string, patch: ViewPatch) => Promise<boolean>;
+  /** Makes `id` the one start view; the previous one stops being it. `false` if it could not be saved. */
+  setStartView: (id: string) => Promise<boolean>;
   /** Into the trash — not the start view. `false` if nothing was deleted or it could not be saved. */
   deleteView: (id: string) => Promise<boolean>;
   /** Out of the trash — to the end of the rail, or with `keepPlace` (Undo) where it was. */
@@ -132,7 +133,7 @@ export const useViewStore = create<ViewState>((set, get) => ({
 
   updateView: async (id, patch) => {
     const current = get().savedViews.find((d) => d.id === id);
-    if (!current) return;
+    if (!current) return false;
     const next: View = {
       ...current,
       ...patch,
@@ -147,10 +148,12 @@ export const useViewStore = create<ViewState>((set, get) => ({
         'UPDATE views SET name=$1, icon=$2, color=$3, description=$4, in_rail=$5, sections=$6, updated_at=$7 WHERE id=$8',
         [next.name, next.icon, next.color, next.description, toInt(next.in_rail), JSON.stringify(next.sections), next.updated_at, id],
       );
+      return true;
     } catch (err) {
       // Back to what the database still holds — unless a later change has replaced `next` meanwhile.
       set((s) => ({ savedViews: s.savedViews.map((d) => (d === next ? current : d)) }));
       reportSaveError(err, 'views');
+      return false;
     }
   },
 
@@ -158,27 +161,33 @@ export const useViewStore = create<ViewState>((set, get) => ({
     const before = get().savedViews;
     const target = before.find((d) => d.id === id);
     // Compared with the stored mark, not `startViewOf`: a vault without one gets it here.
-    if (!target || target.is_start) return;
+    if (!target) return false;
+    if (target.is_start) return true;
     const previous = before.find((d) => d.is_start)?.id;
     const now = nowIso();
-    set({ savedViews: before.map((d) => (d.id === id ? { ...d, is_start: true, updated_at: now } : d.is_start ? { ...d, is_start: false, updated_at: now } : d)) });
+    // The start view always stands in the rail, so it is put there with the mark.
+    set({ savedViews: before.map((d) => (d.id === id ? { ...d, is_start: true, in_rail: true, updated_at: now } : d.is_start ? { ...d, is_start: false, updated_at: now } : d)) });
     try {
       const db = await getDb();
       // In this order: the unique index allows one start view at any moment.
       await db.batch([
         ['UPDATE views SET is_start = 0, updated_at = $1 WHERE is_start = 1', [now]],
-        ['UPDATE views SET is_start = 1, updated_at = $1 WHERE id = $2', [now, id]],
+        ['UPDATE views SET is_start = 1, in_rail = 1, updated_at = $1 WHERE id = $2', [now, id]],
       ]);
+      return true;
     } catch (err) {
-      // Only the two marks go back: other changes made meanwhile stay.
+      // Only what this call set goes back — the two marks and the target's place in the
+      // rail: other changes made meanwhile stay.
       const was = new Map(before.filter((d) => d.id === id || d.id === previous).map((d) => [d.id, d]));
       set((s) => ({
         savedViews: s.savedViews.map((d) => {
           const old = was.get(d.id);
-          return old ? { ...d, is_start: old.is_start, updated_at: old.updated_at } : d;
+          if (!old) return d;
+          return { ...d, is_start: old.is_start, ...(d.id === id && { in_rail: old.in_rail }), updated_at: old.updated_at };
         }),
       }));
       reportSaveError(err, 'views');
+      return false;
     }
   },
 
@@ -257,26 +266,11 @@ export function viewOrStart(savedViews: readonly View[], id: string | undefined)
  * `to`.
  */
 export function reassignViewCategoriesInMemory(ids: ReadonlySet<string>, to: string | null): void {
-  const moved = (c: string) => (ids.has(c) ? to : c);
   useViewStore.setState((s) => {
     let changed = false;
     const savedViews = s.savedViews.map((d) => {
-      let touched = false;
-      const sections = d.sections.map((section) => {
-        if (section.kind === 'collection') {
-          // Its `cat:` chips follow as in the database (`rewriteViewRule`).
-          if (!section.filter.some((chip) => chip.startsWith(CATEGORY_CHIP) && ids.has(chip.slice(CATEGORY_CHIP.length)))) return section;
-          touched = true;
-          return mapCollectionChips(section, { tag: (id) => id, category: moved });
-        }
-        const categories = section.filter.categories;
-        if (!categories?.some((c) => ids.has(c))) return section;
-        touched = true;
-        const next = [...new Set(categories.map(moved).filter((c): c is string => c !== null))];
-        // An empty list stays: the section then shows nothing, as in the database.
-        return { ...section, filter: { ...section.filter, categories: next } };
-      });
-      if (!touched) return d;
+      const sections = replaceIdsInSections(d.sections, 'categories', ids, to);
+      if (!sections) return d;
       changed = true;
       return { ...d, sections };
     });

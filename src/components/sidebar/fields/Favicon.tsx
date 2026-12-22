@@ -16,7 +16,7 @@ export function FaviconGlyph({ value, className = 'w-5 h-5 text-base' }: {
   className?: string;
 }) {
   if (!value) return null;
-  // A line symbol (only views have them) is drawn in the text colour, like the rail's glyphs.
+  // A line symbol (views and the rail's groups have them) is drawn in the text colour, like the rail's glyphs.
   const SymbolIcon = viewSymbol(value);
   if (SymbolIcon) return <SymbolIcon className={`${className} flex-shrink-0`} />;
   if (isSymbolIconValue(value)) return null;

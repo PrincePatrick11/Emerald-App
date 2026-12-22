@@ -1,6 +1,6 @@
 import {
   ALargeSmall, AlignHorizontalJustifyCenter, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
-  Image, Keyboard, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
+  Image, Keyboard, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelLeft, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
   Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
   Weight, WholeWord, Wind, Paintbrush,
 } from '../emeraldIconSet';
@@ -11,7 +11,8 @@ import {
   normalizeThemeChoice, normalizeUIFont, type ThemeChoice, type ThemeSelection,
 } from '../../themes/theme';
 import { normalizeCustomThemes, type CustomTheme } from '../../themes/customTheme';
-import { asString } from '../helpers';
+import { MAX_EMOJI_LENGTH, asString } from '../helpers';
+import { defaultRailLayout, normalizeRailLayout, type RailLayout } from '../railLayout';
 import { defaultTabColors, isDefaultTabColors, normalizeTabColors, type TabColorDef } from '../tabColors';
 import { TASK_PRIORITIES, type TaskPriority } from '../../types';
 import { SHORTCUT_COMMANDS, normalizeShortcuts, type ShortcutOverrides } from '../shortcuts';
@@ -77,6 +78,11 @@ export const SETTINGS_SECTIONS = [
   // Its own part: cleaning up pictures nothing uses any more (`StorageCleanup`).
   { id: 'images', icon: Image, labelKey: 'settings.sectionImages', helpKey: 'settings.imagesHint', own: true, group: 'vault' },
   { id: 'areas', icon: Columns2, labelKey: 'settings.sectionAreas', group: 'vault' },
+  // The buttons at the bottom of the left rail: order, groups, hidden (`RailSettings`).
+  {
+    id: 'rail', icon: PanelLeft, labelKey: 'settings.sectionRail', own: true, group: 'vault',
+    rows: [{ key: 'rail.layout', labelKey: 'settings.railCard', helpKey: 'settings.railHelp' }],
+  },
   { id: 'security', icon: ShieldCheck, labelKey: 'settings.pageSecurity', own: true, group: 'vault' },
   // This vault's automatic backup (`VaultBackup`); the plan it follows is General's.
   { id: 'backup', icon: Archive, labelKey: 'start.backup', own: true, group: 'vault' },
@@ -109,6 +115,7 @@ export const VAULT_SETTING_GROUPS = [
   { id: 'editor', labelKey: 'settings.groupEditor' },
   { id: 'templates', labelKey: 'settings.groupTemplates' },
   { id: 'tabs', labelKey: 'settings.groupTabs' },
+  { id: 'rail', labelKey: 'settings.groupRail' },
   { id: 'tasks', labelKey: 'settings.groupTasks' },
   { id: 'export', labelKey: 'settings.groupExport' },
   { id: 'security', labelKey: 'settings.groupSecurity' },
@@ -141,7 +148,6 @@ const AREA_FOCUS_LABEL_KEYS: Record<AreaFocus, string> = {
 
 /** Cap for a custom emoji list — against bloated files, not for the UI. */
 const MAX_EMOJI_DEFAULTS = 500;
-const MAX_EMOJI_LENGTH = 32;
 
 function normalizeEmojiList(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;
@@ -330,6 +336,12 @@ export const VAULT_SETTINGS = [
     key: 'tabs.listClickOpens', section: 'areas', scope: 'vault', icon: MousePointerClick,
     labelKey: 'settings.listClickOpens', helpKey: 'settings.listClickOpensHint', default: 'sameTab' as ListClickTarget,
     options: labelledOptions(LIST_CLICK_TARGETS, (v) => `settings.listClickOpens${keyPart(v)}`),
+  }),
+
+  // The rail's buttons at the bottom (`lib/railLayout.ts`), arranged in their section (`RailSettings`).
+  ownSetting<'rail.layout', RailLayout>({
+    key: 'rail.layout', section: 'rail', scope: 'vault', icon: PanelLeft,
+    labelKey: 'settings.sectionRail', default: defaultRailLayout(), normalize: normalizeRailLayout,
   }),
 
   // Security — drawn among an encrypted vault's access rows (`SecurityPage`):

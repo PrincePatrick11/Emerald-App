@@ -6,6 +6,7 @@ import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { AUX_VIEWS } from '../../lib/modules';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
 import type { Template } from '../../lib/blocks/templates';
+import UnsavedDot from '../ui/UnsavedDot';
 import CollectionList, { useCollectionState } from './CollectionList';
 import { useTagStore } from '../../store/tagStore';
 import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
@@ -105,7 +106,7 @@ function TemplateList({ onCreate, onDelete }: {
         icon: <BlockGlyph icon={tpl.icon} size={14} />,
         cardIcon: <BlockGlyph icon={tpl.icon} size={20} />,
         title: templateLabel(t, tpl),
-        trailing: tpl.id in drafts && <span className="text-xs italic text-subtle flex-shrink-0">{t('editor.unsaved')}</span>,
+        trailing: tpl.id in drafts && <UnsavedDot />,
         view: { type: 'templates', id: tpl.id },
       })}
       contextActions={(tpl) => [

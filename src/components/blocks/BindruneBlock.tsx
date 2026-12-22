@@ -10,11 +10,11 @@ import { isPaintDocEmpty } from '../../lib/paint/document';
 import { RangeField } from '../editors/canvas/elements/controlParts';
 import { PAINT_HEIGHT, PAINT_WIDTH } from '../../lib/paint/document';
 import {
-  BINDRUNE_BLOCK_TYPE, BINDRUNE_MAX_OPACITY, BINDRUNE_MAX_WEIGHT, BINDRUNE_MIN_OPACITY, BINDRUNE_MIN_WEIGHT,
+  BINDRUNE_MAX_OPACITY, BINDRUNE_MAX_WEIGHT, BINDRUNE_MIN_OPACITY, BINDRUNE_MIN_WEIGHT,
   bindruneDrawing, bindruneNamesLine, ELDER_FUTHARK, parseBindrune, runeNameKey, shownRunes,
   withBindrune, withBindruneDrawing, type BindruneRunes, type Rune,
 } from '../../lib/blocks/bindrune';
-import { blockTypeTextKey, withBlockBackground } from '../../lib/blocks/toolkit';
+import { withBlockBackground } from '../../lib/blocks/toolkit';
 import { blockDisplayOf } from '../../lib/blocks/display';
 import { FIGURE_VIEWS } from '../../lib/blocks/figureDisplay';
 import type { BlockInstance } from '../../lib/blocks/types';
@@ -35,7 +35,7 @@ const START_SIZE = 8;
  * one opacity and one stroke weight for all of them, a switch hiding or
  * showing all runes at once, and the drawing: the chosen runes on a shared
  * stave as a layer under the strokes, painted with the sigil's tools on the
- * block's background ("Background …" in the block's menu). Read mode shows
+ * block's background (the canvas editor's background button in the drawing's bar). Read mode shows
  * the drawing's stored picture, which carries the runes, and the shown runes'
  * names below it — in the view "the picture alone" the picture only.
  *
@@ -60,14 +60,8 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
   const latest = useRef(block);
   latest.current = block;
   const [drawingReady, setDrawingReady] = useState(false);
-  const { background, dialog: backgroundDialog } = useBlockBackground({
-    block,
-    isEditing,
-    title: t(blockTypeTextKey(BINDRUNE_BLOCK_TYPE, 'backgroundTitle')),
-    // Like the bank, the background waits for the drawing: changed before it can store a picture, the picture would not show it.
-    ready: drawingReady,
-    onChange: (next) => write(withBlockBackground(latest.current, next)),
-  });
+  // Chosen in the drawing's bar, which is there only once the drawing can store a picture (as the bank waits for).
+  const background = useBlockBackground(block);
   const hasOwnBackground = hasBackground(background);
   /** On screen: the background's ink, or the design's text colour. In the stored picture: the background's ink, or dark. */
   const screenInk = hasOwnBackground ? inkFor(background) : 'currentColor';
@@ -177,6 +171,7 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
           background={background}
           underlay={underlay}
           onReadyChange={setDrawingReady}
+          onBackgroundChange={(next) => write(withBlockBackground(latest.current, next))}
           readView={hasOwnBackground ? undefined : (
             <BindruneSheet
               drawing={drawing}
@@ -206,7 +201,6 @@ export default function BindruneBlock({ block, isEditing, onBlockChange, onPersi
           </BlockFieldRow>
         </BlockFields>
       )}
-      {backgroundDialog}
     </div>
   );
 }

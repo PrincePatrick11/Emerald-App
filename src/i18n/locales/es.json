@@ -177,7 +177,7 @@
       "sizeMedium": "Mediano",
       "sizeLarge": "Grande",
       "sizeWide": "Ancho",
-      "view": "Vista de lectura",
+      "view": "En lectura",
       "viewFull": "Completo",
       "viewPicture": "Solo la imagen"
     },
@@ -218,8 +218,6 @@
         "letterBank": "Banco de letras",
         "noLetters": "Aún no hay letras preparadas.",
         "emptyDrawing": "Aún no hay dibujo",
-        "background": "Fondo…",
-        "backgroundTitle": "Fondo del dibujo",
         "saveFailed": "No se pudo guardar el dibujo",
         "loadFailed": "No se pudo cargar el dibujo — cierra y vuelve a abrir la entrada",
         "targetDate": "Fecha objetivo",
@@ -294,8 +292,6 @@
         "hideAll": "Ocultar todas",
         "showAll": "Mostrar todas",
         "empty": "Aún no hay runa ligada",
-        "background": "Fondo…",
-        "backgroundTitle": "Fondo de la runa ligada",
         "saveFailed": "No se pudo guardar la runa ligada",
         "loadFailed": "No se pudo cargar la runa ligada — cierra y vuelve a abrir la entrada"
       }
@@ -326,10 +322,14 @@
       "optionPlaceholder": "Nueva opción",
       "removeOption": "Eliminar opción",
       "hideEmpty": "Ocultar vacío en modo lectura",
-      "readOnly": "Totalmente de solo lectura",
+      "readOnly": "Solo lectura",
       "readOnlyHint": "Tampoco marcar ni alternar en modo lectura",
+      "hideEmptyShort": "Ocultar vacíos",
       "uses": {
         "label": "Mostrar fuera de la pieza",
+        "info": "En listas",
+        "panel": "En las propiedades",
+        "values": "Para filtrar",
         "infoShort": "Lista",
         "infoHint": "Mostrar el valor en listas y vistas junto a la fecha",
         "panelShort": "Propiedades",
@@ -364,7 +364,6 @@
       },
       "linkCategories": "Categorías",
       "linkCategoriesHint": "Solo se ofrecen entradas y tareas de estas categorías, en cada copia nueva. Un enlace ya puesto se mantiene. Sin ninguna marcada, se ofrece todo.",
-      "display": "Visualización",
       "fieldCount": "{{count}} campo",
       "fieldCount_other": "{{count}} campos"
     },
@@ -383,20 +382,23 @@
         "text": "Texto",
         "symbols": "Símbolos",
         "drawing": "Dibujo"
-      }
+      },
+      "saveRow": "Guardar como imagen",
+      "saveButton": "Guardar…"
     },
     "moment": {
       "label": "Momento",
-      "created": "Creación de la entrada",
+      "created": "Creación",
       "custom": "Momento propio",
+      "date": "Fecha",
       "missing": "Aún no se ha elegido un momento."
     },
     "placement": {
       "heading": "Mostrar",
       "text": "En el texto",
-      "textHint": "Mostrar la pieza en el texto de la entrada",
+      "textHint": "Mostrar la pieza en el texto de la entrada al leer",
       "properties": "En las propiedades",
-      "propertiesHint": "Mostrar la pieza en las propiedades de la entrada"
+      "propertiesHint": "Mostrar el valor como fila en las propiedades de la entrada"
     },
     "runes": {
       "elder": {
@@ -487,7 +489,6 @@
     "delete": "Eliminar",
     "edit": "Editar",
     "lockedByBlock": "Una pieza bloquea esta entrada",
-    "editing": "editando…",
     "confirm": "Confirmar",
     "editLink": "Editar enlace",
     "removeLink": "Quitar enlace",
@@ -799,7 +800,9 @@
       "delete": "Supr"
     },
     "background": {
-      "title": "Fondo",
+      "titleNone": "Fondo: Ninguno",
+      "titleColor": "Fondo: Color",
+      "titleImage": "Fondo: Imagen",
       "fill": "Relleno",
       "none": "Ninguno",
       "color": "Color",
@@ -1022,7 +1025,11 @@
     "allTags": "Todas las etiquetas",
     "clearTag": "Mostrar todas las etiquetas",
     "window": "Imagen",
-    "added": "Añadida"
+    "addedOn": "Añadida el {{date}}",
+    "file": "Archivo",
+    "size": "Tamaño",
+    "format": "Formato",
+    "pixels": "{{width}} × {{height}} px"
   },
   "tags": {
     "new": "Nueva etiqueta",
@@ -1088,6 +1095,8 @@
     "collapse": "Contraer",
     "expand": "Expandir",
     "noIcon": "Ninguno",
+    "on": "Activado",
+    "off": "Desactivado",
     "tagShort": "Etiqueta",
     "tagName": "Etiqueta …"
   },
@@ -1447,7 +1456,23 @@
     "tabColorChange": "Cambiar {{name}}",
     "tabColorRemove": "Quitar {{name}}",
     "tabColorAdd": "Añadir color",
-    "tabColorsReset": "Restablecer"
+    "tabColorsReset": "Restablecer",
+    "sectionRail": "Barra",
+    "groupRail": "Barra",
+    "railCard": "Parte inferior de la barra",
+    "railHelp": "Los ajustes no se pueden ocultar; si no, no habría forma de volver a ellos. Los grupos vacíos no aparecen en la barra.",
+    "railSingle": "Sin grupo",
+    "railGroupCount": "Grupo · {{count}}",
+    "railGroupAdd": "Añadir grupo",
+    "railGroupRename": "Cambiar el nombre del grupo «{{name}}»",
+    "railGroupSymbol": "Símbolo del grupo «{{name}}»",
+    "railGroupDelete": "Eliminar el grupo «{{name}}»; sus botones quedan sin grupo",
+    "railPlace": "Ubicación de «{{name}}»",
+    "railHide": "Ocultar «{{name}}»",
+    "railShow": "Mostrar «{{name}}»",
+    "railAlwaysShown": "Los ajustes siempre están visibles",
+    "railDrag": "Arrastra para mover",
+    "railReset": "Restablecer"
   },
   "autoBackup": {
     "hint": "Hace copia de este vault según el plan de copias mientras Emerald está en marcha, también bloqueado. Cada copia es una copia en bruto y conserva la protección del vault: la de un vault cifrado solo se abre con su contraseña o su clave de recuperación; la de uno sin cifrar la puede leer cualquiera.",
@@ -1624,7 +1649,6 @@
     }
   },
   "tabBar": {
-    "editing": "Editando",
     "closeTab": "Cerrar pestaña",
     "newTab": "Nueva pestaña",
     "pin": "Fijar",
@@ -1688,6 +1712,9 @@
     "entryTitlePlaceholder": "Déjalo vacío para el título habitual",
     "content": "Contenido",
     "contentPlaceholder": "Lo que trae cada entrada creada con esta plantilla …",
+    "tasksCount": "Tareas · {{total}}",
+    "renameTask": "Renombrar tarea",
+    "removeTask": "Quitar tarea",
     "saveAsTemplate": "Guardar como plantilla",
     "insert": {
       "button": "Insertar plantilla",
@@ -1704,10 +1731,12 @@
     "categoryStartHint": "Con qué empieza una entrada nueva en una categoría. También puedes elegirlo en la categoría, en Categorías.",
     "categoryStartOnDefault": "Con la plantilla predeterminada: {{names}}",
     "categoryStartNoneOnDefault": "Cada categoría tiene su propia plantilla inicial.",
-    "startsIn": "Empieza en",
-    "startsInHint": "Una entrada nueva en estas categorías empieza con esta plantilla.",
+    "assigned": "Asignada",
+    "assignedLead": "Asignada a:",
+    "assignedNone": "Sin categoría asignada",
+    "addCategory": "Categoría",
+    "unassign": "Quitar «{{name}}»",
     "startsInOther": "Ahora: {{name}}",
-    "startsInNoCategories": "Aún no hay categorías",
     "categoryStartEmpty": "Inicio vacío (sin plantilla predeterminada): {{names}}"
   },
   "lexicon": {
@@ -2025,8 +2054,8 @@
     "edit": "Editar",
     "open": "Abrir",
     "openHint": "Mostrar la vista",
-    "menu": "Más acciones",
-    "startCannotGo": "Esta es la vista de inicio. Se puede eliminar cuando otra vista sea la de inicio.",
+    "startChipHint": "La vista de inicio es lo que muestra un área sin pestañas abiertas, también al iniciar la app sin restaurar pestañas. Para que otra vista sea la de inicio, haz clic en este chip en su página.",
+    "startStaysInRail": "La vista de inicio siempre está en la barra.",
     "startNoDelete": "La vista de inicio no se puede eliminar.",
     "startBadge": "Inicio",
     "groupRail": "En la barra",
@@ -2042,8 +2071,6 @@
     "noColor": "Sin color",
     "inRail": "En la barra",
     "startView": "Vista de inicio",
-    "description": "Descripción",
-    "descriptionPlaceholder": "¿Para qué sirve esta vista?",
     "filterBlocks": "Piezas",
     "sortByBlock": "Por pieza: {{sort}}",
     "sortEntry": "Entrada",
@@ -2519,5 +2546,10 @@
       "escape": "Cerrar ventanas y menús",
       "mouseBackForward": "Atrás / Adelante"
     }
+  },
+  "rail": {
+    "groupContent": "Contenido",
+    "groupCollections": "Colecciones",
+    "groupNew": "Nuevo grupo"
   }
 }

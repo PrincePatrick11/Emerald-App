@@ -49,6 +49,7 @@ src/
 │   ├── layout/
 │   │   ├── AppShell, MainArea, tabs/           app frame, view router, tab strip
 │   │   ├── LeftSidebarRail, LeftSidebarEntryList   rail and the left side area's view
+│   │   ├── RailGroup                          a group at the rail's bottom: its button and menu
 │   │   ├── LeaveGuardModal, VaultPicker        leave-an-edit question, vault picker (start view)
 │   │   ├── VaultKeyDialog, BackupUnlockDialog, RecoveryKeyBox, vaultKeyParts   password, unlock, recovery key
 │   │   ├── moduleViews.ts                      ViewId → lazy view (MainArea only)
@@ -56,7 +57,7 @@ src/
 │   │   ├── export/                             the export menu (ExportMenuModal), its entry checklist and the database options
 │   │   ├── import/                             the import window (ImportModal) and its part for a database file (useVaultImport)
 │   │   ├── start/                              the start page (settings): brand, the one settings page with its navigation and search, design, automatic backup, language, updates
-│   │   ├── settings/                           the settings' rows and cards from the catalog, Security, cleaning up
+│   │   ├── settings/                           the settings' rows and cards from the catalog, the rail's arrangement, Security, cleaning up
 │   │   └── titlebar/                           custom title bar, menus, SearchModal
 │   ├── editors/
 │   │   └── text/     TextEditor, its host (toolbar, link picker, drops), TipTap extensions
@@ -77,11 +78,12 @@ src/
 │   ├── viewStore.ts, viewActions.ts, entryViews.ts   views; where an entry opens
 │   ├── blockDefinitionStore.ts  user-built blocks
 │   ├── blockSessionStore.ts     BlockStack ↔ properties' block list bridge
-│   ├── templateStore.ts, templateApply.ts   templates; applying one
+│   ├── templateStore.ts, templateApply.ts, templateTasks.ts   templates; applying one; the tasks it brought
 │   ├── lexiconStore.ts          languages and their words
-│   ├── draftStore.ts            unsaved block/template page drafts
+│   ├── draftStore.ts            unsaved block/template/language page drafts
 │   ├── autoBackupStore.ts       the automatic backup's setting and what it did last, per vault
 │   ├── entryEdit.ts             entry baselines for Cancel
+│   ├── viewEdit.ts, viewEditState.ts   view page baselines for Cancel
 │   ├── leaveGuardStore.ts       edit guards, "save / discard / keep editing"
 │   ├── uiStore.ts               list preferences, view lock, edit actions
 │   ├── layoutStore.ts           the area tree: the left side area and its width, properties windows
@@ -102,7 +104,8 @@ src/
 ├── hooks/
 │   ├── useEntryEditor.ts        auto-save, Cancel
 │   ├── useEditActions.ts        registers Done/Cancel/Delete for the page's head
-│   ├── useDraftPage.ts          draft lifecycle of block/template pages
+│   ├── useDraftPage.ts          draft lifecycle of block/template/language pages
+│   ├── useUnsaved.ts            whether an entry or draft page has unsaved changes
 │   ├── useGlobalSearch.ts, useDeepLink.ts, useLinkItems.ts
 │   ├── useNewFormRequest.ts     a collection view opens its own "New" when the rail's plus asks
 │   ├── useOutsideClick.ts, useHorizontalWheel.ts
@@ -122,12 +125,13 @@ src/
 │   ├── row.ts                   SQLite row ↔ TypeScript type conversion
 │   ├── serialize.ts             per-entity write serialization
 │   ├── modules.ts               module registry
+│   ├── railLayout.ts            the buttons at the rail's bottom: their list, the vault's arrangement of them
 │   ├── blocks/                  block format, types, fields, sigils, canvas, painting, definitions, templates;
 │   │                            a block as a row (`blockRows.ts`), its references (`blockRefs.ts`, asked of each type: the interfaces in `blockType.ts`, the types in `kinds/`, the registry in `blockTypes.ts`, the toolkit in `toolkit.ts`, how a block is shown in `display.ts` with the figures' shared offer in `figureDisplay.ts`; the fields block's kinds of field in `fieldKinds/`, registered in `fieldKinds.ts`), positions (`position.ts`), an imported block pointed at this vault (`blockRemap.ts`), the values blocks deliver (`blockValue.ts`)
 │   ├── blockStore.ts            blocks as rows: loading, writing only what changed, replacing a whole stack
 │   ├── entryTitle.ts, views.ts, moonPhase.ts, astro.ts
 │   ├── categories.ts
-│   ├── tagRefs.ts, templateTags.ts, templateRows.ts, blockDefinitionRows.ts, icons.ts
+│   ├── tagRefs.ts, templateTags.ts, templateRows.ts, templateTasks.ts, blockDefinitionRows.ts, icons.ts
 │   ├── lexicon.ts, lexiconRows.ts
 │   ├── links.ts, linkItems.ts, internalLinkHtml.ts
 │   ├── linkDirectory.ts         the link directory: every link with the kind of both ends, written with blocks and tasks, rebuilt from the content
@@ -262,7 +266,7 @@ All Rust commands are *registered* in `src-tauri/src/lib.rs` and invoked from Ty
 | `copy_image_file(source, vault_id)` | Copy a file from an arbitrary path into the vault's `images/` under its content name. png/jpg/jpeg/gif/webp/svg only; rejects symlinks, canonicalizes the source and confines it to the allowed storage roots. Returns the filename. |
 | `read_image_as_base64(filename, vault_id)` | A stored image, opened if sealed, as a data-URL — only for the PDF export (renders in a `file://` webview), a picture the `.emerald` export compresses; everything else uses the `emerald-img` scheme. |
 | `read_image_file(source)` | An *external* image file as a data-URL, without storing it, so the frontend can scale it to the vault's image limits before `save_image`. Same checks as `copy_image_file` (`checked_image_source`), plus a 64 MB source cap. |
-| `read_vault_drafts(vault_id)` / `write_vault_drafts(vault_id, contents)` | The vault's `drafts.json` — unsaved drafts of block and template pages (`store/draftStore.ts`), sealed in an encrypted vault. An empty object removes the file. `async`, since it is written after every pause in typing; a rename or remove that fails is retried briefly, since on Windows a scanner or sync client may hold the file. |
+| `read_vault_drafts(vault_id)` / `write_vault_drafts(vault_id, contents)` | The vault's `drafts.json` — unsaved drafts of block, template and language pages (`store/draftStore.ts`), sealed in an encrypted vault. An empty object removes the file. `async`, since it is written after every pause in typing; a rename or remove that fails is retried briefly, since on Windows a scanner or sync client may hold the file. |
 | `read_vault_settings(vault_id)` / `write_vault_settings(vault_id, contents)` | The vault's `settings.json` — see [Vault Settings](architecture/storage.md#vault-settings) and [`security.md`](security.md#vault-json-files) for atomicity and symlink handling. |
 | `list_image_files(vault_id)` / `delete_image_files(vault_id, filenames)` | Back the *Unused images* cleanup; `delete_image_files` also removes the files of pictures deleted for good (Trash, retention purge). Confined to the vault's folder; reject any name that is not 64 hex digits plus a known extension. |
 | `save_icon(data_url, vault_id)` / `read_icon_as_base64(filename, vault_id)` / `list_icon_files(vault_id)` / `delete_icon_files(vault_id, filenames)` | The same four for the vault's `icons/` (uploaded icons, already 128px; `save_icon` refuses a data URL above 2 MB). Sealed under the icons' own context; shown through `emerald-img` under `/{vaultId}/icons/{name}`. See [Icons](database.md#icons). |

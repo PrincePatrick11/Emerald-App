@@ -8,6 +8,7 @@ import { replaceTagsInViews } from '../lib/schema';
 import { dropBlockTagStatements, retagBlocks, type BlockOwner } from '../lib/blockStore';
 import { retagContent } from '../lib/blocks/blockRemap';
 import { useViewStore } from './viewStore';
+import { rebaseViewEdits } from './viewEditState';
 import { useEntryStore } from './entryStore';
 import { useTemplateStore } from './templateStore';
 import { useImageStore } from './imageStore';
@@ -119,6 +120,7 @@ async function purgeTags(ids: string[]): Promise<void> {
   ]);
   await replaceTagsInViews(db, ids);
   await useViewStore.getState().fetchViews();
+  rebaseViewEdits('tags', new Set(ids), null);
   dropFromStores(ids);
 }
 
@@ -251,6 +253,7 @@ export const useTagStore = create<TagState>((set, get) => {
         await db.execute('DELETE FROM tags WHERE id=$1', [id]);
         await replaceTagsInViews(db, [id], namesake.id);
         await useViewStore.getState().fetchViews();
+        rebaseViewEdits('tags', new Set([id]), namesake.id);
         dropFromStores([id], namesake.id);
         retagInStores(owners, id, namesake.id);
         return;

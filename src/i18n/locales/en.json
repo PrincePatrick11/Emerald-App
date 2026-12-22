@@ -177,7 +177,7 @@
       "sizeMedium": "Medium",
       "sizeLarge": "Large",
       "sizeWide": "Wide",
-      "view": "Read view",
+      "view": "While reading",
       "viewFull": "Complete",
       "viewPicture": "Picture only"
     },
@@ -218,8 +218,6 @@
         "letterBank": "Letter bank",
         "noLetters": "No letters prepared yet.",
         "emptyDrawing": "No drawing yet",
-        "background": "Background…",
-        "backgroundTitle": "Drawing background",
         "saveFailed": "Couldn't save the drawing",
         "loadFailed": "Couldn't load the drawing — close and reopen the entry to try again",
         "targetDate": "Target date",
@@ -294,8 +292,6 @@
         "hideAll": "Hide all",
         "showAll": "Show all",
         "empty": "No bindrune yet",
-        "background": "Background…",
-        "backgroundTitle": "Background of the bindrune",
         "saveFailed": "Couldn't save the bindrune",
         "loadFailed": "Couldn't load the bindrune — close and reopen the entry to try again"
       }
@@ -326,10 +322,14 @@
       "optionPlaceholder": "New option",
       "removeOption": "Remove option",
       "hideEmpty": "Hide empty in read mode",
-      "readOnly": "Fully read-only",
+      "readOnly": "Read-only",
       "readOnlyHint": "No ticking or toggling in read mode either",
+      "hideEmptyShort": "Hide empty",
       "uses": {
         "label": "Show outside the building block",
+        "info": "In lists",
+        "panel": "In the properties",
+        "values": "For filtering",
         "infoShort": "List",
         "infoHint": "Show the value in lists and views next to the date",
         "panelShort": "Properties",
@@ -364,7 +364,6 @@
       },
       "linkCategories": "Categories",
       "linkCategoriesHint": "Only entries and tasks of these categories are offered, in every new copy. A link already set stays. With none checked, everything is offered.",
-      "display": "Display",
       "fieldCount": "{{count}} field",
       "fieldCount_other": "{{count}} fields"
     },
@@ -383,20 +382,23 @@
         "text": "Text",
         "symbols": "Symbols",
         "drawing": "Drawing"
-      }
+      },
+      "saveRow": "Save as picture",
+      "saveButton": "Save…"
     },
     "moment": {
       "label": "Moment",
-      "created": "Entry created",
+      "created": "Creation",
       "custom": "Own moment",
+      "date": "Date",
       "missing": "No moment chosen yet."
     },
     "placement": {
       "heading": "Show",
       "text": "In the text",
-      "textHint": "Show the building block in the entry's text",
+      "textHint": "Show the block in the entry’s text while reading",
       "properties": "In the properties",
-      "propertiesHint": "Show the building block in the entry's properties"
+      "propertiesHint": "Show the value as a row in the entry’s properties"
     },
     "runes": {
       "elder": {
@@ -487,7 +489,6 @@
     "delete": "Delete",
     "edit": "Edit",
     "lockedByBlock": "A building block locks this entry",
-    "editing": "editing…",
     "confirm": "Confirm",
     "editLink": "Edit link",
     "removeLink": "Remove link",
@@ -799,7 +800,9 @@
       "delete": "Del"
     },
     "background": {
-      "title": "Background",
+      "titleNone": "Background: None",
+      "titleColor": "Background: Colour",
+      "titleImage": "Background: Picture",
       "fill": "Fill",
       "none": "None",
       "color": "Colour",
@@ -1022,7 +1025,11 @@
     "allTags": "All tags",
     "clearTag": "Show all tags",
     "window": "Image",
-    "added": "Added"
+    "addedOn": "Added {{date}}",
+    "file": "File",
+    "size": "Size",
+    "format": "Format",
+    "pixels": "{{width}} × {{height}} px"
   },
   "tags": {
     "new": "New tag",
@@ -1088,6 +1095,8 @@
     "collapse": "Collapse",
     "expand": "Expand",
     "noIcon": "None",
+    "on": "On",
+    "off": "Off",
     "tagShort": "Tag",
     "tagName": "Tag …"
   },
@@ -1447,7 +1456,23 @@
     "tabColorChange": "Change {{name}}",
     "tabColorRemove": "Remove {{name}}",
     "tabColorAdd": "Add colour",
-    "tabColorsReset": "Reset"
+    "tabColorsReset": "Reset",
+    "sectionRail": "Rail",
+    "groupRail": "Rail",
+    "railCard": "Bottom of the rail",
+    "railHelp": "Settings cannot be hidden – otherwise there would be no way back to them. Empty groups do not appear in the rail.",
+    "railSingle": "On its own",
+    "railGroupCount": "Group · {{count}}",
+    "railGroupAdd": "Add group",
+    "railGroupRename": "Rename the group “{{name}}”",
+    "railGroupSymbol": "Symbol of the group “{{name}}”",
+    "railGroupDelete": "Delete the group “{{name}}” – its buttons then stand on their own",
+    "railPlace": "Where “{{name}}” goes",
+    "railHide": "Hide “{{name}}”",
+    "railShow": "Show “{{name}}”",
+    "railAlwaysShown": "Settings always stay visible",
+    "railDrag": "Drag to move",
+    "railReset": "Reset"
   },
   "autoBackup": {
     "hint": "Backs up this vault on the backup plan while Emerald is running — locked too. Each backup is a raw copy and keeps the vault’s protection: a backup of an encrypted vault opens only with its password or recovery key, one of an unencrypted vault can be read by anyone.",
@@ -1624,7 +1649,6 @@
     }
   },
   "tabBar": {
-    "editing": "Editing",
     "closeTab": "Close tab",
     "newTab": "New tab",
     "pin": "Pin",
@@ -1688,6 +1712,9 @@
     "entryTitlePlaceholder": "Leave empty for the usual title",
     "content": "Content",
     "contentPlaceholder": "What every entry from this template starts with …",
+    "tasksCount": "Tasks · {{total}}",
+    "renameTask": "Rename task",
+    "removeTask": "Remove task",
     "saveAsTemplate": "Save as template",
     "insert": {
       "button": "Insert template",
@@ -1704,10 +1731,12 @@
     "categoryStartHint": "What a new entry in a category starts with. You can also set this on the category, under Categories.",
     "categoryStartOnDefault": "On the default template: {{names}}",
     "categoryStartNoneOnDefault": "Every category has a start template of its own.",
-    "startsIn": "Starts in",
-    "startsInHint": "A new entry in these categories starts with this template.",
+    "assigned": "Assigned",
+    "assignedLead": "Assigned:",
+    "assignedNone": "Not assigned to any category",
+    "addCategory": "Category",
+    "unassign": "Remove “{{name}}”",
     "startsInOther": "Now: {{name}}",
-    "startsInNoCategories": "No categories yet",
     "categoryStartEmpty": "Starting empty (no default template set): {{names}}"
   },
   "lexicon": {
@@ -2025,8 +2054,8 @@
     "edit": "Edit",
     "open": "Open",
     "openHint": "Show the view itself",
-    "menu": "More actions",
-    "startCannotGo": "This is the start view. It can be deleted once another view is the start view.",
+    "startChipHint": "The start view is what an area without open tabs shows, also when the app starts without restoring tabs. To make another view the start view, click this chip on its page.",
+    "startStaysInRail": "The start view always stands in the rail.",
     "startNoDelete": "The start view cannot be deleted.",
     "startBadge": "Start",
     "groupRail": "In the rail",
@@ -2042,8 +2071,6 @@
     "noColor": "No colour",
     "inRail": "In the rail",
     "startView": "Start view",
-    "description": "Description",
-    "descriptionPlaceholder": "What is this view for?",
     "filterBlocks": "Building blocks",
     "sortByBlock": "By building block: {{sort}}",
     "sortEntry": "Entry",
@@ -2519,5 +2546,10 @@
       "escape": "Close windows and menus",
       "mouseBackForward": "Back / Forward"
     }
+  },
+  "rail": {
+    "groupContent": "Content",
+    "groupCollections": "Collections",
+    "groupNew": "New group"
   }
 }

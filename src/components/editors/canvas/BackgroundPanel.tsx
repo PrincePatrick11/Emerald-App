@@ -5,7 +5,7 @@ import PopoverButton from '../shared/PopoverButton';
 import Button from '../../ui/Button';
 import SegmentedControl, { type SegmentOption } from '../../ui/SegmentedControl';
 import { ColorPanel, RangeField } from './elements/controlParts';
-import { MAX_STOPS, MIN_STOPS, backgroundCss, type CanvasBackground, type CanvasFill } from './background';
+import { MAX_STOPS, MIN_STOPS, backgroundCss, hasBackground, type CanvasBackground, type CanvasFill } from './background';
 
 /** What the place offers for the background's picture. */
 export interface CanvasBackgroundImages {
@@ -36,9 +36,19 @@ function fillOfKind(kind: FillKind, from: CanvasFill): CanvasFill {
   }
 }
 
+/** What a background shows, for its button: a picture, a colour (a fill or a tint), or nothing. */
+function backgroundKind(value: CanvasBackground): 'none' | 'color' | 'image' {
+  if (!hasBackground(value)) return 'none';
+  return value.image ? 'image' : 'color';
+}
+
+const KIND_TITLES = { none: 'canvas.background.titleNone', color: 'canvas.background.titleColor', image: 'canvas.background.titleImage' } as const;
+
 /**
- * The bar's background button and its panel (`BackgroundFields`). Every
- * change applies at once.
+ * The bar's background button and its panel (`BackgroundFields`) — the one
+ * for every canvas editor: a scene's bar, and a paint-only editor's (the
+ * sigil's and bindrune's drawing). Lit while a background is set, its tooltip
+ * saying what ("Background: Colour"). Every change applies at once.
  */
 export default function BackgroundPanel({ value, onChange, images, onDismiss }: {
   value: CanvasBackground;
@@ -47,11 +57,12 @@ export default function BackgroundPanel({ value, onChange, images, onDismiss }: 
   onDismiss?: () => void;
 }) {
   const { t } = useTranslation();
+  const kind = backgroundKind(value);
   return (
     <PopoverButton
       icon={<Wallpaper size={14} />}
-      title={t('canvas.background.title')}
-      active={false}
+      title={t(KIND_TITLES[kind])}
+      active={kind !== 'none'}
       onDismiss={onDismiss}
     >
       {() => <BackgroundFields value={value} onChange={onChange} images={images} />}
@@ -62,11 +73,10 @@ export default function BackgroundPanel({ value, onChange, images, onDismiss }: 
 /**
  * A background's fields, with a preview on top: the fill (none, a colour, a
  * linear or radial gradient of two or three colours), a picture over it
- * (covering or contained), and a tint over both. The canvas editor shows
- * them in its bar's panel; a place may show them elsewhere (the sigil's
- * drawing, from its block's menu).
+ * (covering or contained), and a tint over both, in the bar's panel — of a
+ * scene and of a paint-only editor (the sigil's and bindrune's drawing) alike.
  */
-export function BackgroundFields({ value, onChange, images }: {
+function BackgroundFields({ value, onChange, images }: {
   value: CanvasBackground;
   onChange: (background: CanvasBackground) => void;
   images?: CanvasBackgroundImages;

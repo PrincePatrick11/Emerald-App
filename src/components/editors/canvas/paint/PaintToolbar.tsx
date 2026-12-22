@@ -8,6 +8,8 @@ import {
   isBoxShape, MAX_RAYS, MAX_SIDES, MIN_RAYS, MIN_SIDES, PAINT_SIZE_MAX, PAINT_SIZE_MIN, type Symmetry,
 } from '../../../../lib/paint/document';
 import PopoverButton from '../../shared/PopoverButton';
+import BackgroundPanel, { type CanvasBackgroundImages } from '../BackgroundPanel';
+import type { CanvasBackground } from '../background';
 import {
   ToolbarBtn, ToolbarDivider, ToolbarGroup, ToolbarStepper, ToolRail, ToolRailGroup, UndoRedoGroup,
 } from '../../shared/toolbarParts';
@@ -88,18 +90,22 @@ export function PaintToolRail({ api, features }: { api: PaintControls; features:
  * (`.editor-toolbar`, shared buttons from `editors/shared/`); the tools
  * themselves are in `PaintToolRail`. What is always there keeps its place:
  * undo and redo, the colours and the size slider of the brush (right in the
- * bar, no click to open them), symmetry and the layer
- * panel's switch. What only the picked tool has (filled or outlined, the
- * corners of a polygon or points of a star) comes after them, so showing it
- * moves nothing; emptying and leaving the paint mode are at the far end.
+ * bar, no click to open them), symmetry. What only the picked tool has
+ * (filled or outlined, the corners of a polygon or points of a star) comes
+ * after them, so showing it moves nothing. The far end is ordered as the
+ * scene bar's (`CanvasToolbar`): the background, the helper for laying out
+ * (the grid, as the rulers there), the layers (as the element list), then
+ * emptying, and `end` (the shortcuts, leaving the paint mode).
  */
-export default function PaintToolbar({ api, features, palette, layersOpen, onToggleLayers, end }: {
+export default function PaintToolbar({ api, features, palette, layersOpen, onToggleLayers, background, end }: {
   api: PaintControls;
   features: PaintFeatures;
   palette: readonly string[];
   layersOpen: boolean;
   onToggleLayers: () => void;
-  /** At the far end, after clearing: leaving the paint mode. */
+  /** The artboard's background, where this bar sets it (a paint-only editor): the scene bar's own button and panel, first at the far end. */
+  background?: { value: CanvasBackground; onChange: (background: CanvasBackground) => void; images?: CanvasBackgroundImages };
+  /** At the far end, after clearing: the shortcuts, leaving the paint mode. */
   end?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -157,9 +163,9 @@ export default function PaintToolbar({ api, features, palette, layersOpen, onTog
         </label>
       </ToolbarGroup>
 
-      <ToolbarDivider />
-      <ToolbarGroup>
-        {features.symmetry && (
+      {features.symmetry && (<>
+        <ToolbarDivider />
+        <ToolbarGroup>
           <PopoverButton
             icon={<FlipHorizontal2 size={14} />}
             title={t('editor.paint.symmetry.title')}
@@ -167,17 +173,8 @@ export default function PaintToolbar({ api, features, palette, layersOpen, onTog
           >
             {(close) => <SymmetryPanel value={api.symmetry} onChange={api.setSymmetry} close={close} />}
           </PopoverButton>
-        )}
-        <PopoverButton icon={<Grid3x3 size={14} />} title={t('editor.paint.grid.title')} active={api.grid.visible || api.grid.snap}>
-          {() => <GridPanel value={api.grid} onChange={api.setGrid} />}
-        </PopoverButton>
-        {features.layers && (
-          <ToolbarBtn onClick={onToggleLayers} active={layersOpen} title={t('editor.paint.layers')}>
-            <Layers size={14} />
-            {api.doc.layers.length > 1 && <span className="editor-toolbar-btn-label tabular-nums">{api.doc.layers.length}</span>}
-          </ToolbarBtn>
-        )}
-      </ToolbarGroup>
+        </ToolbarGroup>
+      </>)}
 
       {boxShape && (<>
         <ToolbarDivider />
@@ -202,6 +199,16 @@ export default function PaintToolbar({ api, features, palette, layersOpen, onTog
       </>)}
 
       <div className="editor-toolbar-end">
+        {background && <BackgroundPanel value={background.value} onChange={background.onChange} images={background.images} />}
+        <PopoverButton icon={<Grid3x3 size={14} />} title={t('editor.paint.grid.title')} active={api.grid.visible || api.grid.snap}>
+          {() => <GridPanel value={api.grid} onChange={api.setGrid} />}
+        </PopoverButton>
+        {features.layers && (
+          <ToolbarBtn onClick={onToggleLayers} active={layersOpen} title={t('editor.paint.layers')}>
+            <Layers size={14} />
+            {api.doc.layers.length > 1 && <span className="editor-toolbar-btn-label tabular-nums">{api.doc.layers.length}</span>}
+          </ToolbarBtn>
+        )}
         {features.clear && (
           <ToolbarBtn onClick={api.clear} title={t('editor.paint.clear')}>
             <Trash2 size={14} />

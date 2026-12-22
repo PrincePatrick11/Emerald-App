@@ -16,12 +16,13 @@ interface PointerDragHandlers {
  * Follows a press of the pointer on the document until it is released or
  * cancelled: moves, the threshold that turns a press into a drag, and the end.
  * A plain function, not a hook, so ProseMirror node views and canvases can
- * call it from their `pointerdown` alike.
+ * call it from their `pointerdown` alike. Returns a function that cancels the
+ * drag — for a component that may go away while one is under way.
  */
 export function trackPointerDrag(
   start: { clientX: number; clientY: number },
   { threshold = 0, onStart, onMove, onEnd }: PointerDragHandlers,
-): void {
+): () => void {
   let started = false;
   const move = (event: PointerEvent) => {
     if (!started) {
@@ -42,4 +43,5 @@ export function trackPointerDrag(
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
   document.addEventListener('pointercancel', cancel);
+  return cancel;
 }

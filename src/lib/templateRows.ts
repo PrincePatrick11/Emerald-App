@@ -18,6 +18,7 @@ import {
   templateToRow, type Template,
 } from './blocks/templates';
 import { readTags, tagStatements } from './tagRefs';
+import { readTemplateTasks, templateTaskStatements } from './templateTasks';
 import type { BlockInstance } from './blocks/types';
 
 /**
@@ -32,7 +33,7 @@ export async function nextTemplateSortOrder(db: Database): Promise<number> {
 }
 
 /**
- * The INSERT of a template row and its tag links, without its blocks — for a
+ * The INSERT of a template row, its tag links and its tasks, without its blocks — for a
  * batch that writes them along (`templateStore`).
  */
 export function insertTemplateStatements(template: Template): [string, unknown[]][] {
@@ -48,6 +49,7 @@ export function insertTemplateStatements(template: Template): [string, unknown[]
       ],
     ],
     ...tagStatements('template', template.id, template.tags),
+    ...templateTaskStatements(template.id, template.tasks),
   ];
 }
 
@@ -63,7 +65,8 @@ async function templateById(db: Database, id: string): Promise<Template | undefi
   const [row] = await db.select<DbRow[]>('SELECT * FROM templates WHERE id=$1', [id]);
   if (!row) return undefined;
   const template = fromRow.template({ ...row, tags: await readTags(db, 'template', id) });
-  return { ...template, content: (await readContents(db, 'template', [id])).get(id) ?? '' };
+  const tasks = (await readTemplateTasks(db, id)).get(id) ?? [];
+  return { ...template, tasks, content: (await readContents(db, 'template', [id])).get(id) ?? '' };
 }
 
 /** Makes the template the start template of the category — if the category exists and has none yet. */
@@ -162,6 +165,7 @@ export async function seedBuiltinTemplates(db: Database, t: TFunction): Promise<
       title: '',
       content: serializeBlocks(builtin.blocks(label)),
       tags: [],
+      tasks: [],
       sort_order: await nextTemplateSortOrder(db),
       created_at: now,
       updated_at: now,

@@ -19,8 +19,8 @@ export const ENTRY_TITLE_INPUT_CLASSES =
 
 /**
  * The row of buttons above a page: on the left the way back to the overview
- * (chevron and view name), on the right `meta` — a library page's status
- * (`EntryStatus`); an entry shows none — and after it the page's actions —
+ * (chevron and view name), on the right `meta` — a language's date in its
+ * read view; an entry shows none — and after it the page's actions —
  * Edit, or Done/Delete/Cancel. Shared by `EntryDetailFrame` and `LibraryPageFrame`.
  */
 export function EntryHeaderRow({ back, meta, actions }: {
@@ -40,21 +40,6 @@ export function EntryHeaderRow({ back, meta, actions }: {
         {actions && <div className="flex items-center gap-1.5 flex-shrink-0">{actions}</div>}
       </div>
     </div>
-  );
-}
-
-/** A status in the row above the title: dot and text. `warning` for unsaved changes. */
-export function EntryStatus({ tone, children }: { tone: 'accent' | 'warning'; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      {/* Spelled-out classes: Tailwind generates rules from `@layer components`
-          only for names that appear literally in the source. */}
-      <span
-        className={`entry-status-dot flex-shrink-0 ${tone === 'warning' ? 'entry-status-dot-warning' : 'entry-status-dot-accent'}`}
-        aria-hidden
-      />
-      {children}
-    </span>
   );
 }
 

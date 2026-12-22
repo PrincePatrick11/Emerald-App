@@ -1,16 +1,16 @@
-import { CalendarClock, Sparkles, Wallpaper } from '../../emeraldIconSet';
-import type { BlockActionDef, BlockExportPart, BlockFieldValue, BlockTypeDef, BlockValueOffer, ExportContext, ReadContext } from '../blockType';
+import { CalendarClock, Sparkles } from '../../emeraldIconSet';
+import type { BlockExportPart, BlockFieldValue, BlockTypeDef, BlockValueOffer, ExportContext, ReadContext } from '../blockType';
 import { figureDisplay } from '../figureDisplay';
 import type { ListInfoPart } from '../listInfo';
 import { drawingImage } from '../paint';
 import { htmlPlainText } from '../plainText';
 import {
-  createSigilBlock, isSigilBroken, shownSigilPartList, shownSigilParts, sigilCharge, sigilEffect, sigilPartBlock, sigilPartId, sigilPartLabelKey,
+  createSigilBlock, isSigilBroken, shownSigilPartList, sigilCharge, sigilEffect, sigilPartBlock, sigilPartId, sigilPartLabelKey,
   sigilTargetDate, sigilTextKey, withSigilPart, SIGIL_BLOCK_TYPE, SIGIL_SETTINGS, type SigilPartName,
 } from '../sigil';
 import { serializeSigilCharge } from '../sigilCharge';
 import { extractInternalLinks } from '../../internalLinkHtml';
-import { BACKGROUND_ACTION, backgroundFile, blockBackground, type RefReporter } from '../toolkit';
+import { backgroundFile, blockBackground, type RefReporter } from '../toolkit';
 import type { BlockInstance } from '../types';
 import { reportDrawing } from './paint';
 
@@ -125,18 +125,6 @@ function sigilExport(block: BlockInstance, ctx: ExportContext): BlockExportPart[
   return parts;
 }
 
-/**
- * "Background …" while editing, as long as the drawing shows and can be
- * painted on: a loaded sigil keeps its picture as it was charged.
- */
-const SIGIL_ACTIONS: readonly BlockActionDef[] = [{
-  id: BACKGROUND_ACTION,
-  labelKey: sigilTextKey('background'),
-  icon: Wallpaper,
-  inRead: false,
-  available: (block) => shownSigilParts(block).drawing && !sigilCharge(block).loaded,
-}];
-
 export const sigilBlockType: BlockTypeDef = {
   id: SIGIL_BLOCK_TYPE,
   origin: 'core',
@@ -190,7 +178,6 @@ export const sigilBlockType: BlockTypeDef = {
   searchText: sigilSearchText,
   refs: sigilRefs,
   withoutLink: sigilWithoutLink,
-  actions: SIGIL_ACTIONS,
   settings: SIGIL_SETTINGS,
   // "The picture alone": the drawing without calculator and charge.
   display: figureDisplay({ align: 'left', size: 'large', pictureView: true }),

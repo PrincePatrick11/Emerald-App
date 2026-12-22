@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { CircleHelp } from '../../../lib/emeraldIconSet';
 import AnchoredPopover from '../../ui/AnchoredPopover';
 
+/** An open "?" note wherever it hangs — for a popover holding a `HelpTip`, which counts it as inside (`useOutsideClick`'s `inside`). */
+export const HELP_NOTE_SELECTOR = '.settings-help-note';
+
 /**
  * The "?" beside a setting's or a section's name: its explanation, opened on a
  * click instead of standing under every row. Hovering shows the same text as a
@@ -22,7 +25,7 @@ export default function HelpTip({ text, label }: {
   return (
     <AnchoredPopover
       wrapperClassName="relative inline-flex"
-      className="w-72 p-3 text-xs leading-[1.45] text-secondary normal-case tracking-normal font-normal"
+      className="settings-help-note w-72 p-3 text-xs leading-[1.45] text-secondary normal-case tracking-normal font-normal"
       trigger={({ open, toggle }) => (
         <button
           type="button"

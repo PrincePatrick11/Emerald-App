@@ -45,6 +45,7 @@ import {
   remapDefinitionCategories, remapDefinitionDefaults, type LinkDefaultResolver,
 } from './blocks/definitions';
 import { nextTemplateSortOrder, seedBuiltinTemplates } from './templateRows';
+import { readTemplateTasks, templateTasksFrom, templateTaskStatements } from './templateTasks';
 import { nextEntrySortOrder, nextLanguageSortOrder } from './lexiconRows';
 import { alphabetToJson, DEFAULT_LANGUAGE_ICON } from './lexicon';
 import { readUserSymbol, type UserSymbol } from './userSymbols';
@@ -82,7 +83,8 @@ import { clearAllDrafts, flushDrafts } from '../store/draftStore';
 import { resumeEditorSaves, suspendEditorSaves } from './editorLock';
 import { drainSerialized } from './serialize';
 import { importViaStaging } from './importStaging';
-import { importableSettings, withSettingsGroups, writeVaultSettings, type SettingsGroup } from './vaultSettings';
+import { importableSettings, withSettingsGroups, writeVaultSettings, type SettingsGroup, type VaultSettings } from './vaultSettings';
+import { railIconFiles, renameRailIconFiles } from './railLayout';
 import { useSettingsStore } from '../store/settingsStore';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -215,7 +217,8 @@ type Row = Record<string, any>;
  * `data.views`; the blocks of entries and templates as the rows of
  * `blocks` (`data.blocks`); the pictures taken into "Images" as
  * `data.vaultImages`. The rows of entries, templates, tasks and pictures carry
- * their tags as an array of IDs in `tags` (the vault keeps them in link tables);
+ * their tags as an array of IDs in `tags` (the vault keeps them in link tables),
+ * a template its tasks as `tasks: [{ title }]` (table `template_tasks`);
  * pictures and icons are stored names, their files members of the archive.
  *
  * Only this version is read (`parseVaultManifest`, and Rust before it): a
@@ -668,12 +671,13 @@ const ICON_DATA_KEYS: Record<string, keyof VaultData> = {
 
 /**
  * The icon files the rows of a vault's content name: the icon columns
- * (`ICON_FIELDS`) and every stored name in the block rows' `config` (a
- * custom block's copy carries its icon there). A name that is no file in
+ * (`ICON_FIELDS`), every stored name in the block rows' `config` (a
+ * custom block's copy carries its icon there) and, where the settings come
+ * along, the icons of the rail's groups. A name that is no file in
  * `icons/` — a picture of a block — is skipped.
  */
-async function iconNamesOf(data: VaultData): Promise<string[]> {
-  const names = new Set<string>();
+async function iconNamesOf(data: VaultData, settings: unknown): Promise<string[]> {
+  const names = new Set<string>(railIconFiles(importableSettings(settings)?.rail.layout ?? { slots: [], hidden: [] }));
   for (const { table, column } of ICON_FIELDS) {
     const rows = data[ICON_DATA_KEYS[table]] as Row[] | undefined;
     for (const row of rows ?? []) {
@@ -826,6 +830,9 @@ export async function collectVaultContent(
   // Like the custom blocks: all of it, trash included, with the images in the block stack.
   if (options.includeTemplates) {
     data.templates = await withTagLists(db, 'template', await db.select<Row[]>(`SELECT * FROM templates`));
+    // Their tasks in the row, like the tags: `[{ title }]`.
+    const templateTasks = await readTemplateTasks(db);
+    for (const row of data.templates) row.tasks = (templateTasks.get(String(row.id)) ?? []).map(({ title }) => ({ title }));
     data.blocks = [...(data.blocks ?? []), ...await exportBlockRows(db, 'template', data.templates, allImagePaths)];
   }
 
@@ -851,7 +858,12 @@ export async function collectVaultContent(
   };
   // A raw backup's pictures come from its own archive, not from this vault's folders.
   // Without "Images" no picture file goes along: the rows still name theirs.
-  return { content, images: options.includeImages ? [...allImagePaths] : [], icons: raw ? [] : await iconNamesOf(data) };
+  return { content, images: options.includeImages ? [...allImagePaths] : [], icons: raw ? [] : await iconNamesOf(data, content.settings) };
+}
+
+/** A file's settings with the icons of the rail's groups under the names they were stored under here (`iconMap`). */
+function withStoredIcons(settings: VaultSettings, iconMap: ReadonlyMap<string, string>): VaultSettings {
+  return { ...settings, rail: { ...settings.rail, layout: renameRailIconFiles(settings.rail.layout, iconMap) } };
 }
 
 /** The name a vault file gets in the save dialog. */
@@ -1285,7 +1297,7 @@ async function insertTemplates(
   const now = nowIso();
   const fresh = rows
     .filter((r): r is Row => typeof r === 'object' && r !== null && isTemplateId((r as Row).id))
-    .map((r) => fromRow.template(r))
+    .map((r) => ({ ...fromRow.template(r), tasks: templateTasksFrom(r.tasks) }))
     .sort((a, b) => a.sort_order - b.sort_order)
     // An ID that is already there — also a second row of the same ID in the file — does not get in.
     .filter((t) => !known.has(t.id) && !!known.add(t.id));
@@ -1302,6 +1314,8 @@ async function insertTemplates(
   await insertRows(db, 'templates', normalized, true);
   const inserted = new Set(normalized.map((t) => t.id));
   await insertTagLinks(db, 'template', fresh.map((t) => ({ id: t.id, tags: t.tags })), (id) => (inserted.has(id) ? id : undefined));
+  const tasks = fresh.filter((t) => t.tasks.length).flatMap((t) => templateTaskStatements(t.id, t.tasks));
+  if (tasks.length) await db.batch(tasks);
   return normalized.map((t) => t.id);
 }
 
@@ -1804,6 +1818,7 @@ async function importViews(
   }
   const now = nowIso();
   // Replace: the file's start view, the first live one if it names none. Merge: none.
+  // The start view always stands in the rail (`setStartView`), whatever the file says.
   const startId = mode === 'replace' ? (live.find((raw) => Boolean(raw.is_start)) ?? live[0])?.id : undefined;
   for (const raw of valid) {
     if (local.has(raw.id) || (raw.deleted_at == null && localNames.has(nameKey(raw.name)))) continue;
@@ -1837,7 +1852,7 @@ async function importViews(
     await db.execute(
       `INSERT INTO views (id, name, icon, color, description, in_rail, is_start, position, sections, created_at, updated_at, deleted_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [row.id, row.name, row.icon, row.color, row.description, row.in_rail ? 1 : 0, row.id === startId ? 1 : 0, row.position,
+      [row.id, row.name, row.icon, row.color, row.description, row.in_rail || row.id === startId ? 1 : 0, row.id === startId ? 1 : 0, row.position,
         JSON.stringify(sections), row.created_at || now, row.updated_at || now, row.deleted_at],
     );
     local.add(row.id);
@@ -2220,7 +2235,8 @@ export async function importDatabase(
     if (backupSettings) {
       // Just a nicety: if writing fails, the vault starts with the
       // defaults — the import itself should not get stuck on that.
-      await writeVaultSettings(vaultId, backupSettings).catch((err) => {
+      // The groups' icons follow once their files are stored (step 4).
+      await writeVaultSettings(vaultId, withStoredIcons(backupSettings, new Map())).catch((err) => {
         console.warn('[backup] could not write vault settings', err);
       });
     }
@@ -2253,6 +2269,9 @@ export async function importDatabase(
     const files = await storeFiles(file, types.includeImages);
     // Via the working copy as with replace: an abort leaves the new vault empty rather than half filled.
     await importViaStaging(await getDb(), (staging) => fillVault(staging, filteredBackup, files, types));
+    if (backupSettings && railIconFiles(backupSettings.rail.layout).length) {
+      await useSettingsStore.getState().replaceSettings(withStoredIcons(backupSettings, files.icons));
+    }
   } else {
     // Never directly against the vault: replacing empties it before it fills
     // it, and an aborted merge would leave half-imported data behind (see
@@ -2270,11 +2289,12 @@ export async function importDatabase(
     // Only after a successful swap: an aborted import leaves the
     // settings as they were, too.
     if (backupSettings) {
+      const incoming = withStoredIcons(backupSettings, files.icons);
       const settingsStore = useSettingsStore.getState();
       if (mode === 'replace') {
-        await settingsStore.replaceSettings(backupSettings);
+        await settingsStore.replaceSettings(incoming);
       } else if (settingsGroups.length) {
-        await settingsStore.replaceSettings(withSettingsGroups(settingsStore.settings, backupSettings, settingsGroups, backup.settings));
+        await settingsStore.replaceSettings(withSettingsGroups(settingsStore.settings, incoming, settingsGroups, backup.settings));
       }
     }
   }

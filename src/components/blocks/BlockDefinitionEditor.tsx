@@ -1,14 +1,14 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Smile, Trash2 } from '../../lib/emeraldIconSet';
+import { EyeOff, GripVertical, ListOrdered, Lock, Plus, SlidersHorizontal, Smile, Trash2 } from '../../lib/emeraldIconSet';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
+import PageHead, { HeadToggleChip, PageHeadIcon, PageHeadSub, PageHeadTitle } from '../ui/PageHead';
 import type { PropertiesSectionDef } from '../ui/PropertiesFrame';
-import SidebarSection from '../sidebar/fields/SidebarSection';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
-import { MediaPropertyRow } from '../sidebar/fields/EditProperties';
-import { SwitchRow } from '../ui/Switch';
+import { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
+import { FaviconGlyph } from '../sidebar/fields/Favicon';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import { useBlockDraftStore, type DefinitionDraft } from '../../store/draftStore';
 import { useDraftPage } from '../../hooks/useDraftPage';
@@ -49,9 +49,11 @@ interface Props {
 }
 
 /**
- * A custom block's page (`LibraryPageFrame`): name as title,
- * below it the fields (add, name, sort, remove, and where each shows
- * outside the block); in the sidebar icon and display rules.
+ * A custom block's page (`LibraryPageFrame`): a head like an entry's — icon,
+ * name, and its display rules as switch chips under the name — and below it
+ * the fields (add, name, sort, remove, and where each shows outside the
+ * block). The properties window only shows: icon, the display rules and how
+ * many fields it has.
  *
  * A draft is edited (`useDraftPage`); only "Done" writes it. Nothing here
  * reaches an entry by itself: what is already inserted is a copy of its own.
@@ -119,59 +121,67 @@ export default function BlockDefinitionEditor({ definition, onClose, onDelete, o
 
   const setIcon = useShrunkIcon((icon) => patch({ icon }), 'BlockDefinitionEditor');
 
-  const sections: PropertiesSectionDef[] = [
-    {
-      id: 'general',
-      icon: SlidersHorizontal,
-      label: t('properties.general'),
-      content: (
-        <PropertiesSection>
-          {/* The fallback is the default icon: without one the block would appear in menus without a glyph. */}
-          <MediaPropertyRow
-            rowIcon={<Smile size={14} />}
-            label={t('properties.icon')}
-            value={draft.icon}
-            onChange={(icon) => void setIcon(icon)}
-            fallback={DEFAULT_DEFINITION_ICON}
-          />
-        </PropertiesSection>
-      ),
-    },
-    {
-      id: 'display',
-      icon: Eye,
-      label: t('blocks.library.display'),
-      content: (
-        <SidebarSection storageKey="block-display-open" label={t('blocks.library.display')}>
-          <SwitchRow
-            variant="sidebar"
-            icon={EyeOff}
-            label={t('blocks.fields.hideEmpty')}
-            checked={draft.display.readHideEmpty}
-            onChange={(v) => patchDisplay({ readHideEmpty: v })}
-          />
-          <SwitchRow
-            variant="sidebar"
-            icon={Lock}
-            label={t('blocks.fields.readOnly')}
-            hint={t('blocks.fields.readOnlyHint')}
-            checked={draft.display.readOnly}
-            onChange={(v) => patchDisplay({ readOnly: v })}
-          />
-        </SidebarSection>
-      ),
-    },
-  ];
+  const onOff = (on: boolean) => t(on ? 'properties.on' : 'properties.off');
+  // Only shown, like an entry's: everything is changed in the head and the fields below.
+  const sections: PropertiesSectionDef[] = [{
+    id: 'general',
+    icon: SlidersHorizontal,
+    label: t('properties.general'),
+    content: (
+      <PropertiesSection>
+        <SidebarPropertyRow icon={<Smile size={14} />} label={t('properties.icon')} value={<FaviconGlyph value={draft.icon || DEFAULT_DEFINITION_ICON} className="w-4 h-4 text-sm" />} />
+        <SidebarPropertyRow icon={<EyeOff size={14} />} label={t('blocks.fields.hideEmptyShort')} value={onOff(draft.display.readHideEmpty)} muted={!draft.display.readHideEmpty} />
+        <SidebarPropertyRow icon={<Lock size={14} />} label={t('blocks.fields.readOnly')} value={onOff(draft.display.readOnly)} muted={!draft.display.readOnly} />
+        <SidebarPropertyRow icon={<ListOrdered size={14} />} label={t('blocks.library.fields')} value={draft.elements.length} muted={draft.elements.length === 0} />
+      </PropertiesSection>
+    ),
+  }];
 
   return (
     <LibraryPageFrame
       backLabel={t('nav.blocks')}
       onBack={onClose}
       draft={{ dirty, busy, onDone: () => void finish(), onCancel: cancel, onDelete }}
-      name={draft.name}
-      nameLabel={t('blocks.library.name')}
-      namePlaceholder={t('blocks.library.namePlaceholder')}
-      onNameChange={(name) => patch({ name })}
+      head={(
+        // Its switches are the line under the name (Z56, way A); there is nothing else to show beside the page.
+        <PageHead
+          isEditing
+          icon={(
+            // The fallback is the default icon: without one the block would appear in menus without a glyph.
+            <PageHeadIcon
+              label={t('entryHead.changeIcon')}
+              glyph={<FaviconGlyph value={draft.icon || DEFAULT_DEFINITION_ICON} className="entry-head-glyph" />}
+              value={draft.icon}
+              onChange={(icon) => void setIcon(icon)}
+              fallback={DEFAULT_DEFINITION_ICON}
+            />
+          )}
+          title={(
+            <PageHeadTitle
+              value={draft.name}
+              onChange={(name) => patch({ name })}
+              placeholder={t('blocks.library.namePlaceholder')}
+              ariaLabel={t('blocks.library.name')}
+            />
+          )}
+          sub={(
+            <PageHeadSub fields>
+              <HeadToggleChip
+                label={t('blocks.fields.hideEmptyShort')}
+                title={t('blocks.fields.hideEmpty')}
+                checked={draft.display.readHideEmpty}
+                onChange={(v) => patchDisplay({ readHideEmpty: v })}
+              />
+              <HeadToggleChip
+                label={t('blocks.fields.readOnly')}
+                title={t('blocks.fields.readOnlyHint')}
+                checked={draft.display.readOnly}
+                onChange={(v) => patchDisplay({ readOnly: v })}
+              />
+            </PageHeadSub>
+          )}
+        />
+      )}
       sections={sections}
     >
       <div className="max-w-3xl space-y-6">

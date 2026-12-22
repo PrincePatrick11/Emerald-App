@@ -197,7 +197,7 @@ async function readDraftsFile(vaultId: string): Promise<{ drafts: Record<string,
 
 /**
  * The drafts of the vault that is being opened right now: what a crash left
- * behind then shows up again as "Unsaved" in the lists, and
+ * behind then shows up again with the `UnsavedDot` in the lists, and
  * the page continues there. Those of the previous vault only leave
  * memory — their file stays, it belongs to that vault.
  *
@@ -245,7 +245,7 @@ export async function detachDrafts(): Promise<void> {
  * custom blocks, templates and the lexicon's languages, one store each. In the store rather than in the view,
  * because MainArea unmounts the view when switching to another module — an
  * open tab would otherwise silently lose its work. The lists read their
- * "Unsaved" hint from it.
+ * `UnsavedDot` from it.
  */
 function createDraftStore<T>(
   kind: DraftKind,
@@ -286,16 +286,19 @@ function categoryChanges(raw: unknown): TemplateCategoryChanges {
   return isRecord(raw) ? { add: stringIds(raw.add), remove: stringIds(raw.remove) } : { add: [], remove: [] };
 }
 
+const records = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
+
 export const useTemplateDraftStore = createDraftStore<TemplateDraft>('templates', (raw) => ({
   name: text(raw.name),
   icon: text(raw.icon),
   title: text(raw.title),
   content: text(raw.content),
   tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+  tasks: records(raw.tasks)
+    .filter((task) => typeof task.id === 'string' && typeof task.title === 'string')
+    .map((task) => ({ id: text(task.id), title: text(task.title) })),
   categories: categoryChanges(raw.categories),
 }));
-
-const records = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
 
 export const useLanguageDraftStore = createDraftStore<LanguageDraft>('lexicon', (raw) => ({
   name: text(raw.name),

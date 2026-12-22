@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Reorder, useDragControls } from 'framer-motion';
 import {
-  AlignLeft, CalendarPlus, Clock, Eye, Files, GripVertical, Home, MoreHorizontal, PanelLeft, Palette, Plus, SlidersHorizontal, Smile, Trash2, X,
+  Files, GripVertical, Home, MoreHorizontal, PanelLeft, Palette, Plus, SlidersHorizontal, Smile, Trash2, X,
 } from '../../lib/emeraldIconSet';
 import { useViewStore, viewById } from '../../store/viewStore';
-import { createViewAndOpen, holdViewEdit } from '../../store/viewActions';
+import { createViewAndOpen, deleteViewWithUndo, discardViewEdits, holdViewEdit } from '../../store/viewActions';
+import { beginViewEdit, cancelViewEdit, endViewEdit, useViewEditStore, useViewUnsaved, viewCancels } from '../../store/viewEdit';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useUndoStore } from '../../store/undoStore';
 import { useTagStore } from '../../store/tagStore';
@@ -19,9 +20,7 @@ import { AUX_VIEWS, TASKS_VIEW } from '../../lib/modules';
 import { REORDER_SPRING } from '../../lib/motion';
 import { generateId } from '../../lib/helpers';
 import { categoryLabel } from '../../lib/categories';
-import { formatDateTime } from '../../lib/formatDate';
 import { tabColorById, tabColorLabel, tabColorSwatches } from '../../lib/tabColors';
-import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import {
   activeConditions, isCompositePage, newCollectionSection, newSection, ruleAlive, viewCategoryIds, viewLabel, withSection,
 } from '../../lib/views';
@@ -33,7 +32,6 @@ import { CollectionSectionFilter } from './SectionCollections';
 import CollapseChevron from '../ui/CollapseChevron';
 import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
-import Button from '../ui/Button';
 import ContextMenu, { type ContextMenuEntry } from '../ui/ContextMenu';
 import ColorSwatches from '../ui/ColorSwatches';
 import SegmentedControl from '../ui/SegmentedControl';
@@ -41,8 +39,9 @@ import TagInput from '../ui/TagInput';
 import { CHIP_CLASS } from '../ui/ChipLine';
 import ViewGlyph, { useViewColor } from '../ui/ViewGlyph';
 import { Switch } from '../ui/Switch';
+import PageHead, { HeadToggleChip, PageHeadIcon, PageHeadSub, PageHeadTitle } from '../ui/PageHead';
+import { EditActionButtons } from '../ui/EditActions';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
-import { EditPropertyRow, MediaPropertyRow } from '../sidebar/fields/EditProperties';
 import { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
 import type { CollectionSection, EntrySection, View, ViewDisplay, ViewSection } from '../../types';
 
@@ -136,7 +135,6 @@ function ViewList() {
       itemDate={(d) => d.updated_at}
       noTimeline
       manualOrder
-      matchesSearch={(d, query) => d.description.toLowerCase().includes(query)}
       filter={{
         label: t('nav.categories'),
         chips: usedCategories.map((c) => ({
@@ -182,17 +180,24 @@ function ViewList() {
  * last key, when the page goes, and before the view is copied or deleted
  * (`holdViewEdit`) — so a name is not one write per letter. Only what was
  * typed here and is not written yet goes out: a page open twice never
- * writes an older text over a newer one.
+ * writes an older text over a newer one, and its field follows a text saved
+ * elsewhere (Cancel in another area) while nothing typed here is pending.
+ * Cancel drops what is pending (`discardViewEdits`).
  */
 function useSavedText(viewId: string, stored: string, save: (value: string) => void): [string, (value: string) => void] {
   const [value, setValue] = useState(stored);
   const pending = useRef<string | null>(null);
+  /** What this field wrote last: saved trimmed, it must not take the space just typed. */
+  const written = useRef<string | null>(null);
+  const storedRef = useRef(stored);
+  storedRef.current = stored;
   const saveRef = useRef(save);
   saveRef.current = save;
   const flush = useCallback(() => {
     if (pending.current === null) return;
     const next = pending.current;
     pending.current = null;
+    written.current = next;
     saveRef.current(next);
   }, []);
   const type = useCallback((next: string) => {
@@ -205,61 +210,101 @@ function useSavedText(viewId: string, stored: string, save: (value: string) => v
     return () => window.clearTimeout(timer);
   }, [value, flush]);
   useEffect(() => {
-    const release = holdViewEdit(viewId, flush);
+    if (pending.current !== null || written.current?.trim() === stored.trim()) return;
+    written.current = null;
+    setValue(stored);
+  }, [stored]);
+  useEffect(() => {
+    const discard = () => {
+      if (pending.current === null) return;
+      pending.current = null;
+      setValue(storedRef.current);
+    };
+    const release = holdViewEdit(viewId, { flush, discard });
     return () => { release(); flush(); };
   }, [viewId, flush]);
   return [value, type];
 }
 
 /**
- * A view's page (`LibraryPageFrame`, like a template): icon and name as
- * title, below it its section — which entries, in which order, in which
- * look — and in the properties window icon, colour, rail, start view,
- * description and dates. Every change is saved at once; "Open" shows the
- * view, ⋯ duplicates and deletes it.
+ * A view's page (`LibraryPageFrame`, like a template): its head (`ViewHead`)
+ * — icon and colour, name, rail and start view — and below it its sections:
+ * which entries, in which order, in which look. The properties window only
+ * shows. Every change is saved at once, like an entry being edited: the page
+ * keeps how the view was when it opened (`viewEdit`), and the head row has
+ * what a template's has — "Done" keeps the changes and shows the view, Cancel
+ * puts the view back as it was and returns to the collection, the bin deletes
+ * it (not the start view); duplicating is in the collection's right-click
+ * menu. Changes since the page opened show as the dot for unsaved changes
+ * (`UnsavedDot`).
  */
 function ViewEditor({ savedView }: { savedView: View }) {
   const { t } = useTranslation();
   const setActiveView = useShowHere();
   const updateView = useViewStore((s) => s.updateView);
   const [name, setName] = useSavedText(savedView.id, savedView.name, (next) => void updateView(savedView.id, { name: next }));
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const color = useViewColor(savedView.color);
+  const unsaved = useViewUnsaved(savedView.id);
+  // Opened, or still shown when another area's Done or Cancel ended the
+  // baseline: a new one from what is saved now.
+  const hasBaseline = useViewEditStore((s) => savedView.id in s.baselines);
+  useEffect(() => { if (!hasBaseline) beginViewEdit(savedView.id); }, [savedView.id, hasBaseline]);
 
-  const openMenu = (event: MouseEvent<HTMLButtonElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    setMenu({ x: box.right, y: box.bottom + 4 });
+  const done = () => {
+    endViewEdit(savedView.id);
+    setActiveView({ type: 'view', id: savedView.id });
+  };
+  const cancel = async () => {
+    discardViewEdits(savedView.id);
+    // Not saved: the page stays, the notice says why.
+    if (await cancelViewEdit(savedView.id)) setActiveView({ type: 'views' });
   };
 
   return (
     <LibraryPageFrame
       backLabel={t('nav.views')}
       onBack={() => setActiveView({ type: 'views' })}
-      name={name}
-      nameLabel={t('views.name')}
-      namePlaceholder={t('views.unnamed')}
-      onNameChange={setName}
-      titleIcon={(
-        <span className="view-page-icon" style={color ? { color } : undefined}>
-          <ViewGlyph savedView={savedView} size={20} />
-        </span>
-      )}
+      head={<ViewHead savedView={savedView} name={name} onNameChange={setName} />}
       actions={(
-        <>
-          <Button tone="neutral" onClick={() => setActiveView({ type: 'view', id: savedView.id })} title={t('views.openHint')}>
-            <Eye size={14} />
-            <span>{t('views.open')}</span>
-          </Button>
-          <Button tone="neutral" compact onClick={openMenu} title={t('views.menu')} aria-label={t('views.menu')} aria-haspopup="menu">
-            <MoreHorizontal size={14} />
-          </Button>
-          {menu && <ContextMenu align="right" x={menu.x} y={menu.y} actions={viewPageActions(t, savedView)} onClose={() => setMenu(null)} />}
-        </>
+        <EditActionButtons
+          onDone={done}
+          doneTitle={t('views.openHint')}
+          onDelete={() => void deleteViewWithUndo(savedView.id)}
+          deleteBlocked={savedView.is_start ? t('views.startNoDelete') : undefined}
+          onCancel={() => void cancel()}
+          unsaved={unsaved}
+        />
       )}
       sections={[{ id: 'general', icon: SlidersHorizontal, label: t('properties.general'), content: <ViewProperties savedView={savedView} /> }]}
     >
       <ViewSections savedView={savedView} />
     </LibraryPageFrame>
+  );
+}
+
+/** The properties window of a view's page: only shown, everything is changed in the head. */
+function ViewProperties({ savedView }: { savedView: View }) {
+  const { t } = useTranslation();
+  const palette = useDeviceStore((s) => s.settings.tabColors);
+  const fill = useViewColor(savedView.color);
+  const def = tabColorById(savedView.color, palette);
+  const onOff = (on: boolean) => t(on ? 'properties.on' : 'properties.off');
+  return (
+    <PropertiesSection>
+      <SidebarPropertyRow icon={<Smile size={14} />} label={t('properties.symbol')} value={<ViewGlyph savedView={savedView} size={16} />} />
+      <SidebarPropertyRow
+        icon={<Palette size={14} />}
+        label={t('views.color')}
+        value={def ? (
+          <>
+            {fill && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: fill }} aria-hidden />}
+            <span className="truncate">{tabColorLabel(def, palette.indexOf(def), t)}</span>
+          </>
+        ) : t('views.noColor')}
+        muted={!def}
+      />
+      <SidebarPropertyRow icon={<PanelLeft size={14} />} label={t('views.inRail')} value={onOff(savedView.in_rail)} muted={!savedView.in_rail} />
+      <SidebarPropertyRow icon={<Home size={14} />} label={t('views.startView')} value={onOff(savedView.is_start)} muted={!savedView.is_start} />
+    </PropertiesSection>
   );
 }
 
@@ -623,103 +668,79 @@ function EntrySectionFields({ savedView, section }: { savedView: View; section: 
   );
 }
 
-/** A view's colour as a property: a dot and its name; the tab colours to pick from, and none. */
-function ColorPropertyRow({ savedView }: { savedView: View }) {
+/**
+ * A view's head (Z56, way A), built like an entry's: the icon field holds its
+ * symbol, tinted in its colour, and opens the icon menu with the colours in
+ * it; beside it the name, and under it "In the rail" and "Start view" as
+ * switch chips. The start view cannot be given up here — another view takes
+ * it over — so its chip stays on, and so does "In the rail": the start view
+ * always stands in the rail.
+ */
+function ViewHead({ savedView, name, onNameChange }: { savedView: View; name: string; onNameChange: (name: string) => void }) {
   const { t } = useTranslation();
   const updateView = useViewStore((s) => s.updateView);
+  const setStartView = useViewStore((s) => s.setStartView);
+  // A picture still being shrunk when Cancel puts the view back writes nothing.
+  const pickedAt = useRef(0);
+  const shrinkIcon = useShrunkIcon((icon) => (viewCancels(savedView.id) === pickedAt.current ? updateView(savedView.id, { icon }) : undefined), 'ViewsView');
+  const setIcon = (value: string) => {
+    pickedAt.current = viewCancels(savedView.id);
+    return shrinkIcon(value);
+  };
   const palette = useDeviceStore((s) => s.settings.tabColors);
   const base = useThemeBase();
-  const fill = useViewColor(savedView.color);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const def = tabColorById(savedView.color, palette);
-  const text = def ? tabColorLabel(def, palette.indexOf(def), t) : t('views.noColor');
-  const swatches = tabColorSwatches(palette, base, t);
+  const color = useViewColor(savedView.color);
+  const current = tabColorById(savedView.color, palette) ? savedView.color : null;
+  // Only while on: a start view from older data that is out of the rail can still be put back.
+  const railLocked = savedView.is_start && savedView.in_rail;
 
   return (
-    <EditPropertyRow icon={<Palette size={14} />} label={t('views.color')}>
-      <button
-        type="button"
-        className={`prop-value-btn${def ? '' : ' prop-value-btn--muted'}`}
-        aria-haspopup="menu"
-        aria-label={`${t('views.color')}: ${text}`}
-        onClick={(e) => { const box = e.currentTarget.getBoundingClientRect(); setMenu({ x: box.right, y: box.bottom + 4 }); }}
-      >
-        {fill && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: fill }} aria-hidden />}
-        <span className="min-w-0 truncate">{text}</span>
-      </button>
-      {menu && (
-        <ContextMenu
-          align="right"
-          x={menu.x}
-          y={menu.y}
-          onClose={() => setMenu(null)}
-          actions={[{
+    <PageHead
+      isEditing
+      icon={(
+        <PageHeadIcon
+          label={t('entryHead.changeIcon')}
+          glyph={<ViewGlyph savedView={savedView} size={24} />}
+          value={savedView.icon}
+          symbols
+          onChange={(icon) => void setIcon(icon)}
+          onRemove={() => void updateView(savedView.id, { icon: '' })}
+          tone={color}
+          extraActions={[{
             label: t('views.color'),
+            separator: true,
             row: (close) => (
               <ColorSwatches
                 roving
                 columns={6}
-                options={swatches}
-                current={def ? savedView.color : null}
+                options={tabColorSwatches(palette, base, t)}
+                current={current}
                 noneLabel={t('views.noColor')}
-                onPick={(color) => { void updateView(savedView.id, { color }); close(); }}
+                onPick={(next) => { void updateView(savedView.id, { color: next }); close(); }}
               />
             ),
           }]}
         />
       )}
-    </EditPropertyRow>
-  );
-}
-
-/** The properties window of a view's page. */
-function ViewProperties({ savedView }: { savedView: View }) {
-  const { t } = useTranslation();
-  const updateView = useViewStore((s) => s.updateView);
-  const setStartView = useViewStore((s) => s.setStartView);
-  const setIcon = useShrunkIcon((icon) => updateView(savedView.id, { icon }), 'ViewsView');
-  const [description, setDescription] = useSavedText(
-    savedView.id,
-    savedView.description,
-    (next) => void updateView(savedView.id, { description: next }),
-  );
-
-  return (
-    <PropertiesSection>
-      <MediaPropertyRow
-        rowIcon={<Smile size={14} />}
-        label={t('properties.symbol')}
-        symbols
-        value={savedView.icon}
-        onChange={(icon) => void setIcon(icon)}
-        onRemove={() => void updateView(savedView.id, { icon: '' })}
-      />
-      <ColorPropertyRow savedView={savedView} />
-      <EditPropertyRow icon={<PanelLeft size={14} />} label={t('views.inRail')}>
-        <Switch checked={savedView.in_rail} onChange={(in_rail) => void updateView(savedView.id, { in_rail })} />
-      </EditPropertyRow>
-      <EditPropertyRow icon={<Home size={14} />} label={t('views.startView')}>
-        {/* Off is not a choice: exactly one view is start — another one takes it over. */}
-        <Switch
-          checked={savedView.is_start}
-          disabled={savedView.is_start}
-          onChange={(on) => { if (on) void setStartView(savedView.id); }}
-        />
-      </EditPropertyRow>
-      {/* 9px: the start of an `EditPropertyRow`'s icon, so hint and field line up under the rows. */}
-      {savedView.is_start && <p className="pl-[9px] pr-3 pb-1 text-xs text-subtle">{t('views.startCannotGo')}</p>}
-      <EditPropertyRow icon={<AlignLeft size={14} />} label={t('views.description')}>{null}</EditPropertyRow>
-      <div className="pl-[9px] pr-3 pb-1">
-        <textarea
-          className={`${OP_PROP_SELECT_CLASSES} selectable w-full min-h-[60px] resize-y`}
-          value={description}
-          placeholder={t('views.descriptionPlaceholder')}
-          aria-label={t('views.description')}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-      </div>
-      <SidebarPropertyRow icon={<CalendarPlus size={14} />} label={t('listView.dateCreated')} value={formatDateTime(new Date(savedView.created_at))} />
-      <SidebarPropertyRow icon={<Clock size={14} />} label={t('listView.dateUpdated')} value={formatDateTime(new Date(savedView.updated_at))} />
-    </PropertiesSection>
+      title={<PageHeadTitle value={name} onChange={onNameChange} placeholder={t('views.unnamed')} ariaLabel={t('views.name')} />}
+      sub={(
+        <PageHeadSub fields>
+          <HeadToggleChip
+            label={t('views.inRail')}
+            title={railLocked ? t('views.startStaysInRail') : undefined}
+            checked={savedView.in_rail}
+            disabled={railLocked}
+            onChange={(in_rail) => void updateView(savedView.id, { in_rail })}
+          />
+          <HeadToggleChip
+            label={t('views.startView')}
+            title={savedView.is_start ? t('views.startChipHint') : undefined}
+            checked={savedView.is_start}
+            disabled={savedView.is_start}
+            onChange={(on) => { if (on) void setStartView(savedView.id); }}
+          />
+        </PageHeadSub>
+      )}
+    />
   );
 }

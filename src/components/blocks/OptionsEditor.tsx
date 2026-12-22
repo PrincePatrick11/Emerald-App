@@ -7,8 +7,9 @@ import type { SelectOption } from '../../lib/blocks/fields';
 /**
  * The options of a choice element: rename, remove, add.
  * Values store the option ID, so renaming loses nothing. Shared by
- * the block sidebar (`variant="panel"`: label, inputs and
- * "×" in the sidebar's style) and the block builder of the blocks view.
+ * the block's settings field (`variant="panel"`: inputs and "×" in the
+ * panel's style, no label — the card around it is titled) and the block
+ * builder of the blocks view.
  */
 export default function OptionsEditor({ options, onChange, variant = 'default' }: {
   options: SelectOption[];
@@ -19,7 +20,7 @@ export default function OptionsEditor({ options, onChange, variant = 'default' }
   const panel = variant === 'panel';
   return (
     <div className={panel ? 'flex flex-col gap-1.5' : 'space-y-1'}>
-      <p className={panel ? 'panel-field-label !mb-0' : 'label-xs'}>{t('blocks.fields.options')}</p>
+      {!panel && <p className="label-xs">{t('blocks.fields.options')}</p>}
       {options.map((option) => (
         <div key={option.id} className="flex items-center gap-1.5">
           <input

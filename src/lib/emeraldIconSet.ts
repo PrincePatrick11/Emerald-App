@@ -24,6 +24,11 @@ export function emeraldIcon(name: EmeraldIconName, lucideName: string): LucideIc
   return Icon;
 }
 
+export const ListFilter = /* @__PURE__ */ emeraldIcon('list-filter', 'ListFilter');
+export const Calculator = /* @__PURE__ */ emeraldIcon('calculator', 'Calculator');
+export const FileImage = /* @__PURE__ */ emeraldIcon('file-image', 'FileImage');
+export const Scaling = /* @__PURE__ */ emeraldIcon('scaling', 'Scaling');
+export const LibraryBig = /* @__PURE__ */ emeraldIcon('library-big', 'LibraryBig');
 export const ALargeSmall = /* @__PURE__ */ emeraldIcon('a-large-small', 'ALargeSmall');
 export const Activity = /* @__PURE__ */ emeraldIcon('activity', 'Activity');
 export const AlertCircle = /* @__PURE__ */ emeraldIcon('circle-alert', 'AlertCircle');

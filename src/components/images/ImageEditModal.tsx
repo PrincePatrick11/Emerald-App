@@ -1,34 +1,44 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays } from '../../lib/emeraldIconSet';
+import { FileImage, Ruler } from '../../lib/emeraldIconSet';
 import { useImageStore } from '../../store/imageStore';
 import { deletePicture, placesShowing } from '../../store/imageActions';
 import { useUndoStore } from '../../store/undoStore';
 import { setActiveView } from '../../store/tabStore';
-import { imageSrc } from '../../lib/images';
+import { imageSrc, storedImageName } from '../../lib/images';
 import { imageRoleLabelKey, type ImageUse } from '../../lib/imageUsage';
 import { displayTitle } from '../../lib/entryTitle';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../lib/modules';
 import { entryView } from '../../store/entryViews';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { formatEntryDate } from '../../lib/formatDate';
-import { isImeComposing } from '../../lib/helpers';
+import { formatBytes } from '../../lib/helpers';
 import { reportSaveError } from '../../store/saveNoticeStore';
 import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import type { ActiveView, VaultImage } from '../../types';
 import ItemWindow from '../ui/ItemWindow';
 import Button from '../ui/Button';
 import EditDialogFooter from '../ui/EditDialogFooter';
-import { commitDraftTags, type DraftTag } from '../ui/TagInput';
+import TagInput, { commitDraftTags, type DraftTag } from '../ui/TagInput';
+import PageHead, { PageHeadSub, PageHeadTags, PageHeadTitle } from '../ui/PageHead';
 import { SidebarGroup } from '../ui/SidebarColumn';
-import { ENTRY_TITLE_INPUT_CLASSES } from '../ui/EntryDetailFrame';
 import { EditSidebarBody } from '../sidebar/fields/EditProperties';
-import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
-import { DraftTagsField } from '../sidebar/fields/TagsField';
 import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
 
-/** Open/closed state of a picture's "Used in". */
+/** Open/closed state of a picture's "Used in" and "File". */
 const USES_OPEN_KEY = 'image-window-uses-open';
+const FILE_OPEN_KEY = 'image-window-file-open';
+
+/** A picture file's format and size, "PNG · 24 KB": the format from the stored name's ending, the size from the vault's folder as the picture store holds it; `null` without either. */
+function useFileInfo(file: string): string | null {
+  const { t } = useTranslation();
+  const name = storedImageName(file);
+  const bytes = useImageStore((s) => (name ? s.files.find((f) => f.name === name)?.bytes : undefined));
+  const format = name?.includes('.') ? name.split('.').pop()!.toUpperCase() : '';
+  if (bytes === undefined) return format || null;
+  const size = formatBytes(bytes, [t('common.bytes'), t('common.kilobytes'), t('common.megabytes')]);
+  return format ? `${format} · ${size}` : size;
+}
 
 /** The icon of a place of use: an entry, the templates, the custom blocks, the tasks. */
 function iconOf(use: ImageUse) {
@@ -49,9 +59,11 @@ function viewOf(use: ImageUse): ActiveView {
 }
 
 /**
- * A picture of "Images" in the collections' window (`ItemWindow`): its name
- * as the heading, the picture and its note on the left; when it was added,
- * its tags and where it is used on the right, each place a click away.
+ * A picture of "Images" in the collections' window (`ItemWindow`): a head
+ * like an entry's without an icon field — its name, when it was added, its
+ * tags with "+ Tag" — then the picture and its note; on the right
+ * only what the head does not say: the file's size and format, and where it
+ * is used, each place a click away.
  * Changes wait for "Save"; Cancel, the X and Escape ask before they let go of
  * unsaved ones (`useDiscardGuard`), and so does following a place of use.
  * Deleting puts the picture in the trash with Undo; where it is still shown
@@ -78,6 +90,10 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   const [note, setNote] = useState(start.note);
   const [confirmingDelete, setConfirmingDelete] = useState(confirmDelete);
   const [touched, setTouched] = useState(0);
+  const src = imageSrc(file);
+  // `unreadable`: the WebView could not show the file, so its size stays unknown.
+  const [pixels, setPixels] = useState<{ width: number; height: number } | 'unreadable' | null>(null);
+  const fileInfo = useFileInfo(file);
 
   const dirty = name !== start.name || note !== start.note || !!pendingTag.trim()
     || tags.length !== start.tags.length || tags.some((id, i) => id !== start.tags[i]);
@@ -130,20 +146,39 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
         <EditDialogFooter onDelete={() => void askOrDelete()} onCancel={close} onSave={() => void save()} discard={question} />
       )}
       heading={(
-        <input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !isImeComposing(e)) { e.preventDefault(); void save(); } }}
-          placeholder={t('images.unnamed')}
-          aria-label={t('images.name')}
-          className={ENTRY_TITLE_INPUT_CLASSES}
-        />
+        // A head like an entry's without an icon field (Z50, way 1): the name, the date quiet under it, the tags below.
+        <PageHead
+          isEditing
+          unsaved={dirty}
+          title={(
+            <PageHeadTitle
+              autoFocus
+              value={name}
+              onChange={setName}
+              onEnter={() => void save()}
+              placeholder={t('images.unnamed')}
+              ariaLabel={t('images.name')}
+            />
+          )}
+          sub={image && <PageHeadSub>{t('images.addedOn', { date: formatEntryDate(image.created_at) })}</PageHeadSub>}
+        >
+          <PageHeadTags>
+            <TagInput
+              tags={tags}
+              onChange={setTags}
+              drafts={draftTags}
+              onDraftsChange={setDraftTags}
+              pending={pendingTag}
+              onPendingChange={setPendingTag}
+              inline
+            />
+          </PageHeadTags>
+        </PageHead>
       )}
       main={(
         <>
           <div className="image-window-picture">
-            <img src={imageSrc(file)} alt="" draggable={false} />
+            <img src={src} alt="" draggable={false} onLoad={(e) => setPixels({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} onError={() => setPixels('unreadable')} />
           </div>
           <SidebarGroup label={t('images.note')}>
             <textarea
@@ -158,12 +193,10 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
       )}
       side={(
         <EditSidebarBody>
-          {image && (
-            <PropertiesSection>
-              <SidebarPropertyRow icon={<CalendarDays size={14} />} label={t('images.added')} value={formatEntryDate(image.created_at)} />
-            </PropertiesSection>
-          )}
-          <DraftTagsField tags={tags} onChange={setTags} drafts={draftTags} onDraftsChange={setDraftTags} pending={pendingTag} onPendingChange={setPendingTag} />
+          <SidebarSection storageKey={FILE_OPEN_KEY} label={t('images.file')}>
+            <SidebarPropertyRow icon={<Ruler size={14} />} label={t('images.size')} value={pixels === null ? '…' : pixels === 'unreadable' ? '–' : t('images.pixels', pixels)} muted={pixels === null || pixels === 'unreadable'} />
+            <SidebarPropertyRow icon={<FileImage size={14} />} label={t('images.format')} value={fileInfo ?? '…'} muted={!fileInfo} />
+          </SidebarSection>
           <SidebarSection storageKey={USES_OPEN_KEY} label={t('images.usedIn')} count={uses.length}>
             {uses.length === 0 && <SidebarEmpty>{t('images.unused')}</SidebarEmpty>}
             {uses.map((use) => {

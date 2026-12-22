@@ -24,6 +24,7 @@ import { useTaskStore } from './taskStore';
 import { useTemplateStore } from './templateStore';
 import { recategorizeDefinitionsInMemory } from './blockDefinitionStore';
 import { reassignViewCategoriesInMemory } from './viewStore';
+import { rebaseViewEdits } from './viewEditState';
 
 /** Error message from addCategory/updateCategory when the name is already taken. */
 export const CATEGORY_NAME_TAKEN = 'CATEGORY_NAME_TAKEN';
@@ -81,6 +82,7 @@ export function reassignCategoriesInMemory(ids: ReadonlySet<string>, to: string 
   // Also what a running edit would write back with Cancel.
   reassignBaselineCategories(ids, to);
   reassignViewCategoriesInMemory(ids, to);
+  rebaseViewEdits('categories', ids, to);
 }
 
 /**

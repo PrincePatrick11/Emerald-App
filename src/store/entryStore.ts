@@ -8,6 +8,8 @@ import type { Entry } from '../types';
 import i18n from '../i18n';
 import { displayTitle } from '../lib/entryTitle';
 import { startOfNewEntry, useTemplateNoticeStore } from './templateStore';
+import { planLinkedTasks } from './taskStore';
+import { rememberTemplateTasks } from './templateTasks';
 import { contentOf, loadBlocks, planContentWrite, readBlockTags, type BlockOwner } from '../lib/blockStore';
 import { readTagLinks, readTags, tagStatements } from '../lib/tagRefs';
 
@@ -275,6 +277,8 @@ export const useEntryStore = create<EntryState>((set, get) => ({
       block_tags: blocks.blockTags,
       deleted_at: null,
     };
+    // The tasks the template brings, linked to the entry.
+    const tasks = planLinkedTasks(start.tasks, id);
     // The row first: its blocks point at it.
     await db.batch([
       [
@@ -284,8 +288,11 @@ export const useEntryStore = create<EntryState>((set, get) => ({
       ],
       ...tagStatements('entry', entry.id, entry.tags),
       ...blocks.statements,
+      ...tasks.statements,
     ]);
     blocks.commit();
+    tasks.commit();
+    rememberTemplateTasks(id, tasks.ids);
     set((s) => ({ entries: [entry, ...s.entries] }));
     if (start.templateId) useTemplateNoticeStore.getState().show({ entryId: entry.id, templateId: start.templateId });
     return entry;

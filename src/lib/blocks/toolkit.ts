@@ -292,6 +292,3 @@ export function withBlockBackground(block: BlockInstance, background: unknown): 
   else delete next.background;
   return withBlockData(block, next, block.html);
 }
-
-/** The ID of a type's action "Background …" — the view carries it out (`useBlockBackground`). */
-export const BACKGROUND_ACTION = 'background';

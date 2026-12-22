@@ -177,7 +177,7 @@
       "sizeMedium": "Mittel",
       "sizeLarge": "Groß",
       "sizeWide": "Breit",
-      "view": "Darstellung im Lesen",
+      "view": "Im Lesen",
       "viewFull": "Vollständig",
       "viewPicture": "Nur das Bild"
     },
@@ -218,8 +218,6 @@
         "letterBank": "Buchstabensatz",
         "noLetters": "Noch keine Buchstaben vorbereitet.",
         "emptyDrawing": "Noch keine Zeichnung",
-        "background": "Hintergrund …",
-        "backgroundTitle": "Hintergrund der Zeichnung",
         "saveFailed": "Die Zeichnung ließ sich nicht speichern",
         "loadFailed": "Die Zeichnung ließ sich nicht laden — den Eintrag schließen und neu öffnen",
         "targetDate": "Zieldatum",
@@ -294,8 +292,6 @@
         "hideAll": "Alle ausblenden",
         "showAll": "Alle einblenden",
         "empty": "Noch keine Binderune",
-        "background": "Hintergrund …",
-        "backgroundTitle": "Hintergrund der Binderune",
         "saveFailed": "Die Binderune ließ sich nicht speichern",
         "loadFailed": "Die Binderune ließ sich nicht laden — den Eintrag schließen und neu öffnen"
       }
@@ -325,11 +321,15 @@
       "addOption": "Option hinzufügen",
       "optionPlaceholder": "Neue Option",
       "removeOption": "Option entfernen",
-      "hideEmpty": "Leer im Lesemodus ausblenden",
-      "readOnly": "Komplett schreibgeschützt",
+      "hideEmpty": "Leer im Lesen ausblenden",
+      "readOnly": "Schreibgeschützt",
       "readOnlyHint": "Auch im Lesemodus nichts abhaken oder umschalten",
+      "hideEmptyShort": "Leer ausblenden",
       "uses": {
         "label": "Außerhalb des Bausteins zeigen",
+        "info": "In Listen",
+        "panel": "In den Eigenschaften",
+        "values": "Zum Filtern",
         "infoShort": "Liste",
         "infoHint": "Wert in Listen und Ansichten neben dem Datum zeigen",
         "panelShort": "Eigenschaften",
@@ -364,7 +364,6 @@
       },
       "linkCategories": "Kategorien",
       "linkCategoriesHint": "Nur Einträge und Aufgaben dieser Kategorien werden angeboten, in jeder neuen Kopie. Ein bereits gesetzter Link bleibt stehen. Ohne Auswahl werden alle angeboten.",
-      "display": "Anzeige",
       "fieldCount": "{{count}} Feld",
       "fieldCount_other": "{{count}} Felder"
     },
@@ -383,20 +382,23 @@
         "text": "Text",
         "symbols": "Symbole",
         "drawing": "Zeichnen"
-      }
+      },
+      "saveRow": "Als Bild speichern",
+      "saveButton": "Speichern …"
     },
     "moment": {
       "label": "Zeitpunkt",
-      "created": "Erstellung des Eintrags",
+      "created": "Erstellung",
       "custom": "Eigener Zeitpunkt",
+      "date": "Datum",
       "missing": "Noch kein Zeitpunkt gewählt."
     },
     "placement": {
       "heading": "Zeigen",
       "text": "Im Text",
-      "textHint": "Den Baustein im Text des Eintrags zeigen",
+      "textHint": "Baustein beim Lesen im Text des Eintrags zeigen",
       "properties": "In den Eigenschaften",
-      "propertiesHint": "Den Baustein in den Eigenschaften des Eintrags zeigen"
+      "propertiesHint": "Den Wert als Zeile in den Eigenschaften des Eintrags zeigen"
     },
     "runes": {
       "elder": {
@@ -487,7 +489,6 @@
     "delete": "Löschen",
     "edit": "Bearbeiten",
     "lockedByBlock": "Ein Baustein sperrt diesen Eintrag",
-    "editing": "wird bearbeitet…",
     "confirm": "Bestätigen",
     "editLink": "Link bearbeiten",
     "removeLink": "Link entfernen",
@@ -799,7 +800,9 @@
       "delete": "Entf"
     },
     "background": {
-      "title": "Hintergrund",
+      "titleNone": "Hintergrund: Keiner",
+      "titleColor": "Hintergrund: Farbe",
+      "titleImage": "Hintergrund: Bild",
       "fill": "Füllung",
       "none": "Keine",
       "color": "Farbe",
@@ -1022,7 +1025,11 @@
     "allTags": "Alle Tags",
     "clearTag": "Alle Tags zeigen",
     "window": "Bild",
-    "added": "Hinzugefügt"
+    "addedOn": "Hinzugefügt {{date}}",
+    "file": "Datei",
+    "size": "Größe",
+    "format": "Format",
+    "pixels": "{{width}} × {{height}} px"
   },
   "tags": {
     "new": "Neuer Tag",
@@ -1088,6 +1095,8 @@
     "collapse": "Einklappen",
     "expand": "Ausklappen",
     "noIcon": "Kein Icon",
+    "on": "An",
+    "off": "Aus",
     "tagShort": "Tag",
     "tagName": "Tag …"
   },
@@ -1447,7 +1456,23 @@
     "tabColorChange": "{{name}} ändern",
     "tabColorRemove": "{{name}} entfernen",
     "tabColorAdd": "Farbe hinzufügen",
-    "tabColorsReset": "Zurücksetzen"
+    "tabColorsReset": "Zurücksetzen",
+    "sectionRail": "Leiste",
+    "groupRail": "Leiste",
+    "railCard": "Unten in der Leiste",
+    "railHelp": "Die Einstellungen lassen sich nicht ausblenden – sonst käme man nicht mehr zu ihnen. Leere Gruppen erscheinen nicht in der Leiste.",
+    "railSingle": "Einzeln",
+    "railGroupCount": "Gruppe · {{count}}",
+    "railGroupAdd": "Gruppe hinzufügen",
+    "railGroupRename": "Gruppe „{{name}}“ umbenennen",
+    "railGroupSymbol": "Symbol der Gruppe „{{name}}“",
+    "railGroupDelete": "Gruppe „{{name}}“ löschen – ihre Schaltflächen stehen dann einzeln",
+    "railPlace": "Wo „{{name}}“ steht",
+    "railHide": "„{{name}}“ ausblenden",
+    "railShow": "„{{name}}“ einblenden",
+    "railAlwaysShown": "Die Einstellungen bleiben immer sichtbar",
+    "railDrag": "Ziehen zum Verschieben",
+    "railReset": "Zurücksetzen"
   },
   "autoBackup": {
     "hint": "Sichert diesen Vault nach dem Sicherungsplan, solange Emerald läuft – auch gesperrt. Jede Sicherung ist eine Rohkopie und behält den Schutz des Vaults: Die Sicherung eines verschlüsselten Vaults öffnet sich nur mit dessen Passwort oder Wiederherstellungsschlüssel, die eines unverschlüsselten kann jeder lesen.",
@@ -1624,7 +1649,6 @@
     }
   },
   "tabBar": {
-    "editing": "Wird bearbeitet",
     "closeTab": "Tab schließen",
     "newTab": "Neuer Tab",
     "pin": "Anheften",
@@ -1688,6 +1712,9 @@
     "entryTitlePlaceholder": "Leer lassen für den üblichen Titel",
     "content": "Inhalt",
     "contentPlaceholder": "Was jeder Eintrag aus dieser Vorlage mitbringt …",
+    "tasksCount": "Aufgaben · {{total}}",
+    "renameTask": "Aufgabe umbenennen",
+    "removeTask": "Aufgabe entfernen",
     "saveAsTemplate": "Als Vorlage speichern",
     "insert": {
       "button": "Vorlage einfügen",
@@ -1704,10 +1731,12 @@
     "categoryStartHint": "Womit ein neuer Eintrag in einer Kategorie beginnt. Dasselbe stellst du auch an der Kategorie ein, unter Kategorien.",
     "categoryStartOnDefault": "Mit der Standardvorlage: {{names}}",
     "categoryStartNoneOnDefault": "Jede Kategorie hat eine eigene Startvorlage.",
-    "startsIn": "Startet in",
-    "startsInHint": "Ein neuer Eintrag in diesen Kategorien beginnt mit dieser Vorlage.",
+    "assigned": "Zugewiesen",
+    "assignedLead": "Zugewiesen:",
+    "assignedNone": "Keiner Kategorie zugewiesen",
+    "addCategory": "Kategorie",
+    "unassign": "„{{name}}“ entfernen",
     "startsInOther": "Jetzt: {{name}}",
-    "startsInNoCategories": "Noch keine Kategorien",
     "categoryStartEmpty": "Leerer Start (keine Standardvorlage eingestellt): {{names}}"
   },
   "lexicon": {
@@ -2025,8 +2054,8 @@
     "edit": "Bearbeiten",
     "open": "Öffnen",
     "openHint": "Die Ansicht selbst zeigen",
-    "menu": "Weitere Aktionen",
-    "startCannotGo": "Das ist die Startansicht. Löschen geht erst, wenn eine andere Ansicht Startansicht ist.",
+    "startChipHint": "Jeder Bereich ohne offenen Tab zeigt die Startansicht, auch beim Start der App, wenn keine Tabs wiederhergestellt werden. Eine andere Ansicht machst du zur Startansicht, indem du dort diesen Chip anklickst.",
+    "startStaysInRail": "Die Startansicht steht immer in der Leiste.",
     "startNoDelete": "Die Startansicht lässt sich nicht löschen.",
     "startBadge": "Start",
     "groupRail": "In der Leiste",
@@ -2042,8 +2071,6 @@
     "noColor": "Keine Farbe",
     "inRail": "In der Leiste",
     "startView": "Startansicht",
-    "description": "Beschreibung",
-    "descriptionPlaceholder": "Wofür ist diese Ansicht?",
     "filterBlocks": "Bausteine",
     "sortByBlock": "Nach Baustein: {{sort}}",
     "sortEntry": "Eintrag",
@@ -2519,5 +2546,10 @@
       "escape": "Fenster und Menüs schließen",
       "mouseBackForward": "Zurück / Vor"
     }
+  },
+  "rail": {
+    "groupContent": "Inhalte",
+    "groupCollections": "Sammlungen",
+    "groupNew": "Neue Gruppe"
   }
 }

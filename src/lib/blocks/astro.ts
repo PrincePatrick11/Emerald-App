@@ -1,3 +1,4 @@
+import { Sun } from '../emeraldIconSet';
 import { generateId } from '../helpers';
 import { BODY_SYMBOLS, bodyPosition, CELESTIAL_BODIES, weekdayPlanet, type CelestialBody, type ZodiacSign } from '../astro';
 import { formatWeekday, type Weekday } from '../formatDate';
@@ -38,13 +39,14 @@ export function signLabelKey(sign: ZodiacSign): string {
 const WEEKDAY_LABEL_KEY = blockTypeTextKey(ASTRO_BLOCK_TYPE, 'weekday');
 const PLANETS_LABEL_KEY = blockTypeTextKey(ASTRO_BLOCK_TYPE, 'planets');
 
+/** The moment and the weekday's planet on the settings field's first card, the bodies as a row of their symbols on a card of their own. */
 export const ASTRO_SETTINGS: readonly BlockSettingDef[] = [
   MOMENT_SETTING,
+  { key: ASTRO_WEEKDAY, labelKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'showWeekday'), kind: 'toggle', initial: true, icon: Sun },
   ...CELESTIAL_BODIES.map((body): BlockSettingDef => ({
     key: body, labelKey: bodyLabelKey(body), kind: 'toggle', initial: !MODERN.includes(body), symbol: BODY_SYMBOLS[body],
     groupLabelKey: PLANETS_LABEL_KEY,
   })),
-  { key: ASTRO_WEEKDAY, labelKey: blockTypeTextKey(ASTRO_BLOCK_TYPE, 'showWeekday'), kind: 'toggle', initial: true },
 ];
 
 export function createAstroBlock(): BlockInstance {

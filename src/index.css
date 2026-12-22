@@ -940,18 +940,6 @@
     color: var(--text-subtle);
   }
 
-  .entry-status-dot {
-    @apply w-1.5 h-1.5 rounded-full;
-  }
-
-  .entry-status-dot-accent {
-    background: var(--accent);
-  }
-
-  .entry-status-dot-warning {
-    background: var(--warning-text);
-  }
-
   /* An entry's head (`EntryHead`, Z46): the icon beside title and date line,
      as tall as both together (the title's line, the gap, the 24px fields),
      the tags below, then the tasks. It scrolls with the text. */
@@ -1021,6 +1009,21 @@
     line-height: 1.2;
   }
 
+  /* The title and, in the picture window, the dot for unsaved changes beside it. */
+  .entry-head-title-row {
+    @apply flex items-center gap-2 min-w-0;
+  }
+
+  .entry-head-title-row > :first-child {
+    @apply flex-1 min-w-0;
+  }
+
+  /* Unsaved changes (`UnsavedDot`): beside Done, in the overviews and the picture window's head; a little smaller in the tab. */
+  .unsaved-dot {
+    @apply inline-block w-2 h-2 rounded-full flex-shrink-0;
+    background: var(--warning-text);
+  }
+
   /* Reading: date · category as one quiet line under the title. */
   .entry-head-sub {
     @apply flex items-center min-w-0 text-[13px] whitespace-nowrap;
@@ -1072,6 +1075,79 @@
 
   .head-add-pill--field::placeholder {
     color: var(--text-subtle);
+  }
+
+  /* A view's icon field, tinted in its colour. */
+  .entry-head-icon--tone {
+    border-color: color-mix(in srgb, var(--head-icon-tone) 50%, transparent);
+    background-color: color-mix(in srgb, var(--head-icon-tone) 16%, var(--field-bg));
+  }
+
+  button.entry-head-icon--tone:hover,
+  button.entry-head-icon--tone[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--head-icon-tone) 70%, transparent);
+    background-color: color-mix(in srgb, var(--head-icon-tone) 24%, var(--field-bg));
+  }
+
+  /* A quiet word before the line's fields ("Assigned:"). */
+  .entry-head-lead {
+    color: var(--text-subtle);
+  }
+
+  /* A value in the head's line that is removed by its "×" (a template's category). */
+  .prop-value-btn.head-box {
+    cursor: default;
+    gap: 4px;
+    padding-right: 3px;
+  }
+
+  .head-box-remove {
+    @apply flex items-center justify-center flex-shrink-0 rounded-md;
+    width: 18px;
+    height: 18px;
+    color: var(--text-subtle);
+    transition: color 150ms, background-color 150ms;
+  }
+
+  .head-box-remove:hover {
+    color: var(--text-primary);
+    background-color: var(--interactive-hover);
+  }
+
+  .head-box-remove:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  /* A switch as a chip in the head's line: on, a tick on the chosen fill; off, a dashed edge with "+". */
+  .head-toggle-chip {
+    @apply h-6 inline-flex items-center gap-1 px-2 rounded-full text-xs font-medium min-w-0;
+    border: 1px dashed var(--choice-border);
+    color: var(--text-subtle);
+    transition: color 150ms, border-color 150ms, background-color 150ms;
+  }
+
+  .head-toggle-chip:not([aria-disabled='true']):hover {
+    color: var(--text-secondary);
+    border-color: var(--choice-border-hover);
+    background-color: var(--interactive-hover);
+  }
+
+  .head-toggle-chip--on,
+  .head-toggle-chip--on:not([aria-disabled='true']):hover {
+    border-style: solid;
+    border-color: var(--choice-active-border);
+    background-color: var(--choice-active-bg);
+    color: var(--choice-active-text);
+  }
+
+  .head-toggle-chip[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .head-toggle-chip:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
   }
 
   /* An entry's tasks before its text: a small heading, a row per task. */
@@ -1151,6 +1227,23 @@
     max-width: 24rem;
   }
 
+  /* The tasks a template brings: the rows of an entry's, with "×" while the
+     row is pointed at. */
+  .template-task-row .template-task-remove {
+    opacity: 0;
+  }
+
+  .template-task-row:hover .template-task-remove,
+  .template-task-row .template-task-remove:focus-visible {
+    opacity: 1;
+  }
+
+  .template-task-input {
+    @apply flex-1 min-w-0 bg-transparent outline-none;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--field-border-hover);
+  }
+
   /* The entry list search: borderless on the frame, unlike the
      bordered `.sidebar-search-inner` pill of the global search. */
   .entry-list-search {
@@ -1187,6 +1280,96 @@
   .rail-button {
     @apply rounded-lg;
     border: 1px solid transparent;
+  }
+
+  /* A group of the rail (`RailGroup`): a small triangle at the bottom right
+     says that it opens a menu. */
+  .rail-group-button::after {
+    content: '';
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    border-left: 4px solid transparent;
+    border-bottom: 4px solid currentColor;
+    opacity: 0.55;
+  }
+
+  /* While its menu is open the button stays lit, like the title bar's. */
+  .rail-group-button[aria-expanded='true']:not(.active) {
+    color: var(--text-primary);
+    background-color: var(--interactive-hover);
+  }
+
+  .rail-group-menu {
+    min-width: 13rem;
+    max-width: 20rem;
+  }
+
+  /* The open page's entry, in the green of a chosen one — also under the pointer
+     and with the focus (the selector outweighs both fills). */
+  html[data-theme] .rail-group-menu .menu-item[aria-current='page'] {
+    background: var(--menu-item-active-bg);
+    color: var(--menu-item-active-text);
+  }
+
+  /* The arrow keys may stand on it: the green says "open", the ring "here". */
+  html[data-theme] .rail-group-menu .menu-item[aria-current='page']:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+
+  /* Settings → Rail (`RailSettings`): a group as a heading, its members
+     indented below it; the grip moves a row. */
+  .rail-settings-grip {
+    color: var(--text-subtle);
+    opacity: 0.7;
+  }
+
+  .rail-settings-grip:hover {
+    opacity: 1;
+  }
+
+  .rail-settings-group .settings-row-name {
+    font-weight: 600;
+  }
+
+  .settings-setting-row.rail-settings-child {
+    padding-left: 44px;
+  }
+
+  /* Compact rows, so the whole rail fits on a page: a 28px field instead of the 38px one. */
+  .settings-setting-row.rail-settings-row {
+    @apply py-1.5;
+  }
+
+  /* The heading's symbol opens the icon menu. Pulled out by its padding, so
+     that it lines up with the members' symbols' column. */
+  .rail-settings-symbol {
+    @apply flex items-center justify-center rounded-md p-1.5 -m-1.5 transition-colors;
+    color: var(--text-muted);
+  }
+
+  .rail-settings-symbol:hover,
+  .rail-settings-symbol[aria-expanded='true'] {
+    background-color: var(--interactive-hover);
+    color: var(--text-primary);
+  }
+
+  .rail-settings-select .settings-field {
+    @apply h-7 py-0 text-xs;
+  }
+
+  .rail-settings-quiet {
+    @apply text-xs font-normal whitespace-nowrap;
+    margin-left: 6px;
+    color: var(--text-subtle);
+  }
+
+  .rail-settings-hidden .settings-row-name > :not(.rail-settings-grip) {
+    opacity: 0.5;
+  }
+
+  .rail-settings-dragging {
+    background-color: var(--interactive-hover);
   }
 
   .panel {
@@ -2233,7 +2416,8 @@
   .kind-chip:focus-visible,
   .kind-cards-all button:focus-visible,
   .kind-need--missing:focus-visible,
-  button.shortcut-key:focus-visible {
+  button.shortcut-key:focus-visible,
+  .rail-settings-symbol:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
   }
@@ -3317,21 +3501,9 @@ html[data-theme] .panel-interactive:has(.add-row-input:focus) {
   background-color: var(--interactive-hover);
 }
 
-/* A view's page (`ViewsView`): the icon framed beside the title, its section
-   as a card of label/control lines, the chosen categories as tinted chips with
-   a dashed "+ Category" after them, and the start view's mark in the collection. */
-.view-page-icon {
-  display: flex;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem; /* rounded-lg: a framed tile beside the title */
-  border: 1px solid var(--edge);
-  background-color: var(--well);
-}
-
+/* A view's page (`ViewsView`): its section as a card of label/control lines,
+   the chosen categories as tinted chips with a dashed "+ Category" after them,
+   and the start view's mark in the collection. */
 .view-section-card {
   display: flex;
   flex-direction: column;
@@ -4827,6 +4999,13 @@ html[data-theme] .tab-color-add:focus-visible {
   min-width: 0;
 }
 
+/* A head like an entry's (the picture window) fills the heading; the column's gap follows it. */
+.item-window-heading > .entry-head {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
 .item-window-side {
   width: 280px;
   flex-shrink: 0;
@@ -5972,14 +6151,19 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
 }
 
 /* A block's settings field (`BlockSettingsField`) in its popover under
-   "Settings": labelled sections on the menu surface, "Remove block" apart at
-   the end. Scrolls where the window is too low for it. */
+   "Settings": the settings page's sections and rows (`.settings-card`,
+   `.settings-setting-row`), but without the cards' frame and surface — the
+   rows stand on the field, the small titles part it, a fine line between
+   two sections as above Title/Duplicate/Remove —, wide enough for a name
+   and its value side by side, the title, Duplicate and "Remove block"
+   apart at the end. Scrolls where the room on the side it opened to
+   (`--anchored-room`, set by `AnchoredPopover`) is too low for it. */
 .block-settings-popover {
-  width: 18.75rem;
+  width: 21.25rem;
   max-width: calc(100vw - 1.5rem);
-  max-height: min(34rem, calc(100vh - 6rem));
+  max-height: min(36rem, var(--anchored-room, calc(100vh - 6rem)));
   overflow-y: auto;
-  padding: 0.375rem;
+  padding: 0.5rem;
 }
 
 .block-settings-field {
@@ -5987,56 +6171,109 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
   flex-direction: column;
 }
 
-.block-settings-field-section {
-  padding: 0 0.375rem 0.5rem;
+.block-settings-field-cards {
+  display: flex;
+  flex-direction: column;
 }
 
-.block-settings-field-heading {
-  padding: 0.375rem 0 0.375rem;
+/* `:where`: no weightier than the line between sections below, which it
+   would otherwise take away again. */
+:where(.block-settings-field-cards) .settings-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.block-settings-field-switches {
-  display: grid;
-  row-gap: 0.4375rem;
-  column-gap: 1rem;
+/* Between two sections, also where a type's own view brings a group of
+   them (`extra`, itself a `.block-settings-field-cards`). */
+.block-settings-field-cards > * + * {
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--border-soft);
 }
 
-.block-settings-field-switches--two {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: repeat(var(--rows), auto);
-  grid-auto-flow: column;
+/* Without a card's edge, a section's title, rows and content line up with
+   the actions at the end; only the sections are parted by a line, not the
+   rows within one. */
+.block-settings-field .settings-card-title,
+.block-settings-field .settings-card-body {
+  padding-inline: 0.5rem;
 }
 
-.block-settings-field-switches .block-checkbox {
-  margin-top: 0.125rem;
-}
-
-.block-settings-field-symbol {
-  width: 0.875rem;
-  flex-shrink: 0;
-  text-align: center;
-  color: var(--text-subtle);
-}
-
-.block-settings-field-segments {
-  width: fit-content;
-  max-width: 100%;
-}
-
-.block-settings-field-extra {
+.block-settings-field .settings-card-title {
   padding-top: 0.375rem;
 }
 
-/* What a type brings along (`blockSidebarViews.ts`) may hold field rows
-   (an own moment): in the field they take the interface's type, like
-   everything around them, not the text's. */
-.block-settings-field-extra :is(.block-field-label, .block-field-value) {
-  font-family: var(--font-ui);
-  font-size: 12px;
+.block-settings-field-cards .settings-setting-row + .settings-setting-row,
+.block-settings-field-cards .settings-card-body + .settings-setting-row,
+.block-settings-field-cards .settings-setting-row + .settings-card-body {
+  border-top: 0;
+}
+
+/* The fields at a row's right are lower than on the settings page — the
+   field's rows are the page's, its values a size smaller —, and every row is
+   as high as one with a field or segments, so a section's rows line up whatever
+   value they hold. */
+.block-settings-field .settings-setting-row {
+  min-height: 2.75rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.5rem;
+}
+
+.block-settings-field .settings-field {
+  padding: 0.1875rem 0.625rem;
+  font-size: 12.5px;
+  line-height: 1.25rem;
+}
+
+.block-settings-field-input,
+.block-settings-field-menu,
+.block-settings-field-open,
+.block-settings-field-date {
+  width: 9.5rem;
+}
+
+.block-settings-field-open {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+/* Switches with symbols (the planets): a row of small symbols, lit in the
+   choice's jade while on, like the default emojis on the settings page. */
+.block-settings-symbols {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 10), minmax(0, 1fr));
+  gap: 3px;
+}
+
+.block-settings-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  font-size: 16px;
+  color: var(--text-subtle);
+  transition: background-color 150ms, color 150ms;
+}
+
+.block-settings-symbol:hover {
+  background-color: var(--menu-item-hover-bg);
+  color: var(--text-secondary);
+}
+
+.block-settings-symbol--on,
+.block-settings-symbol--on:hover {
+  background-color: var(--choice-active-bg);
+  border-color: var(--choice-active-border);
+  color: var(--choice-active-text);
 }
 
 .block-settings-field-end {
-  margin-top: 0.25rem;
+  margin-top: 0.375rem;
   padding-top: 0.375rem;
   border-top: 1px solid var(--border-soft);
 }
@@ -7441,12 +7678,8 @@ html[data-theme] .tab-icon {
   color: var(--text-subtle);
 }
 
-html[data-theme] .tab-edit-dot {
-  background: var(--accent);
-}
-
-/* A pinned tab shows only its icon; the edit dot sits on the icon's corner. */
-html[data-theme] .tab-item-pinned .tab-edit-dot {
+/* A pinned tab shows only its icon; the dot for unsaved changes sits on the icon's corner. */
+html[data-theme] .tab-item-pinned .tab-unsaved-dot {
   position: absolute;
   top: 5px;
   right: 5px;
@@ -7500,7 +7733,7 @@ html[data-theme] .tab-item[data-attention] {
 }
 
 /* A tab in a narrow strip shrinks to its icon instead of being cut off: below
-   ~80px the title goes (it stays the tooltip), the edit dot moves onto the icon's
+   ~80px the title goes (it stays the tooltip), the unsaved dot moves onto the icon's
    corner, and an idle tab loses its close button. The active one keeps the
    button, so it drops its title earlier, at ~110px; its colour stripe and
    underline are unaffected. The tab's own padding sits on its title button and
@@ -7530,7 +7763,7 @@ html[data-theme] .tab-item[data-attention] {
   }
 
   /* On the corner of the centred icon. */
-  .tab-item-fluid.tab-item-idle .tab-edit-dot {
+  .tab-item-fluid.tab-item-idle .tab-unsaved-dot {
     position: absolute;
     top: 5px;
     left: calc(50% + 2px);
@@ -7559,7 +7792,7 @@ html[data-theme] .tab-item[data-attention] {
   }
 
   /* On the corner of the centred icon. */
-  .tab-item-fluid.tab-item-active .tab-edit-dot {
+  .tab-item-fluid.tab-item-active .tab-unsaved-dot {
     position: absolute;
     top: 5px;
     left: calc(50% + 2px);
@@ -7630,12 +7863,6 @@ html[data-theme='emerald-noctis'] .btn-ghost:hover {
 
 html[data-theme='emerald-noctis'] .sidebar-bottom-bar button {
   border: 1px solid transparent;
-}
-
-html[data-theme='emerald-noctis'] .sidebar-bottom-bar button:hover {
-  color: #f2e7db;
-  background: rgba(95, 78, 62, 0.18);
-  border-color: rgba(124, 102, 82, 0.46);
 }
 
 html[data-theme='emerald-noctis'] input,
@@ -7785,12 +8012,6 @@ html[data-theme='emerald-parchment'] .btn-ghost:hover {
 
 html[data-theme='emerald-parchment'] .sidebar-bottom-bar button {
   border: 1px solid transparent;
-}
-
-html[data-theme='emerald-parchment'] .sidebar-bottom-bar button:hover {
-  color: #2e2115;
-  background: #f5e7d2;
-  border-color: rgba(146, 107, 67, 0.33);
 }
 
 html[data-theme='emerald-parchment'] input,

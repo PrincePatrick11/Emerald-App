@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flag } from '../../../lib/emeraldIconSet';
-import { useTaskStore } from '../../../store/taskStore';
+import { createLinkedTasks, useTaskStore } from '../../../store/taskStore';
 import { displayTitle } from '../../../lib/entryTitle';
 import {
-  currentDueFrame, priorityLabel, sortLinkedTasks, TASK_PRIORITY_COLORS, type DueFrame,
+  currentDueFrame, priorityLabel, sortLinkedTasks, TASK_PRIORITY_COLORS, tasksAmong, type DueFrame,
 } from '../../../lib/tasks';
 import { useLinkSources } from '../../../hooks/useLinkSources';
 import type { Task } from '../../../types';
@@ -68,23 +68,16 @@ export default function LinkedTasksSection({ entryId }: { entryId: string }) {
 export function useLinkedTasks(entryId: string): Task[] {
   const tasks = useTaskStore((s) => s.tasks);
   const sources = useLinkSources('entry', entryId);
-  return useMemo(() => {
-    const linking = new Set(sources.filter((s) => s.kind === 'task').map((s) => s.id));
-    return sortLinkedTasks(tasks.filter((task) => linking.has(task.id)));
-  }, [tasks, sources]);
+  return useMemo(() => sortLinkedTasks(tasksAmong(tasks, sources)), [tasks, sources]);
 }
 
 /**
  * Creates a task by its title, linked to the entry; its details are set in
- * the task dialog. Two writes: a failed link leaves the task without it — it
- * exists, in the Tasks list, but not with the entry. Either failure is logged.
+ * the task dialog. A failure is logged.
  */
 export function useCreateLinkedTask(entryId: string): (title: string) => Promise<void> {
-  const createTask = useTaskStore((s) => s.createTask);
-  const addLink = useTaskStore((s) => s.addLink);
-  return (title: string) => createTask({ title })
-    .then((task) => addLink(task.id, entryId, 'entry'))
-    .catch((e: unknown) => console.error('[useCreateLinkedTask] creating or linking the task failed:', e));
+  return (title: string) => createLinkedTasks([title], entryId)
+    .then(() => {}, (e: unknown) => console.error('[useCreateLinkedTask] creating the task failed:', e));
 }
 
 /** Due date and the priority's flag, dimmed once done. */

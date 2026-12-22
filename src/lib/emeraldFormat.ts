@@ -19,6 +19,7 @@ import { getDb } from './db';
 import { categoryKey, categoryLabel } from './categories';
 import { useCategoryStore } from '../store/categoryStore';
 import { useTemplateStore } from '../store/templateStore';
+import { newTemplateTasks } from './templateTasks';
 import i18n from '../i18n';
 import { linkItemKey, linkItemsByKey } from './linkItems';
 import { linkItemsSnapshot, linkTitleSnapshot } from './linkItemsSnapshot';
@@ -180,6 +181,7 @@ async function manifestItemOf(item: EmeraldExportItem): Promise<{ manifest: Mani
       updatedAt: template.updated_at,
       icon: template.icon ?? '',
       tags: liveTagNames(template.tags),
+      tasks: template.tasks.map(({ title }) => ({ title })),
       blocks: contentToBlocks(template.content),
     };
     return { manifest, content: template.content };
@@ -716,6 +718,7 @@ async function importManifest(
       if (item.kind === 'template') {
         const created = await useTemplateStore.getState().createTemplate(item.name, {
           icon: iconOf(item.icon), title: item.title, content, tags,
+          tasks: newTemplateTasks(item.tasks.map((task) => task.title)),
         });
         result.templates.push(created.id);
         continue;
