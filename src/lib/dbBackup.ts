@@ -45,6 +45,7 @@ import {
   remapDefinitionCategories, remapDefinitionDefaults, type LinkDefaultResolver,
 } from './blocks/definitions';
 import { nextTemplateSortOrder, seedBuiltinTemplates } from './templateRows';
+import { readTemplateTasks, templateTasksFrom, templateTaskStatements } from './templateTasks';
 import { nextEntrySortOrder, nextLanguageSortOrder } from './lexiconRows';
 import { alphabetToJson, DEFAULT_LANGUAGE_ICON } from './lexicon';
 import { readUserSymbol, type UserSymbol } from './userSymbols';
@@ -216,7 +217,8 @@ type Row = Record<string, any>;
  * `data.views`; the blocks of entries and templates as the rows of
  * `blocks` (`data.blocks`); the pictures taken into "Images" as
  * `data.vaultImages`. The rows of entries, templates, tasks and pictures carry
- * their tags as an array of IDs in `tags` (the vault keeps them in link tables);
+ * their tags as an array of IDs in `tags` (the vault keeps them in link tables),
+ * a template its tasks as `tasks: [{ title }]` (table `template_tasks`);
  * pictures and icons are stored names, their files members of the archive.
  *
  * Only this version is read (`parseVaultManifest`, and Rust before it): a
@@ -828,6 +830,9 @@ export async function collectVaultContent(
   // Like the custom blocks: all of it, trash included, with the images in the block stack.
   if (options.includeTemplates) {
     data.templates = await withTagLists(db, 'template', await db.select<Row[]>(`SELECT * FROM templates`));
+    // Their tasks in the row, like the tags: `[{ title }]`.
+    const templateTasks = await readTemplateTasks(db);
+    for (const row of data.templates) row.tasks = (templateTasks.get(String(row.id)) ?? []).map(({ title }) => ({ title }));
     data.blocks = [...(data.blocks ?? []), ...await exportBlockRows(db, 'template', data.templates, allImagePaths)];
   }
 
@@ -1292,7 +1297,7 @@ async function insertTemplates(
   const now = nowIso();
   const fresh = rows
     .filter((r): r is Row => typeof r === 'object' && r !== null && isTemplateId((r as Row).id))
-    .map((r) => fromRow.template(r))
+    .map((r) => ({ ...fromRow.template(r), tasks: templateTasksFrom(r.tasks) }))
     .sort((a, b) => a.sort_order - b.sort_order)
     // An ID that is already there — also a second row of the same ID in the file — does not get in.
     .filter((t) => !known.has(t.id) && !!known.add(t.id));
@@ -1309,6 +1314,8 @@ async function insertTemplates(
   await insertRows(db, 'templates', normalized, true);
   const inserted = new Set(normalized.map((t) => t.id));
   await insertTagLinks(db, 'template', fresh.map((t) => ({ id: t.id, tags: t.tags })), (id) => (inserted.has(id) ? id : undefined));
+  const tasks = fresh.filter((t) => t.tasks.length).flatMap((t) => templateTaskStatements(t.id, t.tasks));
+  if (tasks.length) await db.batch(tasks);
   return normalized.map((t) => t.id);
 }
 

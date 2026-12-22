@@ -9,11 +9,12 @@ import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
 import { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
 import { FaviconGlyph } from '../sidebar/fields/Favicon';
 import TagInput from '../ui/TagInput';
-import PageHead, { PageHeadIcon, PageHeadSub, PageHeadTags, PageHeadTitle } from '../ui/PageHead';
+import PageHead, { HeadAddPill, PageHeadIcon, PageHeadSub, PageHeadTags, PageHeadTitle } from '../ui/PageHead';
 import BlockStack from '../blocks/BlockStack';
 import BlockSidebarArea, { useBlocksSectionShows } from '../blocks/BlockSidebarArea';
 import { useTemplateStore } from '../../store/templateStore';
 import { useCategoryStore } from '../../store/categoryStore';
+import TemplateTasks from './TemplateTasks';
 import { TemplateCategoriesHead, TemplateCategoriesSection } from './TemplateCategoriesField';
 import { useTemplateDraftStore, type TemplateCategoryChanges, type TemplateDraft } from '../../store/draftStore';
 import { templateLabel } from '../../lib/blocks/blockAttrs';
@@ -24,7 +25,7 @@ import { DEFAULT_TEMPLATE_ICON, type Template } from '../../lib/blocks/templates
 
 const draftOf = (tpl: Template): TemplateDraft => ({
   name: tpl.name, icon: tpl.icon, title: tpl.title,
-  content: tpl.content, tags: tpl.tags, categories: { add: [], remove: [] },
+  content: tpl.content, tags: tpl.tags, tasks: tpl.tasks, categories: { add: [], remove: [] },
 });
 
 interface Props {
@@ -41,7 +42,8 @@ interface Props {
  * A template's page (`LibraryPageFrame`, like a custom block), always in
  * edit mode: a head like an entry's (Z49, way B) — icon, name, the
  * categories it is assigned to as boxes with "+ Category", the tags with
- * "+ Tag" — then the title of new entries and the block stack, the same
+ * "+ Tag" and "+ Task" — then the title of new entries, the tasks it brings
+ * (`TemplateTasks`) and the block stack, the same
  * editor as in an entry. The properties window only shows: icon, categories,
  * linked entries, tags and the block list.
  *
@@ -59,7 +61,7 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
     if (categories) await setTemplateCategories(id, categories);
   };
 
-  const { draft, patch, dirty, busy, finish, cancel } = useDraftPage({
+  const { draft, setDraft, patch, dirty, busy, finish, cancel } = useDraftPage({
     store: useTemplateDraftStore,
     viewType: 'templates',
     id: template.id,
@@ -73,6 +75,8 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
   // Only the initial value: the stack is uncontrolled afterwards (see BlockStack).
   const [initialContent] = useState(draft.content);
   const setIcon = useShrunkIcon((icon) => patch({ icon }), 'TemplateEditor');
+
+  const [addingTask, setAddingTask] = useState(false);
 
   const blocksShow = useBlocksSectionShows();
   const assignment = { templateId: template.id, changes: draft.categories, onChange: (categories: TemplateCategoryChanges) => patch({ categories }) };
@@ -123,7 +127,13 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
           sub={<PageHeadSub fields><TemplateCategoriesHead {...assignment} /></PageHeadSub>}
         >
           <PageHeadTags>
-            <TagInput tags={draft.tags} onChange={(tags) => patch({ tags })} inline />
+            <TagInput
+              tags={draft.tags}
+              onChange={(tags) => patch({ tags })}
+              inline
+              // As on an entry: without tasks "+ Task" stands with the tags, with them at the end of their list.
+              after={draft.tasks.length === 0 && !addingTask && <HeadAddPill label={t('entryHead.taskShort')} onClick={() => setAddingTask(true)} />}
+            />
           </PageHeadTags>
         </PageHead>
       )}
@@ -139,6 +149,12 @@ export default function TemplateEditor({ template, onClose, onDelete, onDiscard,
           onChange={(e) => patch({ title: e.target.value })}
         />
       </div>
+      <TemplateTasks
+        tasks={draft.tasks}
+        onChange={(change) => setDraft((d) => ({ ...d, tasks: change(d.tasks) }))}
+        adding={addingTask}
+        onAddingChange={setAddingTask}
+      />
       <p className="label-xs mb-2">{t('templates.content')}</p>
       <BlockStack
         entryId={template.id}

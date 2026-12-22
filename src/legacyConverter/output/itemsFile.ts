@@ -56,6 +56,8 @@ export function buildItemsManifest(model: Model): EmeraldManifest {
       updatedAt: template.updated_at,
       icon: template.icon,
       tags: tagNames(template.tags),
+      // 0.1.x routines had none.
+      tasks: [],
       blocks: manifestBlocks(template.blocks),
     });
     contents.push(serializeBlocks(template.blocks));

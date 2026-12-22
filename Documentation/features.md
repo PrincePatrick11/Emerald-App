@@ -265,9 +265,11 @@ The window layout — the areas, whether the entry list is open, its width and t
 
 ## Templates
 
-A template is a pre-filled starting point for an entry: an optional title, a building block stack — the same content an entry has — and tags. The **Templates** button sits in the left rail, by default next to Building blocks. The [collection](#collections) lists templates under a collapsible "Templates" heading with its own view (List, Cards, or Timeline by month), sort (date or name) and a filter by tag; each row or card shows the icon, the name, and the dot for unsaved changes while a draft is open.
+A template is a pre-filled starting point for an entry: an optional title, a building block stack — the same content an entry has —, tags and tasks. The **Templates** button sits in the left rail, by default next to Building blocks. The [collection](#collections) lists templates under a collapsible "Templates" heading with its own view (List, Cards, or Timeline by month), sort (date or name) and a filter by tag; each row or card shows the icon, the name, and the dot for unsaved changes while a draft is open.
 
 Clicking one opens its page — name as the title, the title new entries get, and the building block stack — which works like a building block's own page (see "Your own building blocks" under [Journal](#journal)): edits are a draft until Done, leaving with changes asks first, and a template with an open draft shows the dot for unsaved changes in the list.
+
+**Tasks in a template.** A template can hold tasks: "+ Task" next to "+ Tag" on its page adds the first, and they stand in a section of their own before the content, with a dashed square instead of the tick. A click on a title renames it, "×" removes it. Every entry made from it, or given it with "Insert template", gets new, open tasks of its own with these titles, linked to it; the template keeps its own, and they appear neither under Tasks nor in the search. Undo in the "Template applied" notice, and Cancel while still editing, move the new tasks to the Trash; so does deleting the entry then, and undoing that deletion brings them back. After "Done" they are tasks like any other. "Save as template" takes the titles of the entry's tasks along, open and done ones alike. Backups and `.emerald` files carry a template's tasks.
 
 **A template is copied, and that is all.** Whatever it puts into an entry stays there unchanged; changing or deleting the template later changes no entry, nothing asks about updates, and nothing counts where a template was used.
 

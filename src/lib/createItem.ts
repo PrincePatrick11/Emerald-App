@@ -5,6 +5,7 @@ import { useEntryStore } from '../store/entryStore';
 import { confirmLeave } from '../store/leaveGuardStore';
 import { useLexiconStore } from '../store/lexiconStore';
 import { useTemplateStore } from '../store/templateStore';
+import { forgetTemplateTasks } from '../store/templateTasks';
 import { useUIStore } from '../store/uiStore';
 import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
@@ -45,9 +46,10 @@ function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images' | 'symb
  * that locks the entry (a loaded sigil), which can only be read until it is lifted.
  */
 function newEntryView(savedView: string | undefined, entry: { id: string; content: string; created_at: string }): ActiveView {
-  return entryBlockSummary(entry).effects.lockEntry
-    ? entryView(entry.id, savedView, 'view')
-    : { ...entryView(entry.id, savedView, 'edit'), isNew: true };
+  if (!entryBlockSummary(entry).effects.lockEntry) return { ...entryView(entry.id, savedView, 'edit'), isNew: true };
+  // No edit follows that could take the template back.
+  forgetTemplateTasks(entry.id);
+  return entryView(entry.id, savedView, 'view');
 }
 
 /** The entries section a new entry is made for: `sectionId`'s, else the view's first. */

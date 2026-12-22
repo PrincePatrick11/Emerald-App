@@ -7,7 +7,7 @@ import { TEXT_BLOCK_TYPE, type BlockInstance } from './types';
 
 /**
  * Templates (table `templates`): a prefilled entry —
- * optional title, block stack with content, tags — that is applied when
+ * optional title, block stack with content, tags, tasks — that is applied when
  * creating an entry or later on the entry page.
  *
  * A template is cross-type and knows no type-specific properties.
@@ -17,6 +17,12 @@ import { TEXT_BLOCK_TYPE, type BlockInstance } from './types';
  * Pure and DOM-free like the rest of `lib/blocks`: migrations and
  * `scripts/check-blocks.mjs` use it.
  */
+
+/** A task a template brings (table `template_tasks`): each entry made from the template gets a new, open one of its own. */
+export interface TemplateTask {
+  id: string;
+  title: string;
+}
 
 export interface Template {
   id: string;
@@ -29,6 +35,8 @@ export interface Template {
   content: string;
   /** Tag IDs, as with entries. */
   tags: string[];
+  /** In their order. */
+  tasks: TemplateTask[];
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -70,9 +78,9 @@ export function isTemplateId(id: unknown): id is string {
   return isDefinitionId(id);
 }
 
-/** The template as a database row — without `tags` and `content`, which have tables of their own (`template_tags`, `blocks`). */
+/** The template as a database row — without `tags`, `tasks` and `content`, which have tables of their own (`template_tags`, `template_tasks`, `blocks`). */
 export function templateToRow(template: Template) {
-  const { tags: _tags, content: _content, ...row } = template;
+  const { tags: _tags, tasks: _tasks, content: _content, ...row } = template;
   return row;
 }
 
@@ -115,22 +123,25 @@ export function instantiateTemplateBlocks(template: Pick<Template, 'content'>): 
   return blocks.map((block) => copiedBlock({ ...block, id: ids.get(block.id)! }, { ids }));
 }
 
-/** Title, content and tags with which a new entry starts — and the template they came from. */
+/** Title, content, tags and tasks with which a new entry starts — and the template they came from. */
 export interface EntryStart {
   title: string;
   content: string;
   tags: string[];
+  /** The titles of the tasks it gets, in their order. */
+  tasks: string[];
   templateId: string | null;
 }
 
 /** What a new entry starts with from the template — empty without a template, the title too. */
-export function templateStart(template: Pick<Template, 'id' | 'title' | 'content' | 'tags'> | null): EntryStart {
+export function templateStart(template: Pick<Template, 'id' | 'title' | 'content' | 'tags' | 'tasks'> | null): EntryStart {
   // Without a title from the template it stays empty — "Untitled…" is shown (`displayTitle`).
-  if (!template) return { title: '', content: '', tags: [], templateId: null };
+  if (!template) return { title: '', content: '', tags: [], tasks: [], templateId: null };
   return {
     title: template.title.trim(),
     content: serializeBlocks(instantiateTemplateBlocks(template)),
     tags: [...template.tags],
+    tasks: template.tasks.map((task) => task.title),
     templateId: template.id,
   };
 }

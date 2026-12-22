@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { Check, ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useEntryStore } from '../../store/entryStore';
 import { categoryLabel } from '../../lib/categories';
@@ -15,13 +15,13 @@ import { ENTRY_TITLE_HEADING_CLASSES } from '../ui/EntryDetailFrame';
 import PageHead, { HeadAddPill, PageHeadIcon, PageHeadSub, PageHeadTags, PageHeadTitle } from '../ui/PageHead';
 import { DateTimeField } from '../ui/DateField';
 import TagInput from '../ui/TagInput';
-import AddField from '../ui/AddField';
 import { fromBlockTitle } from '../ui/FromBlockMark';
 import { FaviconGlyph } from '../sidebar/fields/Favicon';
 import { CategoryPicker, useEntryIconAndCategory } from '../sidebar/fields/CategoryFields';
 import { useEntryBlockSources } from '../sidebar/fields/BlockSourced';
 import { useCreateLinkedTask, useLinkedTasks } from '../sidebar/fields/LinkedTasksSection';
 import { useTaskDialog } from '../../hooks/useTaskDialog';
+import TaskAddRow from './TaskAddRow';
 import TaskCheck from './TaskCheck';
 
 /**
@@ -36,7 +36,8 @@ import TaskCheck from './TaskCheck';
  * menu, the tags carry their "×" and "+ Tag", and "+ Task" adds a task linked
  * to the entry. Icon, date, category and tags are written straight to the
  * store, like every field outside the text, and Cancel restores them; tasks
- * are records of their own, which Cancel leaves alone.
+ * are records of their own, which Cancel leaves alone — except those a
+ * template brought in this edit (`withdrawTemplateTasks`).
  */
 export default function EntryHead({ entry, isEditing, title, onTitleChange }: {
   entry: Entry;
@@ -249,20 +250,7 @@ function EntryTasks({ entryId, isEditing, adding, onAddingChange }: {
         </>
       )}
       {/* Editing, a task can be added also while the done list is folded. */}
-      {isEditing && (adding ? (
-            <AddField
-              autoFocus
-              className="entry-tasks-add"
-              placeholder={t('properties.addLinkedTask')}
-              onAdd={create}
-              onDone={() => onAddingChange(false)}
-            />
-          ) : (
-            <button type="button" className="entry-task-row entry-task-add" onClick={() => onAddingChange(true)}>
-              <Plus size={16} />
-              <span>{t('entryHead.addTask')}</span>
-            </button>
-          ))}
+      {isEditing && <TaskAddRow adding={adding} onAddingChange={onAddingChange} onAdd={create} />}
       {dialog}
     </section>
   );

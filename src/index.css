@@ -1227,6 +1227,23 @@
     max-width: 24rem;
   }
 
+  /* The tasks a template brings: the rows of an entry's, with "×" while the
+     row is pointed at. */
+  .template-task-row .template-task-remove {
+    opacity: 0;
+  }
+
+  .template-task-row:hover .template-task-remove,
+  .template-task-row .template-task-remove:focus-visible {
+    opacity: 1;
+  }
+
+  .template-task-input {
+    @apply flex-1 min-w-0 bg-transparent outline-none;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--field-border-hover);
+  }
+
   /* The entry list search: borderless on the frame, unlike the
      bordered `.sidebar-search-inner` pill of the global search. */
   .entry-list-search {

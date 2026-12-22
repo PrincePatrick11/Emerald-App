@@ -1712,6 +1712,9 @@
     "entryTitlePlaceholder": "Laisser vide pour le titre habituel",
     "content": "Contenu",
     "contentPlaceholder": "Ce que chaque entrée issue de ce modèle contient au départ …",
+    "tasksCount": "Tâches · {{total}}",
+    "renameTask": "Renommer la tâche",
+    "removeTask": "Retirer la tâche",
     "saveAsTemplate": "Enregistrer comme modèle",
     "insert": {
       "button": "Insérer un modèle",

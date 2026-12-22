@@ -1712,6 +1712,9 @@
     "entryTitlePlaceholder": "Leave empty for the usual title",
     "content": "Content",
     "contentPlaceholder": "What every entry from this template starts with …",
+    "tasksCount": "Tasks · {{total}}",
+    "renameTask": "Rename task",
+    "removeTask": "Remove task",
     "saveAsTemplate": "Save as template",
     "insert": {
       "button": "Insert template",

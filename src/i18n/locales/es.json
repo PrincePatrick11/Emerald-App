@@ -1712,6 +1712,9 @@
     "entryTitlePlaceholder": "Déjalo vacío para el título habitual",
     "content": "Contenido",
     "contentPlaceholder": "Lo que trae cada entrada creada con esta plantilla …",
+    "tasksCount": "Tareas · {{total}}",
+    "renameTask": "Renombrar tarea",
+    "removeTask": "Quitar tarea",
     "saveAsTemplate": "Guardar como plantilla",
     "insert": {
       "button": "Insertar plantilla",

@@ -17,7 +17,7 @@ interface Props {
   pickerOpen: boolean;
   onPickerOpenChange: (open: boolean) => void;
   apply: (template: Template) => void;
-  /** Undo after the automatic insertion: empty the stack, restore title and tags. */
+  /** Undo after the automatic insertion: empty the stack, restore title and tags, take back its tasks. */
   undo: (template: Template) => void;
 }
 

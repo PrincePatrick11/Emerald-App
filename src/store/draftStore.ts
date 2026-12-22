@@ -286,16 +286,19 @@ function categoryChanges(raw: unknown): TemplateCategoryChanges {
   return isRecord(raw) ? { add: stringIds(raw.add), remove: stringIds(raw.remove) } : { add: [], remove: [] };
 }
 
+const records = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
+
 export const useTemplateDraftStore = createDraftStore<TemplateDraft>('templates', (raw) => ({
   name: text(raw.name),
   icon: text(raw.icon),
   title: text(raw.title),
   content: text(raw.content),
   tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+  tasks: records(raw.tasks)
+    .filter((task) => typeof task.id === 'string' && typeof task.title === 'string')
+    .map((task) => ({ id: text(task.id), title: text(task.title) })),
   categories: categoryChanges(raw.categories),
 }));
-
-const records = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
 
 export const useLanguageDraftStore = createDraftStore<LanguageDraft>('lexicon', (raw) => ({
   name: text(raw.name),

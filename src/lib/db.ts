@@ -177,11 +177,18 @@ export async function getDb(): Promise<Database> {
   return promise;
 }
 
+type Statement = readonly [query: string, bindValues?: readonly unknown[]];
+
 type Migration = {
   /** Above `FRESH_START_VERSION`; the last one equals `BASELINE_VERSION`. */
   version: number;
   name: string;
-  up: (db: Database) => Promise<void>;
+  /**
+   * The step's statements. The runner writes them in one batch with the
+   * version stamp: a step cut short would otherwise run again on the next open
+   * and fail on what it had already created.
+   */
+  up: (db: Database) => Promise<Statement[]>;
 };
 
 /**
@@ -191,7 +198,21 @@ type Migration = {
  * changes `schema.ts`, appends a step here and raises `BASELINE_VERSION` to
  * its version (see "Rules for Future Schema Changes" in `database.md`).
  */
-const MIGRATIONS: Migration[] = [];
+const MIGRATIONS: Migration[] = [
+  {
+    version: 110,
+    name: 'template_tasks',
+    up: async () => [
+      [`CREATE TABLE template_tasks (
+          id TEXT PRIMARY KEY,
+          template_id TEXT NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          position INTEGER NOT NULL DEFAULT 0
+        )`],
+      ['CREATE INDEX idx_template_tasks_template ON template_tasks(template_id, position)'],
+    ],
+  },
+];
 
 /**
  * Where the file stands: `'empty'` (a new vault), `'unfinished'` (a new vault
@@ -268,11 +289,13 @@ export async function runMigrations(
 
   for (const migration of migrations) {
     if (migration.version <= current) continue;
-    await migration.up(db);
-    await db.execute(
-      'INSERT INTO schema_version (version, name, applied_at) VALUES ($1, $2, $3)',
-      [migration.version, migration.name, new Date().toISOString()]
-    );
+    await db.batch([
+      ...await migration.up(db),
+      [
+        'INSERT INTO schema_version (version, name, applied_at) VALUES ($1, $2, $3)',
+        [migration.version, migration.name, new Date().toISOString()],
+      ],
+    ]);
   }
 }
 

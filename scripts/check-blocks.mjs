@@ -1245,11 +1245,11 @@ console.log('\n6. Templates: start template, insertion\n');
   check('not empty: an image', !areBlocksEmpty(parseBlocks(`<p><img src="${'a'.repeat(64)}.png"></p>`)));
   check('not empty: a field block', !areBlocksEmpty(parseBlocks(serializeBlocks([createFieldsBlock('shorttext')]))));
 
-  const start = templateStart({ ...sigilTpl, title: '  Ritual ', tags: ['a'] });
-  check('start from template: title trimmed, tags copied, content inserted',
-    start.title === 'Ritual' && start.tags.join() === 'a' && parseBlocks(start.content).length === 2, start);
+  const start = templateStart({ ...sigilTpl, title: '  Ritual ', tags: ['a'], tasks: [{ id: 't1', title: 'Candles' }] });
+  check('start from template: title trimmed, tags and task titles copied, content inserted',
+    start.title === 'Ritual' && start.tasks.join() === 'Candles' && start.tags.join() === 'a' && parseBlocks(start.content).length === 2, start);
   check('start without template: empty, the title too',
-    JSON.stringify(templateStart(null)) === JSON.stringify({ title: '', content: '', tags: [], templateId: null }));
+    JSON.stringify(templateStart(null)) === JSON.stringify({ title: '', content: '', tags: [], tasks: [], templateId: null }));
   check('merge tags without duplicate IDs', mergeTemplateTags(['a', 'b'], ['a', 'c']).join() === 'a,b,c');
 
   check('empty blocks', areBlocksEmpty([createTextBlock('<p></p>')]) && !areBlocksEmpty([createTextBlock('<p>x</p>')]));
@@ -1990,7 +1990,8 @@ console.log('\n8. .emerald manifest (lib/emerald/manifest.ts)\n');
         category: { id: 'c-ritual', name: 'Ritual', icon: '🕯️', builtin: false }, tags: ['x'], blocks: contentToBlocks(contentA) },
       { kind: 'entry', id: idB, title: 'B', number: 2, createdAt: '', updatedAt: '', icon: '', category: null, tags: [],
         blocks: contentToBlocks(contentB) },
-      { kind: 'template', id: 'tpl', name: 'T', title: 'New', createdAt: '', updatedAt: '', icon: '📄', tags: [], blocks: [] },
+      { kind: 'template', id: 'tpl', name: 'T', title: 'New', createdAt: '', updatedAt: '', icon: '📄', tags: [], blocks: [],
+        tasks: [{ title: ' Candles ' }, { title: '' }, 'x', { title: 'Note', due: 'later' }] },
     ],
     links: [{ id: outside, kind: 'entry', title: 'Elsewhere' }],
     omittedImages: [pic],
@@ -2000,6 +2001,13 @@ console.log('\n8. .emerald manifest (lib/emerald/manifest.ts)\n');
   check('a manifest round-trips through JSON', typeof parsed === 'object' && parsed.items.length === 3 && parsed.links.length === 1, parsed);
   check('a category goes with its ID; a custom block only with a harmless one',
     parsed.items[0].category?.id === 'c-ritual' && parsed.blockDefinitions.map((d) => d.id).join() === 'def-1', parsed.blockDefinitions);
+  const withTasks = (tasks) => parseManifest(JSON.stringify({ ...manifest, items: [{ ...manifest.items[2], tasks }] }));
+  check('a template\'s tasks come by title, in order; a file without them reads as none',
+    JSON.stringify(parsed.items[2].tasks) === JSON.stringify([{ title: 'Candles' }, { title: 'Note' }])
+      && withTasks(undefined).items[0].tasks.length === 0, parsed.items[2].tasks);
+  const many = (n) => Array.from({ length: n }, () => ({ title: 'a' }));
+  check('a file with more tasks than allowed is refused',
+    withTasks(many(10_000)).items?.[0].tasks.length === 10_000 && withTasks(many(10_001)) === 'tooLarge');
   check('block rows give back the content byte for byte',
     blocksToContent(parsed.items[0].blocks) === contentA && blocksToContent(parsed.items[1].blocks) === contentB,
     blocksToContent(parsed.items[1].blocks));

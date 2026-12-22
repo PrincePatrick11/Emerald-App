@@ -134,6 +134,7 @@ writeFileSync(
   `export { runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks } from '${root}/src/lib/db';
    export { TABLES, TABLE_DDL, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames, collectUsedIconFilenames, replaceTagsInViews } from '${root}/src/lib/schema';
    export { readTagLinks, replaceTagId, tagStatements } from '${root}/src/lib/tagRefs';
+   export { readTemplateTasks, templateTasksFrom, templateTaskStatements } from '${root}/src/lib/templateTasks';
    export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
@@ -184,6 +185,7 @@ const {
   runMigrations, VAULT_OUTDATED, VAULT_TOO_NEW, sweepDanglingTaskLinks,
   TABLES, BASELINE_VERSION, FRESH_START_VERSION, checkIntegrity, reassignCategoryContent, collectUsedImageFilenames,
   collectUsedIconFilenames, replaceTagsInViews, readTagLinks, replaceTagId, tagStatements,
+  readTemplateTasks, templateTasksFrom, templateTaskStatements,
   assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, insertBlockDefinitions,
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
@@ -397,16 +399,34 @@ console.log('\n2. Vaults from another version are refused and stay as they were\
     check(`a vault of v${version} (tasks without description, due date, tags) is refused as outdated, unchanged`, await refuses(plainTasks, VAULT_OUTDATED));
   }
 
+  // The steps there are: a vault of the fresh start ends with the schema of a fresh one.
+  {
+    const old = await freshVault('v109.db');
+    await old.execute('DROP TABLE template_tasks');
+    await old.execute('UPDATE schema_version SET version = 109');
+    await runMigrations(old);
+    check('a vault of v109 gets the table of the templates\' tasks and equals a fresh one',
+      JSON.stringify(await readSchema(old)) === JSON.stringify(schemaA)
+        && (await old.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === BASELINE_VERSION);
+    old.close();
+  }
+
   // The mechanism for the steps to come: a vault at the baseline runs a
   // step above it once, stamps it, and keeps the schema otherwise.
   const db = await freshVault('future-step.db');
   let ran = 0;
-  const step = { version: BASELINE_VERSION + 1, name: 'harness_step', up: async (d) => { ran++; await d.execute('CREATE TABLE harness_step (id TEXT)'); } };
+  const step = { version: BASELINE_VERSION + 1, name: 'harness_step', up: async () => { ran++; return [['CREATE TABLE harness_step (id TEXT)']]; } };
   await runMigrations(db, [step], step.version);
   await runMigrations(db, [step], step.version);
   const stamped = (await db.select('SELECT version FROM schema_version ORDER BY version')).map((r) => r.version).join();
   check('a migration step above the fresh start runs once and is stamped',
     ran === 1 && stamped === `${BASELINE_VERSION},${step.version}`, `${ran} / ${stamped}`);
+  // A step whose stamp cannot be written leaves nothing behind, so the next open can run it again.
+  const cut = { version: step.version + 1, name: null, up: async () => [['CREATE TABLE harness_cut (id TEXT)']] };
+  const failed = await runMigrations(db, [cut], cut.version).then(() => false, () => true);
+  await runMigrations(db, [{ ...cut, name: 'harness_cut' }], cut.version);
+  check('a step cut short before its stamp leaves nothing behind and runs again',
+    failed && (await db.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === cut.version);
   check('the runner refuses steps that do not end at the baseline',
     await throwsCode(() => runMigrations(db, [step]), 'BASELINE_VERSION'));
   db.close();
@@ -1059,6 +1079,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   await src.batch([
     ...tagStatements('entry', W, ['t-b', 't-a']),
     ...tagStatements('template', TPL, ['t-a']),
+    ...templateTaskStatements(TPL, [{ id: 'tt2', title: 'Second' }, { id: 'tt1', title: 'First' }]),
     ...tagStatements('image', 'img1', ['t-b']),
   ]);
   // 'e' is the picture of a group of the rail: only the settings name it.
@@ -1152,6 +1173,18 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('restore: entries, templates and pictures get their tags back, in their order',
     (await tagsOf(dst, 'entry', W)) === 't-b,t-a' && (await tagsOf(dst, 'template', TPL)) === 't-a' && (await tagsOf(dst, 'image', 'img1')) === 't-b',
     [await tagsOf(dst, 'entry', W), await tagsOf(dst, 'template', TPL), await tagsOf(dst, 'image', 'img1')]);
+  const templateTasksOf = async (db, id) => ((await readTemplateTasks(db, id)).get(id) ?? []).map((t) => t.title).join();
+  check('export and restore: a template keeps its tasks, in their order, and none becomes a task of the vault',
+    backup.data.templates.find((r) => r.id === TPL)?.tasks.map((t) => t.title).join() === 'Second,First'
+      && (await templateTasksOf(dst, TPL)) === 'Second,First'
+      && (await dst.select("SELECT COUNT(*) AS n FROM tasks WHERE title IN ('First','Second')"))[0].n === 0,
+    await templateTasksOf(dst, TPL));
+  check('a file\'s template tasks: only those with a title, under IDs of their own',
+    templateTasksFrom([{ id: 'tt1', title: ' A ' }, { title: '  ' }, { title: 5 }, null, 'B']).map((t) => `${t.title}:${t.id === 'tt1'}`).join() === 'A:false'
+      && templateTasksFrom(undefined).length === 0);
+  await dst.execute('DELETE FROM templates WHERE id = $1', [TPL]);
+  check('deleting a template for good takes its tasks with it (CASCADE)',
+    (await dst.select('SELECT COUNT(*) AS n FROM template_tasks'))[0].n === 0);
   const [restoredTask] = await dst.select('SELECT * FROM tasks WHERE id = $1', [TASK]);
   check('restore: the task has its fields back — description with the picture stored here, due date, priority, done',
     restoredTask?.description === taskDescription.replace(pic('9'), names.get(pic('9')))

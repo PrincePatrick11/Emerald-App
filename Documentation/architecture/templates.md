@@ -2,7 +2,7 @@
 
 ## Templates
 
-A **template** (`templates` table, `store/templateStore.ts`) is a pre-filled entry: an optional title, a block stack (rows of `blocks` with `template_id` set, like an entry's) and tags.
+A **template** (`templates` table, `store/templateStore.ts`) is a pre-filled entry: an optional title, a block stack (rows of `blocks` with `template_id` set, like an entry's), tags and tasks (`template_tasks`).
 
 Which template a new entry starts with is said by its category, not by the template: every category has at most one **start template** (`categories.template_id`), and the vault has one **default template** (setting `templates.defaultTemplateId`, `lib/vaultSettings.ts`) for entries without a category and categories without a start template of their own. `resolveStartTemplate` (`lib/blocks/templates.ts`) takes the category's, else the default — each only while it is active, so a template in the Trash counts as none and its categories fall back to the default meanwhile. Deleting a template for good clears it on its categories (`ON DELETE SET NULL`) and in the setting (`permanentlyDeleteTemplate`). All writes of `templateStore` run under one key (`serialKey('template', '*')`).
 
@@ -12,17 +12,25 @@ Which template a new entry starts with is said by its category, not by the templ
 
 ### Starting an entry
 
-`createEntry` reads the start template of the entry's category from its row and starts from `startOfNewEntry(categoryTemplateId, blank)`, which resolves it with the vault's default and returns `{ title, content, tags, templateId }` via `templateStart`. Nothing applies with `blank` (imports and duplicates, which overwrite content anyway). The Sigils layout is no special case: `core-sigil` (`SIGIL_TEMPLATE_ID`) is a normal, editable, deletable template, seeded as the start template of the category Sigils (and likewise `core-altar`, `core-journal`, `core-dreams`, `core-ritual`, `core-bindrunes`, `core-deities` and `core-crystals` as those of Altars, Journal, Dream Journal, Ritual, Bindrunes, Deities and Crystals — what each holds is in [`database.md`](../database.md#templates)). `createItem` opens the new entry for editing, or for reading if the template's loaded sigil locks the whole entry.
+`createEntry` reads the start template of the entry's category from its row and starts from `startOfNewEntry(categoryTemplateId, blank)`, which resolves it with the vault's default and returns `{ title, content, tags, tasks, templateId }` via `templateStart`. Nothing applies with `blank` (imports and duplicates, which overwrite content anyway). The Sigils layout is no special case: `core-sigil` (`SIGIL_TEMPLATE_ID`) is a normal, editable, deletable template, seeded as the start template of the category Sigils (and likewise `core-altar`, `core-journal`, `core-dreams`, `core-ritual`, `core-bindrunes`, `core-deities` and `core-crystals` as those of Altars, Journal, Dream Journal, Ritual, Bindrunes, Deities and Crystals — what each holds is in [`database.md`](../database.md#templates)). `createItem` opens the new entry for editing, or for reading if the template's loaded sigil locks the whole entry.
 
-`useTemplateNoticeStore` holds the "template applied" notice a new entry shows (Undo) — a store because the content stores set it and may not import a component. Undoing takes the template's title and tags back through `fieldsWithoutTemplate` (pure, no store reads); the view's start tag, passed as `keep`, stays.
+`useTemplateNoticeStore` holds the "template applied" notice a new entry shows (Undo) — a store because the content stores set it and may not import a component. Undoing takes the template's title and tags back through `fieldsWithoutTemplate` (pure, no store reads); the view's start tag, passed as `keep`, stays. The tasks it brought go to the trash (`withdrawTemplateTasks`).
 
 Creation is the only moment a start template applies by itself. Changing an entry's category never touches its content.
+
+### Tasks of a template
+
+A template's tasks are titles of its own, not tasks of the vault. Where the template reaches an entry — on creation or inserted later — each becomes a new, open task with a hand-set link to the entry: `planLinkedTasks` (`store/taskStore.ts`) gives the statements for the batch and a `commit` for the store. `createEntry` writes them in the entry's own batch, so an entry never exists with half its tasks. Each is stamped a millisecond before the one above it: lists show the newest first, and so the template's order.
+
+`store/templateTasks.ts` remembers, in memory, which tasks a template brought during the running edit. Undo in the notice, Cancel and deleting the entry during that edit move them to the Trash with it (`withdrawTemplateTasks`); the undo of the deletion brings them back. When the edit's baseline ends (`store/entryEdit.ts`) they are forgotten there and are tasks like any other, which Cancel leaves alone.
+
+"Save as template" takes the titles of all tasks linking to the entry (`tasksAmong`, open and done alike) as the template's tasks, in the order of the task list.
 
 ### Manual insertion
 
 `TemplateInsertion` (blocks sidebar) opens `TemplatePickerModal` (name search over all templates). The blocks go below the content; an empty stack is replaced.
 
-`store/templateApply.ts` is the seam between the block stack (which inserts the blocks itself, `BlockStackApi.applyTemplate`) and the rest: the stack flushes the editor's pending saves first, so a title typed a moment ago isn't clobbered, then title and tags go through the entry's store (`fieldsWithTemplate`: the template's title if the entry has none of its own, its tags added).
+`store/templateApply.ts` is the seam between the block stack (which inserts the blocks itself, `BlockStackApi.applyTemplate`) and the rest: the stack flushes the editor's pending saves first, so a title typed a moment ago isn't clobbered, then title and tags go through the entry's store (`fieldsWithTemplate`: the template's title if the entry has none of its own, its tags added) and its tasks are created, linked to the entry (`createLinkedTasks`). The stack registers all of it as a running write of the entry (`trackEntryWrite`): Cancel and deleting wait for it before they take the tasks back, and "Done" before it ends the edit.
 
 `useSaveAsTemplateAction` is the reverse: "Save as template" creates a template from an entry's current (live, if being edited) content and opens it.
 
@@ -37,7 +45,7 @@ Creation is the only moment a start template applies by itself. Changing an entr
 
 Templates have no description; the picker matches the name only. `useShrunkIcon` stores an image icon as a 128px file in `icons/` (last write wins) and is shared with the other pages.
 
-The head holds the values the page edits: the icon, the name, the categories it is assigned to ("Assigned:" and a box with × per category, then a "+ Category" menu — `TemplateCategoriesHead`), and the tags inline with "+ Tag". The properties window shows the same values and adds the links the template's content holds (`LinkedEntriesSection`) and its building blocks, but has no field.
+The head holds the values the page edits: the icon, the name, the categories it is assigned to ("Assigned:" and a box with × per category, then a "+ Category" menu — `TemplateCategoriesHead`), and the tags inline with "+ Tag" and, while it has no tasks, "+ Task"; its tasks stand below the title of new entries (`TemplateTasks`). The properties window shows the same values and adds the links the template's content holds (`LinkedEntriesSection`) and its building blocks, but has no field.
 
 ### Start and default template in the interface
 

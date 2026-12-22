@@ -166,6 +166,12 @@ export function linksOfTask(task: Pick<Task, 'id' | 'description'>, links: reado
   ];
 }
 
+/** The tasks among `sources`, what links to an entry (`linkSourcesOf`): linked by hand or in their description. In the order of `tasks`. */
+export function tasksAmong(tasks: readonly Task[], sources: readonly { kind: LinkTargetKind; id: string }[]): Task[] {
+  const linking = new Set(sources.filter((s) => s.kind === 'task').map((s) => s.id));
+  return tasks.filter((task) => linking.has(task.id));
+}
+
 /**
  * The order of an entry's "Tasks" section: the open ones first, the soonest
  * due on top (those without a date after them), then by priority, high

@@ -78,7 +78,7 @@ src/
 │   ├── viewStore.ts, viewActions.ts, entryViews.ts   views; where an entry opens
 │   ├── blockDefinitionStore.ts  user-built blocks
 │   ├── blockSessionStore.ts     BlockStack ↔ properties' block list bridge
-│   ├── templateStore.ts, templateApply.ts   templates; applying one
+│   ├── templateStore.ts, templateApply.ts, templateTasks.ts   templates; applying one; the tasks it brought
 │   ├── lexiconStore.ts          languages and their words
 │   ├── draftStore.ts            unsaved block/template/language page drafts
 │   ├── autoBackupStore.ts       the automatic backup's setting and what it did last, per vault
@@ -131,7 +131,7 @@ src/
 │   ├── blockStore.ts            blocks as rows: loading, writing only what changed, replacing a whole stack
 │   ├── entryTitle.ts, views.ts, moonPhase.ts, astro.ts
 │   ├── categories.ts
-│   ├── tagRefs.ts, templateTags.ts, templateRows.ts, blockDefinitionRows.ts, icons.ts
+│   ├── tagRefs.ts, templateTags.ts, templateRows.ts, templateTasks.ts, blockDefinitionRows.ts, icons.ts
 │   ├── lexicon.ts, lexiconRows.ts
 │   ├── links.ts, linkItems.ts, internalLinkHtml.ts
 │   ├── linkDirectory.ts         the link directory: every link with the kind of both ends, written with blocks and tasks, rebuilt from the content

@@ -17,7 +17,7 @@ Emerald uses one SQLite file per vault, always named `emerald.db`, inside the va
 - **Empty file** — a new vault. It runs the DDL from `schema.ts`, seeds the built-in categories, the starter categories, the four starting views and the `core-journal`, `core-dreams`, `core-sigil`, `core-altar`, `core-ritual`, `core-bindrunes`, `core-deities` and `core-crystals` templates (one as the start template of each of the eight categories) — in the language active at first open, since `main.tsx` waits for the stored language before anything touches the database — and stamps one `baseline` row at `BASELINE_VERSION`, last. A new vault whose creation was cut short before the stamp — tables of `schema.ts` only, no entries or tasks — is dropped and created again on the next open.
 - **Below `FRESH_START_VERSION`** (109), or tables without a version that are not such an unfinished new vault — a vault from before the fresh start of the schema, built by the old migration chain v1–v66 that this version no longer has, or by one of the fresh schemas before (v100, entries with a type; v101, tags as JSON and icons as data URLs in the rows; v102/v103, tasks without description, due date and tags; v104, the views still in a table `dashboards`; v105 to v107, views with one filter and a fixed "All entries" instead of sections and a start view; v108, entries with a cover image and pictures with a `detached` list; none of them released). It is refused with `VAULT_OUTDATED` and left exactly as it was; the vault picker says so (`vault.outdated`). A vault of Emerald 0.1.x is not even opened here: its record in `vaults.json` names a flat database file instead of a folder, the list leaves it out, and the [converter](architecture/converter.md) turns it into a new vault through the ordinary import.
 - **Above `BASELINE_VERSION`** — a vault of a newer app: refused with `VAULT_TOO_NEW` (`vault.tooNew`), unchanged too.
-- **Between the two** — the steps of `MIGRATIONS` above the stored version run in order, each stamping `schema_version` with version, name and ISO timestamp. There is none at the moment: `BASELINE_VERSION` equals `FRESH_START_VERSION`. A step carries its own DDL, so it never changes with `schema.ts`, and `runMigrations` throws at startup if the last step and `BASELINE_VERSION` disagree.
+- **Between the two** — the steps of `MIGRATIONS` above the stored version run in order, each in one batch with its stamp in `schema_version` (version, name and ISO timestamp), so a step cut short leaves nothing behind and runs again on the next open. There is one so far: v110 creates [template_tasks](#template_tasks). A step carries its own DDL, so it never changes with `schema.ts`, and `runMigrations` throws at startup if the last step and `BASELINE_VERSION` disagree.
 
 Encryption does not decide this: an unencrypted vault (one created without it, see [Vault Encryption](features.md#vault-encryption)) runs through the same routes as an encrypted one. Its database starts as an empty file made by `vault_create_plain` and is then a new vault like any other.
 
@@ -32,7 +32,7 @@ Two consequences shape how this schema is changed:
 - A constraint takes effect the moment it is declared. There is no grace period.
 - `PRAGMA foreign_keys = OFF` and `BEGIN` are **not usable across separate `execute()` calls** — each call reaches one pooled connection, and which one serves the next call is not controllable. That rules out the SQLite documentation's table-rebuild recipe spread over several calls. A *single* call is different: sqlx runs the `;`-separated statements of one string in order on the one connection it picked, so one multi-statement `execute()` can hold a real `BEGIN … COMMIT`. `importStaging.ts`'s `swapIn` does this — see [DB Backup / Restore](#db-backup--restore-vaultemerald). The other way is `Database.batch` (`db_batch` in `db.rs`): a list of statements with bound values, run as one transaction on one connection, all or none. Write loops use it; it cannot wrap a whole import, whose statements are built from reads in between.
 
-Twenty relations are declared, each with a deliberately chosen delete behaviour:
+Twenty-one relations are declared, each with a deliberately chosen delete behaviour:
 
 | Relation | ON DELETE | Reason |
 |---|---|---|
@@ -44,6 +44,7 @@ Twenty relations are declared, each with a deliberately chosen delete behaviour:
 | `lexicon_entries.language_id` → `languages.id` | CASCADE | a word without its language is nothing |
 | `entry_tags.entry_id` → `entries.id`, `template_tags.template_id` → `templates.id`, `task_tags.task_id` → `tasks.id`, `image_tags.image_id` → `images.id` | CASCADE | a tag link is part of its owner |
 | `entry_tags.tag_id`, `template_tags.tag_id`, `task_tags.tag_id`, `image_tags.tag_id` → `tags.id` | CASCADE | a tag deleted for good leaves every owner |
+| `template_tasks.template_id` → `templates.id` | CASCADE | a task a template brings is part of it |
 | `categories.template_id` → `templates.id` | SET NULL | a category whose start template goes falls back to the default |
 | `tasks.parent_task_id` → `tasks.id` | SET NULL | the subtask survives as a standalone task |
 | `entries.category_id` → `categories.id` | RESTRICT | content must never vanish with its category |
@@ -75,7 +76,7 @@ The built-ins, `journal`, `sigils` and `altars`, cannot be deleted: the journal'
 
 ## Tables
 
-Nineteen tables. `TABLES` in `schema.ts` declares the dependency order, parents before children; the sections below group related tables. The order is not cosmetic: inserts are checked against foreign keys immediately, so it governs the creation of the schema and the import swap.
+Twenty-one tables. `TABLES` in `schema.ts` declares the dependency order, parents before children; the sections below group related tables. The order is not cosmetic: inserts are checked against foreign keys immediately, so it governs the creation of the schema and the import swap.
 
 ### schema_version
 
@@ -190,6 +191,19 @@ The built-in templates are seeded by `seedBuiltinTemplates` (`BUILTIN_TEMPLATES`
 - `core-crystals` (`crystals`): field block Image (image), Colour, Effect, Element/Chakra (short texts); text.
 
 The field names are written in the app's language at creation (`templates.fields.*`), each field with its kind's start uses (`createNamedFieldsBlock`); otherwise each template is an ordinary row — editable, deletable. Which categories start with a template is said by the categories (`template_id`); deleting a template for good clears it there (`ON DELETE SET NULL`), and a template in the Trash counts as none. Older blocks may still carry `data-block-origin`, `data-block-rev` and `data-template-origin`, which nothing reads.
+
+### template_tasks
+
+The tasks a template brings (`lib/templateTasks.ts`), in memory as `Template.tasks`. They are not rows of [tasks](#tasks): the Tasks list, the search and the link directory know nothing of them. Each becomes a new, open task linked to the entry made from the template (see [Tasks of a template](architecture/templates.md#tasks-of-a-template)).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | TEXT PK | UUID; a duplicated or imported template gets new ones |
+| template_id | TEXT | NOT NULL, **FK → templates.id**, CASCADE |
+| title | TEXT | NOT NULL, never empty |
+| position | INTEGER | NOT NULL DEFAULT 0; the order in the template |
+
+Writing a template's tasks deletes its rows and inserts them anew (`templateTaskStatements`, in the same batch as the template's row). `idx_template_tasks_template` on `(template_id, position)` reads them in order.
 
 ### languages
 
@@ -490,7 +504,7 @@ The version is bumped whenever an older build would otherwise import a file *wro
 **Export filters (`BackupOptions`):** the entries by category — `categoryIds` (`null`: every category, also one created later) and `includeUncategorized` (entries without a category, and those whose category is in the trash), the `EntrySelection` shared with the import (`entrySelected`) — then one switch per kind, `KindSelection` (`includeTasks / Categories / Templates / Views / Blocks / Tags / Images / Lexicon`, listed in that order as `KINDS`), `dateFrom`, `dateTo`, `includeDeleted`, `includeSettings`. The export and import dialogs show them as cards (`KindCards`), counted by `vaultKindCounts` (export) and `previewOf` (import). What the chosen entries need of the other kinds — categories, tags, pictures — is worked out from their facts (`EntryFact`: category, tag ids, whether it shows a picture, date, trash) by `chosenFacts` and `entryNeeds` in `kindNeeds.ts`.
 
 - Entries and tasks are date-filtered on `created_at`. Entries are one `SELECT`, narrowed by category afterwards.
-- Each kind travels only when its switch is on. The "library" tables travel complete, trashed rows included and without a date filter: `categories` (with `includeCategories` — trashed categories too, or their exported content could not be restored; without it every entry's and task's `category_id` is `null`), `templates` with their blocks (`includeTemplates`), `block_definitions` (`includeBlocks`), `images` and the picture files (`includeImages` — without it no picture file is in the archive at all, also none an entry names), `languages` and `lexicon_entries` (with `includeLexicon`; a word is nothing without its language).
+- Each kind travels only when its switch is on. The "library" tables travel complete, trashed rows included and without a date filter: `categories` (with `includeCategories` — trashed categories too, or their exported content could not be restored; without it every entry's and task's `category_id` is `null`), `templates` with their blocks and, in the row as `tasks: [{ title }]`, their tasks (`includeTemplates`), `block_definitions` (`includeBlocks`), `images` and the picture files (`includeImages` — without it no picture file is in the archive at all, also none an entry names), `languages` and `lexicon_entries` (with `includeLexicon`; a word is nothing without its language).
 - `symbols` travels complete in every backup, whatever is ticked; the import adds the ones missing by id (`INSERT OR IGNORE`); a merge therefore never removes one, while "Replace vault" empties the vault before and takes the file's set.
 - `views` travel with `includeViews`, trashed ones only with `includeDeleted`, like the entries.
 - `includeDeleted` applies to entries, tasks, views and `tags` — a trashed tag travels with the Trash, since the trashed entries carrying its id come along too.
@@ -557,7 +571,7 @@ Every column in it is markup whose `src` attributes name pictures (group `html`)
 
 ## Rules for Future Schema Changes
 
-- **Change `schema.ts`, append a step to `MIGRATIONS` and raise `BASELINE_VERSION`.** All three, always. The DDL in `schema.ts` is what fresh vaults get; the step — a `version` above the current baseline, a `name` and an `up(db)` — is what vaults created before get. `BASELINE_VERSION` must equal the last step's version — `runMigrations` refuses to start otherwise. Steps are never removed or rewritten once released; a vault below `FRESH_START_VERSION` stays refused.
+- **Change `schema.ts`, append a step to `MIGRATIONS` and raise `BASELINE_VERSION`.** All three, always. The DDL in `schema.ts` is what fresh vaults get; the step — a `version` above the current baseline, a `name` and an `up(db)` returning its statements — is what vaults created before get. `BASELINE_VERSION` must equal the last step's version — `runMigrations` refuses to start otherwise. Steps are never removed or rewritten once released; a vault below `FRESH_START_VERSION` stays refused.
 - **Before a release, a new fresh start instead of a step.** While a version is unreleased (0.2.0 never was), a schema change may raise `FRESH_START_VERSION` together with `BASELINE_VERSION` instead of adding a step, and drop the unreleased steps below it: vaults made at the versions in between are then refused like any older one; the converter takes only 0.1.x data. Say so under [Opening a Vault](#opening-a-vault), and extend `check:schema` with the versions now refused.
 - **Run `npm run check:schema`.** It checks the fresh vault against `schema.ts` (tables, stamp, foreign keys, indexes), that old and newer vaults are refused unchanged, and that the migration mechanism runs an injected step; extend it with a vault at the previous baseline brought up by the new step and compared with a fresh one.
 - **Constants mirrored across languages must change together.** The check compares the image-extension list, vault file names and the `emerald-img` scheme name across `images.rs`, `schema.ts`, `vault.rs`, `vaultManager.ts` and `tauri.conf.json`. Changing one side alone fails `check:schema`, not the compiler.

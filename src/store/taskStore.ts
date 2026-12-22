@@ -8,6 +8,7 @@ import { fromRow, toInt, type DbRow } from '../lib/row';
 import { readTagLinks, tagStatements } from '../lib/tagRefs';
 import { subtreeIds, wouldLeaveTree } from '../lib/tasks';
 import { manualLinkStatement, taskLinkStatements } from '../lib/linkDirectory';
+import type { Statement } from '../lib/blockStore';
 import { isTaskPriority, type LinkTargetKind, type Task, type TaskLink } from '../types';
 import { useSettingsStore } from './settingsStore';
 
@@ -138,6 +139,81 @@ function rowStatement(task: Task): [string, unknown[]] {
   ];
 }
 
+/** The statements that insert a new, open task with its tags and links. */
+function insertStatements(task: Task): Statement[] {
+  return [
+    [
+      `INSERT INTO tasks (id, title, category_id, parent_task_id, priority, completed, description, due_date, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [
+        task.id, task.title, task.category_id, task.parent_task_id, task.priority, 0,
+        task.description, task.due_date, task.created_at, task.updated_at,
+      ],
+    ],
+    ...tagStatements('task', task.id, task.tags),
+    ...taskLinkStatements(task.id, task.description),
+  ];
+}
+
+/** A new, open task from what is given; medium priority unless the vault's "Default priority" (Settings → Entries) says otherwise. */
+function newTask(init: Partial<TaskFields>, now: string): Task {
+  const fields = normalized(init);
+  return {
+    id: generateId(),
+    title: fields.title ?? '',
+    category_id: fields.category_id ?? null,
+    parent_task_id: fields.parent_task_id ?? null,
+    priority: fields.priority ?? useSettingsStore.getState().settings.tasks.defaultPriority,
+    completed: false,
+    description: fields.description ?? '',
+    due_date: fields.due_date ?? null,
+    tags: fields.tags ?? [],
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+  };
+}
+
+/**
+ * New tasks with these titles, each linked to the entry — the tasks a template
+ * brings. As statements for the batch that writes the entry, so that both are
+ * there or neither; `commit` puts them into the store once it is through. Each
+ * task is stamped a millisecond older than the one before it: lists show the
+ * newest first, so they keep the template's order.
+ */
+export function planLinkedTasks(titles: readonly string[], entryId: string): { ids: string[]; statements: Statement[]; commit: () => void } {
+  const now = Date.now();
+  const tasks = titles.map((title, i) => newTask({ title }, new Date(now - i).toISOString()));
+  const links = tasks.map((task): TaskLink => ({ id: generateId(), task_id: task.id, target_id: entryId, target_type: 'entry' }));
+  return {
+    ids: tasks.map((task) => task.id),
+    statements: [...tasks.flatMap(insertStatements), ...links.flatMap(linkStatements)],
+    commit: () => {
+      if (tasks.length) useTaskStore.setState((s) => ({ tasks: [...tasks, ...s.tasks], links: [...s.links, ...links] }));
+    },
+  };
+}
+
+/** Creates tasks with these titles, linked to the entry (`planLinkedTasks`); returns their IDs. */
+export async function createLinkedTasks(titles: readonly string[], entryId: string): Promise<string[]> {
+  const { ids, statements, commit } = planLinkedTasks(titles, entryId);
+  if (!ids.length) return [];
+  await (await getDb()).batch(statements);
+  commit();
+  return ids;
+}
+
+/** The statements that insert a hand-set link, in the link directory too; that row goes with this one (CASCADE). */
+function linkStatements(link: TaskLink): Statement[] {
+  return [
+    [
+      'INSERT INTO task_links (id, task_id, target_id, target_type) VALUES ($1,$2,$3,$4)',
+      [link.id, link.task_id, link.target_id, link.target_type],
+    ],
+    manualLinkStatement(link.id),
+  ];
+}
+
 export const useTaskStore = create<TaskState>((set, get) => {
   /**
    * Sets task `id` to the state `completedFor` gives for it, and its whole branch with
@@ -189,32 +265,8 @@ export const useTaskStore = create<TaskState>((set, get) => {
 
     createTask: async (init = {}) => {
       const db = await getDb();
-      const now = nowIso();
-      const fields = normalized(init);
-      const task: Task = {
-        id: generateId(),
-        title: fields.title ?? '',
-        category_id: fields.category_id ?? null,
-        parent_task_id: fields.parent_task_id ?? null,
-        // The vault's "Default priority" (Settings → Entries).
-        priority: fields.priority ?? useSettingsStore.getState().settings.tasks.defaultPriority,
-        completed: false,
-        description: fields.description ?? '',
-        due_date: fields.due_date ?? null,
-        tags: fields.tags ?? [],
-        created_at: now,
-        updated_at: now,
-        deleted_at: null,
-      };
-      await db.batch([
-        [
-          `INSERT INTO tasks (id, title, category_id, parent_task_id, priority, completed, description, due_date, created_at, updated_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-          [task.id, task.title, task.category_id, task.parent_task_id, task.priority, 0, task.description, task.due_date, now, now],
-        ],
-        ...tagStatements('task', task.id, task.tags),
-        ...taskLinkStatements(task.id, task.description),
-      ]);
+      const task = newTask(init, nowIso());
+      await db.batch(insertStatements(task));
       set((s) => ({ tasks: [task, ...s.tasks] }));
       return task;
     },
@@ -304,14 +356,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
       if (get().links.some((l) => l.task_id === taskId && l.target_id === targetId && l.target_type === targetType)) return;
       const db = await getDb();
       const link: TaskLink = { id: generateId(), task_id: taskId, target_id: targetId, target_type: targetType };
-      await db.batch([
-        [
-          'INSERT INTO task_links (id, task_id, target_id, target_type) VALUES ($1,$2,$3,$4)',
-          [link.id, link.task_id, link.target_id, link.target_type],
-        ],
-        // And in the link directory; it goes with the row (CASCADE).
-        manualLinkStatement(link.id),
-      ]);
+      await db.batch(linkStatements(link));
       set((s) => ({ links: [...s.links, link] }));
     },
 

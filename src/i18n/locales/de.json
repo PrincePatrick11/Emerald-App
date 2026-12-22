@@ -1712,6 +1712,9 @@
     "entryTitlePlaceholder": "Leer lassen für den üblichen Titel",
     "content": "Inhalt",
     "contentPlaceholder": "Was jeder Eintrag aus dieser Vorlage mitbringt …",
+    "tasksCount": "Aufgaben · {{total}}",
+    "renameTask": "Aufgabe umbenennen",
+    "removeTask": "Aufgabe entfernen",
     "saveAsTemplate": "Als Vorlage speichern",
     "insert": {
       "button": "Vorlage einfügen",

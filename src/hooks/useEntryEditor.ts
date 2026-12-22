@@ -5,6 +5,7 @@ import { serialKey, settled } from '../lib/serialize';
 import {
   baselineKey, baselineOf, baselines, beginDiscard, editIsDirty, endDiscard, isDiscarding, pendingEntryWrites, type BaselineFields,
 } from '../store/entryEdit';
+import { withdrawTemplateTasks } from '../store/templateTasks';
 import { withEditLock } from '../store/uiStore';
 import { endEditInTab, getAreaActiveTabId, getAreaView } from '../store/tabStore';
 import { useAreaId } from '../components/layout/areas/AreaContext';
@@ -191,9 +192,12 @@ export function useEntryEditor<TPatch extends BaselineFields, TRestore extends B
     const tabId = getAreaActiveTabId(area);
     beginDiscard(id);
     const restored = await withEditLock(async (): Promise<TRestore | null> => {
-      // An icon still being shrunk drops itself now that discarding has begun;
-      // inside the lock, so the page stays locked from the click on.
+      // An icon still being shrunk drops itself now that discarding has begun,
+      // a template being inserted finishes first; inside the lock, so the
+      // page stays locked from the click on.
       await pendingEntryWrites(id);
+      // The tasks a template brought in this edit go with it.
+      await withdrawTemplateTasks(id);
       // A category change from the panel that is still writing belongs to the editing session.
       await settled(serialKey('entry', id));
       const baseline = baselineOf(id);

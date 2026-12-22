@@ -90,6 +90,11 @@ export interface ManifestEntry {
   blocks: ManifestBlock[];
 }
 
+/** A task a template brings; an object, so that it can carry more than its title one day. */
+export interface ManifestTemplateTask {
+  title: string;
+}
+
 export interface ManifestTemplate {
   kind: 'template';
   id: string;
@@ -100,6 +105,8 @@ export interface ManifestTemplate {
   updatedAt: string;
   icon: string;
   tags: string[];
+  /** In their order; a file from before templates had tasks reads as none. */
+  tasks: ManifestTemplateTask[];
   blocks: ManifestBlock[];
 }
 
@@ -258,7 +265,7 @@ export function manifestBlockTags(contents: readonly string[], nameOf: (id: stri
 export type ManifestProblem = 'oldVersion' | 'newVersion' | 'unsupported' | 'tooLarge';
 
 /**
- * How many items, blocks and links a file may bring. Rust bounds the bytes
+ * How many items, blocks, links and tasks of templates a file may bring. Rust bounds the bytes
  * (and checks the item count before it stores any picture); these bound what
  * the bytes turn into — every item is a write of its own, so a crafted
  * manifest of tiny items could otherwise keep the app busy for hours.
@@ -266,7 +273,7 @@ export type ManifestProblem = 'oldVersion' | 'newVersion' | 'unsupported' | 'too
 // `images`, `imageTags`, `imageTagName`: a picture's details — how many, how
 // many tags each, how long a tag name (as the backup's `TAG_NAME_MAX`, but a
 // longer one is dropped, not cut). `items` is mirrored in Rust (`check:schema`).
-export const MANIFEST_LIMITS = { items: 1000, blocks: 50_000, links: 50_000, images: 50_000, imageTags: 100, imageTagName: 100, blockTags: 1000, blockCategories: 1000 } as const;
+export const MANIFEST_LIMITS = { items: 1000, blocks: 50_000, links: 50_000, images: 50_000, imageTags: 100, imageTagName: 100, blockTags: 1000, blockCategories: 1000, templateTasks: 10_000 } as const;
 
 /**
  * An entry's ID in a file must be a UUID, perhaps with the prefix an older
@@ -323,7 +330,9 @@ function readItem(raw: unknown): ManifestItem | null {
     blocks: readBlocks(raw.blocks),
   };
   if (raw.kind === 'template') {
-    return { kind: 'template', ...common, name: text(raw.name), title: text(raw.title) };
+    const tasks = (Array.isArray(raw.tasks) ? raw.tasks : []).filter(isRecord)
+      .map((task) => ({ title: text(task.title).trim() })).filter((task) => task.title);
+    return { kind: 'template', ...common, name: text(raw.name), title: text(raw.title), tasks };
   }
   if (raw.kind !== 'entry' || !isEntryId(raw.id)) return null;
   const category = readCategory(raw.category);
@@ -386,7 +395,8 @@ export function parseManifest(json: string): EmeraldManifest | ManifestProblem {
   const items = (Array.isArray(raw.items) ? raw.items.map(readItem) : [])
     .filter((i): i is ManifestItem => i !== null && !seen.has(i.id) && Boolean(seen.add(i.id)));
   if (items.length === 0) return 'unsupported';
-  if (items.reduce((n, item) => n + item.blocks.length, 0) > MANIFEST_LIMITS.blocks) return 'tooLarge';
+  if (items.reduce((n, item) => n + item.blocks.length, 0) > MANIFEST_LIMITS.blocks
+    || items.reduce((n, item) => n + (item.kind === 'template' ? item.tasks.length : 0), 0) > MANIFEST_LIMITS.templateTasks) return 'tooLarge';
   const links = Array.isArray(raw.links)
     ? raw.links.flatMap((l): ManifestLink[] => (isRecord(l) && typeof l.id === 'string' && l.id
       ? [{ id: l.id, kind: l.kind === 'task' ? 'task' : 'entry', title: text(l.title) }]
