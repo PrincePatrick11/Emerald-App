@@ -1,4 +1,4 @@
-import { Image } from 'lucide-react';
+import { Image } from '../../emeraldIconSet';
 import { escapeHtml } from '../../internalLinkHtml';
 import { storedImageName } from '../../schema';
 import { imageFromSlot } from '../toolkit';

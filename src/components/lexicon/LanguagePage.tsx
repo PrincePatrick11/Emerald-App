@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookA, CaseSensitive, SlidersHorizontal, Smile } from 'lucide-react';
+import { BookA, CaseSensitive, SlidersHorizontal, Smile } from '../../lib/emeraldIconSet';
 import { useLexiconStore } from '../../store/lexiconStore';
 import { useLanguageDraftStore } from '../../store/draftStore';
 import { useDraftPage } from '../../hooks/useDraftPage';

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileUp, Loader2, Upload } from 'lucide-react';
+import { FileUp, Loader2, Upload } from '../../../lib/emeraldIconSet';
 import { message } from '@tauri-apps/plugin-dialog';
 import Modal from '../../ui/Modal';
 import Button from '../../ui/Button';

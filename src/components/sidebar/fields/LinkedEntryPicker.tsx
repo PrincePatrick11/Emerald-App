@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { X } from '../../../lib/emeraldIconSet';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { keepRowInView, stepRow } from '../../../lib/menuKeys';
 import { anchoredStyle, UNPLACED_MENU_STYLE, useMenuPosition } from '../../../lib/menuPlacement';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check, ChevronRight } from '../../../lib/emeraldIconSet';
 import { moveMenuFocus } from '../../../lib/menuKeys';
 
 export type MenuNode =

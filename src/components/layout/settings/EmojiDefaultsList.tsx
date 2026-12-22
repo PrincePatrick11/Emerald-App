@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import { DEFAULT_EMOJI_PICKER_EMOJIS, searchEmojis } from '../../../lib/emojiSearch';
 import { useEmojiSearchData } from '../../../hooks/useEmojiSearchData';

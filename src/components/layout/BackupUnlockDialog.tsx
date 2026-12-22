@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { KeyRound, Loader2 } from '../../lib/emeraldIconSet';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { KeyField, onEnter } from './vaultKeyParts';

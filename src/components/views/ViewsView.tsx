@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Reorder, useDragControls } from 'framer-motion';
 import {
   AlignLeft, CalendarPlus, Clock, Eye, Files, GripVertical, Home, MoreHorizontal, PanelLeft, Palette, Plus, SlidersHorizontal, Smile, Trash2, X,
-} from 'lucide-react';
+} from '../../lib/emeraldIconSet';
 import { useViewStore, viewById } from '../../store/viewStore';
 import { createViewAndOpen, holdViewEdit } from '../../store/viewActions';
 import { useCategoryStore } from '../../store/categoryStore';

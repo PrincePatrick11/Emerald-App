@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from '../../lib/emeraldIconSet';
 import RailButton from '../ui/RailButton';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import ViewGlyph from '../ui/ViewGlyph';

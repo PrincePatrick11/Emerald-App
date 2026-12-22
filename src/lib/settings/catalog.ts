@@ -3,7 +3,7 @@ import {
   Image, Keyboard, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
   Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
   Weight, WholeWord, Wind, Paintbrush,
-} from 'lucide-react';
+} from '../emeraldIconSet';
 import { LANGUAGE_OPTIONS, type AppLanguage } from '../../i18n';
 import {
   DEFAULT_EDITOR_FONT_ID, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_LIGHT_THEME_ID, DEFAULT_THEME_ID, DEFAULT_UI_FONT_ID,

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, Download, GitBranch, Menu, Search, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, GitBranch, Menu, Search, Upload } from '../../../lib/emeraldIconSet';
 import { useUIStore } from '../../../store/uiStore';
 import { useTranslation } from 'react-i18next';
 import { navigateBack, navigateForward, selectActivePage, useTabStore } from '../../../store/tabStore';

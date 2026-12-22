@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Hash, Palette, PanelTopOpen, type LucideIcon } from 'lucide-react';
+import { Hash, Palette, PanelTopOpen, type LucideIcon } from '../../lib/emeraldIconSet';
 import { useTagMap } from '../../store/tagStore';
 import { useTaskStore } from '../../store/taskStore';
 import { useImageStore } from '../../store/imageStore';

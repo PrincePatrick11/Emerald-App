@@ -1,4 +1,4 @@
-import { AlignCenter, AlignLeft, AlignRight } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight } from '../emeraldIconSet';
 import {
   DISPLAY_KEY_PREFIX,
   type BlockAlign, type BlockDisplayCaps, type BlockSettingDef, type BlockSettingOption, type BlockSize, type BlockTypeDef,

@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownToLine, Copy, ImageIcon, Plus, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, Copy, ImageIcon, Plus, Trash2 } from '../../../../lib/emeraldIconSet';
 import { MAX_LAYERS, PAINT_HEIGHT, PAINT_WIDTH, type PaintLayer } from '../../../../lib/paint/document';
 import { DRAG_THRESHOLD_PX, trackPointerDrag } from '../../../../lib/pointerDrag';
 import { ToolbarBtn } from '../../shared/toolbarParts';

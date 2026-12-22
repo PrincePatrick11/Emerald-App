@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Info } from 'lucide-react';
+import { AlertTriangle, Info } from '../../../lib/emeraldIconSet';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import BlockCheckbox from '../../blocks/BlockCheckbox';
 import { VaultLocationRow } from '../PickerRows';

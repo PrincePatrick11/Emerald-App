@@ -1,8 +1,8 @@
 /**
  * Data types of the functional blocks.
  *
- * Import rule for everything under `lib/blocks/`: only types, `lucide-react`
- * and other pure `lib` modules — no React components, no stores, no
+ * Import rule for everything under `lib/blocks/`: only types, the icon set
+ * (`lib/emeraldIconSet.ts`) and other pure `lib` modules — no React components, no stores, no
  * TipTap. Migrations, export and `scripts/check-blocks.mjs` use these
  * files, and those run without a browser.
  */

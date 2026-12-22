@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Plus, RotateCcw, SearchX, type LucideIcon } from 'lucide-react';
+import { Plus, RotateCcw, SearchX, type LucideIcon } from '../../lib/emeraldIconSet';
 import Button from './Button';
 
 export interface EmptyStateProps {

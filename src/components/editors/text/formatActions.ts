@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/react';
 import {
   AlignCenter, AlignLeft, AlignRight, Bold, Code, Highlighter, Italic, Strikethrough, type LucideIcon,
-} from 'lucide-react';
+} from '../../../lib/emeraldIconSet';
 import { editorHas } from './hostContext';
 import type { Alignment } from './ResizableImageExtension';
 

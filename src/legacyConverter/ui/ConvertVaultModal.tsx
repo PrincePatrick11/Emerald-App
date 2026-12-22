@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, History } from 'lucide-react';
+import { Loader2, History } from '../../lib/emeraldIconSet';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';

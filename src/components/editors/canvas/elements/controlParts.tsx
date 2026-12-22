@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban } from 'lucide-react';
+import { Ban } from '../../../../lib/emeraldIconSet';
 
 /** Colours for shapes and text: metals, parchment, and a few deep colours. */
 export const CANVAS_SWATCHES = [

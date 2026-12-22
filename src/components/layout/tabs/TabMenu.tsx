@@ -1,4 +1,4 @@
-import { ArrowRightToLine, Copy, ListX, PanelBottom, PanelRight, Pin, PinOff, X } from 'lucide-react';
+import { ArrowRightToLine, Copy, ListX, PanelBottom, PanelRight, Pin, PinOff, X } from '../../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import ContextMenu, { type ContextMenuEntry } from '../../ui/ContextMenu';
 import ColorSwatches from '../../ui/ColorSwatches';

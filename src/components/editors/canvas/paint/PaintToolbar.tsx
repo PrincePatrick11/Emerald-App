@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Circle, Eraser, FlipHorizontal2, Grid3x3, Hexagon, Lasso, Layers, Minus, Move, MousePointer2, PaintBucket, PenTool, Pipette,
   Square, SquareDashed, Star, Trash2, type LucideIcon,
-} from 'lucide-react';
+} from '../../../../lib/emeraldIconSet';
 import {
   isBoxShape, MAX_RAYS, MAX_SIDES, MIN_RAYS, MIN_SIDES, PAINT_SIZE_MAX, PAINT_SIZE_MIN, type Symmetry,
 } from '../../../../lib/paint/document';

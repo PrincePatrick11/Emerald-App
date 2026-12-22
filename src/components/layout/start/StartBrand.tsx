@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe } from 'lucide-react';
+import { Globe } from '../../../lib/emeraldIconSet';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import EmeraldMark from '../../ui/EmeraldMark';
 import { LANGUAGE_OPTIONS } from '../../../i18n';

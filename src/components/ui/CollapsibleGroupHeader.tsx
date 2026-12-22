@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus } from '../../lib/emeraldIconSet';
 import Button from './Button';
 import CollapseChevron from './CollapseChevron';
 

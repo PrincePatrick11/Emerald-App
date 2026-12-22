@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { X } from '../../lib/emeraldIconSet';
 import { useUndoStore } from '../../store/undoStore';
 import Button from './Button';
 

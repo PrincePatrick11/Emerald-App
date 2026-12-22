@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import ProgressBar from '../../ui/ProgressBar';
 import { formatBytes } from '../../../lib/helpers';

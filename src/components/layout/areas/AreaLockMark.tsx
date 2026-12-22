@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Lock } from 'lucide-react';
+import { Lock } from '../../../lib/emeraldIconSet';
 import { useAreaLocked } from '../../../store/layoutStore';
 
 /** A lock in an area's head while it takes no new tabs. Nothing for an area that does. */

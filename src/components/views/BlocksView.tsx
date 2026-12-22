@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '../../lib/emeraldIconSet';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';
 import { useBlockDraftStore } from '../../store/draftStore';

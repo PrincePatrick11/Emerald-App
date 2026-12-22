@@ -14,7 +14,7 @@ import { TextColorMark } from './TextColorExtension';
 import { SearchExtension } from './SearchExtension';
 import { createHeadingFold } from './HeadingFoldExtension';
 import { useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { ExternalLink, Pencil, Unlink } from 'lucide-react';
+import { ExternalLink, Pencil, Unlink } from '../../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 
 import { TEXT_ALIGN_TYPES } from './formatActions';

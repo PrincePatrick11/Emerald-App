@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, X } from 'lucide-react';
+import { Check, X } from '../../lib/emeraldIconSet';
 import Button from './Button';
 
 interface InlineNameEditorProps {

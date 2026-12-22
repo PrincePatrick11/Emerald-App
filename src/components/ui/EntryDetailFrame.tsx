@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from '../../lib/emeraldIconSet';
 import { useShowHere } from '../layout/areas/AreaContext';
 import { useSettingsStore } from '../../store/settingsStore';
 import { viewLabel } from '../../lib/views';

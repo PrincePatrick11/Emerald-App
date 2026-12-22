@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImagePlus, Minus, Plus, Trash2, Wallpaper } from 'lucide-react';
+import { ImagePlus, Minus, Plus, Trash2, Wallpaper } from '../../../lib/emeraldIconSet';
 import PopoverButton from '../shared/PopoverButton';
 import Button from '../../ui/Button';
 import SegmentedControl, { type SegmentOption } from '../../ui/SegmentedControl';

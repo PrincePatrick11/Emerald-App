@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import type { TFunction } from 'i18next';
-import { Copy, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Eye, Pencil, Trash2 } from '../../lib/emeraldIconSet';
 import type { ContextMenuAction } from '../ui/ContextMenu';
 import { deleteViewWithUndo, duplicateViewAndOpen } from '../../store/viewActions';
 import { setActiveView } from '../../store/tabStore';

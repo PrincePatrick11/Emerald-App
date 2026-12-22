@@ -1,6 +1,6 @@
 import { Fragment, memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from '../../../lib/emeraldIconSet';
 import type { AreaNode, AreaSplit } from '../../../lib/areaLayout';
 import { sizesOf } from '../../../lib/areaTree';
 import { setSplitSizes } from '../../../store/layoutStore';

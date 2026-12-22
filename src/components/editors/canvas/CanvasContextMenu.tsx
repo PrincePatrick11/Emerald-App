@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import {
   BringToFront, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, Group, Lock, LockOpen, Maximize, MousePointerSquareDashed,
   Ruler, Scissors, SendToBack, Trash2, Ungroup,
-} from 'lucide-react';
+} from '../../../lib/emeraldIconSet';
 import type { ContextMenuAction } from '../../ui/ContextMenu';
 import type { ArrangeMove } from './canvasActions';
 import type { CanvasFeatures } from './features';

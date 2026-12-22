@@ -1,4 +1,4 @@
-import { Moon } from 'lucide-react';
+import { Moon } from '../../emeraldIconSet';
 import { MOON_PHASE_SYMBOLS, PHASE_ORDER } from '../../moonPhase';
 import type { BlockTypeDef, BlockValueOffer } from '../blockType';
 import { createMoonBlock, MOON_BLOCK_TYPE, MOON_DISPLAY, MOON_SETTINGS, moonBlockLabelKey, moonPhaseIn, moonPhaseKey, moonPhaseValue } from '../moon';

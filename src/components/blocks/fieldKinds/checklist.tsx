@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Check, CheckSquare, Plus, Square, X } from 'lucide-react';
+import { Check, CheckSquare, Plus, Square, X } from '../../../lib/emeraldIconSet';
 import type { ChecklistItem } from '../../../lib/blocks/fieldKinds/checklist';
 import { generateId } from '../../../lib/helpers';
 import type { FieldKindView } from './fieldKindView';

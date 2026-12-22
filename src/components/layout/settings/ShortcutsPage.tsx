@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, RotateCcw, X } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import {
   RAIL_VIEW_COUNT, SHORTCUT_COMMANDS, SHORTCUT_GROUPS, chordOfEvent, chordProblem, conflictOf, defaultShortcut,

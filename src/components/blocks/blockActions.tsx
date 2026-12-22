@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Copy, Trash2 } from 'lucide-react';
+import { Copy, Trash2 } from '../../lib/emeraldIconSet';
 import type { ContextMenuAction } from '../ui/ContextMenu';
 import { blockActionsOf, isOutOfText, type BlockTypeDef } from '../../lib/blocks/blockTypes';
 import { isBlockHidden } from '../../lib/blocks/blockAttrs';

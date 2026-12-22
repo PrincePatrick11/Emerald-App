@@ -7,7 +7,7 @@ import {
   AlignHorizontalJustifyStart, AlignVerticalDistributeCenter, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart, ArrowDown, ArrowUp, BringToFront, Copy, Group, ImagePlus, Layers, Layers2, Lock, LockOpen, MousePointer2, Ruler, SendToBack, Trash2,
   Ungroup, ZoomIn, ZoomOut,
-} from 'lucide-react';
+} from '../../../lib/emeraldIconSet';
 import { ToolbarBtn, ToolbarDivider, ToolbarGroup, ToolRail, ToolRailGroup, UndoRedoGroup } from '../shared/toolbarParts';
 import PopoverButton from '../shared/PopoverButton';
 import type { CanvasController } from './CanvasEditor';

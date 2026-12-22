@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Copy, FileDown, Trash2 } from 'lucide-react';
+import { Copy, FileDown, Trash2 } from '../../lib/emeraldIconSet';
 import { useTemplateStore } from '../../store/templateStore';
 import { useTemplateDraftStore } from '../../store/draftStore';
 import { useOwnView, useShowHere } from '../layout/areas/AreaContext';

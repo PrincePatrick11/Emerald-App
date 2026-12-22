@@ -1,7 +1,7 @@
 /**
  * Emerald's own symbols as components, one per lucide export the app uses and
- * under the same name: switching a file over is changing its import from
- * `lucide-react` to this module.
+ * under the same name. The interface imports its icons from here, not from
+ * `lucide-react`; a symbol the set lacks is drawn in `emeraldIcons.ts` first.
  *
  * Each is a lucide icon in every respect but the drawing (`size`, `className`,
  * colour from the text) and keeps the class its lucide glyph had

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from '../../lib/emeraldIconSet';
 import Button from '../ui/Button';
 import Dropdown from '../ui/Dropdown';
 import InlineConfirm from '../ui/InlineConfirm';

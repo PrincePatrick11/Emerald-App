@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Trash2, RotateCcw, CheckSquare, Square, X } from 'lucide-react';
+import { Trash2, RotateCcw, CheckSquare, Square, X } from '../../lib/emeraldIconSet';
 import { AUX_VIEWS, TRASH_KIND_ICONS } from '../../lib/modules';
 import { useTrashStore } from '../../store/trashStore';
 import { useUIStore, type ViewMode } from '../../store/uiStore';

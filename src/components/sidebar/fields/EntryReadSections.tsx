@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Folder } from 'lucide-react';
+import { Folder } from '../../../lib/emeraldIconSet';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
 import { SECTION_BODY_CLASS, SidebarPropertyRow, StripSectionTitle } from './SidebarSection';

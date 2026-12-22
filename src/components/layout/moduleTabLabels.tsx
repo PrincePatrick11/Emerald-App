@@ -11,7 +11,7 @@
  * A tab mounts the hook keyed by its view's type (`TabTitle` in `tabs/TabItem.tsx`), so a tab whose
  * page changes kind swaps hooks cleanly.
  */
-import { MoreHorizontal, type LucideIcon } from 'lucide-react';
+import { MoreHorizontal, type LucideIcon } from '../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';

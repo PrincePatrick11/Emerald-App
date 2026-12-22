@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Flag, Link2, Plus } from 'lucide-react';
+import { Flag, Link2, Plus } from '../../lib/emeraldIconSet';
 import { useTaskStore, useOpenTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, visibleTags } from '../../store/tagStore';

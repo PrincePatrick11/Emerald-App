@@ -1,4 +1,4 @@
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle } from '../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import Button from './Button';
 import Modal from './Modal';

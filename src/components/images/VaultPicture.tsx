@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useState, type HTMLAttributes, type ImgHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImageOff } from 'lucide-react';
+import { ImageOff } from '../../lib/emeraldIconSet';
 import { imageSrc, storedImageName } from '../../lib/images';
 import { useImageStore } from '../../store/imageStore';
 

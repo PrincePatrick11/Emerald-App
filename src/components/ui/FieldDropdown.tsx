@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown } from '../../lib/emeraldIconSet';
 import Dropdown, { type DropdownOption } from './Dropdown';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 

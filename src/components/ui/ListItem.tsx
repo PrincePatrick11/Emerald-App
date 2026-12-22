@@ -1,5 +1,5 @@
 import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Square } from '../../lib/emeraldIconSet';
 import { openInNewTab, showInArea } from '../../store/tabStore';
 import { useAreaId } from '../layout/areas/AreaContext';
 import { isImageIcon } from '../../lib/helpers';

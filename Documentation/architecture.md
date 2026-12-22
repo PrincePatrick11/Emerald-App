@@ -31,7 +31,7 @@ This file is the overview: tech stack, module map, data flow and the IPC surface
 | Database | SQLite encrypted with SQLCipher, through an own SQL layer (`db.rs`, sqlx) |
 | Encryption | XChaCha20-Poly1305, Argon2id, OS keychain (`keyring`) |
 | Internationalisation | react-i18next |
-| Icons | lucide-react; the rail, the views and the symbols a view can pick are drawn from Emerald's own set (`lib/emeraldIconSet.ts`) |
+| Icons | Emerald's own set (`lib/emeraldIconSet.ts`), rendered through lucide-react's icon component |
 | UI motion / drag reordering | framer-motion |
 | Date formatting | date-fns |
 | Markdown parsing | marked |

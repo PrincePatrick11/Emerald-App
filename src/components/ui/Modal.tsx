@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { X } from '../../lib/emeraldIconSet';
 import Button from './Button';
 import { usesCustomWindowControls } from '../../lib/platform';
 import { isHistoryButton } from '../../lib/mouseButtons';

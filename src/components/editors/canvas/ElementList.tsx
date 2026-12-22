@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keys } from './shortcuts';
-import { Copy, Group, Trash2, Ungroup } from 'lucide-react';
+import { Copy, Group, Trash2, Ungroup } from '../../../lib/emeraldIconSet';
 import { DRAG_THRESHOLD_PX, trackPointerDrag } from '../../../lib/pointerDrag';
 import { ToolbarBtn } from '../shared/toolbarParts';
 import { drawElement } from './draw';

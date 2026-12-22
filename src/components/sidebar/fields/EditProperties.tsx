@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ImagePlus, PenTool, Plus, Smile, X } from 'lucide-react';
+import { ChevronDown, ImagePlus, PenTool, Plus, Smile, X } from '../../../lib/emeraldIconSet';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import ContextMenu, { type ContextMenuAction } from '../../ui/ContextMenu';
 import EmojiPicker from '../../ui/EmojiPicker';

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Pencil, Trash2, X } from 'lucide-react';
+import { Check, Pencil, Trash2, X } from '../../lib/emeraldIconSet';
 import { entryBlockSummary } from '../../lib/blocks/entrySummary';
 import { useUIStore } from '../../store/uiStore';
 import { editInArea, useAreaView } from '../../store/tabStore';

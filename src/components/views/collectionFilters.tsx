@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarCheck, CalendarClock, CalendarOff, CalendarRange, CalendarX, CheckSquare, Flag, type LucideIcon,
-} from 'lucide-react';
+} from '../../lib/emeraldIconSet';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, useTagStore, visibleTags } from '../../store/tagStore';
 import { useTemplateStore } from '../../store/templateStore';

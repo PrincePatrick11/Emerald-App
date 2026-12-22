@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Search, X } from 'lucide-react';
+import { Plus, Search, X } from '../../lib/emeraldIconSet';
 import { generateId } from '../../lib/helpers';
 import { WORD_FIELDS, type WordDraft } from '../../lib/lexicon';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import {
   BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Globe, Grid2x2X,
   PanelTop, TableColumnsSplit, TableRowsSplit, Trash2, Unlink, X,
-} from 'lucide-react';
+} from '../../../lib/emeraldIconSet';
 import { ToolbarBtn, ToolbarDivider, ToolbarGroup } from '../shared/toolbarParts';
 import { editorHas } from './hostContext';
 import { ALIGN_ACTIONS, applyAlign, markActionsOf } from './formatActions';

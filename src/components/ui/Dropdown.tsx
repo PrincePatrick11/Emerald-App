@@ -1,7 +1,7 @@
 import { Fragment, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '../../lib/emeraldIconSet';
 import SearchField from './SearchField';
 import { highlightMatch } from './highlightMatch';
 import { useOutsideClick } from '../../hooks/useOutsideClick';

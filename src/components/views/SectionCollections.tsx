@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Filter } from 'lucide-react';
+import { Filter } from '../../lib/emeraldIconSet';
 import { useTaskStore } from '../../store/taskStore';
 import { useTagStore } from '../../store/tagStore';
 import { useUIStore } from '../../store/uiStore';

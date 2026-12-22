@@ -1,4 +1,4 @@
-import { Crown, Eye, EyeOff, Lock, LockOpen, PanelBottom, PanelRight, X } from 'lucide-react';
+import { Crown, Eye, EyeOff, Lock, LockOpen, PanelBottom, PanelRight, X } from '../../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import ContextMenu, { type ContextMenuEntry } from '../../ui/ContextMenu';
 import { findArea } from '../../../lib/areaLayout';

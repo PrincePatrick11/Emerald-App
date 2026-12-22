@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CopyPlus } from 'lucide-react';
+import { CopyPlus } from '../lib/emeraldIconSet';
 import { getFocusedArea, setAreaView } from '../store/tabStore';
 import { saveEntryAsTemplate } from '../store/templateApply';
 import type { ContextMenuAction } from '../components/ui/ContextMenu';

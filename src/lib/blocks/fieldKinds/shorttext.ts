@@ -1,4 +1,4 @@
-import { TextCursorInput } from 'lucide-react';
+import { TextCursorInput } from '../../emeraldIconSet';
 import { escapeHtml } from '../../internalLinkHtml';
 import { storedString, type FieldKindDef } from './fieldKind';
 import { plainPrefill } from './prefill';

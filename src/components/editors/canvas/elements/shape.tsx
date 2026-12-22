@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Circle, Hexagon, PaintBucket, Square, SquareDashed, Star } from 'lucide-react';
+import { Circle, Hexagon, PaintBucket, Square, SquareDashed, Star } from '../../../../lib/emeraldIconSet';
 import PopoverButton from '../../shared/PopoverButton';
 import { ToolbarGroup, ToolbarStepper } from '../../shared/toolbarParts';
 import { MAX_SIDES, MIN_SIDES } from '../../../../lib/paint/document';

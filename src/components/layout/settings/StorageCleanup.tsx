@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image } from 'lucide-react';
+import { Image } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import { deleteImageFiles, findUnusedImages } from '../../../lib/images';
 import { deleteIconFiles, findUnusedIcons } from '../../../lib/icons';

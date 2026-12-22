@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Asterisk } from 'lucide-react';
+import { Asterisk } from '../../lib/emeraldIconSet';
 import { SidebarGroup } from './SidebarColumn';
 
 export interface FilterChip {

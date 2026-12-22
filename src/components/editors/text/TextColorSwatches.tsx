@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Palette } from 'lucide-react';
+import { Palette } from '../../../lib/emeraldIconSet';
 import ColorSwatches from '../../ui/ColorSwatches';
 import { TEXT_COLORS, type TextColor } from '../../../lib/textColors';
 

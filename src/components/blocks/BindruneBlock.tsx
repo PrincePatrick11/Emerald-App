@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from '../../lib/emeraldIconSet';
 import {
   hasBackground, layerImageRefs, loadLayerImages, renderPaintPng, sigilDrawingProfile,
 } from '../editors/canvas';

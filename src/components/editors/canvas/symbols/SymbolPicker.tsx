@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '../../../../lib/emeraldIconSet';
 import SearchField from '../../../ui/SearchField';
 import { SYMBOL_PACKS, type SymbolDef } from './packs';
 import { OWN_PACK, useSymbolLibrary } from './library';

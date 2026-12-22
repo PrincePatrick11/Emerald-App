@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useAreaId, useShowHere } from '../../layout/areas/AreaContext';
-import { Search } from 'lucide-react';
+import { Search } from '../../../lib/emeraldIconSet';
 import SidebarSection, { SidebarEmpty, SidebarItemRow, SidebarRowRemove } from './SidebarSection';
 import { useLinkItems } from '../../../hooks/useLinkItems';
 import LinkedEntryPicker, { LinkItemIcon } from './LinkedEntryPicker';

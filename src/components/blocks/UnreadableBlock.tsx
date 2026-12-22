@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert } from '../../lib/emeraldIconSet';
 import { UNREADABLE_NOTICE } from '../../lib/blocks/blockTypes';
 
 /**

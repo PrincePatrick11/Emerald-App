@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Link, SlidersHorizontal, Smile, SquareCheckBig, Tag } from 'lucide-react';
+import { Box, Link, SlidersHorizontal, Smile, SquareCheckBig, Tag } from '../../../lib/emeraldIconSet';
 import { useOwnView } from '../../layout/areas/AreaContext';
 import { findEntry, useEntryStore } from '../../../store/entryStore';
 import { TagsSection } from '../fields/TagsField';

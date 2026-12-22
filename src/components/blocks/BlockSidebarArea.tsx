@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EyeOff, Puzzle } from 'lucide-react';
+import { EyeOff, Puzzle } from '../../lib/emeraldIconSet';
 import { fromBlockTitle } from '../ui/FromBlockMark';
 import SidebarSection, { RowIcon, SidebarItemRow } from '../sidebar/fields/SidebarSection';
 import { useAreaId, useOwnView } from '../layout/areas/AreaContext';

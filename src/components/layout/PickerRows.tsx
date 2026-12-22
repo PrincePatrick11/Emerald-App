@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle, ArchiveRestore, Check, FolderOpen, ListX, Loader2, Lock, Pencil, Plus, RotateCcw, X,
-} from 'lucide-react';
+} from '../../lib/emeraldIconSet';
 import Button from '../ui/Button';
 import VaultLookField from '../ui/VaultLookField';
 import { VaultBadge, VaultBanner, useVaultColorStyle } from '../ui/VaultSign';

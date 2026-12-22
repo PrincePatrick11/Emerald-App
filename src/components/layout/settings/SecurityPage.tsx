@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Loader2, Lock, ShieldCheck, Smartphone } from 'lucide-react';
+import { KeyRound, Loader2, Lock, ShieldCheck, Smartphone } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import RecoveryKeyBox from '../RecoveryKeyBox';

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleHelp } from 'lucide-react';
+import { CircleHelp } from '../../../lib/emeraldIconSet';
 import AnchoredPopover from '../../ui/AnchoredPopover';
 
 /**

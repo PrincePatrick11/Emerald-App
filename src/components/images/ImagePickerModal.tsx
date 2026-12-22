@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HardDrive } from 'lucide-react';
+import { HardDrive } from '../../lib/emeraldIconSet';
 import { useImageStore } from '../../store/imageStore';
 import { reportImageError } from '../../store/imageNoticeStore';
 import { settlePick, useImagePickerStore } from '../../store/imagePickerStore';

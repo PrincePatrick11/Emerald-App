@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Flag } from 'lucide-react';
+import { Flag } from '../../../lib/emeraldIconSet';
 import { useTaskStore } from '../../../store/taskStore';
 import { displayTitle } from '../../../lib/entryTitle';
 import {

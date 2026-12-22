@@ -7,7 +7,7 @@ import { viewDateField, viewSort, entryDateOf, sortModeOf, viewLabel, mainSectio
 import { sortItems } from '../../lib/sortItems';
 import { displayTitle } from '../../lib/entryTitle';
 import { createEntryIn, createItem } from '../../lib/createItem';
-import { CheckSquare, Square, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CheckSquare, Square, Pencil, Plus, Trash2 } from '../../lib/emeraldIconSet';
 import { openInMain, openInMainNewTab, useActiveView } from '../../store/tabStore';
 import { setSideView, useSideView } from '../../store/layoutStore';
 import { useSettingsStore } from '../../store/settingsStore';

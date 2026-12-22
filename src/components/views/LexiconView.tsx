@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Trash2 } from 'lucide-react';
+import { Copy, Trash2 } from '../../lib/emeraldIconSet';
 import { useLexiconStore } from '../../store/lexiconStore';
 import { editInArea } from '../../store/tabStore';
 import { useAreaId, useOwnView, useShowHere } from '../layout/areas/AreaContext';

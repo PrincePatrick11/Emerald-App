@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   CheckSquare, ChevronsDownUp, Globe, Heading1, Heading2, Heading3, ImagePlus, Link, List, ListOrdered, Minus, Quote,
   Search, Table, Unlink,
-} from 'lucide-react';
+} from '../../../lib/emeraldIconSet';
 import { editorHas } from './hostContext';
 import { ALIGN_ACTIONS, applyAlign, canAlign, isAlignActive, markActionsOf } from './formatActions';
 import {

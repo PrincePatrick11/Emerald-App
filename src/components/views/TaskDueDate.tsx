@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays } from '../../lib/emeraldIconSet';
 import { formatIsoDateShort } from '../../lib/formatDate';
 import { dueGroupOf, type DueFrame } from '../../lib/tasks';
 import type { Task } from '../../types';

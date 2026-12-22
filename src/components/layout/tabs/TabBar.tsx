@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { MoreHorizontal, Plus } from 'lucide-react';
+import { MoreHorizontal, Plus } from '../../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import { useHorizontalWheel } from '../../../hooks/useHorizontalWheel';
 import { pinnedCount } from '../../../lib/tabs';

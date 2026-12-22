@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftRight, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, type LucideIcon } from '../../../lib/emeraldIconSet';
 import HelpTip from '../settings/HelpTip';
 import SearchField from '../../ui/SearchField';
 import SettingsSectionView from '../settings/SettingsSectionView';

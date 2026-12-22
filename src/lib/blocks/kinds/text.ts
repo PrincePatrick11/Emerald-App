@@ -1,4 +1,4 @@
-import { Type } from 'lucide-react';
+import { Type } from '../../emeraldIconSet';
 import type { BlockTypeDef } from '../blockType';
 import { htmlPlainText } from '../plainText';
 import { blockTypeTextKey } from '../toolkit';

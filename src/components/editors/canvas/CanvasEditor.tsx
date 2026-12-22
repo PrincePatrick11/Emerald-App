@@ -29,7 +29,7 @@ import { isSelectTool, usePaintBrush, usePaintControls } from './paint/usePaintT
 import { FULL_PAINT_FEATURES, type PaintFeatures } from './paint/features';
 import { clamp, emptyPaintDoc, type PaintDoc } from '../../../lib/paint/document';
 import { ToolbarBtn } from '../shared/toolbarParts';
-import { Check, Keyboard } from 'lucide-react';
+import { Check, Keyboard } from '../../../lib/emeraldIconSet';
 import ShortcutOverview from './ShortcutOverview';
 import ExportDialog, { type CanvasExportOptions } from './ExportDialog';
 import { EMPTY_BACKGROUND, backgroundCss, hasBackground, type CanvasBackground } from './background';

@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from '../../emeraldIconSet';
 import type {
   BlockExportPart, BlockExportValue, BlockFieldData, BlockFieldValue, BlockPreset, BlockPropertyRow, BlockTypeDef, BlockValue,
   BlockValueGroup, BlockValueKind, BlockValueOffer, BlockValueOption, ValueOfferContext,

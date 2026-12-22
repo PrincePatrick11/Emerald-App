@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Shapes, Type } from 'lucide-react';
+import { Shapes, Type } from '../../lib/emeraldIconSet';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import VaultLookField from '../ui/VaultLookField';

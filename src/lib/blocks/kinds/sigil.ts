@@ -1,4 +1,4 @@
-import { CalendarClock, Sparkles, Wallpaper } from 'lucide-react';
+import { CalendarClock, Sparkles, Wallpaper } from '../../emeraldIconSet';
 import type { BlockActionDef, BlockExportPart, BlockFieldValue, BlockTypeDef, BlockValueOffer, ExportContext, ReadContext } from '../blockType';
 import { figureDisplay } from '../figureDisplay';
 import type { ListInfoPart } from '../listInfo';

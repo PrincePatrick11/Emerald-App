@@ -1,4 +1,4 @@
-import { Image, LayoutList } from 'lucide-react';
+import { Image, LayoutList } from '../emeraldIconSet';
 import type { BlockAlign, BlockDisplayCaps, BlockReadView, BlockSize } from './blockType';
 
 /*

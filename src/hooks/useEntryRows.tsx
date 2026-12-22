@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Trash2 } from '../lib/emeraldIconSet';
 import { categoryLabel, lookupCategory } from '../lib/categories';
 import { entryDateOf } from '../lib/views';
 import { entryIcon } from '../lib/entryIcon';

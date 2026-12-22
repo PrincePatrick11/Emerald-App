@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Calendar, ChevronsUpDown, Hash, Link2, Plus, TextCursorInput, ToggleLeft, Trash2, type LucideIcon } from 'lucide-react';
+import { Calendar, ChevronsUpDown, Hash, Link2, Plus, TextCursorInput, ToggleLeft, Trash2, type LucideIcon } from '../../lib/emeraldIconSet';
 import { useBlockDefinitionStore } from '../../store/blockDefinitionStore';
 import { useEntryStore } from '../../store/entryStore';
 import { valueCatalogOf, type ValueCatalog } from '../../store/entryViews';

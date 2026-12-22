@@ -1,4 +1,4 @@
-import { Link2 } from 'lucide-react';
+import { Link2 } from '../../emeraldIconSet';
 import { isRecord } from '../../helpers';
 import { extractInternalLinks, internalLinkChipHtml, isValidLinkTarget, linkTargetKindOf } from '../../internalLinkHtml';
 import type { BlockFieldData } from '../blockType';

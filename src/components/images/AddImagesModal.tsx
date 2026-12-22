@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImagePlus, X } from 'lucide-react';
+import { ImagePlus, X } from '../../lib/emeraldIconSet';
 import { useImageStore } from '../../store/imageStore';
 import { reportImageError } from '../../store/imageNoticeStore';
 import { ACCEPTED_IMAGE_MIME } from '../../lib/helpers';

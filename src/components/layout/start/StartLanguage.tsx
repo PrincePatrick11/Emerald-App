@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Languages } from 'lucide-react';
+import { Languages } from '../../../lib/emeraldIconSet';
 import SettingsSection, { SettingsRow } from '../settings/SettingsSection';
 import FieldDropdown from '../../ui/FieldDropdown';
 import { LANGUAGE_OPTIONS, type AppLanguage } from '../../../i18n';

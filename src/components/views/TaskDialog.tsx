@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Flag, Search, Square } from 'lucide-react';
+import { CalendarDays, Flag, Search, Square } from '../../lib/emeraldIconSet';
 import { useTaskStore, type TaskFields } from '../../store/taskStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
 import { reportSaveError } from '../../store/saveNoticeStore';

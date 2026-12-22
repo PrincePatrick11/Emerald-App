@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, RotateCcw, X } from 'lucide-react';
+import { Plus, RotateCcw, X } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import { generateId } from '../../../lib/helpers';
 import {

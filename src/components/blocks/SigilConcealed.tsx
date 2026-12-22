@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { EyeOff } from 'lucide-react';
+import { EyeOff } from '../../lib/emeraldIconSet';
 import { formatIsoDateLong } from '../../lib/formatDate';
 import { sigilTextKey } from '../../lib/blocks/sigil';
 

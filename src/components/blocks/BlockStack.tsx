@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { CopyPlus, Pencil, Plus, Puzzle } from 'lucide-react';
+import { CopyPlus, Pencil, Plus, Puzzle } from '../../lib/emeraldIconSet';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import {
   appendEntryLink, editorHas, findEntryLinkPos, removeEntryLink, revealEntryLink, TextEditorHostContext, useTextEditorHost,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClipboardPaste, Copy, Scissors, TextSelect } from 'lucide-react';
+import { ClipboardPaste, Copy, Scissors, TextSelect } from '../../lib/emeraldIconSet';
 import ContextMenu, { type ContextMenuAction } from './ContextMenu';
 import {
   copySelection,

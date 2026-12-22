@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MonitorCog, Plus, X } from 'lucide-react';
+import { MonitorCog, Plus, X } from '../../../lib/emeraldIconSet';
 import { useDeviceStore, useShownTheme } from '../../../store/deviceStore';
 import noctisCss from '../../../themes/emerald-noctis.css?raw';
 import parchmentCss from '../../../themes/emerald-parchment.css?raw';

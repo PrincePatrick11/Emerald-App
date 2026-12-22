@@ -1,4 +1,4 @@
-import { Frame, ImageDown } from 'lucide-react';
+import { Frame, ImageDown } from '../../emeraldIconSet';
 import { AltarIcon } from '../../altarIcon';
 import { isRecord } from '../../helpers';
 import type { BlockActionDef, BlockExportPart, BlockTypeDef, ExportContext } from '../blockType';

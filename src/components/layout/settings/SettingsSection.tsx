@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle, Check, CloudOff, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Check, CloudOff, type LucideIcon } from '../../../lib/emeraldIconSet';
 import HelpTip from './HelpTip';
 
 /**

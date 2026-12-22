@@ -1,4 +1,4 @@
-import { Orbit } from 'lucide-react';
+import { Orbit } from '../../emeraldIconSet';
 import { ZODIAC_SIGNS, type CelestialBody } from '../../astro';
 import {
   ASTRO_BLOCK_TYPE, ASTRO_SETTINGS, astroBlockLabelKey, astroRows, bodyLabelKey, createAstroBlock, signLabelKey, type AstroRow,

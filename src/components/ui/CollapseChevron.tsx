@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from '../../lib/emeraldIconSet';
 
 /**
  * Expand/collapse arrow for group headers and tree rows: one look for all

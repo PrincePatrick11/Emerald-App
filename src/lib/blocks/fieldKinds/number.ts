@@ -1,4 +1,4 @@
-import { Hash } from 'lucide-react';
+import { Hash } from '../../emeraldIconSet';
 import type { FieldKindDef } from './fieldKind';
 import { plainPrefill } from './prefill';
 

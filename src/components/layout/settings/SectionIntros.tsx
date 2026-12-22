@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '../../../lib/emeraldIconSet';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { fontStack } from '../../../themes/theme';
 import SettingsSection, { SettingsCardBody } from './SettingsSection';

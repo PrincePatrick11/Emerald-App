@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { LayoutList } from 'lucide-react';
+import { LayoutList } from '../../../lib/emeraldIconSet';
 import { useLinkItems } from '../../../hooks/useLinkItems';
 import { LinkItemIcon } from '../../sidebar/fields/LinkedEntryPicker';
 import type { LinkTargetKind } from '../../../types';

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PaintBucket, PenLine, Sparkles } from 'lucide-react';
+import { PaintBucket, PenLine, Sparkles } from '../../../../lib/emeraldIconSet';
 import PopoverButton from '../../shared/PopoverButton';
 import { ToolbarGroup, ToolbarStepper } from '../../shared/toolbarParts';
 import type { CanvasAddition, CanvasElement, CanvasElementType } from '../types';

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PanelTopOpen } from 'lucide-react';
+import { PanelTopOpen } from '../lib/emeraldIconSet';
 import { openInNewTab } from '../store/tabStore';
 import type { ContextMenuAction } from '../components/ui/ContextMenu';
 import type { ActiveView } from '../types';

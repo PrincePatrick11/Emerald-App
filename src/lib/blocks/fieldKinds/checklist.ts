@@ -1,4 +1,4 @@
-import { ListChecks } from 'lucide-react';
+import { ListChecks } from '../../emeraldIconSet';
 import { generateId, isRecord } from '../../helpers';
 import { escapeHtml } from '../../internalLinkHtml';
 import type { FieldKindDef } from './fieldKind';

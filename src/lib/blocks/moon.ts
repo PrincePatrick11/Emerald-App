@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2 } from '../emeraldIconSet';
 import { generateId } from '../helpers';
 import { createTextBlock } from './blockHtml';
 import { MOON_PHASE_SYMBOLS, moonPhaseAt, moonPhaseOfDay } from '../moonPhase';

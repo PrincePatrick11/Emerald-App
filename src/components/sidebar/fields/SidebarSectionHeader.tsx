@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from '../../../lib/emeraldIconSet';
 
 interface SidebarSectionHeaderProps {
   label: string;

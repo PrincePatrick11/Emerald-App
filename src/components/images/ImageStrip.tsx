@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Images, Plus, Tag as TagIcon, X } from 'lucide-react';
+import { ChevronDown, Images, Plus, Tag as TagIcon, X } from '../../lib/emeraldIconSet';
 import { searchPictures, useVaultPictures, type PictureItem } from '../../hooks/useVaultPictures';
 import { useTagStore } from '../../store/tagStore';
 import { ListSearchField } from '../ui/ListToolbar';

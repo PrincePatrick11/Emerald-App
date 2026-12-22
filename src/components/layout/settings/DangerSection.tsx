@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ListX, Loader2, Trash2, type LucideIcon } from 'lucide-react';
+import { ListX, Loader2, Trash2, type LucideIcon } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import InlineConfirm from '../../ui/InlineConfirm';
 import { useVaultStore } from '../../../store/vaultStore';

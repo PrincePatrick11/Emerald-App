@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarClock, CalendarDays, ChevronRight, DatabaseBackup, Folder, History, Layers, MonitorOff } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronRight, DatabaseBackup, Folder, History, Layers, MonitorOff } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import SegmentedControl from '../../ui/SegmentedControl';
 import { Switch } from '../../ui/Switch';

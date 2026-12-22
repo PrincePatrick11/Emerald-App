@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Folder } from 'lucide-react';
+import { Folder } from '../../../lib/emeraldIconSet';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
 import { useShrunkIcon } from '../../../hooks/useShrunkIcon';

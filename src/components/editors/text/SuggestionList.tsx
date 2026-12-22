@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckSquare, type LucideIcon } from 'lucide-react';
+import { CheckSquare, type LucideIcon } from '../../../lib/emeraldIconSet';
 import { ENTRY_ICON } from '../../../lib/modules';
 import type { LinkTargetKind } from '../../../types';
 import type { SuggestionItem } from '../../../lib/linkItems';

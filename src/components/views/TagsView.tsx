@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from '../../lib/emeraldIconSet';
 import { TAG_COLORS, TAG_NAME_TAKEN, randomTagColor, useTagStore } from '../../store/tagStore';
 import { useEntryStore } from '../../store/entryStore';
 import { useUIStore } from '../../store/uiStore';

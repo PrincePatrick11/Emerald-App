@@ -1,4 +1,4 @@
-import { Brush } from 'lucide-react';
+import { Brush } from '../../emeraldIconSet';
 import type { BlockTypeDef } from '../blockType';
 import { isBlockDataBroken } from '../blockJson';
 import { figureDisplay } from '../figureDisplay';

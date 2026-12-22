@@ -1,4 +1,4 @@
-import { ToggleLeft } from 'lucide-react';
+import { ToggleLeft } from '../../emeraldIconSet';
 import { escapeHtml } from '../../internalLinkHtml';
 import { translatedOr } from '../toolkit';
 import type { FieldKindDef } from './fieldKind';

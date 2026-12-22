@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarClock, CheckSquare, FolderOpen, Link2, List, Pencil, Plus, Square, Trash2,
-} from 'lucide-react';
+} from '../../lib/emeraldIconSet';
 import { useTaskStore, setOpenTaskId, clearOpenTaskId } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';

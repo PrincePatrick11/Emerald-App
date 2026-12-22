@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '../../lib/emeraldIconSet';
 import Button from './Button';
 import InlineConfirm from './InlineConfirm';
 

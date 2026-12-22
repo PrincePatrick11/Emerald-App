@@ -3,7 +3,7 @@ import { isImeComposing } from '../../lib/helpers';
 import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '../../lib/emeraldIconSet';
 import SearchField from './SearchField';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { useSystemFonts } from '../../hooks/useSystemFonts';

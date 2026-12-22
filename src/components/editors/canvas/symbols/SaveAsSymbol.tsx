@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookmarkPlus } from 'lucide-react';
+import { BookmarkPlus } from '../../../../lib/emeraldIconSet';
 import PopoverButton from '../../shared/PopoverButton';
 import Button from '../../../ui/Button';
 import { ToolbarGroup } from '../../shared/toolbarParts';

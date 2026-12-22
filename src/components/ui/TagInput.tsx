@@ -1,7 +1,7 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
-import { Plus, Tag, X } from 'lucide-react';
+import { Plus, Tag, X } from '../../lib/emeraldIconSet';
 import { chipStyle } from './ChipLine';
 import FromBlockMark from './FromBlockMark';
 import { randomTagColor, useTagMap, useTagStore } from '../../store/tagStore';

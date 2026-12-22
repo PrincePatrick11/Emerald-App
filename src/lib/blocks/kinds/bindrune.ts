@@ -1,4 +1,4 @@
-import { Wallpaper } from 'lucide-react';
+import { Wallpaper } from '../../emeraldIconSet';
 import type { BlockActionDef, BlockExportPart, BlockTypeDef } from '../blockType';
 import {
   BINDRUNE_BLOCK_TYPE, bindruneDrawing, bindruneSigns, createBindruneBlock,

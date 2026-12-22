@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Redo, Undo } from 'lucide-react';
+import { Redo, Undo } from '../../../lib/emeraldIconSet';
 
 /** The buttons of the toolbar, the selection menus and the find bar. */
 export function ToolbarGroup({ children }: { children: ReactNode }) {

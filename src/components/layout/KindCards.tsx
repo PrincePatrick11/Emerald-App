@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Box, CopyPlus, Files, FolderOpen, Images, Languages, LayoutGrid, Link2, Lock, Settings, SquareCheckBig, Tag,
   type LucideIcon,
-} from 'lucide-react';
+} from '../../lib/emeraldIconSet';
 import type { KindSelection } from '../../lib/dbBackup';
 import type { Need } from '../../lib/kindNeeds';
 

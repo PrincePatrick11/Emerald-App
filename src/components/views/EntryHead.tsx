@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { Check, ChevronDown, ChevronRight, Plus, Smile } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Plus, Smile } from '../../lib/emeraldIconSet';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useEntryStore } from '../../store/entryStore';
 import { categoryLabel } from '../../lib/categories';

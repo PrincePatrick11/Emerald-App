@@ -1,5 +1,5 @@
 import type { CSSProperties, InputHTMLAttributes, Ref } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, X } from '../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 
 interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'className' | 'style'> {

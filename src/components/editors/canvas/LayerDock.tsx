@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, Lock, LockOpen, X } from 'lucide-react';
+import { Eye, EyeOff, Lock, LockOpen, X } from '../../../lib/emeraldIconSet';
 import { ToolbarBtn } from '../shared/toolbarParts';
 import { RangeField } from './elements/controlParts';
 

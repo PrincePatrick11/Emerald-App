@@ -1,7 +1,7 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Smile, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Smile, Trash2 } from '../../lib/emeraldIconSet';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
 import type { PropertiesSectionDef } from '../ui/PropertiesFrame';

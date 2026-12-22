@@ -4,7 +4,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import {
   CheckSquare, ChevronsDownUp, Heading1, Heading2, Heading3, ImagePlus, Link, List, ListOrdered, Minus, Pilcrow, Quote, Table,
   type LucideIcon,
-} from 'lucide-react';
+} from '../../../lib/emeraldIconSet';
 import { NEW_TABLE, pickImageFiles } from './editorCommands';
 import { editorHas } from './hostContext';
 import CommandList from './CommandList';

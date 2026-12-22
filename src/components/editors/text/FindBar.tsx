@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, CornerDownRight, Replace, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, CornerDownRight, Replace, Search, X } from '../../../lib/emeraldIconSet';
 import { scrollIntoViewCentered } from '../../../lib/reveal';
 import { ToolbarBtn, ToolbarDivider, ToolbarGroup } from '../shared/toolbarParts';
 import { editorHas } from './hostContext';

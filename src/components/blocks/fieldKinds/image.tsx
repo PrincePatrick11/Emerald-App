@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ImagePlus, X } from 'lucide-react';
+import { ImagePlus, X } from '../../../lib/emeraldIconSet';
 import { storedString } from '../../../lib/blocks/fieldKinds/fieldKind';
 import { imageSlotHtml } from '../../../lib/blocks/fieldKinds/image';
 import { imageFromSlot } from '../../../lib/blocks/toolkit';

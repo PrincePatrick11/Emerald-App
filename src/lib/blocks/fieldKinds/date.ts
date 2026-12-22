@@ -1,4 +1,4 @@
-import { Calendar } from 'lucide-react';
+import { Calendar } from '../../emeraldIconSet';
 import { escapeHtml } from '../../internalLinkHtml';
 import { storedString, type FieldKindDef } from './fieldKind';
 import { plainPrefill } from './prefill';

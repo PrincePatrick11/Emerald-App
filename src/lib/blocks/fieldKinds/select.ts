@@ -1,4 +1,4 @@
-import { ChevronsUpDown } from 'lucide-react';
+import { ChevronsUpDown } from '../../emeraldIconSet';
 import { isRecord } from '../../helpers';
 import { escapeHtml } from '../../internalLinkHtml';
 import { storedString, type FieldKindDef, type SelectElement, type SelectOption } from './fieldKind';

@@ -3,7 +3,7 @@ import {
   type CSSProperties, type PointerEvent, type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronUp, type LucideIcon } from '../../lib/emeraldIconSet';
 import { PANEL_MIN_HEIGHT, clampPanelHeight, clampPanelWidth } from '../../lib/areaLayout';
 import { setPropertiesPanel, usePropertiesPanel } from '../../store/layoutStore';
 import { useUIStore } from '../../store/uiStore';

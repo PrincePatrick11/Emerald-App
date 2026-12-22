@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Type } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Type } from '../../../../lib/emeraldIconSet';
 import PopoverButton from '../../shared/PopoverButton';
 import { ToolbarBtn, ToolbarGroup } from '../../shared/toolbarParts';
 import type { CanvasElement, CanvasElementType } from '../types';

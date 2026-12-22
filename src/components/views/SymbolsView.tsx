@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from '../../lib/emeraldIconSet';
 import { useSymbolStore } from '../../store/symbolStore';
 import { removeSymbolWithUndo } from '../../store/symbolActions';
 import { AUX_VIEWS } from '../../lib/modules';

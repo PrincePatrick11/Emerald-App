@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus } from '../../lib/emeraldIconSet';
 import { isImeComposing } from '../../lib/helpers';
 import { registerPendingAdd } from '../../lib/pendingAdds';
 import { ListRow, RENAME_INPUT_CLASS } from './ListItem';

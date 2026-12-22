@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, ChevronDown, Filter, PanelsTopLeft, Plus } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, Filter, PanelsTopLeft, Plus } from '../../lib/emeraldIconSet';
 import Button from './Button';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { claimMenuOpenKey, moveMenuFocus } from '../../lib/menuKeys';

@@ -4,7 +4,7 @@ import { pointPlacement } from '../../lib/menuPlacement';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { createPortal } from 'react-dom';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '../../lib/emeraldIconSet';
 
 export interface ContextMenuAction {
   label: string;

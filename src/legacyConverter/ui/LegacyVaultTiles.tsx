@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, History } from 'lucide-react';
+import { Check, History } from '../../lib/emeraldIconSet';
 import Button from '../../components/ui/Button';
 import { VaultBadge, useVaultColorStyle } from '../../components/ui/VaultSign';
 import { DEFAULT_VAULT_LOOK } from '../../lib/vaultSymbols';

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Plus, X } from 'lucide-react';
+import { Plus, X } from '../../lib/emeraldIconSet';
 import { generateId } from '../../lib/helpers';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import type { SelectOption } from '../../lib/blocks/fields';

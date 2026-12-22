@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import { Folder, Tag, type LucideIcon } from 'lucide-react';
+import { Folder, Tag, type LucideIcon } from '../../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import { type SearchHit, type SearchKind, type SearchResults } from '../../../lib/globalSearch';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../../lib/modules';

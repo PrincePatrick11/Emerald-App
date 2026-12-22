@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ToggleLeft, ToggleRight } from 'lucide-react';
+import { ToggleLeft, ToggleRight } from '../../../lib/emeraldIconSet';
 import type { FieldKindView } from './fieldKindView';
 
 /** A yes/no field's switch — content, not a setting (see `Switch` in `components/ui`). */

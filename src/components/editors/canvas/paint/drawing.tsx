@@ -1,4 +1,4 @@
-import { PenTool } from 'lucide-react';
+import { PenTool } from '../../../../lib/emeraldIconSet';
 import SaveAsSymbol from '../symbols/SaveAsSymbol';
 import {
   emptyPaintDoc, PAINT_HEIGHT, PAINT_WIDTH, type PaintDoc,

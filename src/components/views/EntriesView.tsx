@@ -1,6 +1,6 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckSquare, Check, FolderOpen, List, ListChecks, Square, Tag as TagIcon, Trash2 } from 'lucide-react';
+import { CheckSquare, Check, FolderOpen, List, ListChecks, Square, Tag as TagIcon, Trash2 } from '../../lib/emeraldIconSet';
 import { useEntryStore } from '../../store/entryStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, useTagStore, visibleTags } from '../../store/tagStore';

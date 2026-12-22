@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link2, RefreshCw, Sparkles, Tag } from 'lucide-react';
+import { Link2, RefreshCw, Sparkles, Tag } from '../../../lib/emeraldIconSet';
 import SettingsSection, { SettingsCardBody, SettingsRow, SettingsStatus } from '../settings/SettingsSection';
 import { Switch } from '../../ui/Switch';
 import StartUpdates from './StartUpdates';

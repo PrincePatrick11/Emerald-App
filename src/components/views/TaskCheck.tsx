@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Square } from '../../lib/emeraldIconSet';
 import { useTaskStore } from '../../store/taskStore';
 import type { Task } from '../../types';
 

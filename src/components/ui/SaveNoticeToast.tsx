@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { X } from '../../lib/emeraldIconSet';
 import { useSaveNoticeStore } from '../../store/saveNoticeStore';
 
 /** The notice for a change that could not be saved (see `saveNoticeStore`). Once in the AppShell. */

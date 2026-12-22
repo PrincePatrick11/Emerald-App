@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRightLeft, Check, Copy } from 'lucide-react';
+import { ArrowRightLeft, Check, Copy } from '../../lib/emeraldIconSet';
 import { useLexiconStore } from '../../store/lexiconStore';
 import { DEFAULT_LANGUAGE_ICON, entriesOfLanguage, translateText, type TranslateDirection, type TranslateMode } from '../../lib/lexicon';
 import { isImageIcon } from '../../lib/helpers';

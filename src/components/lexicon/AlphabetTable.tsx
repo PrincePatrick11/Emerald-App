@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Plus, X } from 'lucide-react';
+import { ArrowRight, Plus, X } from '../../lib/emeraldIconSet';
 import { isFilledPair } from '../../lib/lexicon';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import Button from '../ui/Button';

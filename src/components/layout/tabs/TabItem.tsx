@@ -1,5 +1,5 @@
 import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { X } from 'lucide-react';
+import { X } from '../../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import { useLeaveGuardStore } from '../../../store/leaveGuardStore';
 import { closeTab, selectArea, selectTab, useTabStore } from '../../../store/tabStore';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, ShieldCheck } from 'lucide-react';
+import { Check, Copy, ShieldCheck } from '../../lib/emeraldIconSet';
 import Button from '../ui/Button';
 import { SwitchRow } from '../ui/Switch';
 

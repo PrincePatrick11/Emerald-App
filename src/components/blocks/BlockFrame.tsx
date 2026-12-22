@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
+import { Eye, EyeOff, SlidersHorizontal } from '../../lib/emeraldIconSet';
 import { useTranslation } from 'react-i18next';
 import type { BlockGlyph as GlyphSource } from '../../lib/blocks/blockType';
 import type { BlockDisplay } from '../../lib/blocks/display';

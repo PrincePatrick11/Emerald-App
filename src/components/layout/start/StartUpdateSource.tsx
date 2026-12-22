@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '../../../lib/emeraldIconSet';
 import Button from '../../ui/Button';
 import { asUpdateError, setUpdateSettings } from '../../../lib/updates';
 

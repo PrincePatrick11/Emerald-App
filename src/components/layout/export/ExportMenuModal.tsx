@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { Download, Loader2 } from 'lucide-react';
+import { Download, Loader2 } from '../../../lib/emeraldIconSet';
 import Modal from '../../ui/Modal';
 import Button from '../../ui/Button';
 import SegmentedControl from '../../ui/SegmentedControl';

@@ -1,4 +1,4 @@
-import { Type } from 'lucide-react';
+import { Type } from '../../emeraldIconSet';
 import { extractInternalLinks, isBlankContent, withoutInternalLinksTo } from '../../internalLinkHtml';
 import { htmlPlainText } from '../plainText';
 import { storedString, type FieldKindDef } from './fieldKind';

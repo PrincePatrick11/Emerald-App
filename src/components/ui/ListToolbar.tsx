@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowDown10, ArrowDownAZ, ArrowDownZA, CalendarArrowDown, CalendarArrowUp, CalendarClock, CalendarRange,
   Box, Check, GripVertical, Layers, LayoutGrid, List, Search, StretchHorizontal, X, type LucideIcon,
-} from 'lucide-react';
+} from '../../lib/emeraldIconSet';
 import type { ViewMode, SortMode } from '../../store/uiStore';
 import type { ListGroupBy } from './ListPage';
 import IconToggleGroup from './IconToggleGroup';

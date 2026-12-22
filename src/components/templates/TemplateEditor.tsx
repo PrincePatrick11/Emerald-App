@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import LibraryPageFrame from '../ui/LibraryPageFrame';
 import type { PropertiesSectionDef } from '../ui/PropertiesFrame';
-import { Box, FolderOpen, Link, SlidersHorizontal, Smile, Tag } from 'lucide-react';
+import { Box, FolderOpen, Link, SlidersHorizontal, Smile, Tag } from '../../lib/emeraldIconSet';
 import LinkedEntriesField from '../sidebar/fields/LinkedEntriesField';
 import TagsField from '../sidebar/fields/TagsField';
 import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
