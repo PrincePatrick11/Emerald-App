@@ -15,7 +15,8 @@ import { EMERALD_ICONS, EMERALD_ICON_STROKE, type EmeraldIconName } from './emer
 
 export type { LucideIcon, LucideProps };
 
-function emeraldIcon(name: EmeraldIconName, lucideName: string): LucideIcon {
+/** A symbol of the set as an icon component; `lucideName` gives it its class (`lucide-altar`). */
+export function emeraldIcon(name: EmeraldIconName, lucideName: string): LucideIcon {
   const Drawn = createLucideIcon(lucideName, [['path', { d: EMERALD_ICONS[name], key: 'cut' }]]);
   const Icon = forwardRef<SVGSVGElement, LucideProps>((props, ref) =>
     createElement(Drawn, { strokeWidth: EMERALD_ICON_STROKE, ...props, ref }));
