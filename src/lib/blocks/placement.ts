@@ -1,4 +1,4 @@
-import { PanelRight, Type } from 'lucide-react';
+import { PanelRight, Type } from '../emeraldIconSet';
 import type { BlockSettingDef } from './blockType';
 import { readBlockSettings } from './toolkit';
 import type { BlockInstance } from './types';
