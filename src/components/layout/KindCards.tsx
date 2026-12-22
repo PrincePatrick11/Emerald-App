@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Box, CopyPlus, Files, FolderOpen, Images, Languages, LayoutGrid, Link2, Lock, Settings, SquareCheckBig, Tag,
+  Box, CopyPlus, Files, FolderOpen, Images, Lexicon, LayoutGrid, Link2, Lock, Settings, SquareCheckBig, Tag,
   type LucideIcon,
 } from '../../lib/emeraldIconSet';
 import type { KindSelection } from '../../lib/dbBackup';
@@ -28,7 +28,7 @@ export const KIND_ICONS: Record<CardKind, LucideIcon> = {
   includeBlocks: Box,
   includeTags: Tag,
   includeImages: Images,
-  includeLexicon: Languages,
+  includeLexicon: Lexicon,
   includeSettings: Settings,
 };
 

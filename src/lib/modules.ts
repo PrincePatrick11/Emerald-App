@@ -22,7 +22,7 @@ import {
   FolderOpen,
   LayoutDashboard,
   LayoutGrid,
-  Languages,
+  Lexicon,
   Shapes,
   Images,
   ListTodo,
@@ -109,7 +109,7 @@ export const AUX_VIEWS: Record<Exclude<AuxViewId, 'entry'>, { icon: LucideIcon; 
   // The same glyph as `TRASH_KIND_ICONS.template`.
   templates: { icon: CopyPlus, navLabelKey: 'nav.templates' },
   // The same glyph as `TRASH_KIND_ICONS.language`.
-  lexicon: { icon: Languages, navLabelKey: 'nav.lexicon' },
+  lexicon: { icon: Lexicon, navLabelKey: 'nav.lexicon' },
 };
 
 /**
@@ -161,6 +161,6 @@ export const TRASH_KIND_ICONS: Record<TrashKind, LucideIcon> = {
   category: FolderOpen,
   blockDefinition: Box,
   template: CopyPlus,
-  language: Languages,
+  language: Lexicon,
   image: Images,
 };

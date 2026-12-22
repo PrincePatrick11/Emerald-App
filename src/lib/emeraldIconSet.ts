@@ -173,7 +173,9 @@ export const Key = /* @__PURE__ */ emeraldIcon('key', 'Key');
 export const KeyRound = /* @__PURE__ */ emeraldIcon('key', 'KeyRound');
 export const Keyboard = /* @__PURE__ */ emeraldIcon('keyboard', 'Keyboard');
 export const Landmark = /* @__PURE__ */ emeraldIcon('landmark', 'Landmark');
-export const Languages = /* @__PURE__ */ emeraldIcon('lexicon', 'Languages');
+export const Languages = /* @__PURE__ */ emeraldIcon('languages', 'Languages');
+/** The lexicon's book. Not a lucide name; it keeps the class of the glyph it replaced (`lucide-languages`). */
+export const Lexicon = /* @__PURE__ */ emeraldIcon('lexicon', 'Languages');
 export const Lasso = /* @__PURE__ */ emeraldIcon('lasso', 'Lasso');
 export const Layers = /* @__PURE__ */ emeraldIcon('layers', 'Layers');
 export const Layers2 = /* @__PURE__ */ emeraldIcon('layers-2', 'Layers2');
