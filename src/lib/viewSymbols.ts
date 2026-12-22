@@ -1,5 +1,5 @@
 /**
- * The line symbols a view can take as its icon — the rail's own style
+ * The line symbols a view (or a group of the rail) can take as its icon — the rail's own style
  * (lucide), as the views of a fresh vault have them.
  *
  * A chosen symbol is stored in `views.icon` as `symbol:` plus its lucide

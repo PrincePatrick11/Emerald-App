@@ -843,7 +843,8 @@ export const IMAGE_FIELDS: {
  * which is no file and which `storedImageName` passes by. A custom
  * block's copies carry its icon in `blocks.config` and name it in
  * `block_refs` (`target_kind` 'icon'). `collectUsedIconFilenames` and the
- * backup read exactly these.
+ * backup read exactly these, and beside them the icons of the rail's groups
+ * in `settings.json` (`railIconFiles`).
  */
 export const ICON_FIELDS: readonly { table: string; column: string }[] = [
   { table: 'entries', column: 'icon' },

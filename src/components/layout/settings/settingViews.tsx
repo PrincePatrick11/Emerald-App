@@ -7,6 +7,7 @@ import SecurityPage, { SecurityValue } from './SecurityPage';
 import StorageCleanup from './StorageCleanup';
 import DangerSection from './DangerSection';
 import ShortcutsPage from './ShortcutsPage';
+import RailSettings from './RailSettings';
 import { EditorSample, ImageFlow } from './SectionIntros';
 import DesignThemes from '../start/DesignThemes';
 import UpdatesSection from '../start/UpdatesSection';
@@ -50,6 +51,7 @@ export const SECTION_CONTENT: Record<OwnSectionId, ComponentType<SectionContentP
   updates: UpdatesSection,
   shortcuts: ShortcutsPage,
   images: StorageCleanup,
+  rail: RailSettings,
   security: SecurityPage,
   backup: VaultBackup,
   danger: DangerSection,

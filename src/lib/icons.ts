@@ -1,7 +1,8 @@
 /**
- * Uploaded icons — of entries, templates, custom blocks and languages.
+ * Uploaded icons — of entries, templates, custom blocks, languages, views and
+ * the rail's groups (named in `settings.json`, see `railIconFiles` in `railLayout.ts`).
  *
- * An icon is an emoji (text in the row) or a picture — or, on a view, a
+ * An icon is an emoji (text in the row) or a picture — or, on a view or a rail group, a
  * line symbol (`lib/viewSymbols.ts`), which has no file. A picture is stored as a
  * small file in the vault's own `icons/` folder, sealed and named after a hash
  * of its bytes like the pictures in `images/` (`src-tauri/src/images.rs`),
@@ -14,7 +15,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { getActiveVaultId, getActiveVaultIdSync } from './vaultManager';
-import { isImageIcon } from './helpers';
+import { MAX_EMOJI_LENGTH, isImageIcon } from './helpers';
 import { collectUsedIconFilenames, storedImageName } from './schema';
 import { shrinkImageDataUrl } from './shrinkImage';
 import type Database from './sqlite';
@@ -29,9 +30,6 @@ export const ICON_MAX_EDGE = 128;
 
 /** Whether an icon value is a stored icon file (and not an emoji). The same rule as `isImageIcon` in `helpers.ts`. */
 export const isIconFile = isImageIcon;
-
-/** The longest an emoji (with its modifiers) gets; anything longer from a file is no icon. */
-const MAX_EMOJI_LENGTH = 32;
 
 /** The URL to show a stored icon from; `''` for anything else (an emoji). */
 export function iconSrc(icon: string | null | undefined): string {

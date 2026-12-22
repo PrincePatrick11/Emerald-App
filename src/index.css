@@ -1265,6 +1265,96 @@
     border: 1px solid transparent;
   }
 
+  /* A group of the rail (`RailGroup`): a small triangle at the bottom right
+     says that it opens a menu. */
+  .rail-group-button::after {
+    content: '';
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    border-left: 4px solid transparent;
+    border-bottom: 4px solid currentColor;
+    opacity: 0.55;
+  }
+
+  /* While its menu is open the button stays lit, like the title bar's. */
+  .rail-group-button[aria-expanded='true']:not(.active) {
+    color: var(--text-primary);
+    background-color: var(--interactive-hover);
+  }
+
+  .rail-group-menu {
+    min-width: 13rem;
+    max-width: 20rem;
+  }
+
+  /* The open page's entry, in the green of a chosen one — also under the pointer
+     and with the focus (the selector outweighs both fills). */
+  html[data-theme] .rail-group-menu .menu-item[aria-current='page'] {
+    background: var(--menu-item-active-bg);
+    color: var(--menu-item-active-text);
+  }
+
+  /* The arrow keys may stand on it: the green says "open", the ring "here". */
+  html[data-theme] .rail-group-menu .menu-item[aria-current='page']:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+
+  /* Settings → Rail (`RailSettings`): a group as a heading, its members
+     indented below it; the grip moves a row. */
+  .rail-settings-grip {
+    color: var(--text-subtle);
+    opacity: 0.7;
+  }
+
+  .rail-settings-grip:hover {
+    opacity: 1;
+  }
+
+  .rail-settings-group .settings-row-name {
+    font-weight: 600;
+  }
+
+  .settings-setting-row.rail-settings-child {
+    padding-left: 44px;
+  }
+
+  /* Compact rows, so the whole rail fits on a page: a 28px field instead of the 38px one. */
+  .settings-setting-row.rail-settings-row {
+    @apply py-1.5;
+  }
+
+  /* The heading's symbol opens the icon menu. Pulled out by its padding, so
+     that it lines up with the members' symbols' column. */
+  .rail-settings-symbol {
+    @apply flex items-center justify-center rounded-md p-1.5 -m-1.5 transition-colors;
+    color: var(--text-muted);
+  }
+
+  .rail-settings-symbol:hover,
+  .rail-settings-symbol[aria-expanded='true'] {
+    background-color: var(--interactive-hover);
+    color: var(--text-primary);
+  }
+
+  .rail-settings-select .settings-field {
+    @apply h-7 py-0 text-xs;
+  }
+
+  .rail-settings-quiet {
+    @apply text-xs font-normal whitespace-nowrap;
+    margin-left: 6px;
+    color: var(--text-subtle);
+  }
+
+  .rail-settings-hidden .settings-row-name > :not(.rail-settings-grip) {
+    opacity: 0.5;
+  }
+
+  .rail-settings-dragging {
+    background-color: var(--interactive-hover);
+  }
+
   .panel {
     @apply border rounded-xl;
     background-color: var(--bg-surface-1);
@@ -2309,7 +2399,8 @@
   .kind-chip:focus-visible,
   .kind-cards-all button:focus-visible,
   .kind-need--missing:focus-visible,
-  button.shortcut-key:focus-visible {
+  button.shortcut-key:focus-visible,
+  .rail-settings-symbol:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
   }

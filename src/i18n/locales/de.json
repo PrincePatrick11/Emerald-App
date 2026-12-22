@@ -1456,7 +1456,23 @@
     "tabColorChange": "{{name}} ändern",
     "tabColorRemove": "{{name}} entfernen",
     "tabColorAdd": "Farbe hinzufügen",
-    "tabColorsReset": "Zurücksetzen"
+    "tabColorsReset": "Zurücksetzen",
+    "sectionRail": "Leiste",
+    "groupRail": "Leiste",
+    "railCard": "Unten in der Leiste",
+    "railHelp": "Die Einstellungen lassen sich nicht ausblenden – sonst käme man nicht mehr zu ihnen. Leere Gruppen erscheinen nicht in der Leiste.",
+    "railSingle": "Einzeln",
+    "railGroupCount": "Gruppe · {{count}}",
+    "railGroupAdd": "Gruppe hinzufügen",
+    "railGroupRename": "Gruppe „{{name}}“ umbenennen",
+    "railGroupSymbol": "Symbol der Gruppe „{{name}}“",
+    "railGroupDelete": "Gruppe „{{name}}“ löschen – ihre Schaltflächen stehen dann einzeln",
+    "railPlace": "Wo „{{name}}“ steht",
+    "railHide": "„{{name}}“ ausblenden",
+    "railShow": "„{{name}}“ einblenden",
+    "railAlwaysShown": "Die Einstellungen bleiben immer sichtbar",
+    "railDrag": "Ziehen zum Verschieben",
+    "railReset": "Zurücksetzen"
   },
   "autoBackup": {
     "hint": "Sichert diesen Vault nach dem Sicherungsplan, solange Emerald läuft – auch gesperrt. Jede Sicherung ist eine Rohkopie und behält den Schutz des Vaults: Die Sicherung eines verschlüsselten Vaults öffnet sich nur mit dessen Passwort oder Wiederherstellungsschlüssel, die eines unverschlüsselten kann jeder lesen.",
@@ -2527,5 +2543,10 @@
       "escape": "Fenster und Menüs schließen",
       "mouseBackForward": "Zurück / Vor"
     }
+  },
+  "rail": {
+    "groupContent": "Inhalte",
+    "groupCollections": "Sammlungen",
+    "groupNew": "Neue Gruppe"
   }
 }

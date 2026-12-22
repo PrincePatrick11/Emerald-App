@@ -49,6 +49,7 @@ src/
 │   ├── layout/
 │   │   ├── AppShell, MainArea, tabs/           app frame, view router, tab strip
 │   │   ├── LeftSidebarRail, LeftSidebarEntryList   rail and the left side area's view
+│   │   ├── RailGroup                          a group at the rail's bottom: its button and menu
 │   │   ├── LeaveGuardModal, VaultPicker        leave-an-edit question, vault picker (start view)
 │   │   ├── VaultKeyDialog, BackupUnlockDialog, RecoveryKeyBox, vaultKeyParts   password, unlock, recovery key
 │   │   ├── moduleViews.ts                      ViewId → lazy view (MainArea only)
@@ -56,7 +57,7 @@ src/
 │   │   ├── export/                             the export menu (ExportMenuModal), its entry checklist and the database options
 │   │   ├── import/                             the import window (ImportModal) and its part for a database file (useVaultImport)
 │   │   ├── start/                              the start page (settings): brand, the one settings page with its navigation and search, design, automatic backup, language, updates
-│   │   ├── settings/                           the settings' rows and cards from the catalog, Security, cleaning up
+│   │   ├── settings/                           the settings' rows and cards from the catalog, the rail's arrangement, Security, cleaning up
 │   │   └── titlebar/                           custom title bar, menus, SearchModal
 │   ├── editors/
 │   │   └── text/     TextEditor, its host (toolbar, link picker, drops), TipTap extensions
@@ -124,6 +125,7 @@ src/
 │   ├── row.ts                   SQLite row ↔ TypeScript type conversion
 │   ├── serialize.ts             per-entity write serialization
 │   ├── modules.ts               module registry
+│   ├── railLayout.ts            the buttons at the rail's bottom: their list, the vault's arrangement of them
 │   ├── blocks/                  block format, types, fields, sigils, canvas, painting, definitions, templates;
 │   │                            a block as a row (`blockRows.ts`), its references (`blockRefs.ts`, asked of each type: the interfaces in `blockType.ts`, the types in `kinds/`, the registry in `blockTypes.ts`, the toolkit in `toolkit.ts`, how a block is shown in `display.ts` with the figures' shared offer in `figureDisplay.ts`; the fields block's kinds of field in `fieldKinds/`, registered in `fieldKinds.ts`), positions (`position.ts`), an imported block pointed at this vault (`blockRemap.ts`), the values blocks deliver (`blockValue.ts`)
 │   ├── blockStore.ts            blocks as rows: loading, writing only what changed, replacing a whole stack

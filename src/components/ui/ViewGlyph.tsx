@@ -5,8 +5,8 @@ import { tabColorFill } from '../../lib/tabColors';
 import { useDeviceStore, useThemeBase } from '../../store/deviceStore';
 import type { View } from '../../types';
 
-/** The text and box classes of an own icon at each size the app draws a view in. */
-const OWN_ICON_CLASSES = {
+/** The text and box classes of an own icon at each size the app draws a view (or a group of the rail) in. */
+export const OWN_ICON_CLASSES = {
   14: 'w-[14px] h-[14px] text-xs',
   16: 'w-4 h-4 text-sm',
   18: 'w-[18px] h-[18px] text-[16px]',

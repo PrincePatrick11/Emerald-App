@@ -1456,7 +1456,23 @@
     "tabColorChange": "Modifier {{name}}",
     "tabColorRemove": "Retirer {{name}}",
     "tabColorAdd": "Ajouter une couleur",
-    "tabColorsReset": "Réinitialiser"
+    "tabColorsReset": "Réinitialiser",
+    "sectionRail": "Barre",
+    "groupRail": "Barre",
+    "railCard": "Bas de la barre",
+    "railHelp": "Les paramètres ne peuvent pas être masqués – sinon on ne pourrait plus y revenir. Les groupes vides n’apparaissent pas dans la barre.",
+    "railSingle": "Hors groupe",
+    "railGroupCount": "Groupe · {{count}}",
+    "railGroupAdd": "Ajouter un groupe",
+    "railGroupRename": "Renommer le groupe « {{name}} »",
+    "railGroupSymbol": "Symbole du groupe « {{name}} »",
+    "railGroupDelete": "Supprimer le groupe « {{name}} » – ses boutons restent, hors groupe",
+    "railPlace": "Emplacement de « {{name}} »",
+    "railHide": "Masquer « {{name}} »",
+    "railShow": "Afficher « {{name}} »",
+    "railAlwaysShown": "Les paramètres restent toujours visibles",
+    "railDrag": "Glisser pour déplacer",
+    "railReset": "Réinitialiser"
   },
   "autoBackup": {
     "hint": "Sauvegarde ce vault selon le plan de sauvegarde tant qu’Emerald est ouvert, même verrouillé. Chaque sauvegarde est une copie brute qui garde la protection du vault : celle d’un vault chiffré ne s’ouvre qu’avec son mot de passe ou sa clé de récupération, celle d’un vault non chiffré peut être lue par n’importe qui.",
@@ -2527,5 +2543,10 @@
       "escape": "Fermer les fenêtres et menus",
       "mouseBackForward": "Précédent / Suivant"
     }
+  },
+  "rail": {
+    "groupContent": "Contenus",
+    "groupCollections": "Collections",
+    "groupNew": "Nouveau groupe"
   }
 }

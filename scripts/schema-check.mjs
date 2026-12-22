@@ -137,6 +137,7 @@ writeFileSync(
    export { assertPayloadReferencesResolve, collectVaultContent, definitionRows, doMerge, doReplace, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, insertBlockDefinitions, prepareRawDatabase, resolveImportedCategories, vaultContentOf, vaultManifestOf } from '${root}/src/lib/dbBackup';
    export { categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION } from '${root}/src/lib/emerald/manifest';
    export { invalidateVaultCache } from '${root}/src/lib/vaultManager';
+   export { useSettingsStore, mergeSettingsGroup } from '${root}/src/store/settingsStore';
    export { rebuildLinks, taskLinkStatements, linkSourcesOf } from '${root}/src/lib/linkDirectory';
    export { clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, rewriteBlocksOfType, dropBlockTagStatements, placeholders } from '${root}/src/lib/blockStore';
    export { recategorizeDefinitionRows } from '${root}/src/lib/blockDefinitionRows';
@@ -187,7 +188,7 @@ const {
   resolveImportedCategories, vaultContentOf, vaultManifestOf, FULL_BACKUP_OPTIONS, allKinds, allTypesIncluded, applyTypeFilters, emptyVault, fillVault, prepareRawDatabase,
   categoryRowsOf, contentToBlocks, manifestCategoryOf, parseManifest, parseVaultManifest, usedDefinitionIds, EMERALD_FORMAT_VERSION,
   rebuildLinks, taskLinkStatements, linkSourcesOf,
-  invalidateVaultCache, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, recategorizeDefinitionRows, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
+  invalidateVaultCache, useSettingsStore, mergeSettingsGroup, clearSavedBlocks, readContents, replaceOwnerBlocks, retagBlocks, recategorizeBlocks, recategorizeDefinitionRows, rewriteBlocksOfType, withCopyValueUses, fieldFallbackText, dropBlockTagStatements, placeholders, BUILTIN_TEMPLATE_IDS, parseBlocks, parseFields, registerBlockType, collectImageUses, filesStillNeeded, placesTouchedByDeleting,
   imageDetailsOf, importImageDetails,
 } = await import(pathToFileURL(bundlePath).href);
 
@@ -1060,7 +1061,8 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     ...tagStatements('template', TPL, ['t-a']),
     ...tagStatements('image', 'img1', ['t-b']),
   ]);
-  globalThis.harnessIconFiles = [ico('a'), ico('b'), ico('c')];
+  // 'e' is the picture of a group of the rail: only the settings name it.
+  globalThis.harnessIconFiles = [ico('a'), ico('b'), ico('c'), ico('e')];
   // A view's line symbol is neither file nor emoji; one this version does not know is dropped on the way in.
   await src.execute(
     `INSERT INTO views (id,name,icon,created_at,updated_at) VALUES ('dsym','S','symbol:telescope',$1,$1), ('dgone','G','symbol:no-such-symbol',$1,$1)`,
@@ -1083,7 +1085,13 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   const sigilBefore = await blockRows(src, 'template', 'core-sigil');
   const journalTplBefore = await blockRows(src, 'template', 'core-journal');
 
+  const settingsBefore = useSettingsStore.getState().settings;
+  useSettingsStore.setState({ settings: mergeSettingsGroup(settingsBefore, 'rail', { layout: { slots: [{ group: 'content', icon: ico('e'), items: [] }], hidden: [] } }) });
+  const withSettings = await collectVaultContent(src, { ...FULL, includeSettings: true });
   const collected = await collectVaultContent(src, FULL);
+  useSettingsStore.setState({ settings: settingsBefore });
+  check("export: the picture of a rail group travels with the settings, and only with them",
+    withSettings.icons.includes(ico('e')) && !collected.icons.includes(ico('e')), withSettings.icons);
   const backup = collected.content;
   check('export: a manifest of the kind vault, the blocks as rows, no content on their owners',
     vaultManifestOf(backup).kind === 'vault' && vaultManifestOf(backup).version === EMERALD_FORMAT_VERSION && Array.isArray(backup.data.blocks) && backup.data.blocks.length > 0
@@ -1386,7 +1394,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     // Replace vault with templates but a file without categories: the fresh categories keep their start templates.
     const startsDst = await ownVault('backup-kinds-starts.db');
     const startsOf = async (db) => JSON.stringify(await db.select('SELECT id, template_id FROM categories WHERE template_id IS NOT NULL ORDER BY id'));
-    const freshStarts = await startsOf(await freshVault('backup-kinds-starts-seed.db'));
+    const freshStartsSeed = await freshVault('backup-kinds-starts-seed.db');
+    const freshStarts = await startsOf(freshStartsSeed);
+    freshStartsSeed.close();
     clearSavedBlocks();
     const startsFile = asFile(noCategories);
     await emptyVault(startsDst);
@@ -1398,7 +1408,9 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     // Replace vault with a partial choice: emptied, only the chosen comes back.
     const replaceDst = await ownVault('backup-kinds-replace.db');
     const seededViews = async (db) => (await db.select('SELECT name FROM views WHERE deleted_at IS NULL ORDER BY position')).map((r) => r.name).join();
-    const freshViews = await seededViews(await freshVault('backup-kinds-seed.db'));
+    const freshViewsSeed = await freshVault('backup-kinds-seed.db');
+    const freshViews = await seededViews(freshViewsSeed);
+    freshViewsSeed.close();
     clearSavedBlocks();
     const replaceTypes = choose({ categoryIds: ['dreams'], includeUncategorized: false, includeTags: true, includeImages: true });
     const replaceFile = asFile(full);

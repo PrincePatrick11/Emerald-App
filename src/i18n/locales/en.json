@@ -1456,7 +1456,23 @@
     "tabColorChange": "Change {{name}}",
     "tabColorRemove": "Remove {{name}}",
     "tabColorAdd": "Add colour",
-    "tabColorsReset": "Reset"
+    "tabColorsReset": "Reset",
+    "sectionRail": "Rail",
+    "groupRail": "Rail",
+    "railCard": "Bottom of the rail",
+    "railHelp": "Settings cannot be hidden – otherwise there would be no way back to them. Empty groups do not appear in the rail.",
+    "railSingle": "On its own",
+    "railGroupCount": "Group · {{count}}",
+    "railGroupAdd": "Add group",
+    "railGroupRename": "Rename the group “{{name}}”",
+    "railGroupSymbol": "Symbol of the group “{{name}}”",
+    "railGroupDelete": "Delete the group “{{name}}” – its buttons then stand on their own",
+    "railPlace": "Where “{{name}}” goes",
+    "railHide": "Hide “{{name}}”",
+    "railShow": "Show “{{name}}”",
+    "railAlwaysShown": "Settings always stay visible",
+    "railDrag": "Drag to move",
+    "railReset": "Reset"
   },
   "autoBackup": {
     "hint": "Backs up this vault on the backup plan while Emerald is running — locked too. Each backup is a raw copy and keeps the vault’s protection: a backup of an encrypted vault opens only with its password or recovery key, one of an unencrypted vault can be read by anyone.",
@@ -2527,5 +2543,10 @@
       "escape": "Close windows and menus",
       "mouseBackForward": "Back / Forward"
     }
+  },
+  "rail": {
+    "groupContent": "Content",
+    "groupCollections": "Collections",
+    "groupNew": "New group"
   }
 }

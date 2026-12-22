@@ -100,6 +100,7 @@ Top-level keys of `en.json`, with the conventions worth knowing:
 | `settings` | The settings on the settings page — the catalog's names and "?" texts, the editor sample, the images' chain, cleaning up — and the start page's language, theme, custom themes, updates, tagline, website |
 | `start` | The start page's own: links, version and author, the way back, the navigation's groups, search and Vaults, Design, Backup |
 | `createItem` | The rail's plus: `CreateItemModal` |
+| `rail` | The names of the rail's groups; its buttons use `nav.*`, its settings `settings.rail*` |
 | `vaultKey` | `VaultKeyDialog` and its shared parts: unlock, create, recover, the recovery-key box, the "remember on this device" switch and the failure texts (`wrongPassword`, `empty`, …) |
 | `security` | Settings → Security: remember, lock, change password, each with a hint and a tooltip |
 | `backupKey` | `BackupUnlockDialog`: opening a `.emerald` file protected with a vault key |

@@ -10,12 +10,13 @@
 //!    `emerald.db.reencrypting` (`sqlcipher_export`); every image sealed under
 //!    its new keyed name into `images.reencrypting/`, every icon likewise into
 //!    `icons.reencrypting/`; every image and icon name inside the copy
-//!    rewritten; `drafts.json.reencrypting`. Then the copy is
+//!    rewritten; `drafts.json.reencrypting`; `settings.json.reencrypting` where
+//!    the settings name an icon. Then the copy is
 //!    checked: `integrity_check`, and the same row count in every table as
 //!    the original.
 //! 2. **Commit** — the marker `vault.reencrypting` is written, naming the
-//!    images and icons to keep. Then database, `vault.key`, drafts, images and
-//!    icons are swapped in.
+//!    images and icons to keep. Then database, `vault.key`, drafts,
+//!    settings, images and icons are swapped in.
 //! 3. **Clean up** — the old database, its migration backups, the import
 //!    staging copy and every image or icon not named in the marker are deleted, then
 //!    the marker.
@@ -46,6 +47,9 @@ const DB_NEW: &str = "emerald.db.reencrypting";
 const DB_OLD: &str = "emerald.db.old";
 const DRAFTS_NEW: &str = "drafts.json.reencrypting";
 const DRAFTS_NEW_TEMP: &str = "drafts.json.reencrypting.tmp";
+/// `settings.json`, only staged when it names an icon (a group of the rail).
+const SETTINGS_NEW: &str = "settings.json.reencrypting";
+const SETTINGS_NEW_TEMP: &str = "settings.json.reencrypting.tmp";
 const IMAGES_NEW: &str = "images.reencrypting";
 const ICONS_NEW: &str = "icons.reencrypting";
 
@@ -268,7 +272,7 @@ pub fn remove_leftovers(dir: &Path) {
     for base in [DB_NEW, DB_OLD] {
         remove_db_file(dir, base);
     }
-    for name in [MARKER, MARKER_TEMP, PENDING_KEY, PENDING_KEY_TEMP, DRAFTS_NEW, DRAFTS_NEW_TEMP] {
+    for name in [MARKER, MARKER_TEMP, PENDING_KEY, PENDING_KEY_TEMP, DRAFTS_NEW, DRAFTS_NEW_TEMP, SETTINGS_NEW, SETTINGS_NEW_TEMP] {
         std::fs::remove_file(dir.join(name)).ok();
     }
     for (_, staged) in FOLDERS {
@@ -311,7 +315,7 @@ fn recover_interrupted(dir: &Path) -> Result<(), String> {
     // step 1 can have created — junk under a key that never existed. What
     // cannot be deleted now is dealt with next time.
     remove_db_file(dir, DB_NEW);
-    for name in [PENDING_KEY, PENDING_KEY_TEMP, DRAFTS_NEW, DRAFTS_NEW_TEMP, MARKER_TEMP] {
+    for name in [PENDING_KEY, PENDING_KEY_TEMP, DRAFTS_NEW, DRAFTS_NEW_TEMP, SETTINGS_NEW, SETTINGS_NEW_TEMP, MARKER_TEMP] {
         std::fs::remove_file(dir.join(name)).ok();
     }
     for (_, staged) in FOLDERS {
@@ -358,6 +362,7 @@ fn finish_commit(dir: &Path) -> Result<bool, String> {
         rename_patiently(dir, PENDING_KEY, keys::KEY_FILE)?;
     }
     rename_patiently(dir, DRAFTS_NEW, vault::DRAFTS_FILE)?;
+    rename_patiently(dir, SETTINGS_NEW, vault::SETTINGS_FILE)?;
     for (kind, staged) in FOLDERS {
         let (folder, staged) = (dir.join(kind.subdir()), dir.join(staged));
         if staged.exists() {
@@ -682,6 +687,17 @@ async fn prepare(dir: &Path, source: Source<'_>, new_key: &Key, progress: OnProg
                 vault::write_atomic(dir, DRAFTS_NEW, DRAFTS_NEW_TEMP, &sealed)?;
             }
             _ => eprintln!("[reencrypt] drafts do not open under this vault's key, dropped"),
+        }
+    }
+
+    // The settings stay plain; only the names of the icons they show change.
+    let settings = dir.join(vault::SETTINGS_FILE);
+    if is_regular_file(&settings) {
+        // Without them the old names would stay, and their files go. Text that
+        // is not UTF-8 is nothing the app reads either.
+        let bytes = vault::patiently(|| std::fs::read(&settings)).map_err(|e| format!("read settings: {e}"))?;
+        if let Some(text) = std::str::from_utf8(&bytes).ok().and_then(|text| rewrite_image_names(text, &renamed)) {
+            vault::write_atomic(dir, SETTINGS_NEW, SETTINGS_NEW_TEMP, text.as_bytes())?;
         }
     }
 
@@ -1033,7 +1049,7 @@ mod tests {
 
     fn assert_no_leftovers(dir: &Path) {
         let names: Vec<String> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-        for leftover in [MARKER, PENDING_KEY, DB_NEW, DB_OLD, DRAFTS_NEW, IMAGES_NEW, ICONS_NEW] {
+        for leftover in [MARKER, PENDING_KEY, DB_NEW, DB_OLD, DRAFTS_NEW, SETTINGS_NEW, IMAGES_NEW, ICONS_NEW] {
             assert!(!names.iter().any(|n| n == leftover), "{leftover} left behind: {names:?}");
         }
     }
@@ -1128,7 +1144,7 @@ mod tests {
     }
 
     fn assert_no_leftovers_except_backup(dir: &Path) {
-        for leftover in [MARKER, PENDING_KEY, DB_NEW, DRAFTS_NEW, IMAGES_NEW, ICONS_NEW] {
+        for leftover in [MARKER, PENDING_KEY, DB_NEW, DRAFTS_NEW, SETTINGS_NEW, IMAGES_NEW, ICONS_NEW] {
             assert!(!dir.join(leftover).exists(), "{leftover} left behind");
         }
     }
@@ -1223,6 +1239,9 @@ mod tests {
         conn.execute("CREATE TABLE templates (id TEXT PRIMARY KEY, icon TEXT)").await.unwrap();
         sqlx::query("INSERT INTO templates VALUES ('t1', ?)").bind(icon.clone()).execute(&mut conn).await.unwrap();
         conn.close().await.unwrap();
+        // A group of the rail naming it too, in the settings.
+        std::fs::write(dir.join(vault::SETTINGS_FILE), format!(r#"{{"icon":"{icon}"}}"#)).unwrap();
+        let settings_name = |name: &str| std::fs::read_to_string(dir.join(vault::SETTINGS_FILE)).unwrap() == format!(r#"{{"icon":"{name}"}}"#);
 
         let done = encrypt_dir(&dir, "correct horse", TEST_KDF, &quiet).await.unwrap();
         assert_no_leftovers(&dir);
@@ -1241,6 +1260,7 @@ mod tests {
         let mut conn = open_keyed(&dir.join(vault::DB_FILE), &db_key).await.unwrap();
         let stored: String = conn.fetch_one("SELECT icon FROM templates WHERE id = 't1'").await.unwrap().get(0);
         assert_eq!(&stored, new_icon);
+        assert!(settings_name(new_icon));
         conn.close().await.unwrap();
 
         // A second key renames it again, the old file goes.
@@ -1248,6 +1268,7 @@ mod tests {
         let icons = image_names(&dir.join(vault::ICONS_SUBDIR));
         assert_eq!(icons.len(), 1);
         assert_ne!(&icons[0], new_icon);
+        assert!(settings_name(&icons[0]));
         let files_key = crypto::subkey(&again.vault_key, Purpose::Files);
         let sealed = std::fs::read(dir.join(vault::ICONS_SUBDIR).join(&icons[0])).unwrap();
         assert!(crypto::open(&files_key, Context::Icon(&icons[0]), &sealed).is_ok());

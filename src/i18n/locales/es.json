@@ -1456,7 +1456,23 @@
     "tabColorChange": "Cambiar {{name}}",
     "tabColorRemove": "Quitar {{name}}",
     "tabColorAdd": "Añadir color",
-    "tabColorsReset": "Restablecer"
+    "tabColorsReset": "Restablecer",
+    "sectionRail": "Barra",
+    "groupRail": "Barra",
+    "railCard": "Parte inferior de la barra",
+    "railHelp": "Los ajustes no se pueden ocultar; si no, no habría forma de volver a ellos. Los grupos vacíos no aparecen en la barra.",
+    "railSingle": "Sin grupo",
+    "railGroupCount": "Grupo · {{count}}",
+    "railGroupAdd": "Añadir grupo",
+    "railGroupRename": "Cambiar el nombre del grupo «{{name}}»",
+    "railGroupSymbol": "Símbolo del grupo «{{name}}»",
+    "railGroupDelete": "Eliminar el grupo «{{name}}»; sus botones quedan sin grupo",
+    "railPlace": "Ubicación de «{{name}}»",
+    "railHide": "Ocultar «{{name}}»",
+    "railShow": "Mostrar «{{name}}»",
+    "railAlwaysShown": "Los ajustes siempre están visibles",
+    "railDrag": "Arrastra para mover",
+    "railReset": "Restablecer"
   },
   "autoBackup": {
     "hint": "Hace copia de este vault según el plan de copias mientras Emerald está en marcha, también bloqueado. Cada copia es una copia en bruto y conserva la protección del vault: la de un vault cifrado solo se abre con su contraseña o su clave de recuperación; la de uno sin cifrar la puede leer cualquiera.",
@@ -2527,5 +2543,10 @@
       "escape": "Cerrar ventanas y menús",
       "mouseBackForward": "Atrás / Adelante"
     }
+  },
+  "rail": {
+    "groupContent": "Contenido",
+    "groupCollections": "Colecciones",
+    "groupNew": "Nuevo grupo"
   }
 }

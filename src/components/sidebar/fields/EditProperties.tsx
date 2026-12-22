@@ -180,7 +180,7 @@ interface IconPickerChoice {
  * The one way to choose an icon: a click on the place's own `button` opens a
  * menu — the line symbols (with `symbols`), choose image (cut to a square
  * first, `IconCropDialog`), emoji, and Remove. Used by the properties' icon
- * row and the entry's head.
+ * row, a page's head (`PageHeadIcon`) and the rail's groups (`RailSettings`).
  *
  * With `fallback`, "Remove" resets to this icon instead of to nothing and
  * is absent while it already applies: a custom block and a template always

@@ -82,7 +82,8 @@ import { clearAllDrafts, flushDrafts } from '../store/draftStore';
 import { resumeEditorSaves, suspendEditorSaves } from './editorLock';
 import { drainSerialized } from './serialize';
 import { importViaStaging } from './importStaging';
-import { importableSettings, withSettingsGroups, writeVaultSettings, type SettingsGroup } from './vaultSettings';
+import { importableSettings, withSettingsGroups, writeVaultSettings, type SettingsGroup, type VaultSettings } from './vaultSettings';
+import { railIconFiles, renameRailIconFiles } from './railLayout';
 import { useSettingsStore } from '../store/settingsStore';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -668,12 +669,13 @@ const ICON_DATA_KEYS: Record<string, keyof VaultData> = {
 
 /**
  * The icon files the rows of a vault's content name: the icon columns
- * (`ICON_FIELDS`) and every stored name in the block rows' `config` (a
- * custom block's copy carries its icon there). A name that is no file in
+ * (`ICON_FIELDS`), every stored name in the block rows' `config` (a
+ * custom block's copy carries its icon there) and, where the settings come
+ * along, the icons of the rail's groups. A name that is no file in
  * `icons/` — a picture of a block — is skipped.
  */
-async function iconNamesOf(data: VaultData): Promise<string[]> {
-  const names = new Set<string>();
+async function iconNamesOf(data: VaultData, settings: unknown): Promise<string[]> {
+  const names = new Set<string>(railIconFiles(importableSettings(settings)?.rail.layout ?? { slots: [], hidden: [] }));
   for (const { table, column } of ICON_FIELDS) {
     const rows = data[ICON_DATA_KEYS[table]] as Row[] | undefined;
     for (const row of rows ?? []) {
@@ -851,7 +853,12 @@ export async function collectVaultContent(
   };
   // A raw backup's pictures come from its own archive, not from this vault's folders.
   // Without "Images" no picture file goes along: the rows still name theirs.
-  return { content, images: options.includeImages ? [...allImagePaths] : [], icons: raw ? [] : await iconNamesOf(data) };
+  return { content, images: options.includeImages ? [...allImagePaths] : [], icons: raw ? [] : await iconNamesOf(data, content.settings) };
+}
+
+/** A file's settings with the icons of the rail's groups under the names they were stored under here (`iconMap`). */
+function withStoredIcons(settings: VaultSettings, iconMap: ReadonlyMap<string, string>): VaultSettings {
+  return { ...settings, rail: { ...settings.rail, layout: renameRailIconFiles(settings.rail.layout, iconMap) } };
 }
 
 /** The name a vault file gets in the save dialog. */
@@ -2221,7 +2228,8 @@ export async function importDatabase(
     if (backupSettings) {
       // Just a nicety: if writing fails, the vault starts with the
       // defaults — the import itself should not get stuck on that.
-      await writeVaultSettings(vaultId, backupSettings).catch((err) => {
+      // The groups' icons follow once their files are stored (step 4).
+      await writeVaultSettings(vaultId, withStoredIcons(backupSettings, new Map())).catch((err) => {
         console.warn('[backup] could not write vault settings', err);
       });
     }
@@ -2254,6 +2262,9 @@ export async function importDatabase(
     const files = await storeFiles(file, types.includeImages);
     // Via the working copy as with replace: an abort leaves the new vault empty rather than half filled.
     await importViaStaging(await getDb(), (staging) => fillVault(staging, filteredBackup, files, types));
+    if (backupSettings && railIconFiles(backupSettings.rail.layout).length) {
+      await useSettingsStore.getState().replaceSettings(withStoredIcons(backupSettings, files.icons));
+    }
   } else {
     // Never directly against the vault: replacing empties it before it fills
     // it, and an aborted merge would leave half-imported data behind (see
@@ -2271,11 +2282,12 @@ export async function importDatabase(
     // Only after a successful swap: an aborted import leaves the
     // settings as they were, too.
     if (backupSettings) {
+      const incoming = withStoredIcons(backupSettings, files.icons);
       const settingsStore = useSettingsStore.getState();
       if (mode === 'replace') {
-        await settingsStore.replaceSettings(backupSettings);
+        await settingsStore.replaceSettings(incoming);
       } else if (settingsGroups.length) {
-        await settingsStore.replaceSettings(withSettingsGroups(settingsStore.settings, backupSettings, settingsGroups, backup.settings));
+        await settingsStore.replaceSettings(withSettingsGroups(settingsStore.settings, incoming, settingsGroups, backup.settings));
       }
     }
   }

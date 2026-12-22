@@ -6,6 +6,8 @@ import { deleteImageFiles, findUnusedImages } from '../../../lib/images';
 import { deleteIconFiles, findUnusedIcons } from '../../../lib/icons';
 import { getDb } from '../../../lib/db';
 import { fileNamesHeldByDrafts } from '../../../store/draftStore';
+import { useSettingsStore } from '../../../store/settingsStore';
+import { railIconFiles } from '../../../lib/railLayout';
 import { formatBytes } from '../../../lib/helpers';
 import SettingsSection, { SettingsCardBody, SettingsRow, SettingsStatus } from './SettingsSection';
 
@@ -32,7 +34,9 @@ export default function StorageCleanup() {
       // A file an unsaved draft of a template or a block already names stays.
       const held = fileNamesHeldByDrafts();
       const images = found.names.filter((name) => !held.has(name));
-      const icons = foundIcons.names.filter((name) => !held.has(name));
+      // The rail's groups name their pictures in the vault's settings, not in the database.
+      const ofRail = new Set(railIconFiles(useSettingsStore.getState().settings.rail.layout));
+      const icons = foundIcons.names.filter((name) => !held.has(name) && !ofRail.has(name));
       const sizes = new Map([...found.sizes, ...foundIcons.sizes]);
       const bytes = [...images, ...icons].reduce((total, name) => total + (sizes.get(name) ?? 0), 0);
       setUnused({ names: [...images, ...icons], bytes, images, icons });

@@ -11,6 +11,9 @@ export function isImageIcon(icon: string | null | undefined): boolean {
   return !!icon && storedImageName(icon) === icon;
 }
 
+/** The longest an emoji (with its modifiers) gets; anything longer in a file is no emoji. */
+export const MAX_EMOJI_LENGTH = 32;
+
 /**
  * Icon and name as one line — for lists that show both side by side
  * (trash). An image icon is a file name and a view's line symbol a

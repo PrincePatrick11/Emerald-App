@@ -9,7 +9,7 @@ import type { KeyboardEvent } from 'react';
 
 /**
  * The arrow keys in a menu panel, shared by `ContextMenu`, the title bar's
- * `MenuDropdown` and the view head's `HeaderMenuButton`: Up/Down move
+ * `MenuDropdown`, the view head's `HeaderMenuButton` and `RailGroup`: Up/Down move
  * between `items` (the panel's enabled entries),
  * wrapping round, Home/End jump to either end. Enter needs nothing — the
  * entries are buttons —, and each menu closes on Escape itself. Other keys
@@ -31,7 +31,7 @@ export function moveMenuFocus(event: KeyboardEvent<HTMLElement>, items: readonly
 
 /**
  * On a menu's button: ↓ opens the menu with the focus on its first entry
- * (the title bar's menus, a view head's). Not a mere check: it consumes the
+ * (the title bar's menus, a view head's, a rail group's). Not a mere check: it consumes the
  * key (`preventDefault`) and returns true when the button should open.
  */
 export function claimMenuOpenKey(event: KeyboardEvent<HTMLElement>): boolean {
