@@ -24,12 +24,8 @@ export const VAULT_SYMBOLS = {
     </>
   ),
   hexagram: <path d="M12 3 20 17H4Z M12 21 4 7H20Z" />,
-  ankh: (
-    <>
-      <ellipse cx="12" cy="6.5" rx="3.2" ry="4" />
-      <path d="M12 10.5V22M6 12.8h12" />
-    </>
-  ),
+  // The loop is a drop that comes to its point where stem and arms meet.
+  ankh: <path d="M12 12C9 9.8 8 8 8 6a4 4 0 0 1 8 0C16 8 15 9.8 12 12zM12 12V22M5.5 12h13" />,
   'triple-moon': (
     <>
       <circle cx="12" cy="12" r="4" />
