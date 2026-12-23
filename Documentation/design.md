@@ -98,7 +98,7 @@ Nothing is interpolated in between — 13 and 11 are not steps. Large icons in e
 
 Colour is inherited from the surrounding text colour, not set through a `color` prop on the icon.
 
-**Icon packs.** Which drawing the symbols take is a device setting (Settings → Design → Icons): lucide's own, the default, or Emerald's own set, the "emerald cut"; a pack can also be imported, see [Icon Packs](icon-packs.md). Size, colour and spacing are the same for every pack.
+**Icon packs.** Which drawing the symbols take is a device setting (Settings → Design → Icons): Emerald's own set, the "emerald cut" and the default, or lucide's own; a pack can also be imported, see [Icon Packs](icon-packs.md). Size, colour and spacing are the same for every pack.
 
 **The emerald cut.** `lib/emeraldIcons.ts` holds one path per symbol on lucide's 24×24 grid: stroked at 1.75 with round caps and joins, no fill. Where lucide rounds a box's corner, these cut it at 45° (2 units on a frame, 1 to 1.5 on small shapes); what is round stays round. Each symbol is drawn as large as the lucide icon it stands for (the longer side of the drawing matches), so the two packs sit at the same size. It has a path for every symbol the interface shows, the Altar and Rune block icons included.
 

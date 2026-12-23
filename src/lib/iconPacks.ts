@@ -21,7 +21,7 @@ export type BuiltInIconPackId = (typeof ICON_PACK_OPTIONS)[number]['id'];
 /** A built-in pack, or an imported one as `custom:<id>`. */
 export type IconPackSelection = BuiltInIconPackId | `custom:${string}`;
 
-export const DEFAULT_ICON_PACK_ID: BuiltInIconPackId = 'lucide';
+export const DEFAULT_ICON_PACK_ID: BuiltInIconPackId = 'emerald-cut';
 
 export interface CustomIconPack {
   id: string;
@@ -126,9 +126,9 @@ export function normalizeIconPackChoice(raw: string | null | undefined, packs: r
 
 /** What the selection draws; a selection that no longer exists draws the default. */
 export function resolveIconPack(selection: IconPackSelection, packs: readonly CustomIconPack[]): ActiveIconPack {
-  if (selection === 'emerald-cut') return EMERALD_CUT_PACK;
+  if (selection === 'lucide') return LUCIDE_PACK;
   const custom = packs.find((pack) => customIconPackSelection(pack.id) === selection);
-  return custom ?? LUCIDE_PACK;
+  return custom ?? EMERALD_CUT_PACK;
 }
 
 /** The emerald cut as a pack file: the template to start a pack of one's own from. */

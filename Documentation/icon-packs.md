@@ -1,6 +1,6 @@
 # Icon Packs
 
-An icon pack decides how the interface's symbols are drawn. Two are built in: **Emerald Cut**, Emerald's own set, where the corners lucide rounds are cut at 45°, and **Lucide**, which is the default. A pack of one's own is a small JSON file; the plus of Settings → Design → Icons adds it to this installation (`device.json`) and selects it.
+An icon pack decides how the interface's symbols are drawn. Two are built in: **Emerald Cut**, Emerald's own set and the default, where the corners lucide rounds are cut at 45°, and **Lucide**. A pack of one's own is a small JSON file; the plus of Settings → Design → Icons adds it to this installation (`device.json`) and selects it.
 
 ## Format
 

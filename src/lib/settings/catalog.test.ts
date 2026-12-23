@@ -195,7 +195,7 @@ describe('device settings from the catalog', () => {
   it('check the language and a theme against the custom themes beside it', () => {
     expect(normalizeDeviceSettings({})).toEqual({
       version: 1, language: 'en', theme: 'emerald-noctis', lightTheme: 'emerald-parchment', darkTheme: 'emerald-noctis',
-      customThemes: [], iconPack: 'lucide', customIconPacks: [], startup: 'lastVault', dateFormat: 'language', timeFormat: 'language', weekStart: 'language',
+      customThemes: [], iconPack: 'emerald-cut', customIconPacks: [], startup: 'lastVault', dateFormat: 'language', timeFormat: 'language', weekStart: 'language',
       reduceMotion: false, uiFont: 'inter', uiScale: 100, tabColors: DEFAULT_TAB_COLORS, shortcuts: {},
     });
     expect(normalizeDeviceSettings({ language: 'de', theme: 'emerald-parchment' })).toMatchObject({ language: 'de', theme: 'emerald-parchment' });
