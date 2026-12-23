@@ -16,20 +16,21 @@ import type Database from './sqlite';
  * tags as JSON and icons as data URLs in the rows, v102/v103, whose tasks
  * had neither description, due date nor tags, and v104, which kept the views
  * in a table `dashboards`, v105 to v107, whose views had no sections but
- * one filter and a fixed "All entries", and v108, whose entries had a cover
- * image and whose pictures a `detached` list: none of them was released, and their
+ * one filter and a fixed "All entries", v108, whose entries had a cover
+ * image and whose pictures a `detached` list, and v109/v110, whose tasks had a
+ * priority, a due date and subtasks: none of them was released, and their
  * data has no way over. Only the released 0.1.x data does, through the
  * converter (`src/legacyConverter/`), which writes a current file that the
  * ordinary import reads.
  */
-export const FRESH_START_VERSION = 109;
+export const FRESH_START_VERSION = 111;
 
 /**
  * What a fresh vault is stamped with. Equals the last step in `MIGRATIONS`
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 110;
+export const BASELINE_VERSION = 111;
 
 /**
  * Tables in dependency order: parents before children.
@@ -257,8 +258,7 @@ export const TABLE_DDL: Record<TableName, string> = {
   // The tasks a template brings (`lib/templateTasks.ts`): each becomes a new,
   // open task linked to the entry made from it. Plain rows of the template, not
   // tasks: the Tasks list, the search and the links know nothing of them. What
-  // else such a task may bring one day (a due date counted from the entry's
-  // creation) is a column here.
+  // else such a task may bring one day is a column here.
   template_tasks: `
     CREATE TABLE template_tasks (
       id TEXT PRIMARY KEY,
@@ -267,22 +267,17 @@ export const TABLE_DDL: Record<TableName, string> = {
       position INTEGER NOT NULL DEFAULT 0
     )`,
 
-  // A task of the Tasks module (`store/taskStore.ts`). Subtasks to any depth
-  // through `parent_task_id`. `description` is HTML like a text block's
-  // (pictures in it by stored name, `IMAGE_FIELDS`), `due_date` a day as
-  // `YYYY-MM-DD` without a time. Tags in `task_tags`, links in `task_links`.
+  // A task of the Tasks module (`store/taskStore.ts`). `description` is HTML like a text block's
+  // (pictures in it by stored name, `IMAGE_FIELDS`). Tags in `task_tags`, links in `task_links`.
   tasks: `
     CREATE TABLE tasks (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL DEFAULT 'Untitled Task',
       category_id TEXT REFERENCES categories(id) ON DELETE RESTRICT,
-      parent_task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL,
-      priority TEXT NOT NULL DEFAULT 'medium',
       completed INTEGER NOT NULL DEFAULT 0,
       completed_at TEXT,
       sort_order INTEGER NOT NULL DEFAULT 0,
       description TEXT NOT NULL DEFAULT '',
-      due_date TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       deleted_at TEXT
@@ -432,9 +427,6 @@ const INDEX_DDL: readonly string[] = [
   'CREATE INDEX idx_task_links_task ON task_links(task_id)',
   'CREATE INDEX idx_task_links_target ON task_links(target_id)',
   'CREATE INDEX idx_tasks_category ON tasks(category_id)',
-  'CREATE INDEX idx_tasks_parent ON tasks(parent_task_id)',
-  // The grouping by due date (Overdue, Today, …).
-  'CREATE INDEX idx_tasks_due ON tasks(due_date)',
   'CREATE INDEX idx_categories_template ON categories(template_id)',
   // At most one start view among the live ones; the store keeps it exactly one.
   'CREATE UNIQUE INDEX idx_views_start ON views(is_start) WHERE is_start = 1 AND deleted_at IS NULL',
@@ -646,7 +638,7 @@ interface Orphan {
 
 /**
  * Checks the relationships for which no foreign key can be declared: the
- * polymorphic `task_links`, circles of parent tasks, and the category and tag
+ * polymorphic `task_links`, and the category and tag
  * IDs in the views' filters. Foreign keys cover the rest — the tag links
  * of entries, templates, tasks and pictures too —, which
  * `PRAGMA foreign_key_check` checks.
@@ -673,22 +665,6 @@ export async function checkIntegrity(db: Database): Promise<Orphan[]> {
     for (const r of rows) {
       orphans.push({ table: 'task_links', column: 'target_id', id: r.id, missingTarget: type });
     }
-  }
-
-  // A circle of parent tasks (A under B under A, from a broken backup): the
-  // foreign key holds, but no task of the circle is ever shown — each hangs
-  // under another. Every task that is its own ancestor is reported.
-  const circular = await db.select<{ id: string }[]>(
-    `WITH RECURSIVE up(start, id) AS (
-       SELECT id, parent_task_id FROM tasks WHERE parent_task_id IS NOT NULL
-       UNION
-       SELECT up.start, t.parent_task_id FROM up JOIN tasks t ON t.id = up.id
-        WHERE t.parent_task_id IS NOT NULL AND up.id <> up.start
-     )
-     SELECT DISTINCT start AS id FROM up WHERE id = start`
-  );
-  for (const r of circular) {
-    orphans.push({ table: 'tasks', column: 'parent_task_id', id: r.id, missingTarget: '(circle of parent tasks)' });
   }
 
   const idsOf = async (target: string): Promise<Set<string>> => {

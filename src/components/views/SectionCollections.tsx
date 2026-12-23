@@ -6,7 +6,6 @@ import { useTagStore } from '../../store/tagStore';
 import { useUIStore } from '../../store/uiStore';
 import { useTaskDialog } from '../../hooks/useTaskDialog';
 import { useVaultPictures, type PictureItem } from '../../hooks/useVaultPictures';
-import { currentDueFrame } from '../../lib/tasks';
 import { sortItems } from '../../lib/sortItems';
 import { imageSrc } from '../../lib/images';
 import ListItem, { CardContent, RowContent } from '../ui/ListItem';
@@ -40,11 +39,11 @@ interface Source<T> {
   lists: CollectionFilter<T>[];
 }
 
-/** The top-level tasks — the open ones only if the section says so — and the tasks' filter lists. */
+/** The tasks — the open ones only if the section says so — and the tasks' filter lists. */
 function useTaskSource(section: CollectionSection): Source<Task> {
   const tasks = useTaskStore((s) => s.tasks);
-  const items = tasks.filter((task) => task.parent_task_id === null && (!section.openOnly || !task.completed));
-  return { items, lists: useTaskFilters(items, !section.openOnly, currentDueFrame()) };
+  const items = tasks.filter((task) => !section.openOnly || !task.completed);
+  return { items, lists: useTaskFilters(items) };
 }
 
 /** Every tag, and the tags' filter by where they are used. */
@@ -74,21 +73,19 @@ function shownOf<T>(source: Source<T>, section: CollectionSection, matches: (ite
 function useTasksBody(section: CollectionSection, query: string, limit: number): CollectionSectionBody {
   const { t } = useTranslation();
   const source = useTaskSource(section);
-  const sort = offeredSort(useUIStore((s) => s.collectionPrefs.tasks.sort), { date: true, due: true });
+  const sort = offeredSort(useUIStore((s) => s.collectionPrefs.tasks.sort), { date: true });
   const { open, dialog } = useTaskDialog();
-  const frame = currentDueFrame();
   const shown = shownOf(source, section, (task) => !query || task.title.toLowerCase().includes(query));
   const sorted = sortItems(shown, sort, {
     date: (task) => task.created_at,
     title: (task) => task.title,
-    due: (task) => task.due_date,
     tiebreak: (a, b) => a.title.localeCompare(b.title),
   });
   return {
     total: sorted.length,
     body: (
       <div className={LIST_CLASS} aria-label={t('nav.tasks')}>
-        {sorted.slice(0, limit).map((task) => <CompactTaskRow key={task.id} task={task} frame={frame} onOpen={open} />)}
+        {sorted.slice(0, limit).map((task) => <CompactTaskRow key={task.id} task={task} onOpen={open} />)}
       </div>
     ),
     dialogs: dialog,

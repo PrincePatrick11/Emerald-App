@@ -1,23 +1,20 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Flag } from '../../../lib/emeraldIconSet';
+import { useEntryStore } from '../../../store/entryStore';
 import { createLinkedTasks, useTaskStore } from '../../../store/taskStore';
 import { displayTitle } from '../../../lib/entryTitle';
-import {
-  currentDueFrame, priorityLabel, sortLinkedTasks, TASK_PRIORITY_COLORS, tasksAmong, type DueFrame,
-} from '../../../lib/tasks';
+import { sortLinkedTasks, tasksAmong } from '../../../lib/tasks';
 import { useLinkSources } from '../../../hooks/useLinkSources';
 import type { Task } from '../../../types';
 import TaskCheck from '../../views/TaskCheck';
-import TaskDueDate from '../../views/TaskDueDate';
 import SidebarSection, { SidebarEmpty, SidebarItemRow } from './SidebarSection';
 import { useTaskDialog } from '../../../hooks/useTaskDialog';
 
 /**
  * The tasks that link to an entry (#42), by hand or in their description
  * (the link directory, `useLinkSources`), in the properties window. Reading
- * and editing show the same list: a row ticks the task off (its whole branch,
- * as in the list) and opens it in the task dialog on a click; the open ones
+ * and editing show the same list: a row ticks the task off
+ * and opens it in the task dialog on a click; the open ones
  * come first, the done ones struck through at the end (`sortLinkedTasks`).
  * Without tasks it says so; tasks are added in the entry's head
  * (`EntryTasks`), whose list is the same (`useLinkedTasks`). "Linked entries" shows what
@@ -33,7 +30,6 @@ export default function LinkedTasksSection({ entryId }: { entryId: string }) {
   const { t } = useTranslation();
   const linked = useLinkedTasks(entryId);
   const { open: openTask, dialog } = useTaskDialog();
-  const frame = currentDueFrame();
 
   return (
     <>
@@ -52,7 +48,6 @@ export default function LinkedTasksSection({ entryId }: { entryId: string }) {
               label={title}
               title={title}
               done={task.completed}
-              meta={<TaskMeta task={task} frame={frame} />}
               onClick={() => openTask(task.id)}
             />
           );
@@ -72,24 +67,17 @@ export function useLinkedTasks(entryId: string): Task[] {
 }
 
 /**
- * Creates a task by its title, linked to the entry; its details are set in
- * the task dialog. A failure is logged.
+ * Creates a task by its title, linked to the entry and in the category it has
+ * at that moment; its details are set in the task dialog. A failure is logged.
  */
 export function useCreateLinkedTask(entryId: string): (title: string) => Promise<void> {
-  return (title: string) => createLinkedTasks([title], entryId)
-    .then(() => {}, (e: unknown) => console.error('[useCreateLinkedTask] creating the task failed:', e));
-}
-
-/** Due date and the priority's flag, dimmed once done. */
-function TaskMeta({ task, frame }: { task: Task; frame: DueFrame }) {
-  const { t } = useTranslation();
-  const priority = priorityLabel(t, task.priority);
-  return (
-    <>
-      <TaskDueDate task={task} frame={frame} />
-      <span className={`${TASK_PRIORITY_COLORS[task.priority]}${task.completed ? ' opacity-50' : ''}`} title={priority} aria-label={priority} role="img">
-        <Flag size={12} />
-      </span>
-    </>
-  );
+  return async (title: string) => {
+    const entry = useEntryStore.getState().getEntry(entryId);
+    if (!entry) return console.error('[useCreateLinkedTask] the entry is not loaded:', entryId);
+    try {
+      await createLinkedTasks([title], entry);
+    } catch (e) {
+      console.error('[useCreateLinkedTask] creating the task failed:', e);
+    }
+  };
 }

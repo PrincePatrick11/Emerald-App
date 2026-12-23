@@ -7,7 +7,7 @@ export interface FilterChip {
   value: string;
   label: string;
   emoji?: string;
-  /** Lucide icon before the label (14px size), e.g. flag for task priorities. */
+  /** Lucide icon before the label (14px size). */
   icon?: ReactNode;
   /** Hits of this value in the list after the search, without its own
    *  filter, so the number stays put while you toggle it on and off. */

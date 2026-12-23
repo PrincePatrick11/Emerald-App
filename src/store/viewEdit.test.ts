@@ -143,10 +143,10 @@ describe('a view page edit', () => {
   it('does not count another order of a collection\'s chips as a change', () => {
     const tasks = (filter: string[]) => [{ id: 's1', kind: 'collection', collection: 'tasks', title: '', view: 'list', openOnly: false, filter }] as unknown as View['sections'];
     const put = (filter: string[]) => useViewStore.setState((s) => ({ savedViews: s.savedViews.map((d) => (d.id === 'b' ? { ...d, sections: tasks(filter) } : d)) }));
-    put(['tag:x', 'prio:high', 'tag:gone']);
+    put(['tag:x', 'cat:c9', 'tag:gone']);
     beginViewEdit('b');
     // The database puts a rewritten rule's chips at the end.
-    put(['prio:high', 'tag:x']);
+    put(['cat:c9', 'tag:x']);
     rebaseViewEdits('tags', new Set(['gone']), null);
     expect(dirty('b')).toBe(false);
   });

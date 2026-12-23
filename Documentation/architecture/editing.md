@@ -10,7 +10,7 @@ The Properties panel looks the same in both modes: collapsible `SidebarSection`s
 
 `ActiveView.isNew` marks an entry just created by a "New" action and not yet confirmed with Done. It is session-only: `stripSessionFlags` (`src/lib/tabs.ts`) drops it before a view enters any history — restored tabs (`parseSavedTabs`) and a tab's back/forward history (`pushHistory`, `normalizeSavedHistory`, see [Navigation History](navigation.md#navigation-history)). Otherwise a restart or Back could make Cancel treat an entry that outlived its creation session as discardable.
 
-Cancel on a still-`isNew` entry runs the page's own Delete: the entry goes to the Trash with the usual undo toast, so nothing typed is lost outright. This holds for every entry. A template, block or language just created with "New" also opens its page with `isNew`, but its Cancel deletes it for good, without a notice (`useDraftPage`'s `onCancelNew`); Done keeps it. A new task is a draft in its dialog, whose Cancel leaves nothing behind. A subtask added in the task list gets a name field first and is created only once it has a name, so Escape or leaving the field empty leaves nothing behind.
+Cancel on a still-`isNew` entry runs the page's own Delete: the entry goes to the Trash with the usual undo toast, so nothing typed is lost outright. This holds for every entry. A template, block or language just created with "New" also opens its page with `isNew`, but its Cancel deletes it for good, without a notice (`useDraftPage`'s `onCancelNew`); Done keeps it. A new task is a draft in its dialog, whose Cancel leaves nothing behind.
 
 ### Reverting a confirmed entry
 

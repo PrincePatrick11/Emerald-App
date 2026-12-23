@@ -21,11 +21,9 @@ export function useViewPrefs(
 
   const setPrefs = (patch: Partial<ListPrefs>) => {
     if (!savedView) return;
-    // A view groups by category or not at all; it never offers `due`.
-    const grouping = patch.grouping === 'grouped' || patch.grouping === 'flat' ? patch.grouping : display.grouping;
     void updateView(savedView.id, {
       sections: withMainSection(savedView, {
-        display: { ...display, view: patch.view ?? display.view, grouping },
+        display: { ...display, view: patch.view ?? display.view, grouping: patch.grouping ?? display.grouping },
         sort: patch.sort ? sortFromMode(patch.sort, sort, dateField) : sort,
       }),
     }).catch((e: unknown) => console.error('[useViewPrefs] saving failed:', e));

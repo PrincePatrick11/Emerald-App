@@ -31,8 +31,6 @@ import {
 } from './blocks/definitions';
 import { DEFAULT_TEMPLATE_ICON, type Template } from './blocks/templates';
 import { DEFAULT_LANGUAGE_ICON, parseAlphabet } from './lexicon';
-import { isoDayOrNull } from './helpers';
-import { isTaskPriority } from '../types';
 import { parseViewSections } from './views';
 
 /** A raw row as it comes from `db.select`. */
@@ -104,11 +102,8 @@ export const fromRow = {
       id: str(r.id),
       title: str(r.title),
       category_id: nullableStr(r.category_id),
-      priority: isTaskPriority(r.priority) ? r.priority : 'medium',
       completed: bool(r.completed),
-      parent_task_id: nullableStr(r.parent_task_id),
       description: str(r.description),
-      due_date: isoDayOrNull(r.due_date),
       // From `task_tags`, filled in by the store.
       tags: [],
       created_at: str(r.created_at),

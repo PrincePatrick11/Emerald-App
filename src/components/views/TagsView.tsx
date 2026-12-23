@@ -93,7 +93,7 @@ function TagEditRow({
  * The tags as a collection: search, a filter by where a tag is used, sorting
  * by name or frequency, list or cards. In the list every tag is a row that
  * starts collapsed — a click on one opens the tagged entries below it,
- * indented like a task's subtasks. A card shows the tag at a glance; a click
+ * indented. A card shows the tag at a glance; a click
  * on it renames it.
  *
  * Entries carry tag IDs: counting, grouping and collapsing are done by ID.

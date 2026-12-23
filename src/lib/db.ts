@@ -198,21 +198,7 @@ type Migration = {
  * changes `schema.ts`, appends a step here and raises `BASELINE_VERSION` to
  * its version (see "Rules for Future Schema Changes" in `database.md`).
  */
-const MIGRATIONS: Migration[] = [
-  {
-    version: 110,
-    name: 'template_tasks',
-    up: async () => [
-      [`CREATE TABLE template_tasks (
-          id TEXT PRIMARY KEY,
-          template_id TEXT NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
-          title TEXT NOT NULL,
-          position INTEGER NOT NULL DEFAULT 0
-        )`],
-      ['CREATE INDEX idx_template_tasks_template ON template_tasks(template_id, position)'],
-    ],
-  },
-];
+const MIGRATIONS: Migration[] = [];
 
 /**
  * Where the file stands: `'empty'` (a new vault), `'unfinished'` (a new vault

@@ -4,8 +4,8 @@ import { searchCorpus, type SearchCorpus } from './globalSearch';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
-    id, title: id, category_id: null, parent_task_id: null, priority: 'medium', completed: false,
-    description: '', due_date: null, tags: [], created_at: '', updated_at: '', deleted_at: null, ...fields,
+    id, title: id, category_id: null, completed: false,
+    description: '', tags: [], created_at: '', updated_at: '', deleted_at: null, ...fields,
   };
 }
 

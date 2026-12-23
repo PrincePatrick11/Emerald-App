@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  CalendarCheck, CalendarClock, CalendarOff, CalendarRange, CalendarX, CheckSquare, Flag, type LucideIcon,
-} from '../../lib/emeraldIconSet';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, useTagStore, visibleTags } from '../../store/tagStore';
 import { useTemplateStore } from '../../store/templateStore';
@@ -13,7 +10,6 @@ import { useViewStore } from '../../store/viewStore';
 import { useEntriesByTag } from '../../hooks/useEntriesByTag';
 import { categoriesUsedBy, categoryLabel, hasUncategorized } from '../../lib/categories';
 import { UNCATEGORIZED_EMOJI, UNCATEGORIZED_KEY } from '../../lib/groupBy';
-import { DUE_GROUPS, dueGroupOf, PRIORITIES_HIGH_FIRST, TASK_PRIORITY_COLORS, type DueFrame, type DueGroup } from '../../lib/tasks';
 import { CATEGORY_CHIP, NO_CATEGORY_CHIP, TAG_CHIP, viewLabel, viewTagIds } from '../../lib/views';
 import type { FilterGroup } from '../ui/FilterPanel';
 import type { PictureItem } from '../../hooks/useVaultPictures';
@@ -31,7 +27,7 @@ export interface CollectionChip<T> {
   value: string;
   label: string;
   emoji?: string;
-  /** A small icon instead of an emoji (a priority's flag, a tag's colour). */
+  /** A small icon instead of an emoji (a tag's colour). */
   icon?: ReactNode;
   /** Shown on hover, for a label that is short on purpose. */
   hint?: string;
@@ -84,39 +80,24 @@ export function chipSelection<T>(lists: readonly CollectionFilter<T>[], selected
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
-// Filter chip values of the tasks, one prefix per list — the lists share one
-// selection. The category and tag prefixes carry IDs and live in `lib/views`.
-const TASK_PRIORITY = 'prio:';
-export const TASK_DUE = 'due:';
-
-const DUE_ICONS: Record<DueGroup, LucideIcon> = {
-  overdue: CalendarX,
-  today: CalendarCheck,
-  thisWeek: CalendarRange,
-  later: CalendarClock,
-  none: CalendarOff,
-  done: CheckSquare,
-};
-
 /** A tag's colour as a chip's icon. */
 function tagDot(tag: Tag) {
   return <span className="block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: tag.color }} />;
 }
 
 /**
- * The tasks' filter lists over `roots` (the top-level tasks shown): category,
- * priority, tags, due date — "Done" only while completed ones are shown. The
- * category list comes first; the Tasks module reads it there.
+ * The tasks' filter lists over `shown` (the tasks at hand): category,
+ * tags. The category list comes first; the Tasks module reads it there.
  */
-export function useTaskFilters(roots: readonly Task[], showCompleted: boolean, frame: DueFrame): CollectionFilter<Task>[] {
+export function useTaskFilters(shown: readonly Task[]): CollectionFilter<Task>[] {
   const { t } = useTranslation();
   const categories = useCategoryStore((s) => s.categories);
   const getCategory = useCategoryStore((s) => s.getCategory);
   const tagMap = useTagMap();
   /** A task's category, or the bucket of those without one — no category and one in the trash read alike. */
   const categoryKey = (task: Task) => (task.category_id && getCategory(task.category_id) ? task.category_id : UNCATEGORIZED_KEY);
-  const usedCategories = categoriesUsedBy(categories, roots);
-  const usedTags = visibleTags([...new Set(roots.flatMap((task) => task.tags))], tagMap)
+  const usedCategories = categoriesUsedBy(categories, shown);
+  const usedTags = visibleTags([...new Set(shown.flatMap((task) => task.tags))], tagMap)
     .sort((a, b) => a.name.localeCompare(b.name));
   return [
     {
@@ -125,37 +106,15 @@ export function useTaskFilters(roots: readonly Task[], showCompleted: boolean, f
         ...usedCategories.map((c) => ({
           value: CATEGORY_CHIP + c.id, label: categoryLabel(t, c), emoji: c.emoji, test: (task: Task) => task.category_id === c.id,
         })),
-        ...(hasUncategorized(categories, roots) ? [{
+        ...(hasUncategorized(categories, shown) ? [{
           value: NO_CATEGORY_CHIP, label: t('categories.uncategorized'), emoji: UNCATEGORIZED_EMOJI,
           test: (task: Task) => categoryKey(task) === UNCATEGORIZED_KEY,
         }] : []),
       ],
     },
     {
-      label: t('tasks.filter.priority'),
-      chips: PRIORITIES_HIGH_FIRST.map((p) => ({
-        value: TASK_PRIORITY + p,
-        label: t('tasks.priority.' + p),
-        // The one coloured icon of the filter lists, on purpose: the flag looks as on the task.
-        icon: <Flag size={14} className={TASK_PRIORITY_COLORS[p]} />,
-        test: (task: Task) => task.priority === p,
-      })),
-    },
-    {
       label: t('filters.tags'),
       chips: usedTags.map((tag) => ({ value: TAG_CHIP + tag.id, label: tag.name, icon: tagDot(tag), test: (task: Task) => task.tags.includes(tag.id) })),
-    },
-    {
-      label: t('tasks.dueDate'),
-      chips: DUE_GROUPS.filter((g) => g !== 'done' || showCompleted).map((g) => {
-        const Icon = DUE_ICONS[g];
-        return {
-          value: TASK_DUE + g,
-          label: t('tasks.due.' + g),
-          icon: <Icon size={14} />,
-          test: (task: Task) => dueGroupOf(task, frame) === g,
-        };
-      }),
     },
   ];
 }

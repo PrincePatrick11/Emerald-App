@@ -130,14 +130,10 @@ export async function buildVaultContent(
     await run(db, tagInsertStatements('image', image.id, image.tags));
   }
 
-  // Parents after their children are written: every task first without one.
   for (const task of model.tasks) {
     const { tags, ...row } = task;
-    await run(db, [insert('tasks', { ...row, category_id: categoryOf(row.category_id), parent_task_id: null })]);
+    await run(db, [insert('tasks', { ...row, category_id: categoryOf(row.category_id) })]);
     await run(db, tagInsertStatements('task', task.id, tags));
-  }
-  for (const task of model.tasks) {
-    if (task.parent_task_id) await db.execute('UPDATE tasks SET parent_task_id = $1 WHERE id = $2', [task.parent_task_id, task.id]);
   }
   for (const link of model.taskLinks) await run(db, [insert('task_links', { ...link })]);
 

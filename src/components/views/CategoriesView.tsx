@@ -81,9 +81,7 @@ export default function CategoriesView() {
   }, [highlightId]);
 
   /**
-   * Two subtleties of the numbers: subtasks count too (they carry their own
-   * `category_id`, which a permanent delete reassigns as well), and the
-   * stores only hold live rows — what is in the trash does not count.
+   * The stores only hold live rows — what is in the trash does not count.
    */
   const countsById = useMemo(() => categoryUsageCounts({ entries, tasks }), [entries, tasks]);
   const countsOf = (cat: Category) => countsById.get(cat.id) ?? emptyCategoryUsage();

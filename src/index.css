@@ -2305,12 +2305,6 @@
     color: var(--menu-item-active-text);
   }
 
-  /* A priority row keeps its own colour; red or amber on jade would say two things. */
-  .list-toolbar-option-active.text-danger,
-  .list-toolbar-option-active.text-warning {
-    background-color: var(--menu-item-hover-bg);
-  }
-
   .list-toolbar-option-active:focus-visible,
   .list-toolbar-option-idle:focus-visible,
   .emoji-picker-item:focus-visible {
@@ -3510,23 +3504,6 @@ html[data-theme] .sidebar-add-field input:focus {
 html[data-theme] .sidebar-add-field input::placeholder,
 .sidebar-add-field input::placeholder {
   color: var(--text-subtle);
-}
-
-/* An `AddField` drawn as a row (`asRow`): the row is the frame, so the input
-   inside takes neither the theme's border and background nor its focus ring. */
-html[data-theme] .add-row-input,
-html[data-theme] .add-row-input:focus {
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  outline: none;
-  padding: 0;
-}
-
-/* The row draws the focus instead, exactly as its hover does, in both themes. */
-html[data-theme] .panel-interactive:has(.add-row-input:focus) {
-  background: var(--panel-hover-bg);
-  border-color: var(--panel-hover-border);
 }
 
 /* The "×" at the end of a list row (links) and of a tag chip. */
@@ -7580,29 +7557,6 @@ html[data-theme] .menu-item:focus-visible {
   }
 }
 
-.task-priority-pill {
-  border: 1px solid transparent;
-  font-weight: 600;
-}
-
-.task-priority-pill-high {
-  background: var(--danger-hover-bg);
-  color: var(--danger-hover-text);
-  border-color: var(--danger-hover-border);
-}
-
-.task-priority-pill-medium {
-  background: color-mix(in srgb, var(--warning-text) 14%, transparent);
-  color: var(--warning-text);
-  border-color: color-mix(in srgb, var(--warning-text) 30%, transparent);
-}
-
-.task-priority-pill-low {
-  background: color-mix(in srgb, var(--success-text) 14%, transparent);
-  color: var(--success-text);
-  border-color: color-mix(in srgb, var(--success-text) 30%, transparent);
-}
-
 /* Entry list: light titles instead of the muted `.sidebar-item` colour of the
    theme rules, the active row in the mint tone of the menus. Hover is left to the
    theme. */
@@ -8166,30 +8120,6 @@ html[data-theme='emerald-parchment'] .input-field {
   color: #342416;
 }
 
-/* Translate the priority colours of the active menu row (TaskRow priority menu on ui/Dropdown)
-   into tones that are readable on Parchment. */
-html[data-theme='emerald-parchment'] .list-toolbar-option-active.text-danger {
-  color: #b63f32;
-}
-
-html[data-theme='emerald-parchment'] .task-priority-pill-high {
-  background: rgba(220, 76, 63, 0.14);
-  color: #9b3024;
-  border-color: rgba(200, 72, 61, 0.32);
-}
-
-html[data-theme='emerald-parchment'] .task-priority-pill-medium {
-  background: rgba(232, 171, 57, 0.16);
-  color: #8e4d04;
-  border-color: rgba(198, 138, 31, 0.34);
-}
-
-html[data-theme='emerald-parchment'] .task-priority-pill-low {
-  background: rgba(18, 145, 92, 0.14);
-  color: #0b6e48;
-  border-color: rgba(18, 145, 92, 0.3);
-}
-
 html[data-theme='emerald-parchment'] .editor-toolbar-btn-idle:hover {
   background-color: rgba(136, 97, 57, 0.14);
   color: #2f2114;
@@ -8248,10 +8178,6 @@ html[data-theme='custom'] .app-sidebar-left .bg-well-active.text-secondary {
 html[data-theme='custom'] .settings-nav-item-active,
 html[data-theme='custom'] .right-sidebar-tab-active {
   border: 1px solid var(--accent-edge);
-}
-
-html[data-theme='custom'] .list-toolbar-option-active.text-danger {
-  color: var(--danger-text);
 }
 
 html[data-theme='custom'] button:focus-visible {

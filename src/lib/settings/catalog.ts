@@ -1,5 +1,5 @@
 import {
-  ALargeSmall, AlignHorizontalJustifyCenter, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
+  ALargeSmall, AlignHorizontalJustifyCenter, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, History,
   Image, Keyboard, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelLeft, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
   Quote, Shapes, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
   Weight, WholeWord, Wind, Paintbrush,
@@ -17,7 +17,6 @@ import {
 import { MAX_EMOJI_LENGTH, asString } from '../helpers';
 import { defaultRailLayout, normalizeRailLayout, type RailLayout } from '../railLayout';
 import { defaultTabColors, isDefaultTabColors, normalizeTabColors, type TabColorDef } from '../tabColors';
-import { TASK_PRIORITIES, type TaskPriority } from '../../types';
 import { SHORTCUT_COMMANDS, normalizeShortcuts, type ShortcutOverrides } from '../shortcuts';
 import {
   DATE_FORMATS, TIME_FORMATS, WEEK_STARTS, formatTodayAs, formatWeekday,
@@ -119,7 +118,6 @@ export const VAULT_SETTING_GROUPS = [
   { id: 'templates', labelKey: 'settings.groupTemplates' },
   { id: 'tabs', labelKey: 'settings.groupTabs' },
   { id: 'rail', labelKey: 'settings.groupRail' },
-  { id: 'tasks', labelKey: 'settings.groupTasks' },
   { id: 'export', labelKey: 'settings.groupExport' },
   { id: 'security', labelKey: 'settings.groupSecurity' },
 ] as const;
@@ -261,12 +259,6 @@ export const VAULT_SETTINGS = [
       { value: true, label: (t) => t('settings.tagCreateInline'), title: (t) => t('settings.tagCreateInlineHint') },
       { value: false, label: (t) => t('settings.tagCreateViewOnly'), title: (t) => t('settings.tagCreateViewOnlyHint') },
     ],
-  }),
-  // What a new task starts with — the task dialog and every other way one is made.
-  choiceSetting({
-    key: 'tasks.defaultPriority', section: 'entries', scope: 'vault', icon: Flag,
-    labelKey: 'settings.defaultPriority', helpKey: 'settings.defaultPriorityHint', default: 'medium' as TaskPriority,
-    options: TASK_PRIORITIES.map((value) => ({ value, label: (t) => t(`tasks.priority.${value}`) })),
   }),
   // The page of every PDF export, on Windows and macOS alike.
   choiceSetting({

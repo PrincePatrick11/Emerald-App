@@ -1,23 +1,17 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { displayTitle } from '../../lib/entryTitle';
-import type { DueFrame } from '../../lib/tasks';
 import type { Task } from '../../types';
 import { ListRow } from '../ui/ListItem';
 import TaskCheck from './TaskCheck';
-import TaskDueDate from './TaskDueDate';
 
 /**
  * A task as a short row that opens it: tick, title (struck through and
- * dimmed once done), `meta`, due date. A click anywhere but on the tick runs
- * `onOpen`. The subtasks in `TaskDialog` and the tasks in the tag window.
+ * dimmed once done). A click anywhere but on the tick runs
+ * `onOpen`. The tasks in the tag window and in a view's tasks section.
  */
-export default function CompactTaskRow({ task, frame, onOpen, meta }: {
+export default function CompactTaskRow({ task, onOpen }: {
   task: Task;
-  frame: DueFrame;
   onOpen: (id: string) => void;
-  /** Before the due date — the number of a subtask's own subtasks. */
-  meta?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -32,8 +26,6 @@ export default function CompactTaskRow({ task, frame, onOpen, meta }: {
       >
         {displayTitle(t, 'task', task.title)}
       </button>
-      {meta}
-      <TaskDueDate task={task} frame={frame} className="text-xs flex-shrink-0" quietClassName="text-muted" />
     </ListRow>
   );
 }

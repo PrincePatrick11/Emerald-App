@@ -4,8 +4,8 @@ import { useTaskStore } from '../../store/taskStore';
 import type { Task } from '../../types';
 
 /**
- * A task's tick: done or open, and its whole branch with it (`toggleComplete`).
- * The task row, the dialog's title and its subtasks, an entry's Tasks section — one size everywhere.
+ * A task's tick: done or open (`toggleComplete`).
+ * The task row, the dialog's title, an entry's Tasks section — one size everywhere.
  */
 export default function TaskCheck({ task, className = '' }: {
   task: Pick<Task, 'id' | 'completed'>;

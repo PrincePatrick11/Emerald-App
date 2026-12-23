@@ -55,8 +55,8 @@ export function localIsoDay(date = new Date()): string {
 }
 
 /**
- * A value as a day `YYYY-MM-DD` that exists in the calendar, or `null` — for
- * a due date from the database or a foreign file.
+ * A value as a day `YYYY-MM-DD` that exists in the calendar, or `null`:
+ * what a date field was given may be anything.
  */
 export function isoDayOrNull(value: unknown): string | null {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;

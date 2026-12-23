@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { de } from 'date-fns/locale/de';
 import { enUS } from 'date-fns/locale/en-US';
 import { es } from 'date-fns/locale/es';
@@ -6,7 +6,6 @@ import {
   LANGUAGE_DATE_OPTIONS, formatDateTime, formatEntryDate, formatEntryDateByAge, formatIsoDate, formatIsoDateShort, formatTimeOfDay, parseTimeOfDay, setDateLocale, setDateOptions,
   weekdaysInLocaleOrder, type DateOptions,
 } from './formatDate';
-import { currentDueFrame } from './tasks';
 
 const with_ = (options: Partial<DateOptions>) => setDateOptions({ ...LANGUAGE_DATE_OPTIONS, ...options });
 
@@ -73,7 +72,7 @@ describe('dates, times and weeks by language or by choice', () => {
     expect(formatDateTime(moment)).toContain('21:05');
   });
 
-  it('start the week on the chosen day, for the weekdays and the tasks due this week', () => {
+  it('start the week on the chosen day, for the weekdays', () => {
     setDateLocale(enUS);
     with_({ weekStart: 1 });
     expect(weekdaysInLocaleOrder()).toEqual([1, 2, 3, 4, 5, 6, 0]);
@@ -82,22 +81,6 @@ describe('dates, times and weeks by language or by choice', () => {
     // Keeps the language's choice across a switch of the language.
     setDateLocale(de);
     expect(weekdaysInLocaleOrder()[0]).toBe(6);
-  });
-
-  it('end "due this week" on the day before the chosen start', () => {
-    vi.useFakeTimers();
-    // Wednesday, 9 December 2026.
-    vi.setSystemTime(new Date(2026, 11, 9, 12));
-    try {
-      setDateLocale(de);
-      expect(currentDueFrame().weekEnd).toBe('2026-12-13');
-      with_({ weekStart: 0 });
-      expect(currentDueFrame().weekEnd).toBe('2026-12-12');
-      with_({ weekStart: 6 });
-      expect(currentDueFrame().weekEnd).toBe('2026-12-11');
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
 

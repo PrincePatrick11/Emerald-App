@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowDown10, ArrowDownAZ, ArrowDownZA, CalendarArrowDown, CalendarArrowUp, CalendarClock, CalendarRange,
+  ArrowDown10, ArrowDownAZ, ArrowDownZA, CalendarArrowDown, CalendarArrowUp, CalendarRange,
   Box, Check, GripVertical, Layers, LayoutGrid, List, Search, StretchHorizontal, X, type LucideIcon,
 } from '../../lib/emeraldIconSet';
 import type { ViewMode, SortMode } from '../../store/uiStore';
@@ -29,7 +29,6 @@ const SORT_ICONS: Record<SortMode, LucideIcon> = {
   alpha_desc: ArrowDownZA,
   count_desc: ArrowDown10,
   manual: GripVertical,
-  due_asc: CalendarClock,
 };
 
 /** Which date a list's date sort compares; it comes first
@@ -157,7 +156,6 @@ function useSortLabels(dateField: SortDateField = 'created'): Record<SortMode, s
     alpha_desc: t('listView.sortAlphaDesc'),
     count_desc: t('listView.sortCountDesc'),
     manual: t('listView.sortManual'),
-    due_asc: t('listView.sortDueAsc'),
   };
 }
 
@@ -237,22 +235,9 @@ export function DisplayOptions({ view, onView, viewOptions: viewOptionsProp, dis
           {displayToggles.map((toggle) => <SwitchRow key={toggle.label} {...toggle} />)}
         </MenuSection>
       )}
-      {groupBy?.options && (
-        <MenuSection label={t('listView.grouping')}>
-          {groupBy.options.map(({ value, label, icon: Icon }) => (
-            <MenuChoice
-              key={value}
-              icon={<Icon size={14} className="flex-shrink-0" />}
-              label={label}
-              checked={groupBy.value === value}
-              onPick={() => groupBy.onChange(value)}
-            />
-          ))}
-        </MenuSection>
-      )}
       {/* In the timeline the months group; the switch has no effect there
           and stays disabled instead of disappearing. */}
-      {groupBy && !groupBy.options && (
+      {groupBy && (
         <MenuSection label={t('listView.grouping')}>
           <SwitchRow
             icon={Layers}

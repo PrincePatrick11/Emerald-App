@@ -1,6 +1,6 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckSquare, Check, FolderOpen, List, ListChecks, Square, Tag as TagIcon, Trash2 } from '../../lib/emeraldIconSet';
+import { CheckSquare, Check, FolderOpen, ListChecks, Square, Tag as TagIcon, Trash2 } from '../../lib/emeraldIconSet';
 import { useEntryStore } from '../../store/entryStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, useTagStore, visibleTags } from '../../store/tagStore';
@@ -181,10 +181,7 @@ export default function EntriesView() {
           clear: () => setConditionTree(undefined),
           content: (shown) => <SectionConditions tree={conditionTree} matchCount={shown} onChange={setConditionTree} compact />,
         }}
-        groupings={[
-          { value: 'flat', label: t('tasks.grouping.none'), icon: List },
-          { value: 'grouped', label: t('tasks.grouping.category'), icon: FolderOpen },
-        ]}
+        groupable
         groupItems={(items, grouping) => (grouping === 'grouped'
           ? groupByCategory(items, categories, (e) => e.category_id, (c) => categoryLabel(t, c), t('categories.uncategorized'))
           : null)}

@@ -15,10 +15,8 @@ export interface DropdownOption<T extends string> {
   label: string;
   /** Optional leading emoji in the menu row (CategorySelect). */
   emoji?: string;
-  /** Optional leading icon before the label (TaskRow priority menu: flag). */
+  /** Optional leading icon before the label (a menu row's symbol). */
   icon?: ReactNode;
-  /** Additional classes for the menu row, e.g. a priority colour on the active row. */
-  className?: string;
   /** Not selectable in the current combination (ListToolbar: alphabetical/category
    *  sorting in the timeline); `title` explains why. */
   disabled?: boolean;
@@ -210,7 +208,7 @@ export default function Dropdown<T extends string>({
           value === o.value
             ? 'list-toolbar-option-active'
             : 'list-toolbar-option-idle'
-        }${search && i === current ? ' list-toolbar-option--current' : ''} ${o.className ?? ''}`}
+        }${search && i === current ? ' list-toolbar-option--current' : ''}`}
       >
         {o.emoji && <span>{o.emoji}</span>}
         {o.icon}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useTranslation } from 'react-i18next';
-import { lookupCategory } from '../../lib/categories';
+import { categoryLabel, lookupCategory } from '../../lib/categories';
 import { DEFAULT_VIEW_ICON, TASKS_VIEW } from '../../lib/modules';
 import { viewDateField, viewSort, entryDateOf, sortModeOf, viewLabel, mainSection, showsEverything } from '../../lib/views';
 import { sortItems } from '../../lib/sortItems';
@@ -293,7 +293,7 @@ function useTasksConfig(): EntryListTabProps<Task> {
 
   const ageDate = useAgeDate();
 
-  const categoryNameOf = (task: (typeof tasks)[number]) => lookupCategory(catById, task.category_id)?.name ?? '';
+  const categoryNameOf = (task: (typeof tasks)[number]) => categoryLabel(t, lookupCategory(catById, task.category_id));
 
   const sorted = tasks.slice().sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
@@ -344,7 +344,6 @@ function useTasksConfig(): EntryListTabProps<Task> {
       return (
         <div onContextMenu={openCtxMenu} className={`sidebar-item w-full text-left ${isActive ? 'active' : ''}`}>
           <button
-            // Like the checkbox in the tasks view: with subtasks.
             onClick={(e) => { e.stopPropagation(); toggleComplete(task.id); }}
             className="flex-shrink-0 text-subtle hover:text-raise"
             title={task.completed ? t('tasks.markActive') : t('tasks.markCompleted')}

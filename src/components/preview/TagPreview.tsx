@@ -12,7 +12,7 @@ import { useEntriesByTag } from '../../hooks/useEntriesByTag';
 import { TAG_ENTRY_DATE } from '../../lib/tagEntries';
 import { useEntryItems, useEntryRows } from '../../hooks/useEntryRows';
 import { useTaskDialog } from '../../hooks/useTaskDialog';
-import { currentDueFrame, sortLinkedTasks } from '../../lib/tasks';
+import { sortLinkedTasks } from '../../lib/tasks';
 import { CHIP_CLASS, chipStyle } from '../ui/ChipLine';
 import { SidebarGroup } from '../ui/SidebarColumn';
 import ItemWindow from '../ui/ItemWindow';
@@ -59,7 +59,6 @@ export default function TagPreview({ id, onClose }: { id: string; onClose: () =>
   const allImages = useImageStore((s) => s.images);
   const images = useMemo(() => allImages.filter((image) => image.tags.includes(id)), [allImages, id]);
   const { open: openTask, dialog: taskDialog } = useTaskDialog();
-  const frame = currentDueFrame();
 
   // Gone (deleted, in the trash, another vault): nothing left to show.
   useEffect(() => { if (!tag) onClose(); }, [tag, onClose]);
@@ -106,7 +105,7 @@ export default function TagPreview({ id, onClose }: { id: string; onClose: () =>
             {tasks.length > 0 && (
               <SidebarGroup label={counted(t('nav.tasks'), tasks.length)}>
                 <div className="space-y-1.5">
-                  {tasks.map((task) => <CompactTaskRow key={task.id} task={task} frame={frame} onOpen={openTask} />)}
+                  {tasks.map((task) => <CompactTaskRow key={task.id} task={task} onOpen={openTask} />)}
                 </div>
               </SidebarGroup>
             )}

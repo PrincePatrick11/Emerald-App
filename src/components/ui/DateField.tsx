@@ -22,22 +22,20 @@ import { isoDayOrNull, localIsoDay } from '../../lib/helpers';
 /** The calendar's popover, drawn on `body`: what a menu around a date field counts as inside itself. */
 export const DATE_CALENDAR_SELECTOR = '.date-calendar';
 
-export default function DateField({ value, onChange, disabled, clearable = true, placeholder, ariaLabel, className = 'prop-value-btn' }: {
+export default function DateField({ value, onChange, disabled, clearable = true, ariaLabel, className = 'prop-value-btn' }: {
   /** The ISO day, or '' / `null` for none. */
   value: string | null;
   onChange: (iso: string) => void;
   disabled?: boolean;
   /** Whether "Clear" is offered. */
   clearable?: boolean;
-  /** Shown while no day is set; "Choose a date" by default. */
-  placeholder?: string;
   ariaLabel: string;
   /** The trigger's look, the place's field: a value button by default. */
   className?: string;
 }) {
   const { t } = useTranslation();
   const chosen = value && isoDayOrNull(value) ? isoLocalDate(value) : null;
-  const text = value && chosen ? formatIsoDate(value) : placeholder ?? t('dateField.choose');
+  const text = value && chosen ? formatIsoDate(value) : t('dateField.choose');
   return (
     <AnchoredPopover
       align="right"
@@ -68,13 +66,12 @@ export default function DateField({ value, onChange, disabled, clearable = true,
  * starts at the current time.
  */
 export function DateTimeField({
-  value, onChange, disabled, placeholder, ariaLabel, className = 'prop-value-btn', clearable = true, align = 'right', show = formatDateTime,
+  value, onChange, disabled, ariaLabel, className = 'prop-value-btn', clearable = true, align = 'right', show = formatDateTime,
 }: {
   /** The local moment, or '' / `null` for none. */
   value: string | null;
   onChange: (moment: string) => void;
   disabled?: boolean;
-  placeholder?: string;
   ariaLabel: string;
   className?: string;
   /** Whether "Clear" is offered. */
@@ -86,7 +83,7 @@ export function DateTimeField({
 }) {
   const { t } = useTranslation();
   const chosen = value ? localMomentDate(value) : null;
-  const text = chosen ? show(chosen) : placeholder ?? t('dateField.choose');
+  const text = chosen ? show(chosen) : t('dateField.choose');
   const write = (day: Date, hours: number, minutes: number) => {
     const pad = (n: number) => String(n).padStart(2, '0');
     onChange(`${localIsoDay(day)}T${pad(hours)}:${pad(minutes)}`);
@@ -146,7 +143,7 @@ function TimeInput({ time, unset, onChange }: { time: Date; unset: boolean; onCh
   );
 }
 
-/** The field itself: the place's look, a calendar icon, the date or the placeholder. */
+/** The field itself: the place's look, a calendar icon, the date or "Choose a date". */
 function FieldButton({ text, empty, open, toggle, disabled, ariaLabel, className }: {
   text: string;
   empty: boolean;
