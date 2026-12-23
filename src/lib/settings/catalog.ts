@@ -1,7 +1,7 @@
 import {
   ALargeSmall, AlignHorizontalJustifyCenter, Archive, BookOpen, Calendar, CalendarClock, CalendarDays, Clock, Columns2, Cloud, ExternalLink, FileText, Flag, History,
   Image, Keyboard, Languages, Link, ListOrdered, Maximize2, Moon, MousePointerClick, Palette, PanelLeft, PanelTop, PenLine, Pilcrow, Play, RefreshCw,
-  Quote, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
+  Quote, Shapes, ShieldCheck, Smartphone, Smile, Sparkles, SquarePlus, Sun, SwatchBook, Tag, Timer, Trash2, TriangleAlert, Type,
   Weight, WholeWord, Wind, Paintbrush,
 } from '../emeraldIconSet';
 import { LANGUAGE_OPTIONS, type AppLanguage } from '../../i18n';
@@ -11,6 +11,9 @@ import {
   normalizeThemeChoice, normalizeUIFont, type ThemeChoice, type ThemeSelection,
 } from '../../themes/theme';
 import { normalizeCustomThemes, type CustomTheme } from '../../themes/customTheme';
+import {
+  DEFAULT_ICON_PACK_ID, normalizeCustomIconPacks, normalizeIconPackChoice, type CustomIconPack, type IconPackSelection,
+} from '../iconPacks';
 import { MAX_EMOJI_LENGTH, asString } from '../helpers';
 import { defaultRailLayout, normalizeRailLayout, type RailLayout } from '../railLayout';
 import { defaultTabColors, isDefaultTabColors, normalizeTabColors, type TabColorDef } from '../tabColors';
@@ -452,6 +455,16 @@ export const DEVICE_SETTINGS = [
   ownSetting<'customThemes', CustomTheme[]>({
     key: 'customThemes', section: 'design', scope: 'device', icon: SwatchBook, labelKey: 'start.design',
     default: [], normalize: normalizeCustomThemes,
+  }),
+  // Which drawing the interface's symbols take (`lib/iconPacks.ts`); checked against the imported packs beside it.
+  ownSetting<'iconPack', IconPackSelection>({
+    key: 'iconPack', section: 'design', scope: 'device', icon: Shapes, labelKey: 'settings.iconPacks',
+    default: DEFAULT_ICON_PACK_ID,
+    normalize: (raw, file) => normalizeIconPackChoice(asString(raw), normalizeCustomIconPacks(file.customIconPacks)),
+  }),
+  ownSetting<'customIconPacks', CustomIconPack[]>({
+    key: 'customIconPacks', section: 'design', scope: 'device', icon: Shapes, labelKey: 'settings.iconPacks',
+    default: [], normalize: normalizeCustomIconPacks,
   }),
   // The app-wide keyboard shortcuts the user changed (`lib/shortcuts.ts`); a command not listed keeps its default.
   ownSetting<'shortcuts', ShortcutOverrides>({

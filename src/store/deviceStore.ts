@@ -7,6 +7,11 @@ import {
 } from '../themes/theme';
 import { setDateOptions } from '../lib/formatDate';
 import { MAX_CUSTOM_THEMES, type CustomTheme } from '../themes/customTheme';
+import {
+  DEFAULT_ICON_PACK_ID, MAX_CUSTOM_ICON_PACKS, customIconPackSelection, resolveIconPack,
+  type CustomIconPack, type IconPackSelection,
+} from '../lib/iconPacks';
+import { setActiveIconPack } from '../lib/iconPackState';
 import { serialized } from '../lib/serialize';
 import {
   dateOptionsOf, readDeviceMirror, readDeviceSettings, shownTheme, writeDeviceMirror, writeDeviceSettings,
@@ -15,7 +20,7 @@ import {
 
 /**
  * The settings of this installation (`lib/deviceSettings.ts`): language,
- * theme, the interface's font and size, start, dates, motion, tab colours,
+ * theme, icon pack, the interface's font and size, start, dates, motion, tab colours,
  * keyboard shortcuts. Applied the moment they change, written to
  * `device.json` and its mirror.
  */
@@ -36,10 +41,15 @@ interface DeviceStore {
   /** Adds one theme and selects it. `false` when the list is full. */
   addCustomTheme: (theme: CustomTheme) => boolean;
   removeCustomTheme: (id: string) => void;
+  setIconPack: (pack: IconPackSelection) => void;
+  /** Adds one icon pack and selects it. `false` when the list is full. */
+  addCustomIconPack: (pack: CustomIconPack) => boolean;
+  removeCustomIconPack: (id: string) => void;
 }
 
 async function apply(settings: DeviceSettings): Promise<void> {
   applyTheme(shownTheme(settings), settings.customThemes);
+  setActiveIconPack(resolveIconPack(settings.iconPack, settings.customIconPacks));
   applyReduceMotion(settings.reduceMotion);
   applyUIFont(settings.uiFont);
   applyUIScale(settings.uiScale);
@@ -133,6 +143,24 @@ export const useDeviceStore = create<DeviceStore>((set, get) => {
         theme: current.theme === removed ? DEFAULT_THEME_ID : current.theme,
         lightTheme: current.lightTheme === removed ? DEFAULT_LIGHT_THEME_ID : current.lightTheme,
         darkTheme: current.darkTheme === removed ? DEFAULT_THEME_ID : current.darkTheme,
+      });
+    },
+
+    setIconPack: (iconPack) => { void commit({ ...get().settings, iconPack }); },
+
+    addCustomIconPack: (pack) => {
+      const current = get().settings;
+      if (current.customIconPacks.length >= MAX_CUSTOM_ICON_PACKS) return false;
+      void commit({ ...current, customIconPacks: [...current.customIconPacks, pack], iconPack: customIconPackSelection(pack.id) });
+      return true;
+    },
+
+    removeCustomIconPack: (id) => {
+      const current = get().settings;
+      void commit({
+        ...current,
+        customIconPacks: current.customIconPacks.filter((pack) => pack.id !== id),
+        iconPack: current.iconPack === customIconPackSelection(id) ? DEFAULT_ICON_PACK_ID : current.iconPack,
       });
     },
   };

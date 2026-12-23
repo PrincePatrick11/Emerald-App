@@ -12,6 +12,8 @@ import { readAppearanceMirror } from "./lib/vaultSettings";
 import { mirrorExistedAtBoot, readDeviceMirror, shownTheme } from "./lib/deviceSettings";
 import { platformName } from "./lib/platform";
 import { initSplash } from "./lib/splash";
+import { resolveIconPack } from "./lib/iconPacks";
+import { setActiveIconPack } from "./lib/iconPackState";
 
 // The device's theme and interface font and the last opened vault's editor font before the first
 // render, from their localStorage mirrors: `device.json` and the vault's
@@ -20,6 +22,7 @@ import { initSplash } from "./lib/splash";
 const bootDevice = readDeviceMirror();
 const bootAppearance = readAppearanceMirror();
 applyTheme(shownTheme(bootDevice), bootDevice.customThemes);
+setActiveIconPack(resolveIconPack(bootDevice.iconPack, bootDevice.customIconPacks));
 applyReduceMotion(bootDevice.reduceMotion);
 applyUIFont(bootDevice.uiFont);
 applyEditorFont(bootAppearance.editorFont);

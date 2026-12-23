@@ -10,6 +10,7 @@ import ShortcutsPage from './ShortcutsPage';
 import RailSettings from './RailSettings';
 import { EditorSample, ImageFlow } from './SectionIntros';
 import DesignThemes from '../start/DesignThemes';
+import DesignIconPacks from '../start/DesignIconPacks';
 import UpdatesSection from '../start/UpdatesSection';
 import { LanguageCard } from '../start/StartLanguage';
 import { BackupPlan, VaultBackup } from '../start/AutoBackupSections';
@@ -57,10 +58,20 @@ export const SECTION_CONTENT: Record<OwnSectionId, ComponentType<SectionContentP
   danger: DangerSection,
 };
 
+/** The design section's two choices of look: the theme, then the icon pack. */
+function DesignLook() {
+  return (
+    <>
+      <DesignThemes />
+      <DesignIconPacks />
+    </>
+  );
+}
+
 /** A card above a section's rows that shows what they do: a sample, a chain. */
 export const SECTION_INTRO: Partial<Record<SectionId, ComponentType>> = {
   general: LanguageCard,
-  design: DesignThemes,
+  design: DesignLook,
   editor: EditorSample,
   images: ImageFlow,
 };

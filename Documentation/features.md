@@ -713,4 +713,6 @@ Emerald ships with two themes, selectable on the settings page's **Design** page
 
 **Custom themes:** **Import theme** on the same page adds a theme file to this installation and selects it; pointing at one offers to remove it. It sets colours only; see [Custom Themes](themes.md).
 
+**Icon packs:** the **Icons** card on the same page chooses how the interface's symbols are drawn: Lucide (the default), Emerald Cut, or a pack imported from a file with the plus; an imported pack can be removed again, and **Save template…** writes the Emerald Cut as a file to start an own pack from. See [Icon Packs](icon-packs.md).
+
 The whole UI, the canvas included, follows the chosen theme. For how themes are built and how to add one, see [Architecture → Theming System](architecture/appearance.md#theming-system).

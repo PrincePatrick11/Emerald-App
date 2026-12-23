@@ -2127,6 +2127,52 @@
     outline-offset: 1px;
   }
 
+  /* ── The design section's icon packs ── */
+  .start-icon-packs {
+    @apply flex flex-wrap items-stretch gap-2;
+  }
+
+  .start-icon-pack {
+    @apply flex flex-col items-start gap-2 px-3 py-2.5;
+  }
+
+  .start-icon-pack-sample {
+    @apply flex items-center gap-2.5;
+  }
+
+  .start-icon-pack-name {
+    @apply text-[13px];
+  }
+
+  .start-icon-pack-add {
+    @apply flex items-center justify-center w-[30px] self-center h-[30px] rounded-full shrink-0 transition-colors;
+    border: 1px dashed var(--border-strong);
+    color: var(--text-muted);
+  }
+
+  .start-icon-pack-add:hover {
+    color: var(--text-primary);
+  }
+
+  .start-icon-pack-actions {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5;
+  }
+
+  .start-icon-pack-action {
+    @apply flex items-center gap-1.5 py-1 text-[13px] rounded-md transition-colors duration-150;
+    color: var(--text-muted);
+  }
+
+  .start-icon-pack-action:hover {
+    color: var(--text-primary);
+  }
+
+  .start-icon-pack-add:focus-visible,
+  .start-icon-pack-action:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
   /* A bar per kept backup; the slots still to fill in grey. */
   .start-backup-bars {
     @apply flex gap-1.5 mt-3;

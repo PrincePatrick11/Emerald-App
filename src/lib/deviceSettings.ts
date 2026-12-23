@@ -9,7 +9,7 @@ import { resolveThemeChoice, systemPrefersDark, type ThemeSelection } from '../t
 
 /**
  * What belongs to this installation rather than to a vault: the language, the
- * theme with the custom themes, the interface's font and size, how the app
+ * theme with the custom themes, the icon pack, the interface's font and size, how the app
  * starts, how dates are written, reduced motion, the tab colours, the keyboard
  * shortcuts — described in `settings/catalog.ts` with the scope `device`.
  *
@@ -46,6 +46,8 @@ const DEVICE_MIRROR_KEYS = {
   lightTheme: 'theme-light',
   darkTheme: 'theme-dark',
   customThemes: 'custom-themes',
+  iconPack: 'icon-pack-id',
+  customIconPacks: 'custom-icon-packs',
   reduceMotion: 'reduce-motion',
   // The same keys the vault's mirror used while these were vault settings: an
   // installation from before takes the last vault's font and size from them.
@@ -92,6 +94,12 @@ export function readDeviceMirror(): DeviceSettings {
   } catch {
     // A broken mirror is no theme.
   }
+  let customIconPacks: unknown = [];
+  try {
+    customIconPacks = JSON.parse(readMirrorKey(DEVICE_MIRROR_KEYS.customIconPacks) ?? '[]');
+  } catch {
+    // A broken mirror is no pack.
+  }
   return normalizeDeviceSettings({
     // No language stored yet: the first start takes the system's.
     language: readMirrorKey(DEVICE_MIRROR_KEYS.language) ?? detectSystemLanguage(),
@@ -99,6 +107,8 @@ export function readDeviceMirror(): DeviceSettings {
     lightTheme: readMirrorKey(DEVICE_MIRROR_KEYS.lightTheme),
     darkTheme: readMirrorKey(DEVICE_MIRROR_KEYS.darkTheme),
     customThemes,
+    iconPack: readMirrorKey(DEVICE_MIRROR_KEYS.iconPack),
+    customIconPacks,
     reduceMotion: readMirrorKey(DEVICE_MIRROR_KEYS.reduceMotion) === 'true',
     uiFont: readMirrorKey(DEVICE_MIRROR_KEYS.uiFont),
     uiScale: readMirrorKey(DEVICE_MIRROR_KEYS.uiScale),
@@ -112,6 +122,8 @@ export function writeDeviceMirror(settings: DeviceSettings): void {
     localStorage.setItem(DEVICE_MIRROR_KEYS.lightTheme, settings.lightTheme);
     localStorage.setItem(DEVICE_MIRROR_KEYS.darkTheme, settings.darkTheme);
     localStorage.setItem(DEVICE_MIRROR_KEYS.customThemes, JSON.stringify(settings.customThemes));
+    localStorage.setItem(DEVICE_MIRROR_KEYS.iconPack, settings.iconPack);
+    localStorage.setItem(DEVICE_MIRROR_KEYS.customIconPacks, JSON.stringify(settings.customIconPacks));
     localStorage.setItem(DEVICE_MIRROR_KEYS.reduceMotion, String(settings.reduceMotion));
     localStorage.setItem(DEVICE_MIRROR_KEYS.uiFont, settings.uiFont);
     localStorage.setItem(DEVICE_MIRROR_KEYS.uiScale, String(settings.uiScale));
