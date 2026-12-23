@@ -73,7 +73,6 @@
     "sortAlphaDesc": "Name · Z → A",
     "sortCountDesc": "Nutzung · häufigste",
     "sortManual": "Eigene Reihenfolge",
-    "sortDueAsc": "Fälligkeit · früheste",
     "category": "Kategorie",
     "grouping": "Gruppierung",
     "groupBy": "Nach {{label}} gruppieren",
@@ -1396,7 +1395,7 @@
     "timeFormatHint": "24 oder 12 Stunden, unabhängig von der gewählten Sprache.",
     "timeFormatHours": "{{value}} h",
     "weekStart": "Woche beginnt am",
-    "weekStartHint": "Der erste Tag der Woche — für die Fälligkeiten „diese Woche“ bei den Aufgaben und die Reihenfolge der Wochentage.",
+    "weekStartHint": "Der erste Tag der Woche — für die Reihenfolge der Wochentage, auch in den Kalendern.",
     "reduceMotion": "Bewegung reduzieren",
     "reduceMotionHint": "Schaltet Animationen, Übergänge und das Aufleuchten aus, etwa bei neuen Tabs. Ist Bewegung im System schon reduziert, gilt das auch ohne diesen Schalter.",
     "cardOpening": "Öffnen & Lesen",
@@ -1410,8 +1409,6 @@
     "wordCountHint": "Wörter und Zeichen unter dem Text, während du schreibst.",
     "confirmExternalLinks": "Vor Weblinks nachfragen",
     "confirmExternalLinksHint": "Ein Klick auf eine Webadresse im Text zeigt erst die ganze Adresse und fragt, bevor der Browser sie öffnet.",
-    "defaultPriority": "Standardpriorität",
-    "defaultPriorityHint": "Mit dieser Priorität beginnt jede neue Aufgabe.",
     "pdfPaper": "PDF-Papierformat",
     "pdfPaperHint": "Das Papier jeder PDF-Seite, unabhängig von der Einstellung des Systems.",
     "pdfPaperA4": "A4",
@@ -1431,7 +1428,6 @@
     "autoLockMinutes": "{{count}} Min.",
     "autoLockMinutes_other": "{{count}} Min.",
     "autoLockOff": "Aus",
-    "groupTasks": "Aufgaben",
     "groupExport": "Export",
     "groupSecurity": "Sicherheit",
     "vaultName": "Name",
@@ -1602,47 +1598,17 @@
   },
   "tasks": {
     "newTask": "Neue Aufgabe",
-    "filter": {
-      "priority": "Priorität"
-    },
-    "priority": {
-      "high": "Hoch",
-      "medium": "Mittel",
-      "low": "Niedrig"
-    },
     "markActive": "Als aktiv markieren",
     "markCompleted": "Als erledigt markieren",
-    "addSubtask": "Unteraufgabe hinzufügen",
     "linkEntry": "Eintrag verlinken",
     "showCompleted": "Erledigte anzeigen",
     "untitled": "Unbenannte Aufgabe",
-    "dueDate": "Fälligkeit",
-    "grouping": {
-      "none": "Keine",
-      "category": "Kategorie",
-      "due": "Fälligkeit"
-    },
-    "due": {
-      "overdue": "Überfällig",
-      "today": "Heute",
-      "thisWeek": "Diese Woche",
-      "later": "Später",
-      "none": "Ohne Datum",
-      "done": "Erledigt"
-    },
     "dialog": {
       "title": "Aufgabe",
       "create": "Erstellen",
       "taskTitle": "Titel der Aufgabe",
       "description": "Beschreibung",
       "descriptionPlaceholder": "Was ist zu tun? Mit [[ verlinkst du Einträge und Aufgaben …",
-      "subtasks": "Unteraufgaben",
-      "subtaskCount_one": "{{count}} Unteraufgabe",
-      "subtaskCount_other": "{{count}} Unteraufgaben",
-      "addSubtask": "Unteraufgabe hinzufügen …",
-      "parent": "Übergeordnete Aufgabe",
-      "parentPlaceholder": "Aufgabe suchen …",
-      "removeParent": "Nicht mehr unterordnen",
       "fromDescription": "Steht in der Beschreibung – verschwindet mit dem Text",
       "created": "Erstellt am {{date}}",
       "inDescription": "In der Beschreibung"
@@ -2468,7 +2434,6 @@
   "dateField": {
     "choose": "Datum wählen",
     "date": "Datum",
-    "none": "Kein Datum",
     "previousMonth": "Vorheriger Monat",
     "nextMonth": "Nächster Monat",
     "today": "Heute",

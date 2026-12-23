@@ -89,7 +89,6 @@ describe('vault settings from the catalog', () => {
       templates: { defaultTemplateId: null },
       tabs: { openInBackground: true, restoreOnStart: true, newTabShows: 'currentView', listClickOpens: 'sameTab' },
       rail: { layout: defaultRailLayout() },
-      tasks: { defaultPriority: 'medium' },
       export: { pdfPaper: 'a4' },
       security: { autoLockMinutes: null },
     });
@@ -163,7 +162,6 @@ describe('settings through a backup', () => {
     },
     templates: { defaultTemplateId: 'tpl-ritual' },
     tabs: { openInBackground: false, restoreOnStart: false, newTabShows: 'currentView', listClickOpens: 'newTab' },
-    tasks: { defaultPriority: 'high' },
     export: { pdfPaper: 'letter' },
     security: { autoLockMinutes: 15 },
   };

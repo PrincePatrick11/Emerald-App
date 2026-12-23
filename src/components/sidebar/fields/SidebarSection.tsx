@@ -95,7 +95,6 @@ export function SidebarPropertyRow({ icon, label, value, muted = false }: {
  *
  * `lead` puts a control of its own in the icon's place, before the row (a
  * task's tick): like `action` it makes the row a frame around buttons.
- * `meta` may be more than a text (a task's due date and priority).
  * `done` strikes the name through and dims it, without the tooltip of `gone`.
  *
  * `gone` marks a row whose target no longer exists (a link to an entry in the
@@ -108,7 +107,7 @@ export function SidebarItemRow({
   icon?: ReactNode;
   lead?: ReactNode;
   label: string;
-  meta?: ReactNode;
+  meta?: string;
   onClick: () => void;
   active?: boolean;
   title?: string;
@@ -121,9 +120,9 @@ export function SidebarItemRow({
   // A done task looks as in the Tasks list; a gone link has a look of its own.
   const labelClass = `flex-1 min-w-0 truncate${gone ? ' link-gone-label' : done ? ' line-through text-subtle' : ''}`;
   const state = active ? ' sidebar-row--active' : '';
-  const metaPart = meta === undefined || meta === '' ? null : typeof meta === 'string'
+  const metaPart = meta
     ? <span className="sidebar-row-meta flex-shrink-0 max-w-[45%] truncate text-[11px]">{meta}</span>
-    : <span className="sidebar-row-meta flex-shrink-0 flex items-center gap-1.5 text-[11px]">{meta}</span>;
+    : null;
   if (action !== undefined || lead !== undefined) {
     return (
       // Without an `action` the main part's `pr-2` and the frame's `pr-1` match a plain row's `pr-3`.

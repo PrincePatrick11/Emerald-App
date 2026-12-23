@@ -277,8 +277,8 @@ export const useEntryStore = create<EntryState>((set, get) => ({
       block_tags: blocks.blockTags,
       deleted_at: null,
     };
-    // The tasks the template brings, linked to the entry.
-    const tasks = planLinkedTasks(start.tasks, id);
+    // The tasks the template brings, linked to the entry and in its category.
+    const tasks = planLinkedTasks(start.tasks, entry);
     // The row first: its blocks point at it.
     await db.batch([
       [

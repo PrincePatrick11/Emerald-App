@@ -115,8 +115,8 @@ const tagIds = new Set(q('SELECT id FROM tags').map((r) => r.id));
 const used = q('SELECT tag_id FROM entry_tags').map((r) => r.tag_id);
 check('entries carry tags', used.length > 0, `${used.length}`);
 check('every entry tag is a tag id', used.every((id) => tagIds.has(id)));
-check('a task carries a tag, a description and a due date',
-  one("SELECT COUNT(*) AS n FROM tasks t WHERE t.description <> '' AND t.due_date IS NOT NULL AND EXISTS (SELECT 1 FROM task_tags g WHERE g.task_id = t.id)").n >= 1);
+check('a task carries a tag and a description',
+  one("SELECT COUNT(*) AS n FROM tasks t WHERE t.description <> '' AND EXISTS (SELECT 1 FROM task_tags g WHERE g.task_id = t.id)").n >= 1);
 check('internal link chips rendered',
   contents.some((c) => c.includes('data-type="internalLink"')));
 check('a link chip points at a task',
@@ -137,8 +137,8 @@ const linkableSet = new Set(linkable);
 check('every link chip points at an existing row',
   chipIds.every((id) => linkableSet.has(id)), `${chipIds.length} chips`);
 
-check('a subtask points at its parent',
-  one('SELECT COUNT(*) AS n FROM tasks WHERE parent_task_id IS NOT NULL').n >= 1);
+check('a task links to another task',
+  one("SELECT COUNT(*) AS n FROM task_links WHERE target_type = 'task'").n >= 1);
 
 db.close();
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

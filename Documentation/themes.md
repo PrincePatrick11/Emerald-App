@@ -36,7 +36,7 @@ A custom theme is a small JSON file. It sets colours and nothing else: spacing, 
 | `onAccent` | text on an `accent` surface | yes |
 | `danger` | destructive actions | no |
 | `warning` | warnings and the edit action | no |
-| `success` | low task priority | no |
+| `success` | nothing at present; still accepted | no |
 
 Colours are `#rgb` or `#rrggbb`. Anything else makes the file invalid, as does an unknown version. Every other token is derived from these in [`src/themes/customTheme.ts`](../src/themes/customTheme.ts), and `npm run check:colors` fails if a token of the theme files is missing there. The editor's six text colours (`--editor-color-*`) are not derived but taken from the built-in theme of the same base, so coloured text keeps its shade and stays readable. Tab and vault colours are not theme tokens: they come from the settings, drawn a step darker on a light base; a vault on the default colour takes the theme's accent.
 

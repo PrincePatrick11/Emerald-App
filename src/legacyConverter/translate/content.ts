@@ -4,11 +4,13 @@
  * and link blocks the conversion writes itself. DOM-free, through the linear
  * `htmlTags`, so that the check runs it under Node.
  */
+import { isoLocalDate } from '../../lib/formatDate';
 import { htmlTags } from '../../lib/htmlTags';
 import { decodeHtmlAttr, escapeHtml, internalLinkBlockHtml, internalLinkChipHtml } from '../../lib/internalLinkHtml';
 import { storedImageName } from '../../lib/schema';
 import type { PictureResolver } from '../types';
 import { isLegacyEmoji } from '../pictures';
+import type { LegacyStrings } from './strings';
 
 /** What a chip shows of the entry it points at. */
 export interface ChipTarget {
@@ -52,6 +54,14 @@ export function linkBlockHtml(target: ChipTarget, heading: string, options: { se
 export function textParagraphs(text: string): string {
   if (!text.trim()) return '';
   return text.split(/\r?\n/).map((line) => `<p>${escapeHtml(line)}</p>`).join('');
+}
+
+/** The due date of an old task as the first line of its description — tasks have none today; a value that is no day as it stood. */
+export function dueLine(due: string, strings: LegacyStrings): string {
+  if (!due.trim()) return '';
+  const day = isoLocalDate(due);
+  const date = day ? new Intl.DateTimeFormat(strings.dateLocale, { dateStyle: 'long' }).format(day) : due.trim();
+  return textParagraphs(strings.due.replace('{date}', () => date));
 }
 
 /**

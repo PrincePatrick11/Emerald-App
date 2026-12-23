@@ -41,7 +41,7 @@ async function writeChangedFields(id: string, before: TemplateFields, after: Tem
 
 /**
  * Title and tags of the template into the entry (`fieldsWithTemplate`), and
- * its tasks as new ones linked to it. The
+ * its tasks as new ones linked to it, in its category. The
  * caller first saves whatever is not yet saved in the editor — otherwise
  * this would read an older title, and the view's sync would overwrite the
  * current input.
@@ -55,7 +55,10 @@ export async function applyTemplateFields(
   await writeChangedFields(id, fields, fieldsWithTemplate(fields, withUsableTags(template)));
   // Cancel came first: what it takes back gets no tasks any more.
   if (isDiscarding(id)) return;
-  const taskIds = await createLinkedTasks(template.tasks.map((task) => task.title), id);
+  // Read anew: the category may have changed while the fields were written.
+  const entry = useEntryStore.getState().getEntry(id);
+  if (!entry) return;
+  const taskIds = await createLinkedTasks(template.tasks.map((task) => task.title), entry);
   // "Done" came first: they are the entry's now, a later Cancel leaves them.
   if (baselineOf(id)) rememberTemplateTasks(id, taskIds);
 }

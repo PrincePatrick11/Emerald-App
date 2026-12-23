@@ -275,7 +275,7 @@ The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). T
 - **Templates** — "New template" in the list's head; the default template is a section below the list.
 
 ### Tasks
-Tasks are grouped by category. "New task" (`button.sidebar-action-btn` in a group header; there are several, the first visible one is taken) opens an inline input — `input.bg-well-solid`, no placeholder, focused — and Enter commits it. Each row has Add subtask, Category, Link entry and a priority button.
+"New task" (`button.sidebar-action-btn` in the list's head) opens a dialog; "Create" makes the task. A click on a row opens the same dialog for that task (Save, Cancel, Delete). Each row has the tick, Category and, on hover, Link entry; the list groups by category or not at all (Sort menu).
 
 ### Switch language
 ```js

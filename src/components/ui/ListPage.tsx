@@ -1,6 +1,5 @@
 import { Fragment, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LucideIcon } from 'lucide-react';
 import CollapsibleGroupHeader from './CollapsibleGroupHeader';
 import EmptyState, { NoResults, type EmptyStateProps } from './EmptyState';
 import {
@@ -43,9 +42,6 @@ export interface ListGroupBy {
   /** What is grouped by, in the view's own words: "Type" in the trash.
    *  Default: "Category". */
   label?: string;
-  /** More than one way to group (tasks: none, category, due date): a select
-   *  like the sort's instead of the switch; `label` is then unused. */
-  options?: { value: GroupingMode; label: string; icon: LucideIcon }[];
 }
 
 /** The head's main action: jade with "+", or red (`danger`) with

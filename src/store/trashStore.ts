@@ -4,8 +4,8 @@ import { dropPurgedFiles, useImageStore } from './imageStore';
 import { purgeCategory } from '../lib/schema';
 import { trashWiring } from './moduleWiring';
 import { useTagStore } from './tagStore';
+import { useTaskStore } from './taskStore';
 import { useSettingsStore } from './settingsStore';
-import { selectTrashedTaskRoots } from './taskStore';
 import { reassignCategoriesInMemory } from './categoryStore';
 import { definitionLabel, templateLabel } from '../lib/blocks/blockAttrs';
 import { iconTitle } from '../lib/helpers';
@@ -25,7 +25,7 @@ interface TrashState {
   emptyTrash: () => Promise<void>;
 }
 
-export const useTrashStore = create<TrashState>((set, get) => ({
+export const useTrashStore = create<TrashState>((set) => ({
   items: [],
   loading: false,
 
@@ -46,8 +46,9 @@ export const useTrashStore = create<TrashState>((set, get) => ({
       const categories = await db.select<{ id: string; name: string; emoji: string; deleted_at: string }[]>(
         `SELECT id, name, emoji, deleted_at FROM categories WHERE deleted_at IS NOT NULL`
       );
-      // A task together with the subtasks that went with it counts as one entry.
-      const tasks = await selectTrashedTaskRoots(db);
+      const tasks = await db.select<{ id: string; title: string; deleted_at: string }[]>(
+        `SELECT id, title, deleted_at FROM tasks WHERE deleted_at IS NOT NULL`
+      );
       const blockDefinitions = await db.select<{ id: string; name: string; icon: string; deleted_at: string }[]>(
         `SELECT id, name, icon, deleted_at FROM block_definitions WHERE deleted_at IS NOT NULL`
       );
@@ -116,9 +117,7 @@ export const useTrashStore = create<TrashState>((set, get) => ({
 
   permanentlyDelete: async (item) => {
     await trashWiring[item.type].permanentlyDelete(item.id);
-    // A task takes along subtasks that were in the trash on their own.
-    if (item.type === 'task') await get().fetchTrashed();
-    else set((s) => ({ items: s.items.filter((i) => i.id !== item.id) }));
+    set((s) => ({ items: s.items.filter((i) => i.id !== item.id) }));
   },
 
   emptyTrash: async () => {
@@ -167,6 +166,8 @@ export const useTrashStore = create<TrashState>((set, get) => ({
     // Previously this ran only over some entry IDs and left the links
     // of the other entries as well as all task_links in place.
     await sweepDanglingTaskLinks(db);
+    // The loaded links too, or a task would go on showing a link to what is gone.
+    await useTaskStore.getState().fetchAll();
 
     set({ items: [] });
   },

@@ -1,21 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarClock, CheckSquare, FolderOpen, Link2, List, Pencil, Plus, Square, Trash2,
+  CheckSquare, Link2, Pencil, Square, Trash2,
 } from '../../lib/emeraldIconSet';
 import { useTaskStore, setOpenTaskId, clearOpenTaskId } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
-import { useSessionState } from '../../store/sessionStore';
-import type { GroupingMode, SortMode } from '../../store/uiStore';
+import type { GroupingMode } from '../../store/uiStore';
 import type { ListGroup } from '../ui/ListPage';
 import { hasOwnTitle } from '../../lib/entryTitle';
 import { TASKS_VIEW } from '../../lib/modules';
 import { linkTargetKindOf } from '../../lib/internalLinkHtml';
 import { categoriesUsedBy, categoryLabel } from '../../lib/categories';
 import { groupByCategory, UNCATEGORIZED_EMOJI, UNCATEGORIZED_KEY } from '../../lib/groupBy';
-import { sortItems } from '../../lib/sortItems';
-import { DUE_GROUPS, currentDueFrame, dueGroupOf, groupByDue, type DueGroup } from '../../lib/tasks';
 import { useCollapsedSet } from '../../hooks/useCollapsedSet';
 import { usePersistedFlag } from '../../hooks/usePersistedFlag';
 import { useDeepLink } from '../../hooks/useDeepLink';
@@ -26,26 +23,22 @@ import CollapsibleGroupHeader from '../ui/CollapsibleGroupHeader';
 import { LinkPickerModal } from '../editors/text';
 import CollectionList, { useCollectionState } from './CollectionList';
 import { CATEGORY_CHIP, NO_CATEGORY_CHIP } from '../../lib/views';
-import { TASK_DUE, useTaskFilters } from './collectionFilters';
+import { useTaskFilters } from './collectionFilters';
 import TaskRow, { type TaskRowContext } from './TaskRow';
 import TaskDialog, { type TaskDialogTarget } from './TaskDialog';
 import type { Task } from '../../types';
 
 const SHOW_COMPLETED_FLAG = 'tasks-show-completed';
 
-/** Collapse keys of the due groups, beside the category IDs in the same set. */
-const dueKey = (group: DueGroup) => TASK_DUE + group;
-
 /**
- * The Tasks module: its top-level tasks as a collection (`CollectionList`)
+ * The Tasks module: its tasks as a collection (`CollectionList`)
  * — search, sorting, the filter lists and "Show completed" in the sidebar —
- * drawn as a tree of `TaskRow`s, ungrouped or grouped by category or by due date.
+ * drawn as `TaskRow`s, ungrouped or grouped by category.
  */
 export default function TasksView() {
   const { t } = useTranslation();
   const state = useCollectionState('tasks');
   const tasks = useTaskStore((s) => s.tasks);
-  const createTask = useTaskStore((s) => s.createTask);
   const updateTask = useTaskStore((s) => s.updateTask);
   const toggleComplete = useTaskStore((s) => s.toggleComplete);
   const addLink = useTaskStore((s) => s.addLink);
@@ -55,12 +48,8 @@ export default function TasksView() {
   // "Show completed" is a preference like the view, not a filter: per vault,
   // left alone by a reset.
   const [showCompleted, , setShowCompleted] = usePersistedFlag(SHOW_COMPLETED_FLAG);
-  const [expanded, setExpanded] = useSessionState<Set<string>>('tasks.expanded', new Set());
   const { isCollapsed, toggle: toggleCollapsed, expand: expandGroups } = useCollapsedSet('tasks');
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
-  // `token` tells a field reopened for the same parent from the one that is closing.
-  const [addingSubtask, setAddingSubtask] = useState<{ parentId: string; token: number } | null>(null);
-  const subtaskFieldCount = useRef(0);
   const [linkFor, setLinkFor] = useState<string | null>(null);
   const [dialog, setDialog] = useState<TaskDialogTarget | null>(null);
   const areaId = useAreaId();
@@ -76,15 +65,9 @@ export default function TasksView() {
 
   // No refetch on mount: AppShell loads the tasks at startup and on vault
   // switch; after that the store keeps itself up to date.
-  const roots = tasks.filter((task) => task.parent_task_id === null && (showCompleted || !task.completed));
-  const frame = currentDueFrame();
+  const listed = tasks.filter((task) => showCompleted || !task.completed);
   /** A task's category, or the bucket of those without one — no category and one in the trash read alike. */
   const categoryKey = (task: Task) => (task.category_id && getCategory(task.category_id) ? task.category_id : UNCATEGORIZED_KEY);
-
-  const sortTasks = (list: Task[], sort: SortMode) => sortItems(list, sort, {
-    date: (task) => task.created_at,
-    due: (task) => task.due_date,
-  });
 
   // ── Creating and naming ─────────────────────────────────────────────
 
@@ -109,66 +92,29 @@ export default function TasksView() {
     setDialog({ mode: 'new', init: { category_id: categoryId } });
   };
 
-  /**
-   * Opens what hides `task` below the filters: the groups of its top-level
-   * task (the list groups only those), every parent row on the way, and the
-   * completed tasks if one on the way is completed. Returns the top-level task.
-   */
-  const reveal = (task: Task): Task => {
-    const ancestors: string[] = [];
-    let root = task;
-    // A completed task on the way up hides the target as much as its own state.
-    let hiddenByCompleted = task.completed;
-    for (let parentId = task.parent_task_id; parentId; ) {
-      ancestors.push(parentId);
-      const parent = tasks.find((t) => t.id === parentId);
-      if (!parent) break;
-      root = parent;
-      hiddenByCompleted ||= parent.completed;
-      parentId = parent.parent_task_id;
-    }
-    if (hiddenByCompleted) setShowCompleted(true);
-    expandGroups(categoryKey(root), dueKey(dueGroupOf(root, frame)));
-    if (ancestors.length) setExpanded((prev) => new Set([...prev, ...ancestors]));
-    return root;
+  /** Opens what hides `task` below the filters: its group, and the completed tasks if it is completed. */
+  const reveal = (task: Task) => {
+    if (task.completed) setShowCompleted(true);
+    expandGroups(categoryKey(task));
   };
 
-  /** A created task is brought into sight: the search goes, the filter shows its top-level task's category. */
+  /** A created task is brought into sight: the search goes, the filter shows its category. */
   const showCreated = (task: Task) => {
     state.setSearch('');
-    const root = reveal(task);
-    const key = categoryKey(root);
+    reveal(task);
+    const key = categoryKey(task);
     state.setFilter(key === UNCATEGORIZED_KEY ? [] : [CATEGORY_CHIP + key]);
   };
 
   // The rail's plus opened this view to create a task.
   useNewFormRequest(openNew);
 
-  /** The name field for a new subtask — nothing is created until it has a name. */
-  const startAddingSubtask = (parent: Task) => {
-    // Only expand: an open parent would otherwise collapse and hide the field.
-    setExpanded((prev) => new Set([...prev, parent.id]));
-    setAddingSubtask({ parentId: parent.id, token: ++subtaskFieldCount.current });
-  };
-
-  const createSubtask = (parent: Task, title: string) => createTask({ title, parent_task_id: parent.id, category_id: parent.category_id })
-    .catch((e: unknown) => console.error('[TasksView] creating the subtask failed:', e));
-
-  const toggleExpand = (id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
   // ── The deep link from the global search ───────────────────────────
 
   /**
    * Tasks have no page of their own, so the view brings the row into sight —
-   * and first clears what could hide it: search, filters, a collapsed group,
-   * collapsed parent rows and the hidden completed state.
+   * and first clears what could hide it: search, filters, a collapsed group
+   * and the hidden completed state.
    */
   useDeepLink({
     type: 'tasks',
@@ -186,8 +132,8 @@ export default function TasksView() {
 
   // ── The filter lists ───────────────────────────────────────────────
 
-  const usedCategories = categoriesUsedBy(categories, roots);
-  const filter = useTaskFilters(roots, showCompleted, frame);
+  const usedCategories = categoriesUsedBy(categories, listed);
+  const filter = useTaskFilters(listed);
   const [categoryFilter] = filter; // the category list, first by `useTaskFilters`' contract
 
   // ── The list ───────────────────────────────────────────────────────
@@ -198,35 +144,24 @@ export default function TasksView() {
       icon: task.completed ? <Square size={14} /> : <CheckSquare size={14} />,
       onClick: () => void toggleComplete(task.id),
     },
-    { label: t('tasks.addSubtask'), icon: <Plus size={14} />, onClick: () => startAddingSubtask(task) },
     { label: t('tasks.linkEntry'), icon: <Link2 size={14} />, onClick: () => setLinkFor(task.id) },
     { label: t('contextMenu.rename'), icon: <Pencil size={14} />, onClick: () => startRename(task) },
     { label: t('contextMenu.delete'), icon: <Trash2 size={14} />, danger: true, onClick: () => void deleteTaskWithUndo(task.id) },
   ];
 
-  const rowContext = (openMenu: TaskRowContext['openMenu'], sort: SortMode): TaskRowContext => ({
-    frame, showCompleted, expanded, toggleExpand,
+  const rowContext = (openMenu: TaskRowContext['openMenu']): TaskRowContext => ({
     renaming,
     setRenameValue: (value) => setRenaming((prev) => prev && { ...prev, value }),
     commitRename, cancelRename, startRename,
     openTask: (task) => openTask(task.id),
-    startAddingSubtask,
-    addingSubtask,
-    createSubtask,
-    stopAddingSubtask: (token) => setAddingSubtask((current) => (current?.token === token ? null : current)),
     pickLink: (task) => setLinkFor(task.id),
     openMenu,
-    sortTasks: (list) => sortTasks(list, sort),
   });
 
-  /** The groups for the chosen grouping — by category (in the categories' order, "No category" last) or by due date. */
+  /** The groups for the chosen grouping — by category (in the categories' order, "No category" last). */
   const groupItems = (shown: Task[], grouping: GroupingMode): ListGroup<Task>[] | null => {
     if (grouping === 'grouped') {
       return groupByCategory(shown, usedCategories, (task) => task.category_id, (c) => categoryLabel(t, c), t('categories.uncategorized'));
-    }
-    if (grouping === 'due') {
-      const byDue = groupByDue(shown, frame);
-      return DUE_GROUPS.map((g) => ({ key: dueKey(g), label: t('tasks.due.' + g), items: byDue[g] }));
     }
     return null;
   };
@@ -240,23 +175,18 @@ export default function TasksView() {
         state={state}
         title={t('nav.tasks')}
         primaryAction={{ label: t('tasks.newTask'), onClick: openNew }}
-        items={roots}
+        items={listed}
         itemKey={(task) => task.id}
         itemTitle={(task) => task.title}
         itemDate={(task) => task.created_at}
         dateField="created"
-        itemDue={(task) => task.due_date}
         listOnly
         displayToggles={[{ label: t('tasks.showCompleted'), icon: CheckSquare, checked: showCompleted, onChange: setShowCompleted }]}
-        groupings={[
-          { value: 'flat', label: t('tasks.grouping.none'), icon: List },
-          { value: 'grouped', label: t('tasks.grouping.category'), icon: FolderOpen },
-          { value: 'due', label: t('tasks.grouping.due'), icon: CalendarClock },
-        ]}
+        groupable
         filter={filter}
         // Rows draw themselves (`renderItem`); `describe` is only the fallback the frame asks for.
         describe={(task) => ({ title: task.title, onOpen: () => openTask(task.id) })}
-        renderItem={(task, _layout, openMenu, sort) => <TaskRow task={task} ctx={rowContext(openMenu, sort)} />}
+        renderItem={(task, _layout, openMenu) => <TaskRow task={task} ctx={rowContext(openMenu)} />}
         groupItems={groupItems}
         renderGroupHeader={(group) => (
           <CollapsibleGroupHeader
@@ -282,7 +212,6 @@ export default function TasksView() {
         <TaskDialog
           target={dialog}
           onClose={() => setDialog(null)}
-          onOpenTask={openTask}
           onCreated={showCreated}
         />
       )}

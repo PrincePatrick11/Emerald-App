@@ -192,13 +192,13 @@ describe('sections of a view', () => {
   });
 
   it('carries the tag and category IDs of a collection section\'s chips into another vault', () => {
-    const [section] = parseViewSections([{ id: 'x', kind: 'collection', collection: 'tasks', filter: ['tag:t1', 'cat:c1', 'cat:gone', 'prio:high', 'tag:t2'] }]);
+    const [section] = parseViewSections([{ id: 'x', kind: 'collection', collection: 'tasks', filter: ['tag:t1', 'cat:c1', 'cat:gone', 'color:red', 'tag:t2'] }]);
     if (section.kind !== 'collection') throw new Error('a collection section');
     const mapped = mapCollectionChips(section, {
       tag: (id) => (id === 't1' ? 'T1' : id === 't2' ? 'T1' : null),
       category: (id) => (id === 'c1' ? 'C1' : null),
     });
-    expect(mapped.filter).toEqual(['tag:T1', 'cat:C1', 'prio:high']);
+    expect(mapped.filter).toEqual(['tag:T1', 'cat:C1', 'color:red']);
   });
 });
 

@@ -49,7 +49,7 @@ import { readTemplateTasks, templateTasksFrom, templateTaskStatements } from './
 import { nextEntrySortOrder, nextLanguageSortOrder } from './lexiconRows';
 import { alphabetToJson, DEFAULT_LANGUAGE_ICON } from './lexicon';
 import { readUserSymbol, type UserSymbol } from './userSymbols';
-import { isTaskPriority, type Language } from '../types';
+import type { Language } from '../types';
 import {
   BUILTIN_TEMPLATE_IDS, isTemplateId, templateToRow,
 } from './blocks/templates';
@@ -63,7 +63,7 @@ import { randomTagColor } from '../store/tagStore';
 import { categoryKey } from './categories';
 import i18n from '../i18n';
 import { endOfDay, isValid, parseISO, startOfDay } from 'date-fns';
-import { asString, generateId, isRecord, isTagId, isValidHexColor, isoDayOrNull, nowIso } from './helpers';
+import { asString, generateId, isRecord, isTagId, isValidHexColor, nowIso } from './helpers';
 import { rewriteInternalLinkIds } from './internalLinkHtml';
 import { hasActiveVault, useVaultStore } from '../store/vaultStore';
 import { AUTO_BACKUP_ERROR_KEYS, type AutoBackupError } from '../store/autoBackupStore';
@@ -435,8 +435,8 @@ function entryRowsForInsert(rows: Row[]): Row[] {
  * goes to `task_tags` (`insertTagLinks`).
  */
 const TASK_COLUMNS = [
-  'id', 'title', 'category_id', 'parent_task_id', 'priority', 'completed', 'completed_at', 'sort_order',
-  'description', 'due_date', 'created_at', 'updated_at', 'deleted_at',
+  'id', 'title', 'category_id', 'completed', 'completed_at', 'sort_order',
+  'description', 'created_at', 'updated_at', 'deleted_at',
 ] as const;
 
 /** The image columns of a task row at import. */
@@ -444,8 +444,7 @@ const IMAGE_FIELDS_TASK = imageColumns('tasks');
 
 /**
  * The file's task rows in the shape of the table: every column, an ID only
- * once (the first wins), a priority the app knows, a due date that is a day,
- * the description as text, and `tags` as a clean list of IDs for
+ * once (the first wins), the description as text, and `tags` as a clean list of IDs for
  * `insertTagLinks` (no column: `insertRows` leaves it out). The file is
  * foreign: a row without an ID is dropped.
  */
@@ -459,11 +458,9 @@ function taskRowsOf(rows: Row[] | undefined): Row[] {
     const task: Row = {};
     for (const column of TASK_COLUMNS) task[column] = row[column] ?? null;
     task.title = typeof row.title === 'string' ? row.title : '';
-    task.priority = isTaskPriority(row.priority) ? row.priority : 'medium';
     task.completed = row.completed ? 1 : 0;
     task.sort_order = Number.isSafeInteger(row.sort_order) ? row.sort_order : 0;
     task.description = typeof row.description === 'string' ? row.description : '';
-    task.due_date = isoDayOrNull(row.due_date);
     task.created_at = typeof row.created_at === 'string' && row.created_at ? row.created_at : now;
     task.updated_at = typeof row.updated_at === 'string' && row.updated_at ? row.updated_at : task.created_at;
     task.tags = tagIdList(row.tags);
@@ -1467,29 +1464,6 @@ async function insertSymbols(db: Awaited<ReturnType<typeof getDb>>, symbolRows: 
   await insertRows(db, 'symbols', symbols.map((s) => ({ ...s })), true);
 }
 
-/**
- * `tasks.parent_task_id` points to the same table. If a child comes before its
- * parent in the backup, the foreign key fails on INSERT.
- * So insert first without the parent reference and fill it in afterwards — then
- * all rows are guaranteed to exist.
- */
-async function insertTasks(
-  db: Awaited<ReturnType<typeof getDb>>,
-  rows: Row[],
-): Promise<void> {
-  if (!rows.length) return;
-  const parents = rows
-    .filter((r) => r.parent_task_id)
-    .map((r) => [String(r.id), String(r.parent_task_id)] as const);
-
-  await insertRows(db, 'tasks', rows.map((r) => ({ ...r, parent_task_id: null })));
-
-  await db.batch(parents.map(([id, parentId]) => [
-    'UPDATE tasks SET parent_task_id=$1 WHERE id=$2 AND EXISTS (SELECT 1 FROM tasks WHERE id=$1)',
-    [parentId, id],
-  ] as const));
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Replace import
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1975,7 +1949,7 @@ export async function doReplace(
   await insertTagLinks(db, 'entry', d.entries, (id) => (insertedEntries.has(id) ? id : undefined));
   await insertImportedBlocks(db, d.blocks, 'entry', same(entries.map((r) => String(r.id))), { images: fileMap, tags: blockTag, categories: category });
   await insertImportedBlocks(db, d.blocks, 'template', same(templateIds), { images: fileMap, tags: blockTag, categories: category });
-  await insertTasks(db, tasks);
+  await insertRows(db, 'tasks', tasks);
   await insertTagLinks(db, 'task', tasks, (id) => id);
   if (d.taskLinks) await insertRows(db, 'task_links', d.taskLinks);
 
@@ -2027,25 +2001,22 @@ export async function doMerge(
    */
   const [{ n: offset }] = await db.select<{ n: number }[]>('SELECT COALESCE(MAX(entry_number), 0) AS n FROM entries');
 
-  function remapEntry(row: Row, imagePaths: string[], idFields: string[], numbered = false): Row {
+  function remapEntry(row: Row, imagePaths: string[], numbered = false): Row {
     const out = remapRow(row, imagePaths, pathMap);
     // Every row here is one of `d.entries`/`d.tasks`, which filled `newIds`.
     out.id = nextId(out.id as string)!;
     if (numbered && out.entry_number != null) {
       out.entry_number = Number(out.entry_number) + offset;
     }
-    for (const f of idFields) {
-      if (out[f] != null) out[f] = remapId(out[f]);
-    }
     return out;
   }
 
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []).map((r: Row) =>
-    remapEntry(r, [], [], true)
+    remapEntry(r, [], true)
   ), catMap));
   // A description's link chips point at the copies, like the entries' blocks.
   const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r: Row) => {
-    const out = remapEntry(r, IMAGE_FIELDS_TASK, ['parent_task_id']);
+    const out = remapEntry(r, IMAGE_FIELDS_TASK);
     out.description = rewriteInternalLinkIds(String(out.description), nextId);
     return out;
   }), catMap);
@@ -2089,7 +2060,7 @@ export async function doMerge(
   await insertTagLinks(db, 'entry', d.entries, (id) => owners.get(id));
   await insertImportedBlocks(db, d.blocks, 'entry', owners, { images: fileMap, id: nextId, tags: blockTag, categories: category });
   await insertImportedBlocks(db, d.blocks, 'template', new Map(templateIds.map((id) => [id, id])), { images: fileMap, id: nextId, tags: blockTag, categories: category });
-  await insertTasks(db, tasks);
+  await insertRows(db, 'tasks', tasks);
   // The rows carry their new IDs already.
   await insertTagLinks(db, 'task', tasks, (id) => id);
   await insertRows(db, 'task_links', taskLinks, true);

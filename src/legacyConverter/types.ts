@@ -100,13 +100,10 @@ export interface ModelTask {
   id: string;
   title: string;
   category_id: string | null;
-  parent_task_id: string | null;
-  priority: string;
   completed: 0 | 1;
   completed_at: string | null;
   sort_order: number;
   description: string;
-  due_date: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -117,7 +114,7 @@ export interface ModelTaskLink {
   id: string;
   task_id: string;
   target_id: string;
-  target_type: 'entry';
+  target_type: 'entry' | 'task';
 }
 
 /** A picture in "Images" (today's `images` row) plus its tag ids. */

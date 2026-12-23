@@ -5,7 +5,6 @@ import ListItem, { CardContent, RowContent } from '../ui/ListItem';
 import ContextMenu, { type ContextMenuAction } from '../ui/ContextMenu';
 import EmptyState, { NoResults } from '../ui/EmptyState';
 import type { DisplayToggle, SortDateField, SubSort } from '../ui/ListToolbar';
-import type { ListGroupBy } from '../ui/ListPage';
 import { sortItems } from '../../lib/sortItems';
 import { groupByMonth } from '../../lib/groupBy';
 import { isCardView } from '../../lib/viewMode';
@@ -44,13 +43,12 @@ export function useCollectionState(id: CollectionId) {
 type CollectionState = ReturnType<typeof useCollectionState>;
 
 /** The sorts a collection offers, by what its items have. */
-function sortModesOf({ manualOrder, date, count, due }: { manualOrder?: boolean; date?: boolean; count?: boolean; due?: boolean }): SortMode[] {
+function sortModesOf({ manualOrder, date, count }: { manualOrder?: boolean; date?: boolean; count?: boolean }): SortMode[] {
   return [
     ...(manualOrder ? ['manual' as const] : []),
     ...(date ? ['date_desc' as const, 'date_asc' as const] : []),
     'alpha_asc', 'alpha_desc',
     ...(count ? ['count_desc' as const] : []),
-    ...(due ? ['due_asc' as const] : []),
   ];
 }
 
@@ -108,23 +106,21 @@ interface CollectionListProps<T extends object> {
   manualOrder?: boolean;
   /** What the search looks at besides the name. */
   matchesSearch?: (item: T, query: string) => boolean;
-  /** Chips in the sidebar, one list or several (tasks: category, priority,
-   *  tags, due date). With several an item has to pass every list that has a
+  /** Chips in the sidebar, one list or several (tasks: category,
+   *  tags). With several an item has to pass every list that has a
    *  selection; chip values must then be unique across the lists. */
   filter?: CollectionFilter<T> | CollectionFilter<T>[];
   extraFilter?: CollectionExtraFilter<T>;
-  /** With a due date "due soonest first" is on offer (`due_asc`). */
-  itemDue?: (item: T) => string | null;
-  /** Only the list view — items that have no card (tasks with their subtasks). */
+  /** Only the list view — items that have no card (tasks). */
   listOnly?: boolean;
   /** Preferences of the view under its layout buttons (tasks: "Show completed"). */
   displayToggles?: DisplayToggle[];
-  /** The ways the list can be grouped; `groupItems` makes the groups. Without it there is no grouping section. */
-  groupings?: ListGroupBy['options'];
+  /** Offers the switch "Group by category" (tasks, entries); `groupItems` makes the groups. */
+  groupable?: boolean;
   describe: (item: T) => CollectionItemLook;
   /** The item as a whole, for collections whose item is not a plain row or card
    *  (images, a tag being renamed); `undefined` falls back to `describe`. */
-  renderItem?: (item: T, layout: 'row' | 'card', openMenu: (item: T, event: React.MouseEvent) => void, sort: SortMode) => ReactNode | undefined;
+  renderItem?: (item: T, layout: 'row' | 'card', openMenu: (item: T, event: React.MouseEvent) => void) => ReactNode | undefined;
   /** The groups of the list view for the chosen `grouping`, in their order; `null` leaves it
    *  ungrouped. `ListPage` draws them — header (`renderGroupHeader`), folding
    *  (`isGroupCollapsed`), and empty groups dropped — as in the entry views. */
@@ -167,15 +163,14 @@ interface CollectionListProps<T extends object> {
  */
 export default function CollectionList<T extends object>({
   state, title, items, itemKey, itemTitle, itemDate, dateField = 'updated', noTimeline, itemCount, manualOrder,
-  matchesSearch, filter, extraFilter, itemDue, listOnly, displayToggles, groupings, groupItems, renderGroupHeader, isGroupCollapsed, describe, renderItem, renderList, subSort, itemAttribute, highlighted, contextActions, primaryAction, extraActions, orderRef, emptyState,
+  matchesSearch, filter, extraFilter, listOnly, displayToggles, groupable = false, groupItems, renderGroupHeader, isGroupCollapsed, describe, renderItem, renderList, subSort, itemAttribute, highlighted, contextActions, primaryAction, extraActions, orderRef, emptyState,
   collapsed = false, loading = false, contentHeader, contentFooter, cardsClassName,
 }: CollectionListProps<T>) {
   const { t } = useTranslation();
-  // Kept with the key: an item drawn nested inside another (a subtask) is not in `items`.
-  const [ctxMenu, setCtxMenu] = useState<{ key: string; item: T; x: number; y: number } | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<{ key: string; x: number; y: number } | null>(null);
   const { prefs, setPrefs, search, setSearch, query, filter: selected, setFilter, reset } = state;
 
-  const sortModes = sortModesOf({ manualOrder, date: !!itemDate, count: !!itemCount, due: !!itemDue });
+  const sortModes = sortModesOf({ manualOrder, date: !!itemDate, count: !!itemCount });
   const viewOptions: { value: ViewMode; label: string }[] = listOnly ? [{ value: 'list', label: t('listView.list') }] : [
     { value: 'list', label: t('listView.list') },
     { value: 'cards', label: t('listView.cards') },
@@ -186,7 +181,7 @@ export default function CollectionList<T extends object>({
   const view = viewOptions.some((o) => o.value === prefs.view) ? prefs.view : viewOptions[0].value;
   const sort = sortModes.includes(prefs.sort) ? prefs.sort : sortModes[0];
   const timeline = view === 'timeline' && !!itemDate;
-  const grouping = groupings?.some((o) => o.value === prefs.grouping) ? prefs.grouping : (groupings?.[0]?.value ?? 'flat');
+  const grouping = groupable ? prefs.grouping : 'flat';
 
   const narrowed = extraFilter?.active ? items.filter(extraFilter.test) : items;
   const searched = query
@@ -200,7 +195,6 @@ export default function CollectionList<T extends object>({
     date: itemDate ?? (() => ''),
     title: itemTitle,
     count: itemCount,
-    due: itemDue,
     tiebreak: (a, b) => itemTitle(a).localeCompare(itemTitle(b)),
   });
   // Collapsed and loading look the same: nothing below the heading.
@@ -210,7 +204,7 @@ export default function CollectionList<T extends object>({
 
   const openMenu = (item: T, e: MouseEvent) => {
     e.preventDefault();
-    setCtxMenu({ key: itemKey(item), item, x: e.clientX, y: e.clientY });
+    setCtxMenu({ key: itemKey(item), x: e.clientX, y: e.clientY });
   };
 
   const renderOne = (item: T) => {
@@ -227,7 +221,7 @@ export default function CollectionList<T extends object>({
 
   const renderLook = (item: T) => {
     const layout = cards ? 'card' : 'row';
-    const own = renderItem?.(item, layout, openMenu, sort);
+    const own = renderItem?.(item, layout, openMenu);
     if (own !== undefined) return own;
     const { view: page, onOpen, icon, cardIcon, title: itemName, meta, trailing } = describe(item);
     const target = page ? { view: page } : { onOpen: onOpen! };
@@ -249,8 +243,7 @@ export default function CollectionList<T extends object>({
     );
   };
 
-  // Fresh from `items` where it is there, else as it was opened on (a subtask).
-  const ctxItem = ctxMenu ? items.find((item) => itemKey(item) === ctxMenu.key) ?? ctxMenu.item : undefined;
+  const ctxItem = ctxMenu ? items.find((item) => itemKey(item) === ctxMenu.key) : undefined;
   const custom = !cards && !timeline && renderList;
   const groups = !cards && !timeline && !hidden ? groupItems?.(shown, grouping) ?? null : null;
   const months = timeline && !hidden ? groupByMonth(shown, itemDate!) : null;
@@ -274,11 +267,10 @@ export default function CollectionList<T extends object>({
     search,
     onSearch: setSearch,
     displayToggles,
-    groupBy: groupings && {
+    groupBy: groupable ? {
       value: grouping,
       onChange: (g: GroupingMode) => setPrefs({ grouping: g }),
-      options: groupings,
-    },
+    } : undefined,
     filters: filterLists.some((list) => list.chips.length) || extraFilter ? {
       activeFilterCount,
       onClearAll: () => { setFilter([]); extraFilter?.clear(); },

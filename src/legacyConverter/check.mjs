@@ -124,6 +124,8 @@ process.env.EMERALD_HARNESS_DIR = workDir;
 
 const lib = await import(pathToFileURL(bundlePath).href);
 const LANGUAGE = 'de';
+/** How the due date of the fixtures' task arrives (2026-05-12). */
+const DUE_LINE = '<p>Fällig: 12. Mai 2026</p>'; // lang-ok
 await lib.i18n.changeLanguage(LANGUAGE);
 
 /* ------------------------------------------------------------------ *
@@ -204,6 +206,9 @@ async function expectationsOf(old) {
   const allIds = [...ids];
   const taskLinks = (await old.select('SELECT DISTINCT task_id, target_id FROM task_links WHERE task_id IN (SELECT id FROM tasks)'))
     .filter((l) => ids.has(l.target_id)).length;
+  const dueTasks = await old.select("SELECT id FROM tasks WHERE COALESCE(TRIM(due_date), '') <> ''");
+  // Every old subtask links to the task it hung under.
+  const subtasks = await old.select('SELECT c.id, c.parent_task_id AS parent FROM tasks c JOIN tasks p ON p.id = c.parent_task_id WHERE p.id <> c.id');
   const routines = await count(old, 'SELECT COUNT(*) AS n FROM routines');
   // Every old category stays one: only a row whose category is gone arrives without one.
   const uncategorized = await count(old, `SELECT COUNT(*) AS n FROM (
@@ -223,7 +228,7 @@ async function expectationsOf(old) {
       ownCategories.get(key).add(String(row.emoji ?? '') || '📁');
     }
   }
-  return { ownCategories, uncategorized, uncategorizedTasks, entries, journal, altars: altars || (homeless > 0 ? 1 : 0), status, sigilsAtLeast, withFields, tasks, taskLinks, routines, tagNames, allIds };
+  return { ownCategories, uncategorized, uncategorizedTasks, entries, journal, altars: altars || (homeless > 0 ? 1 : 0), status, sigilsAtLeast, withFields, tasks, taskLinks, subtasks, dueTasks, routines, tagNames, allIds };
 }
 
 /** The blocks of a vault, read back as the app reads them. */
@@ -252,7 +257,13 @@ async function checkVault(label, dst, expected, model, resolver, collected) {
   const names = new Set((await dst.select('SELECT name FROM tags')).map((t) => t.name.trim().toLowerCase()));
   check(`${label}: every old tag arrives`, expected.tagNames.every((n) => names.has(n)), { missing: expected.tagNames.filter((n) => !names.has(n)) });
   check(`${label}: tasks`, r.tasks === expected.tasks, { got: r.tasks, expected: expected.tasks });
-  check(`${label}: task links`, r.links === expected.taskLinks, { got: r.links, expected: expected.taskLinks });
+  check(`${label}: task links`, r.links === expected.taskLinks + expected.subtasks.length, { got: r.links, expected: expected.taskLinks + expected.subtasks.length });
+  const dueLines = (await dst.select('SELECT id, description FROM tasks')).filter((t) => t.description.startsWith(DUE_LINE)).map((t) => t.id).sort().join();
+  check(`${label}: a due date stands as the first line of the description, only where there was one`,
+    dueLines === expected.dueTasks.map((t) => t.id).sort().join(), { got: dueLines, expected: expected.dueTasks });
+  const toTasks = (await dst.select("SELECT task_id, target_id FROM task_links WHERE target_type = 'task'")).map((l) => `${l.task_id}>${l.target_id}`).sort().join();
+  check(`${label}: every old subtask is a task linking to its old parent task`,
+    toTasks === expected.subtasks.map((s) => `${s.id}>${s.parent}`).sort().join(), { got: toTasks, expected: expected.subtasks });
   const templates = expected.routines + lib.BUILTIN_TEMPLATE_IDS.length;
   check(`${label}: templates (routines + built-ins)`, r.templates === templates, { got: r.templates, expected: templates });
 

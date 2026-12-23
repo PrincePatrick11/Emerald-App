@@ -73,7 +73,6 @@
     "sortAlphaDesc": "Name · Z → A",
     "sortCountDesc": "Usage · most used",
     "sortManual": "Custom order",
-    "sortDueAsc": "Due · soonest",
     "category": "Category",
     "grouping": "Grouping",
     "groupBy": "Group by {{label, lowercase}}",
@@ -1396,7 +1395,7 @@
     "timeFormatHint": "24 or 12 hours, whatever the chosen language.",
     "timeFormatHours": "{{value}} h",
     "weekStart": "Week starts on",
-    "weekStartHint": "The first day of the week — for tasks due “this week” and the order of the weekdays.",
+    "weekStartHint": "The first day of the week — for the order of the weekdays, in calendars too.",
     "reduceMotion": "Reduce motion",
     "reduceMotionHint": "Turns off animations, transitions and flashes, such as on new tabs. If the system already reduces motion, that applies without this switch too.",
     "cardOpening": "Opening & reading",
@@ -1410,8 +1409,6 @@
     "wordCountHint": "Words and characters under the text while you write.",
     "confirmExternalLinks": "Ask before web links",
     "confirmExternalLinksHint": "A click on a web address in a text first shows the whole address and asks before the browser opens it.",
-    "defaultPriority": "Default priority",
-    "defaultPriorityHint": "Every new task starts with this priority.",
     "pdfPaper": "PDF paper size",
     "pdfPaperHint": "The paper of every PDF page, whatever the system is set to.",
     "pdfPaperA4": "A4",
@@ -1431,7 +1428,6 @@
     "autoLockMinutes": "{{count}} min",
     "autoLockMinutes_other": "{{count}} min",
     "autoLockOff": "Off",
-    "groupTasks": "Tasks",
     "groupExport": "Export",
     "groupSecurity": "Security",
     "vaultName": "Name",
@@ -1602,47 +1598,17 @@
   },
   "tasks": {
     "newTask": "New task",
-    "filter": {
-      "priority": "Priority"
-    },
-    "priority": {
-      "high": "High",
-      "medium": "Medium",
-      "low": "Low"
-    },
     "markActive": "Mark as active",
     "markCompleted": "Mark as completed",
-    "addSubtask": "Add subtask",
     "linkEntry": "Link entry",
     "showCompleted": "Show completed",
     "untitled": "Untitled Task",
-    "dueDate": "Due date",
-    "grouping": {
-      "none": "None",
-      "category": "Category",
-      "due": "Due date"
-    },
-    "due": {
-      "overdue": "Overdue",
-      "today": "Today",
-      "thisWeek": "This week",
-      "later": "Later",
-      "none": "No date",
-      "done": "Completed"
-    },
     "dialog": {
       "title": "Task",
       "create": "Create",
       "taskTitle": "Task title",
       "description": "Description",
       "descriptionPlaceholder": "What needs doing? Type [[ to link entries and tasks …",
-      "subtasks": "Subtasks",
-      "subtaskCount_one": "{{count}} subtask",
-      "subtaskCount_other": "{{count}} subtasks",
-      "addSubtask": "Add subtask …",
-      "parent": "Parent task",
-      "parentPlaceholder": "Search tasks …",
-      "removeParent": "Make it a top-level task",
       "fromDescription": "In the description – goes with the text",
       "created": "Created {{date}}",
       "inDescription": "In the description"
@@ -2468,7 +2434,6 @@
   "dateField": {
     "choose": "Choose a date",
     "date": "Date",
-    "none": "No date",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "today": "Today",

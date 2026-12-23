@@ -13,8 +13,8 @@ import { clearOpenTaskId, setOpenTaskId, useOpenTaskStore, useTaskStore } from '
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
-    id, title: id, category_id: null, parent_task_id: null, priority: 'medium', completed: false,
-    description: '', due_date: null, tags: [], created_at: '2026-01-01T00:00:00.000Z',
+    id, title: id, category_id: null, completed: false,
+    description: '', tags: [], created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-01-01T00:00:00.000Z', deleted_at: null, ...fields,
   };
 }
@@ -33,11 +33,11 @@ beforeEach(() => {
   db.select.mockReset().mockResolvedValue([]);
   useTaskStore.setState({
     tasks: [
-      task('root'), task('child', { parent_task_id: 'root' }),
-      task('grandchild', { parent_task_id: 'child', completed: true }), task('other'),
+      task('root'), task('linked'), task('other'),
     ],
     links: [
-      { id: 'l1', task_id: 'child', target_id: 'e1', target_type: 'entry' },
+      { id: 'l1', task_id: 'linked', target_id: 'e1', target_type: 'entry' },
+      { id: 'l3', task_id: 'linked', target_id: 'root', target_type: 'task' },
       { id: 'l2', task_id: 'other', target_id: 'e1', target_type: 'entry' },
     ] satisfies TaskLink[],
   });
@@ -46,27 +46,27 @@ beforeEach(() => {
 describe('creating', () => {
   it('writes the row and its tags in one batch and adds the task in front', async () => {
     const created = await useTaskStore.getState().createTask({
-      title: 'New', due_date: '2026-12-24', tags: ['ta', 'tb', 'ta'], priority: 'high', parent_task_id: 'root',
+      title: 'New', tags: ['ta', 'tb', 'ta'],
     });
     expect(db.batch).toHaveBeenCalledTimes(1);
     const [statements] = db.batch.mock.calls[0] as [[string, unknown[]][]];
     expect(statements[0][0]).toMatch(/INSERT INTO tasks/);
     expect(statements.filter(([sql]) => sql.includes('task_tags')).length).toBe(3); // delete + two inserts
-    expect(created).toMatchObject({ title: 'New', due_date: '2026-12-24', tags: ['ta', 'tb'], priority: 'high', parent_task_id: 'root', completed: false });
+    expect(created).toMatchObject({ title: 'New', tags: ['ta', 'tb'], completed: false });
     expect(useTaskStore.getState().tasks[0].id).toBe(created.id);
   });
 
-  it('starts untitled, medium, without due date', async () => {
+  it('starts untitled and empty', async () => {
     const created = await useTaskStore.getState().createTask();
-    expect(created).toMatchObject({ title: '', priority: 'medium', due_date: null, description: '', tags: [] });
+    expect(created).toMatchObject({ title: '', description: '', tags: [] });
   });
 });
 
 describe('changing', () => {
-  it('writes description, due date and tags; an impossible date becomes none', async () => {
-    await useTaskStore.getState().updateTask('other', { description: '<p>Hi</p>', due_date: '2026-02-30', tags: ['tx'] });
+  it('writes description and tags', async () => {
+    await useTaskStore.getState().updateTask('other', { description: '<p>Hi</p>', tags: ['tx'] });
     const t = useTaskStore.getState().tasks.find((x) => x.id === 'other')!;
-    expect(t).toMatchObject({ description: '<p>Hi</p>', due_date: null, tags: ['tx'] });
+    expect(t).toMatchObject({ description: '<p>Hi</p>', tags: ['tx'] });
     const statements = written();
     expect(statements[0][0]).toMatch(/UPDATE tasks SET/);
     expect(statements.some(([sql, params]) => sql.includes('INSERT OR IGNORE INTO task_tags') && params.includes('tx'))).toBe(true);
@@ -81,24 +81,16 @@ describe('changing', () => {
     await useTaskStore.getState().updateTask('other', { title: 'other' });
     expect(written()).toEqual([]);
   });
-
-  it('does not move a task under its own subtask', async () => {
-    await useTaskStore.getState().updateTask('root', { parent_task_id: 'grandchild' });
-    expect(useTaskStore.getState().tasks.find((t) => t.id === 'root')!.parent_task_id).toBeNull();
-    expect(written()).toEqual([]);
-  });
 });
 
 describe('completing', () => {
-  it('takes the branch along, and only the ticked task gets a new stamp', async () => {
+  it('sets only the ticked task, with a new stamp', async () => {
     await useTaskStore.getState().setCompleted('root', true);
     const byId = Object.fromEntries(useTaskStore.getState().tasks.map((t) => [t.id, t]));
-    expect(byId.root.completed && byId.child.completed && byId.grandchild.completed).toBe(true);
-    expect(byId.other.completed).toBe(false);
+    expect(byId.root.completed).toBe(true);
     expect(byId.root.updated_at).not.toBe('2026-01-01T00:00:00.000Z');
-    expect(byId.child.updated_at).toBe('2026-01-01T00:00:00.000Z');
-    // The grandchild was done already: not written.
-    expect(written().map(([, params]) => params[2])).toEqual(['root', 'child']);
+    expect(byId.linked.completed || byId.other.completed).toBe(false);
+    expect(written().map(([, params]) => params[2])).toEqual(['root']);
   });
 
   it('two quick toggles flip twice', async () => {
@@ -106,41 +98,27 @@ describe('completing', () => {
     expect(useTaskStore.getState().tasks.find((t) => t.id === 'other')!.completed).toBe(false);
     expect(written().map(([, params]) => params[0])).toEqual([1, 0]);
   });
-
-  it('opening a done parent opens its subtasks', async () => {
-    await useTaskStore.getState().setCompleted('root', true);
-    await useTaskStore.getState().toggleComplete('root');
-    expect(useTaskStore.getState().tasks.filter((t) => t.id !== 'other').every((t) => !t.completed)).toBe(true);
-  });
 });
 
 describe('the trash', () => {
-  it('deleting moves the branch with one stamp and drops its links from memory', async () => {
-    await useTaskStore.getState().deleteTask('root');
-    const statements = written();
-    expect(statements.map(([, params]) => params[1])).toEqual(['root', 'child', 'grandchild']);
-    expect(new Set(statements.map(([, params]) => params[0])).size).toBe(1);
-    expect(useTaskStore.getState().tasks.map((t) => t.id)).toEqual(['other']);
+  it('deleting moves the one task and drops its links from memory', async () => {
+    await useTaskStore.getState().deleteTask('linked');
+    expect(written().map(([, params]) => params[1])).toEqual(['linked']);
+    expect(useTaskStore.getState().tasks.map((t) => t.id)).toEqual(['root', 'other']);
     expect(useTaskStore.getState().links.map((l) => l.id)).toEqual(['l2']);
   });
 
-  it('restoring brings back the branch that went with the same stamp, then reloads', async () => {
-    db.select.mockImplementation(async (sql: string) => {
-      if (sql.startsWith('SELECT deleted_at')) return [{ deleted_at: '2026-02-02T00:00:00.000Z' }];
-      if (sql.includes('WITH RECURSIVE')) return [{ id: 'root' }, { id: 'child' }];
-      return [];
-    });
+  it('restoring brings back the one task, then reloads', async () => {
     await useTaskStore.getState().restoreTask('root');
-    const restored = written().filter(([sql]) => sql.startsWith('UPDATE tasks SET deleted_at=NULL')).map(([, params]) => params[0]);
-    expect(restored).toEqual(['root', 'child']);
-    const recursive = db.select.mock.calls.find(([sql]) => String(sql).includes('WITH RECURSIVE'))!;
-    expect(recursive[1]).toEqual(['root', '2026-02-02T00:00:00.000Z']);
+    expect(written().map(([sql, params]) => [sql.startsWith('UPDATE tasks SET deleted_at=NULL'), params[0]])).toEqual([[true, 'root']]);
+    expect(db.select.mock.calls.some(([sql]) => String(sql).includes('FROM tasks WHERE deleted_at IS NULL'))).toBe(true);
   });
 
-  it('restoring a task that is already back does nothing', async () => {
-    db.select.mockResolvedValue([{ deleted_at: null }]);
-    await useTaskStore.getState().restoreTask('root');
-    expect(written()).toEqual([]);
+  it('deleting for good takes the links from and to the task along, not the tasks linking to it', async () => {
+    await useTaskStore.getState().permanentlyDeleteTask('root');
+    expect(written().map(([sql]) => sql.split(' ').slice(0, 3).join(' '))).toEqual(['DELETE FROM task_links', 'DELETE FROM tasks']);
+    expect(useTaskStore.getState().tasks.map((t) => t.id)).toEqual(['linked', 'other']);
+    expect(useTaskStore.getState().links.map((l) => l.id)).toEqual(['l1', 'l2']);
   });
 });
 

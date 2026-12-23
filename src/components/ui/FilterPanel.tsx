@@ -25,7 +25,7 @@ export interface FilterPanelProps {
   allChipsCount?: number;
 
   /** Further filter lists, each under its own heading, in this order (tasks:
-   *  category, priority, tags, due date). A list without chips is left out. */
+   *  category, tags). A list without chips is left out. */
   groups?: FilterGroup[];
 
   /** Last, under its own heading: a filter that is no list of chips (the entries' conditions on block values). */

@@ -73,7 +73,6 @@
     "sortAlphaDesc": "Nombre · Z → A",
     "sortCountDesc": "Uso · más usado",
     "sortManual": "Orden propio",
-    "sortDueAsc": "Vencimiento · más próximo",
     "category": "Categoría",
     "grouping": "Agrupación",
     "groupBy": "Agrupar por {{label, lowercase}}",
@@ -1396,7 +1395,7 @@
     "timeFormatHint": "24 o 12 horas, sea cual sea el idioma elegido.",
     "timeFormatHours": "{{value}} h",
     "weekStart": "La semana empieza el",
-    "weekStartHint": "El primer día de la semana: para las tareas que vencen «esta semana» y el orden de los días.",
+    "weekStartHint": "El primer día de la semana: para el orden de los días, también en los calendarios.",
     "reduceMotion": "Reducir movimiento",
     "reduceMotionHint": "Desactiva animaciones, transiciones y destellos, por ejemplo en pestañas nuevas. Si el sistema ya reduce el movimiento, eso se aplica también sin este interruptor.",
     "cardOpening": "Abrir y leer",
@@ -1410,8 +1409,6 @@
     "wordCountHint": "Palabras y caracteres bajo el texto mientras escribes.",
     "confirmExternalLinks": "Preguntar antes de abrir enlaces web",
     "confirmExternalLinksHint": "Un clic en una dirección web del texto muestra primero la dirección completa y pregunta antes de que el navegador la abra.",
-    "defaultPriority": "Prioridad predeterminada",
-    "defaultPriorityHint": "Cada tarea nueva empieza con esta prioridad.",
     "pdfPaper": "Tamaño de papel del PDF",
     "pdfPaperHint": "El papel de cada página PDF, sea cual sea el ajuste del sistema.",
     "pdfPaperA4": "A4",
@@ -1431,7 +1428,6 @@
     "autoLockMinutes": "{{count}} min",
     "autoLockMinutes_other": "{{count}} min",
     "autoLockOff": "Desactivado",
-    "groupTasks": "Tareas",
     "groupExport": "Exportar",
     "groupSecurity": "Seguridad",
     "vaultName": "Nombre",
@@ -1602,47 +1598,17 @@
   },
   "tasks": {
     "newTask": "Nueva tarea",
-    "filter": {
-      "priority": "Prioridad"
-    },
-    "priority": {
-      "high": "Alta",
-      "medium": "Media",
-      "low": "Baja"
-    },
     "markActive": "Marcar como activa",
     "markCompleted": "Marcar como completada",
-    "addSubtask": "Añadir subtarea",
     "linkEntry": "Enlazar entrada",
     "showCompleted": "Mostrar completadas",
     "untitled": "Tarea sin título",
-    "dueDate": "Vencimiento",
-    "grouping": {
-      "none": "Ninguna",
-      "category": "Categoría",
-      "due": "Vencimiento"
-    },
-    "due": {
-      "overdue": "Vencidas",
-      "today": "Hoy",
-      "thisWeek": "Esta semana",
-      "later": "Más adelante",
-      "none": "Sin fecha",
-      "done": "Completadas"
-    },
     "dialog": {
       "title": "Tarea",
       "create": "Crear",
       "taskTitle": "Título de la tarea",
       "description": "Descripción",
       "descriptionPlaceholder": "¿Qué hay que hacer? Con [[ enlazas entradas y tareas …",
-      "subtasks": "Subtareas",
-      "subtaskCount_one": "{{count}} subtarea",
-      "subtaskCount_other": "{{count}} subtareas",
-      "addSubtask": "Añadir subtarea …",
-      "parent": "Tarea principal",
-      "parentPlaceholder": "Buscar tareas …",
-      "removeParent": "Dejar de subordinar",
       "fromDescription": "Está en la descripción – se va con el texto",
       "created": "Creada el {{date}}",
       "inDescription": "En la descripción"
@@ -2468,7 +2434,6 @@
   "dateField": {
     "choose": "Elegir fecha",
     "date": "Fecha",
-    "none": "Sin fecha",
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
     "today": "Hoy",

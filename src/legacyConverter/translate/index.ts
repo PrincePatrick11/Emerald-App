@@ -16,7 +16,7 @@ import { isLegacyEmoji } from '../pictures';
 import type { Model, ModelEntry, ModelTask, ModelTaskLink, PictureResolver, Sql } from '../types';
 import { convertAltars } from './altars';
 import { buildCategories, type CategoryTable } from './categories';
-import { chipHtml, rewriteContent, textParagraphs, type ChipTarget } from './content';
+import { chipHtml, dueLine, rewriteContent, textParagraphs, type ChipTarget } from './content';
 import { choiceField, fieldsBlock, hasStatus, propertyFields, statusBlock, statusDefinition, type FieldSpec } from './fields';
 import { entryTitle, flag, num, readOld, str, strOrNull, stringList, type OldRow } from './old';
 import { routineTemplates } from './routines';
@@ -258,13 +258,10 @@ export async function translate(oldDb: Sql, pictures: PictureResolver, language:
       id: str(t.id),
       title: str(t.title),
       category_id: categories.of('task', t.category_id),
-      parent_task_id: taskIds.has(str(t.parent_task_id)) && str(t.parent_task_id) !== str(t.id) ? str(t.parent_task_id) : null,
-      priority: str(t.priority) || 'medium',
       completed: flag(t.completed) ? 1 : 0,
       completed_at: strOrNull(t.completed_at),
       sort_order: num(t.sort_order, 0),
-      description: textParagraphs(str(t.description)),
-      due_date: strOrNull(t.due_date),
+      description: dueLine(str(t.due_date), strings) + textParagraphs(str(t.description)),
       created_at: created,
       updated_at: str(t.updated_at) || created,
       deleted_at: strOrNull(t.deleted_at),
@@ -282,6 +279,13 @@ export async function translate(oldDb: Sql, pictures: PictureResolver, language:
     if (!taskIds.has(taskId) || !shellById.has(targetId) || linkSeen.has(key)) continue;
     linkSeen.add(key);
     taskLinks.push({ id: str(link.id) || newId(), task_id: taskId, target_id: targetId, target_type: 'entry' });
+  }
+  // There are no subtasks today: each is a task of its own, linking to the task it hung under.
+  for (const t of old.tasks) {
+    const taskId = str(t.id);
+    const parentId = str(t.parent_task_id);
+    if (!taskId || !taskIds.has(parentId) || parentId === taskId) continue;
+    taskLinks.push({ id: newId(), task_id: taskId, target_id: parentId, target_type: 'task' });
   }
 
   return {

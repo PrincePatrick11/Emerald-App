@@ -217,7 +217,7 @@ export function formatDateRange(from: Date | number, to: Date | number): string 
 const DAY_MONTH_PATTERNS: Record<string, string> = { de: 'd. MMM', en: 'MMM d', es: 'd MMM', fr: 'd MMM' };
 
 /**
- * The same as short as it gets, for narrow places (a task's due date, the
+ * The same as short as it gets, for narrow places (the
  * blocks' short info): day and month ("Dec 12", de "12. Dez."), the full
  * medium form (`formatEntryDate`) when it is not this year.
  */

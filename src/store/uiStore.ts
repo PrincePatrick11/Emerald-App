@@ -5,15 +5,13 @@ export const VIEW_MODES = ['list', 'cards', 'cards_wide', 'timeline'] as const;
 export type ViewMode = (typeof VIEW_MODES)[number];
 /** `count_desc` = "most frequent first" — only collections with something to
  *  count offer it (`CollectionList`'s `itemCount`). `manual` = the
- *  hand-dragged order of the categories. `due_asc` = "due soonest first",
- *  undated last — only collections with a due date (`itemDue`). */
-export const SORT_MODES = ['date_desc', 'date_asc', 'alpha_asc', 'alpha_desc', 'count_desc', 'manual', 'due_asc'] as const;
+ *  hand-dragged order of the categories. */
+export const SORT_MODES = ['date_desc', 'date_asc', 'alpha_asc', 'alpha_desc', 'count_desc', 'manual'] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 /** Grouping as its own axis beside view and sorting (a grouping inside the
  *  sort would cost the sorting). `grouped` is the view's primary grouping —
- *  by category, by type in the trash; `due` groups by due date, only in a
- *  collection that offers it (`groupings`). */
-export const GROUPING_MODES = ['grouped', 'flat', 'due'] as const;
+ *  by category, by type in the trash. */
+export const GROUPING_MODES = ['grouped', 'flat'] as const;
 export type GroupingMode = (typeof GROUPING_MODES)[number];
 export interface ListPrefs { view: ViewMode; sort: SortMode; grouping: GroupingMode; }
 
@@ -64,7 +62,7 @@ interface UIState {
   /** The order of the entries under each tag in "Tags" (only `sort` is used). */
   tagEntriesPrefs: ListPrefs;
   /** View, sorting and grouping of each collection (`grouping` only where the
-   *  collection offers `groupings` — Tasks). */
+   *  collection is `groupable` — Tasks, Entries). */
   collectionPrefs: Record<CollectionId, ListPrefs>;
   /** The groups per module that deviate from the default (see hooks/useCollapsedSet):
    *  collapsed ones — or, in scopes that start collapsed, expanded ones.

@@ -27,8 +27,8 @@ const template: Template = {
 };
 
 /** An entry being edited, as after "Edit". */
-const editEntry = (id: string) => {
-  useEntryStore.setState({ entries: [{ id, title: 'E', content: '', tags: [], updated_at: '' } as unknown as Entry] });
+const editEntry = (id: string, category_id: string | null = null) => {
+  useEntryStore.setState({ entries: [{ id, category_id, title: 'E', content: '', tags: [], updated_at: '' } as unknown as Entry] });
   baselines.set(baselineKey('entry', id), { scope: 'entry', id, patch: {}, stamp: undefined, stored: () => null });
 };
 
@@ -57,6 +57,24 @@ describe('a template with tasks', () => {
     expect(tasks.some((task) => template.tasks.some((own) => own.id === task.id))).toBe(false);
     expect(db.batch).toHaveBeenCalledTimes(1);
     expect(useTemplateStore.getState().templates[0].tasks).toEqual(template.tasks);
+  });
+
+  it('puts them into the category the entry has then, and leaves them there', async () => {
+    const categories = () => useTaskStore.getState().tasks.map((task) => task.category_id);
+    const entry = await useEntryStore.getState().createEntry({ categoryId: 'c' });
+    expect(categories()).toEqual(['c', 'c']);
+    await useEntryStore.getState().updateEntry(entry.id, { category_id: 'd' });
+    expect(categories()).toEqual(['c', 'c']);
+
+    useTaskStore.setState({ tasks: [], links: [] });
+    editEntry('e1', 'd');
+    await applyTemplateFields('e1', template);
+    expect(categories()).toEqual(['d', 'd']);
+
+    useTaskStore.setState({ tasks: [], links: [] });
+    editEntry('e2');
+    await applyTemplateFields('e2', template);
+    expect(categories()).toEqual([null, null]);
   });
 
   it('gives a blank entry (import, duplicate) none', async () => {

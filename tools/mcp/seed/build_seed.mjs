@@ -269,18 +269,6 @@ async function insertRows(db, table, rows, chipHtml, report, app) {
   if (dropped.size) report.dropped[table] = [...dropped];
 }
 
-/** Two passes: a subtask's parent may sit further down the fixture, and the
- *  self-referencing foreign key is checked at insert time. */
-async function insertTasks(db, tasks, chipHtml, report, app) {
-  await insertRows(db, 'tasks', tasks.map(({ parent_task_id, ...rest }) => rest), chipHtml, report, app);
-  for (const task of tasks) {
-    if (!task.parent_task_id) continue;
-    await db.execute('UPDATE tasks SET parent_task_id = $1 WHERE id = $2', [
-      task.parent_task_id, task.id,
-    ]);
-  }
-}
-
 /* -- readable fixture ids → UUIDs ---------------------------------------- */
 
 const SEED_ID_RE = /seed-[a-z0-9]+(?:-[a-z0-9]+)*/g;
@@ -414,10 +402,6 @@ export async function buildSeed(opts) {
     // schema_version is stamped separately at the end.
     for (const table of app.TABLES) {
       if (table === 'schema_version') continue;
-      if (table === 'tasks') {
-        await insertTasks(db, fixture.tasks ?? [], chipHtml, report, app);
-        continue;
-      }
       await insertRows(db, table, fixture[table], chipHtml, report, app);
     }
 
