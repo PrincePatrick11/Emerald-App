@@ -423,6 +423,32 @@ console.log('\n2. Vaults from another version are refused and stay as they were\
     old.close();
   }
 
+  // v111 and v112 knew no `incoming` link; the step builds `task_links` anew, the links and their directory rows stay.
+  for (const version of [111, 112]) {
+    const old = await freshVault(`links-v${version}.db`);
+    if (version === 111) await old.execute("ALTER TABLE views ADD COLUMN description TEXT NOT NULL DEFAULT ''");
+    await old.execute(`INSERT INTO entries (id,title,created_at,updated_at) VALUES ('e1','E',$1,$1)`, [now]);
+    await old.execute(`INSERT INTO tasks (id,title,created_at,updated_at) VALUES ('t1','T',$1,$1), ('t2','T2',$1,$1)`, [now]);
+    old.raw.exec(`DROP TABLE task_links;
+      CREATE TABLE task_links (id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, target_id TEXT NOT NULL,
+        target_type TEXT NOT NULL CHECK (target_type IN ('entry', 'task')), UNIQUE (task_id, target_id, target_type));
+      CREATE INDEX idx_task_links_task ON task_links(task_id);
+      CREATE INDEX idx_task_links_target ON task_links(target_id);
+      INSERT INTO task_links VALUES ('l1','t1','e1','entry'), ('l2','t2','t1','task');`);
+    await old.execute(`INSERT INTO links (source_kind, source_id, target_kind, target_id, via, task_link_id)
+      SELECT 'task', task_id, target_type, target_id, 'manual', id FROM task_links`);
+    await old.execute('UPDATE schema_version SET version = $1', [version]);
+    const directory = async () => JSON.stringify(await old.select('SELECT source_kind, source_id, target_kind, target_id, via, task_link_id FROM links ORDER BY task_link_id'));
+    const before = await directory();
+    await runMigrations(old);
+    check(`a vault of v${version} keeps its task links, as the task's own, and their directory rows`,
+      JSON.stringify(await old.select('SELECT id, incoming FROM task_links ORDER BY id')) === '[{"id":"l1","incoming":0},{"id":"l2","incoming":0}]'
+        && JSON.parse(before).length === 2 && await directory() === before, await directory());
+    check(`a vault of v${version} ends with the schema of a fresh one`, JSON.stringify(await readSchema(old)) === JSON.stringify(schemaA));
+    check(`a vault of v${version}: foreign_key_check empty`, (await old.select('PRAGMA foreign_key_check')).length === 0);
+    old.close();
+  }
+
   // The mechanism for the steps to come: a vault at the baseline runs a
   // step above it once, stamps it, and keeps the schema otherwise.
   const db = await freshVault('future-step.db');
@@ -476,6 +502,13 @@ console.log('\n3. checkIntegrity finds what foreign keys do not cover\n');
     badKind = true;
   }
   check('a link target kind other than entry/task is refused by the CHECK', badKind);
+  let badTurn = false;
+  try {
+    await db.execute("INSERT INTO task_links (id,task_id,target_id,target_type,incoming) VALUES ('tl5','t1','t1','task',1)");
+  } catch {
+    badTurn = true;
+  }
+  check('only an entry links to a task by an incoming row (CHECK)', badTurn);
   await sweepDanglingTaskLinks(db);
   const kept = (await db.select('SELECT id FROM task_links ORDER BY id')).map((r) => r.id);
   check('the sweep removes the same links that checkIntegrity reports', JSON.stringify(kept) === '["tl3"]', JSON.stringify(kept));
@@ -1052,6 +1085,8 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   await src.batch(tagStatements('task', TASK, ['t-b', 't-a']));
   await src.execute(`INSERT INTO task_links (id,task_id,target_id,target_type) VALUES ('tl1',$1,$2,'entry')`, [TASK, W]);
   await src.execute(`INSERT INTO task_links (id,task_id,target_id,target_type) VALUES ('tl2',$1,$2,'task')`, [SECOND, TASK]);
+  // The second task was created in W: the entry links to it.
+  await src.execute(`INSERT INTO task_links (id,task_id,target_id,target_type,incoming) VALUES ('tl3',$1,$2,'entry',1)`, [SECOND, W]);
   // A block written at another time than the others keeps that time.
   await src.execute("UPDATE blocks SET updated_at = '2025-05-05T05:05:05.000Z' WHERE entry_id = $1 AND id = 'p1'", [J]);
   const journalBefore = await blockRows(src, 'entry', J);
@@ -1143,7 +1178,7 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
       && restoredTask.completed === 1, restoredTask);
   check('restore: the task gets its tags back, in their order, and the second task still links to it',
     (await tagsOf(dst, 'task', TASK)) === 't-b,t-a'
-      && (await dst.select('SELECT target_id AS t FROM task_links WHERE task_id = $1', [SECOND])).map((r) => r.t).join() === TASK);
+      && (await dst.select('SELECT target_id AS t FROM task_links WHERE incoming = 0 AND task_id = $1', [SECOND])).map((r) => r.t).join() === TASK);
   check('restore: the picture in the description counts as used',
     (await collectUsedImageFilenames(dst)).has(names.get(pic('9'))));
   check('restore: "Images" names the task as a place the picture is used',
@@ -1154,6 +1189,8 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
     .map((r) => `${r.source_kind}:${r.source_id}>${r.target_kind}:${r.via}`).join(' ');
   check('restore: the link directory is built anew — the entry\'s chip, the task\'s description and its hand-set link',
     (await linksTo(dst, W)) === `entry:${J}>entry:block task:${TASK}>entry:description task:${TASK}>entry:manual`, await linksTo(dst, W));
+  check('restore: the entry a task was created in links to it, not the task to the entry',
+    (await linksTo(dst, SECOND)) === `entry:${W}>task:manual`, await linksTo(dst, SECOND));
   dst.close();
 
   // (b) Merge into the vault it came from: copies under fresh IDs, links pointing at the copies.
@@ -1184,18 +1221,20 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('merge: the task copy has a fresh ID, its tags, and the second copy links to it',
     !!taskCopy && uuidRe.test(taskCopy.id)
       && (await readTagLinks(src, 'task', [taskCopy.id])).get(taskCopy.id)?.join() === 't-b,t-a'
-      && !!secondCopy && (await src.select('SELECT target_id AS t FROM task_links WHERE task_id = $1', [secondCopy.id])).map((r) => r.t).join() === taskCopy.id, { taskCopy, secondCopy });
+      && !!secondCopy && (await src.select('SELECT target_id AS t FROM task_links WHERE incoming = 0 AND task_id = $1', [secondCopy.id])).map((r) => r.t).join() === taskCopy.id, { taskCopy, secondCopy });
   check("merge: the chip in the task copy's description points at the copied entry, its picture at the one stored here",
     !!taskCopy && taskCopy.description.includes(`data-id="${copyWId}"`) && !taskCopy.description.includes(`data-id="${W}"`)
       && taskCopy.description.includes(again.files.images.get(pic('9'))), taskCopy?.description);
   check("merge: the task copy's description and hand-set link are in the directory, pointing at the copy",
     !!taskCopy && (await src.select("SELECT via, target_id FROM links WHERE source_kind = 'task' AND source_id = $1 ORDER BY via", [taskCopy.id]))
       .map((r) => `${r.via}:${r.target_id === copyWId}`).join() === 'description:true,manual:true');
+  check('merge: the copied entry links to the copy of the task created in it',
+    !!secondCopy && (await linksTo(src, secondCopy.id)) === `entry:${copyWId}>task:manual`, secondCopy && await linksTo(src, secondCopy.id));
   check('merge: the originals keep their rows in the directory',
     (await linksTo(src, W)) === `entry:${J}>entry:block task:${TASK}>entry:description task:${TASK}>entry:manual`, await linksTo(src, W));
   check('merge: the original task keeps its tags and the link of the second one',
     (await readTagLinks(src, 'task', [TASK])).get(TASK)?.join() === 't-b,t-a'
-      && (await src.select('SELECT target_id AS t FROM task_links WHERE task_id = $1', [SECOND])).map((r) => r.t).join() === TASK);
+      && (await src.select('SELECT target_id AS t FROM task_links WHERE incoming = 0 AND task_id = $1', [SECOND])).map((r) => r.t).join() === TASK);
   src.close();
 
   // (c) A partial replace — journal and tasks only: no other owner gets blocks, a link to the missing article goes.
@@ -2241,6 +2280,15 @@ console.log('\n14. The link directory: every source, the kind of both ends, buil
   check('restored, it links again', (await sourcesOf(db, 'entry', B)) === 'entry:a');
   await db.execute('UPDATE entries SET title = $1 WHERE id = $2', ['A neu', A]);
   check('a rename changes nothing: links go by ID', (await rowsOf(db)) === expected);
+
+  // T2 was created in A: the entry links to it, whatever is written of the task afterwards.
+  await db.execute("INSERT INTO task_links (id,task_id,target_id,target_type,incoming) VALUES ('m2',$1,$2,'entry',1)", [T2, A]);
+  await rebuildLinks(db);
+  await db.batch(taskLinkStatements(T2, ''));
+  check('a task created in an entry: the entry links to it, once, and the task not to the entry',
+    (await sourcesOf(db, 'task', T2)) === 'entry:a entry:b' && (await sourcesOf(db, 'entry', A)) === 'task:c'
+      && (await rowsOf(db)).split(' ').filter((r) => r === 'entry:a>task:d:manual').length === 1, await rowsOf(db));
+  await db.execute("DELETE FROM task_links WHERE id = 'm2'");
 
   await db.execute("DELETE FROM task_links WHERE id = 'm1'");
   check('a hand-set link taken out leaves the directory with it (CASCADE)', !(await rowsOf(db)).includes(':manual'));

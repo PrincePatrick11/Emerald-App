@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { useAreaId, useShowHere } from '../../layout/areas/AreaContext';
-import SidebarSection, { SidebarEmpty, SidebarItemRow } from './SidebarSection';
+import SidebarSection, { SidebarEmpty } from './SidebarSection';
 import { useLinkItems } from '../../../hooks/useLinkItems';
-import { LinkItemIcon } from './LinkedEntryPicker';
+import LinkItemRow from './LinkItemRow';
 import { requestEntryLinkReveal } from '../../../lib/links';
 import { extractInternalLinks } from '../../../lib/internalLinkHtml';
 import { linkedIdsOf } from '../../../lib/blocks/blockRefs';
@@ -12,15 +11,15 @@ import { viewOfLinkTarget } from '../../../store/entryViews';
 import {
   byCategory, linkItemKey as itemKey, linkItemsByKey, resolveLink, type ResolvedLink as LinkedRow,
 } from '../../../lib/linkItems';
-import { TARGET_KIND_LABEL_KEYS, type SuggestionItem } from '../../editors/text/SuggestionList';
+import type { SuggestionItem } from '../../editors/text/SuggestionList';
 
 interface Props {
   /** The stored HTML content of the entry, the source of the list. */
   content: string;
 }
 
-/** Open/closed state of the links. */
-const OPEN_KEY = 'entry-sidebar-links-open';
+/** Open/closed state of the links, one for the properties of entries and tasks. */
+export const LINKS_OPEN_KEY = 'entry-sidebar-links-open';
 
 /**
  * The links of an entry, sorted by category: what its blocks report as
@@ -60,12 +59,6 @@ function useLinkedEntries(content: string): LinkedRow[] {
   }, [content, byKey, t]);
 }
 
-/** Assignment on the right of a row: the category, else entry/task — or that it is gone. */
-function rowMeta(t: TFunction, { item, gone }: LinkedRow): string {
-  if (gone) return t('properties.linkGone');
-  return item.categoryLabel || t(TARGET_KIND_LABEL_KEYS[item.targetKind]);
-}
-
 /**
  * A click shows the place in the entry where the link stands. Only if the
  * editor does not find it does it go to the linked entry itself.
@@ -82,24 +75,17 @@ function useRevealLink() {
 
 /**
  * The links in the read view: a section with a counter, one row per link:
- * icon, title, and on the right the category (entry/task if there is none).
+ * an entry with icon, title and category, a task with its tick (`LinkItemRow`).
  */
 export function LinkedEntriesSection({ content }: Props) {
   const { t } = useTranslation();
   const linked = useLinkedEntries(content);
   const reveal = useRevealLink();
   return (
-    <SidebarSection storageKey={OPEN_KEY} label={t('properties.linkedEntries')} count={linked.length}>
+    <SidebarSection storageKey={LINKS_OPEN_KEY} label={t('properties.linkedEntries')} count={linked.length}>
       {linked.length === 0 && <SidebarEmpty>{t('properties.noLinkedEntries')}</SidebarEmpty>}
       {linked.map((row) => (
-        <SidebarItemRow
-          key={itemKey(row.item)}
-          icon={<LinkItemIcon item={row.item} />}
-          label={row.item.label}
-          meta={rowMeta(t, row)}
-          gone={row.gone}
-          onClick={() => reveal(row)}
-        />
+        <LinkItemRow key={itemKey(row.item)} item={row.item} gone={row.gone} onClick={() => reveal(row)} />
       ))}
     </SidebarSection>
   );

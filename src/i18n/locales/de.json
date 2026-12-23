@@ -1081,7 +1081,6 @@
     "remove": "Entfernen",
     "add": "Hinzufügen",
     "chooseImage": "Bild wählen",
-    "linkEntry": "Eintrag verknüpfen …",
     "addTag": "Tag hinzufügen …",
     "removeTag": "Tag entfernen",
     "cropIcon": "Icon zuschneiden",
@@ -1613,16 +1612,8 @@
     "linkEntry": "Eintrag verlinken",
     "showCompleted": "Erledigte anzeigen",
     "untitled": "Unbenannte Aufgabe",
-    "dialog": {
-      "title": "Aufgabe",
-      "create": "Erstellen",
-      "taskTitle": "Titel der Aufgabe",
-      "description": "Beschreibung",
-      "descriptionPlaceholder": "Was ist zu tun? Mit [[ verlinkst du Einträge und Aufgaben …",
-      "fromDescription": "Steht in der Beschreibung – verschwindet mit dem Text",
-      "created": "Erstellt am {{date}}",
-      "inDescription": "In der Beschreibung"
-    }
+    "titleLabel": "Titel der Aufgabe",
+    "descriptionPlaceholder": "Was ist zu tun? Mit [[ verlinkst du Einträge und Aufgaben …"
   },
   "tabBar": {
     "closeTab": "Tab schließen",

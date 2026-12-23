@@ -24,9 +24,14 @@ export function entryView(id: string, savedView?: string, mode?: 'view' | 'edit'
   return mode ? { ...view, mode } : view;
 }
 
-/** The view a link target opens in — the tasks, or the entry page in the start view. */
+/** The page of task `id`: to read, unless `mode` says otherwise. */
+export function taskView(id: string, mode: 'view' | 'edit' = 'view'): ActiveView {
+  return { type: 'tasks', id, mode };
+}
+
+/** The view a link target opens in — the task's page, or the entry page in the start view. */
 export function viewOfLinkTarget(kind: LinkTargetKind | string, id: string): ActiveView {
-  return kind === 'task' ? { type: 'tasks', id, mode: 'view' } : entryView(id);
+  return kind === 'task' ? taskView(id) : entryView(id);
 }
 
 /** What views can filter and sort by: by block, by key, and by key with its block (to name it "Sigil › Loaded"). */

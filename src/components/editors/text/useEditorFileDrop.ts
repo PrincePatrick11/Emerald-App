@@ -53,7 +53,7 @@ export function useEditorFileDrop({ enabled, getEditors, getContainer, getFallba
     getCurrentWebview()
       .onDragDropEvent(async (event) => {
         const { type } = event.payload;
-        // A modal over this host (the task dialog over its entry) owns the drop;
+        // A modal over this host (a window over the page) owns the drop;
         // its own host handles it, so this one shows no spot and takes nothing.
         const container = optionsRef.current.getContainer();
         if (container && isCoveredByModal(container) && type !== 'leave') {

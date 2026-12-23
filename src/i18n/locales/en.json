@@ -1081,7 +1081,6 @@
     "remove": "Remove",
     "add": "Add",
     "chooseImage": "Choose image",
-    "linkEntry": "Link entry …",
     "addTag": "Add tag …",
     "removeTag": "Remove tag",
     "cropIcon": "Crop icon",
@@ -1613,16 +1612,8 @@
     "linkEntry": "Link entry",
     "showCompleted": "Show completed",
     "untitled": "Untitled Task",
-    "dialog": {
-      "title": "Task",
-      "create": "Create",
-      "taskTitle": "Task title",
-      "description": "Description",
-      "descriptionPlaceholder": "What needs doing? Type [[ to link entries and tasks …",
-      "fromDescription": "In the description – goes with the text",
-      "created": "Created {{date}}",
-      "inDescription": "In the description"
-    }
+    "titleLabel": "Task title",
+    "descriptionPlaceholder": "What needs doing? Type [[ to link entries and tasks …"
   },
   "tabBar": {
     "closeTab": "Close tab",

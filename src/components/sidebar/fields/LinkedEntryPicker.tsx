@@ -36,12 +36,6 @@ interface Props<T> {
   query: string;
   onQueryChange: (query: string) => void;
   placeholder: string;
-  /**
-   * The inset field of the edit sidebar (`.sidebar-add-field`):
-   * icon before the input, both in one frame. Without it the search row
-   * has the field look of the panels.
-   */
-  fieldIcon?: ReactNode;
 }
 
 /** Height of the menu (`max-h-40`); from here on it opens upwards. */
@@ -102,8 +96,7 @@ export function LinkedEntryChip({
 }
 
 /**
- * The shared shell of the link fields: search row and results menu
- * (with `fieldIcon` in the sidebar's inset look, `.sidebar-add-field`). This scaffold used to appear three times, almost verbatim, in
+ * The shared shell of the link fields: search row and results menu. This scaffold used to appear three times, almost verbatim, in
  * `LinkedEntriesField` and two ID fields that have since been removed.
  *
  * The menu hangs on `body` via a portal and is `fixed`, like `Dropdown` with
@@ -117,7 +110,7 @@ export function LinkedEntryChip({
  */
 export default function LinkedEntryPicker<T>({
   results, resultKey, renderResult, onSelect,
-  query, onQueryChange, placeholder, fieldIcon,
+  query, onQueryChange, placeholder,
 }: Props<T>) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -125,7 +118,7 @@ export default function LinkedEntryPicker<T>({
   const menuRef = useRef<HTMLDivElement>(null);
 
   // menuRef as well: in the portal the menu is not a descendant of the wrapper.
-  // Escape in the capture phase: it closes the menu only, not a surrounding `Modal` (the task dialog).
+  // Escape in the capture phase: it closes the menu only, not a surrounding `Modal`.
   useOutsideClick(open, () => setOpen(false), { refs: [wrapRef, menuRef], escape: 'capture' });
 
   // Under the field (above it when short on room), as wide as it, following
@@ -171,8 +164,7 @@ export default function LinkedEntryPicker<T>({
 
   return (
     <div>
-      <div ref={wrapRef} className={fieldIcon ? 'sidebar-add-field relative' : 'relative'}>
-        {fieldIcon}
+      <div ref={wrapRef} className="relative">
         <input
           value={query}
           onChange={(e) => { onQueryChange(e.target.value); setOpen(true); }}
@@ -180,7 +172,7 @@ export default function LinkedEntryPicker<T>({
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           aria-label={placeholder}
-          className={fieldIcon ? 'selectable' : OP_PROP_SELECT_CLASSES}
+          className={OP_PROP_SELECT_CLASSES}
         />
         {open && createPortal(
           <div

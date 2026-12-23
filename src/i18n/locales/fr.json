@@ -1081,7 +1081,6 @@
     "remove": "Supprimer",
     "add": "Ajouter",
     "chooseImage": "Choisir une image",
-    "linkEntry": "Lier une entrée …",
     "addTag": "Ajouter un tag …",
     "removeTag": "Retirer le tag",
     "cropIcon": "Recadrer l'icône",
@@ -1613,16 +1612,8 @@
     "linkEntry": "Lier une entrée",
     "showCompleted": "Afficher terminées",
     "untitled": "Tâche sans titre",
-    "dialog": {
-      "title": "Tâche",
-      "create": "Créer",
-      "taskTitle": "Titre de la tâche",
-      "description": "Description",
-      "descriptionPlaceholder": "Que faut-il faire ? Avec [[ tu lies des entrées et des tâches …",
-      "fromDescription": "Dans la description – disparaît avec le texte",
-      "created": "Créée le {{date}}",
-      "inDescription": "Dans la description"
-    }
+    "titleLabel": "Titre de la tâche",
+    "descriptionPlaceholder": "Que faut-il faire ? Avec [[ tu lies des entrées et des tâches …"
   },
   "tabBar": {
     "closeTab": "Fermer l'onglet",

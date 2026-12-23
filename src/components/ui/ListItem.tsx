@@ -95,7 +95,7 @@ export default function ListItem({ view, onOpen, layout, onContextMenu, editing,
 }
 
 /**
- * The same row for what does not open a page: a category, a tag, a task, a
+ * The same row for what does not open a page: a category, a tag, a
  * trashed item. Whatever a click does here is the caller's; without an
  * `onClick` the pointer stays an arrow.
  */

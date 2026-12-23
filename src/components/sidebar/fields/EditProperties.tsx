@@ -33,18 +33,16 @@ export function EditSidebarBody({ children }: { children: ReactNode }) {
  * A property when editing: icon and name on the left (never truncated), the
  * control on the right. 36px tall so that a 28px value button has room.
  */
-export function EditPropertyRow({ icon, label, fill = false, children }: {
+export function EditPropertyRow({ icon, label, children }: {
   icon: ReactNode;
   label: string;
-  /** The control takes the rest of the row instead of sitting at its right end (an entry's category). */
-  fill?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-1.5 h-9 pl-[9px] pr-3 text-[13px] min-w-0">
       <RowIcon>{icon}</RowIcon>
       <span className="sidebar-prop-label flex-none whitespace-nowrap">{label}</span>
-      <div className={`${fill ? 'flex-1' : 'ml-auto'} min-w-0 flex justify-end pl-2`}>{children}</div>
+      <div className="ml-auto min-w-0 flex justify-end pl-2">{children}</div>
     </div>
   );
 }
@@ -53,7 +51,7 @@ export function EditPropertyRow({ icon, label, fill = false, children }: {
  * The value of a choice property (category): value button with
  * chevron, the menu portalled and right-aligned. `muted` for "None".
  */
-export function PropertySelect<T extends string>({ value, options, onChange, text, muted = false, ariaLabel, fill = false, align = 'right', buttonClassName = '' }: {
+export function PropertySelect<T extends string>({ value, options, onChange, text, muted = false, ariaLabel, align = 'right', buttonClassName = '' }: {
   value: T;
   options: DropdownOption<T>[];
   onChange: (value: T) => void;
@@ -61,8 +59,6 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
   text: string;
   muted?: boolean;
   ariaLabel: string;
-  /** Fills its row (`EditPropertyRow` with `fill`), the chevron at the far end. */
-  fill?: boolean;
   /** Which edge of the button the menu lines up with. */
   align?: 'left' | 'right';
   /** Added to the button's classes (the entry's head sizes it to its line). */
@@ -70,7 +66,6 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
 }) {
   return (
     <Dropdown
-      className={fill ? 'flex-1 min-w-0' : undefined}
       value={value}
       options={options}
       onChange={onChange}
@@ -84,7 +79,7 @@ export function PropertySelect<T extends string>({ value, options, onChange, tex
           aria-expanded={open}
           aria-label={`${ariaLabel}: ${text}`}
           title={text}
-          className={`prop-value-btn${fill ? ' prop-value-btn--fill' : ''}${muted ? ' prop-value-btn--muted' : ''}${buttonClassName ? ` ${buttonClassName}` : ''}`}
+          className={`prop-value-btn${muted ? ' prop-value-btn--muted' : ''}${buttonClassName ? ` ${buttonClassName}` : ''}`}
         >
           <span className="min-w-0 truncate">{text}</span>
           <ChevronDown size={14} />

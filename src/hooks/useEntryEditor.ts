@@ -24,7 +24,8 @@ export const EDIT_ENDED = 'edit-ended';
 
 /**
  * Debounced autosave, saving on navigating away and saving on unmount —
- * the editor lifecycle of the entry page (`EntryView`).
+ * the editor lifecycle of the entry page (`EntryView`) and of a task's
+ * (`TaskPage`, `scope: 'tasks'`).
  *
  * `buildPatch` is only called at the moment of saving and reads the view's
  * current local state plus the editor's content-mirror ref there. The hook
@@ -197,8 +198,8 @@ export function useEntryEditor<TPatch extends BaselineFields, TRestore extends B
       // page stays locked from the click on.
       await pendingEntryWrites(id);
       // A category change from the panel that is still writing belongs to the editing session.
-      await settled(serialKey('entry', id));
-      const baseline = baselineOf(id);
+      await settled(serialKey(scope === 'tasks' ? 'task' : 'entry', id));
+      const baseline = baselineOf(id, scope);
       if (baseline) {
         await updateRef.current(id, baseline.patch as TRestore, { touch: baseline.stamp ?? true });
         // The tasks a template brought in this edit go with it — only once the entry is back.

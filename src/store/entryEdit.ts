@@ -48,9 +48,9 @@ export function editIsDirty(stored: unknown, baseline: EditBaseline | undefined,
   return baseline !== undefined && JSON.stringify(stored) !== JSON.stringify(baseline.patch);
 }
 
-/** The baseline of the edit of `id`. */
-export function baselineOf(id: string): EditBaseline | undefined {
-  return baselines.get(baselineKey('entry', id));
+/** The baseline of the edit of `id` — an entry's, or a task's (`tasks`). */
+export function baselineOf(id: string, scope: ViewId = 'entry'): EditBaseline | undefined {
+  return baselines.get(baselineKey(scope, id));
 }
 
 /**

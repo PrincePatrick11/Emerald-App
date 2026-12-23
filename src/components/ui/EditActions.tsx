@@ -6,7 +6,7 @@ import { useUIStore } from '../../store/uiStore';
 import { editInArea, useAreaView } from '../../store/tabStore';
 import { useAreaId } from '../layout/areas/AreaContext';
 import { findEntry, useEntryStore } from '../../store/entryStore';
-import { useEntryUnsaved } from '../../hooks/useUnsaved';
+import { useEditUnsaved } from '../../hooks/useUnsaved';
 import Button from './Button';
 import UnsavedDot from './UnsavedDot';
 import { registerEditStart } from '../../lib/editStart';
@@ -100,8 +100,8 @@ export function EditButton({ onEdit, lockedTitle }: { onEdit: () => void; locked
 }
 
 /**
- * The editing buttons of the open entry: "Edit" while reading, Done/Delete/Cancel
- * while editing — the latter call what the entry registered (`useEditActions`),
+ * The editing buttons of the open entry or task: "Edit" while reading, Done/Delete/Cancel
+ * while editing — the latter call what the page registered (`useEditActions`),
  * so leaving with changes asks exactly as before.
  */
 export function EntryEditActions() {
@@ -109,7 +109,7 @@ export function EntryEditActions() {
   const areaId = useAreaId();
   const activeView = useAreaView(areaId);
   const editActions = useUIStore((s) => s.editActions[areaId]);
-  const unsaved = useEntryUnsaved(activeView);
+  const unsaved = useEditUnsaved(activeView);
   const entry = useEntryStore((s) => (activeView.id ? findEntry(s.entries, activeView.id) : undefined));
 
   if (!activeView.id) return null;

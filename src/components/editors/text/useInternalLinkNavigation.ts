@@ -9,22 +9,19 @@ import { viewOfLinkTarget } from '../../../store/entryViews';
  * (the edit stays in its own tab). The chip (InternalLinkNodeView) sends
  * `internal-link-navigate` from itself, and it bubbles to the `document`.
  * There hangs ONE listener per editor host (`useTextEditorHost`: an entry's
- * `BlockStack`, a task dialog's description), not one per text block —
+ * `BlockStack`, a task's description), not one per text block —
  * otherwise every block would navigate once and the history get duplicates.
- * A host answers only chips inside its own `getContainer()`: an entry stays
- * mounted under a task dialog opened from its sidebar and must not answer
- * a click in that dialog's text.
+ * A host answers only chips inside its own `getContainer()`: with areas side by
+ * side, each page answers for its own text.
  */
 export function useInternalLinkNavigation(
   isEditing: boolean,
-  enabled: boolean,
   getContainer: () => HTMLElement | null,
 ): void {
   const getContainerRef = useRef(getContainer);
   getContainerRef.current = getContainer;
 
   useEffect(() => {
-    if (!enabled) return;
     const handler = (e: Event) => {
       const container = getContainerRef.current();
       if (!container || !(e.target instanceof Node) || !container.contains(e.target)) return;
@@ -41,5 +38,5 @@ export function useInternalLinkNavigation(
     };
     document.addEventListener('internal-link-navigate', handler);
     return () => document.removeEventListener('internal-link-navigate', handler);
-  }, [isEditing, enabled]);
+  }, [isEditing]);
 }

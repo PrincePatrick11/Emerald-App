@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Task, TaskLink } from '../types';
-import { descriptionLinks, linksOfTask, sortLinkedTasks } from './tasks';
+import { descriptionLinks, linksOfTask, originLinksOf, sortLinkedTasks, tasksOfEntry } from './tasks';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -24,9 +24,25 @@ describe('links in the description (#222)', () => {
 
   it('follow the hand-set links; a target that is both counts as set by hand', () => {
     const own = task(T1, { description: `<p>${chip(E1)} ${chip(E2)} ${chip(T1, 'task')}</p>` });
-    const links: TaskLink[] = [{ id: 'l1', task_id: T1, target_id: E1, target_type: 'entry' }];
+    const links: TaskLink[] = [{ id: 'l1', task_id: T1, target_id: E1, target_type: 'entry', incoming: false }];
     const shown = linksOfTask(own, links);
     expect(shown.map((l) => [l.target_id, !!l.link])).toEqual([[E1, true], [E2, false]]);
+  });
+});
+
+describe('a task created in an entry', () => {
+  const links: TaskLink[] = [{ id: 'l1', task_id: 'made', target_id: 'e1', target_type: 'entry', incoming: true }];
+
+  it('is linked from the entry and links nowhere itself', () => {
+    expect(linksOfTask(task('made'), links)).toEqual([]);
+    expect(originLinksOf('made', links).map((l) => l.target_id)).toEqual(['e1']);
+  });
+
+  it('is one of the entry\'s tasks, beside those linking to it, each once', () => {
+    const tasks = [task('other'), task('linking'), task('made')];
+    const sources = [{ kind: 'task' as const, id: 'linking' }, { kind: 'task' as const, id: 'made' }, { kind: 'entry' as const, id: 'other' }];
+    expect(tasksOfEntry('e1', tasks, links, sources).map((t) => t.id)).toEqual(['linking', 'made']);
+    expect(tasksOfEntry('e2', tasks, links, []).length).toBe(0);
   });
 });
 

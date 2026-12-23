@@ -73,7 +73,7 @@ function run(id: ShortcutId): void {
     case 'edit': if (getAreaView(areaId).mode !== 'edit') startEditIn(areaId); return;
     case 'done': endEdit(areaId, 'save'); return;
     case 'cancelEdit': endEdit(areaId, 'cancel'); return;
-    case 'findInEntry': return; // `onKeyDown`: it may run over a window and leaves the key alone without a text.
+    case 'findInEntry': return; // `onKeyDown`: it leaves the key alone without a text.
     case 'newTab': openTab(newTabView(areaId), { area: areaId }); return;
     case 'closeTab': {
       const state = useTabStore.getState();
@@ -112,9 +112,7 @@ function thumbButtonStep(e: KeyboardEvent): -1 | 1 | null {
  * window. It listens in the bubble phase and leaves a press alone that a text
  * field, the editor or the canvas already took (`defaultPrevented`): Bold,
  * Code, Copy … stay theirs, and so does a press that may type a character
- * there (AltGr, ⌥). Nothing runs over a window (`Modal`) — but "Find in
- * entry", which opens the find bar of the text one sees, a task window's own
- * too —, over the settings page, without an open vault or while it locks,
+ * there (AltGr, ⌥). Nothing runs over a window (`Modal`), over the settings page, without an open vault or while it locks,
  * and a held key does not repeat a command.
  */
 export function useAppShortcuts(): void {

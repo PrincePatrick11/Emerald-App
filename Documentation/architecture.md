@@ -83,6 +83,7 @@ src/
 │   ├── draftStore.ts            unsaved block/template/language page drafts
 │   ├── autoBackupStore.ts       the automatic backup's setting and what it did last, per vault
 │   ├── entryEdit.ts             entry baselines for Cancel
+│   ├── taskEdit.ts              what editing a task covers: its baseline and its save
 │   ├── viewEdit.ts, viewEditState.ts   view page baselines for Cancel
 │   ├── leaveGuardStore.ts       edit guards, "save / discard / keep editing"
 │   ├── uiStore.ts               list preferences, view lock, edit actions
@@ -105,7 +106,7 @@ src/
 │   ├── useEntryEditor.ts        auto-save, Cancel
 │   ├── useEditActions.ts        registers Done/Cancel/Delete for the page's head
 │   ├── useDraftPage.ts          draft lifecycle of block/template/language pages
-│   ├── useUnsaved.ts            whether an entry or draft page has unsaved changes
+│   ├── useUnsaved.ts            whether an entry, task or draft page has unsaved changes
 │   ├── useGlobalSearch.ts, useDeepLink.ts, useLinkItems.ts
 │   ├── useNewFormRequest.ts     a collection view opens its own "New" when the rail's plus asks
 │   ├── useOutsideClick.ts, useHorizontalWheel.ts

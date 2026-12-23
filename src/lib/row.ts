@@ -222,6 +222,7 @@ export const fromRow = {
       task_id: str(r.task_id),
       target_id: str(r.target_id),
       target_type: r.target_type === 'task' ? 'task' : 'entry',
+      incoming: Number(r.incoming) === 1,
     };
   },
 };

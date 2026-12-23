@@ -18,7 +18,8 @@ import type { LinkTargetKind } from '../types';
  *   (`blockLinkStatements`) and gone with it;
  * - the chips of a task's description and the task's hand-set links
  *   (`task_links`), written whenever the task or one of those changes
- *   (`taskLinkStatements`).
+ *   (`taskLinkStatements`). One marked `incoming` starts at the entry the task
+ *   was created in.
  *
  * Derived, never edited: `rebuildLinks` makes it anew from the content at any
  * time — after every import, and on the device a sync brings content to (the
@@ -86,27 +87,28 @@ export function descriptionLinksOf(taskId: string, description: string | null | 
     .map(({ id, targetKind }) => ({ id, targetKind }));
 }
 
-/** Inserts the hand-set links (`task_links`) of the tasks `where` selects — `where` binds nothing or `$1`. */
+/** Inserts the rows of `task_links` that `where` selects, an `incoming` one with its ends swapped — `where` binds nothing or `$1`. */
 function manualLinksInsert(where: string): string {
   return `INSERT INTO links (source_kind, source_id, target_kind, target_id, via, task_link_id)
-          SELECT 'task', task_id, target_type, target_id, 'manual', id FROM task_links
+          SELECT iif(incoming, 'entry', 'task'), iif(incoming, target_id, task_id),
+                 iif(incoming, 'task', target_type), iif(incoming, task_id, target_id), 'manual', id FROM task_links
            WHERE ${where} AND NOT (target_type = 'task' AND target_id = task_id)`;
 }
 
-/** The directory row of one hand-set link just written (`task_links.id`) — none for a link of a task to itself. */
+/** The directory row of one `task_links` row just written (by its `id`) — none for a link of a task to itself. */
 export function manualLinkStatement(taskLinkId: string): Statement {
   return [manualLinksInsert('id = $1'), [taskLinkId]];
 }
 
 /**
- * The directory rows of one task, rewritten from its description and its
- * hand-set links: what the task store adds to every write of the task, its
+ * The directory rows starting at one task, rewritten from its description and its
+ * hand-set links (not the `incoming` ones, which start at an entry): what the task store adds to every write of the task, its
  * description or its `task_links`. The task row must exist (same batch).
  */
 export function taskLinkStatements(taskId: string, description: string | null | undefined): Statement[] {
   const statements: Statement[] = [
     ["DELETE FROM links WHERE source_kind = 'task' AND source_id = $1", [taskId]],
-    [manualLinksInsert('task_id = $1'), [taskId]],
+    [manualLinksInsert('task_id = $1 AND incoming = 0'), [taskId]],
   ];
   const links = descriptionLinksOf(taskId, description);
   for (let i = 0; i < links.length; i += ROW_CHUNK) {
@@ -200,7 +202,7 @@ export async function linkSourcesOf(db: Database, target: LinkEnd): Promise<Link
 
 /**
  * What the given entries link to, by entry: the entries and tasks their
- * blocks link to — the export's "Links to" list. Targets of any state; the
+ * blocks link to and the tasks created in them — the export's "Links to" list. Targets of any state; the
  * caller filters.
  */
 export async function entryLinkTargets(db: Database, entryIds: readonly string[]): Promise<Map<string, LinkEnd[]>> {

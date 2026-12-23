@@ -341,7 +341,8 @@
       "id": "seed-tasklink-2",
       "task_id": "seed-task-prep",
       "target_id": "seed-entry-full-moon",
-      "target_type": "entry"
+      "target_type": "entry",
+      "incoming": 1
     },
     {
       "id": "seed-tasklink-3",

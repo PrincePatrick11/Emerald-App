@@ -1,5 +1,5 @@
 /**
- * The open dialogs that hold changes until "Save" (`useDiscardGuard`: task,
+ * The open dialogs that hold changes until "Save" (`useDiscardGuard`:
  * picture, category, symbol, New symbol). What closes everything at once — the window, a
  * vault switch (`resolveOpenEdits`) — asks through them, or their changes
  * would go without a word.

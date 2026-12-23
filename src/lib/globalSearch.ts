@@ -1,6 +1,6 @@
 import type { ActiveView, Entry, Language, LexiconEntry, Tag, Task, VaultImage } from '../types';
 import { comparable, plainTextFor } from './searchText';
-import { entryView } from '../store/entryViews';
+import { entryView, taskView } from '../store/entryViews';
 import { displayTitle } from './entryTitle';
 import i18n from '../i18n';
 import { localIsoDay } from './helpers';
@@ -264,7 +264,7 @@ export function viewForSearchHit(hit: Pick<SearchHit, 'kind' | 'id' | 'languageI
     case 'entry':
       return entryView(hit.id);
     case 'task':
-      return { type: 'tasks', id: hit.id };
+      return taskView(hit.id);
     case 'image':
       // With the id, `ImagesView` opens the picture.
       return { type: 'images', id: hit.id };

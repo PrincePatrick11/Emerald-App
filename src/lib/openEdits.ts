@@ -21,7 +21,7 @@ import { hasDirtyDialog, keepOpenDialogs, resolveOpenDialogs } from './openDialo
  * `false` as soon as someone chooses "Keep editing": then one is on exactly
  * that page, and the caller drops its plan.
  *
- * An open dialog with changes (a task's, a picture's window) lies over the
+ * An open dialog with changes (a picture's window) lies over the
  * pages and asks before them, in its own footer (`openDialogs`).
  *
  * First, before any question switches tabs and unmounts them: a name left in

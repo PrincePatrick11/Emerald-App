@@ -10,7 +10,8 @@ import { useUIStore } from '../store/uiStore';
 import { getFocusedArea, isInEdit, setAreaView, useTabStore } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { viewById, viewOrStart, useViewStore } from '../store/viewStore';
-import { entryView, valueCatalogOf } from '../store/entryViews';
+import { entryView, taskView, valueCatalogOf } from '../store/entryViews';
+import { useTaskStore } from '../store/taskStore';
 import type { ActiveView } from '../types';
 import type { CreatableViewId } from './modules';
 import { entrySections, filterCanMatch, firstCategoryOf, firstTagOf, mainSection, showsEverything, startViewOf } from './views';
@@ -19,7 +20,7 @@ import { localIsoDay } from './helpers';
 
 /**
  * The collection view that should open its own "New" — the category dialog,
- * the tag row, the picture dialog, the symbol drawing window, the new-task dialog — because the plus asked for it. Those views
+ * the tag row, the picture dialog, the symbol drawing window — because the plus asked for it. Those views
  * create in their own form, so the plus only opens the view and the form; the
  * view takes this once, by the very `ActiveView` the plus navigated to —
  * compared by identity, since `setActiveView` stores the object it is given
@@ -34,7 +35,7 @@ export function takeNewForm(view: ActiveView): boolean {
   return true;
 }
 
-function requestNewForm(type: 'tasks' | 'categories' | 'tags' | 'images' | 'symbols'): () => Promise<ActiveView> {
+function requestNewForm(type: 'categories' | 'tags' | 'images' | 'symbols'): () => Promise<ActiveView> {
   return async () => {
     newFormFor = { type };
     return newFormFor;
@@ -115,7 +116,10 @@ async function createInView(viewId: string, categoryId?: string, sectionId?: str
 
 /** Creates the item and returns where it opens. */
 const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveView>> = {
-  tasks: requestNewForm('tasks'),
+  tasks: async (categoryId) => {
+    const task = await useTaskStore.getState().createTask({ category_id: categoryId ?? null });
+    return { ...taskView(task.id, 'edit'), isNew: true };
+  },
   lexicon: async () => {
     const language = await useLexiconStore.getState().createLanguage(i18n.t('lexicon.defaultName'));
     return { type: 'lexicon', id: language.id, mode: 'edit', isNew: true };
@@ -136,8 +140,8 @@ const creators: Record<CreatableViewId, (categoryId?: string) => Promise<ActiveV
 
 /**
  * "New …": creates an item of this view and opens it, for the rail's plus and the
- * views' own buttons. Tasks, categories, tags, images and symbols only open their
- * view with its own form (`takeNewForm`): the task dialog, the category dialog, …
+ * views' own buttons. Categories, tags, images and symbols only open their
+ * view with its own form (`takeNewForm`): the category dialog, …
  *
  * The question about an open edit comes first. `setActiveView` would ask too, but
  * only after the creating: "Keep editing" would leave an unasked-for item behind.

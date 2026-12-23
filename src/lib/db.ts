@@ -204,6 +204,31 @@ const MIGRATIONS: Migration[] = [
     name: 'views_without_description',
     up: async () => [['ALTER TABLE views DROP COLUMN description']],
   },
+  {
+    // The table anew, since its UNIQUE changes. Dropping it takes the directory's rows
+    // of these links along (CASCADE): they are written again. Existing links stay the task's own.
+    version: 113,
+    name: 'task_links_incoming',
+    up: async () => [
+      ['CREATE TABLE task_links_old AS SELECT id, task_id, target_id, target_type FROM task_links'],
+      ['DROP TABLE task_links'],
+      [`CREATE TABLE task_links (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        target_id TEXT NOT NULL,
+        target_type TEXT NOT NULL CHECK (target_type IN ('entry', 'task')),
+        incoming INTEGER NOT NULL DEFAULT 0 CHECK (incoming IN (0, 1) AND (incoming = 0 OR target_type = 'entry')),
+        UNIQUE (task_id, target_id, target_type, incoming)
+      )`],
+      ['CREATE INDEX idx_task_links_task ON task_links(task_id)'],
+      ['CREATE INDEX idx_task_links_target ON task_links(target_id)'],
+      ['INSERT INTO task_links (id, task_id, target_id, target_type) SELECT id, task_id, target_id, target_type FROM task_links_old'],
+      ['DROP TABLE task_links_old'],
+      [`INSERT INTO links (source_kind, source_id, target_kind, target_id, via, task_link_id)
+        SELECT 'task', task_id, target_type, target_id, 'manual', id FROM task_links
+         WHERE NOT (target_type = 'task' AND target_id = task_id)`],
+    ],
+  },
 ];
 
 /**

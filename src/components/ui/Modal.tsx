@@ -36,15 +36,15 @@ export function hasOpenModal(): boolean {
 
 export const topModal = (): OpenModal | undefined => openModals[openModals.length - 1];
 
-/** Closes what was opened over `modal` (the link picker's window), as its X would; one that cannot be closed stays. */
+/** Closes what was opened over `modal` (the canvas's key overview over New symbol), as its X would; one that cannot be closed stays. */
 export function closeModalsAbove(modal: OpenModal | undefined): void {
   const at = modal ? openModals.lastIndexOf(modal) : -1;
   if (at !== -1) openModals.slice(at + 1).reverse().forEach((above) => above.close());
 }
 
 /**
- * Whether `el` lies under an open `Modal` that does not contain it — an
- * entry behind the task dialog opened from its sidebar. Window-wide input (a
+ * Whether `el` lies under an open `Modal` that does not contain it — a
+ * page behind a window opened over it. Window-wide input (a
  * file drop from the OS, ⌘F) then belongs to the modal, not to what it covers.
  * Asked of the DOM rather than `openModals`, since it needs `contains`; modals
  * portal into `body` in opening order, so the last backdrop is the topmost.

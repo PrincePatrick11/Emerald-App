@@ -7,6 +7,8 @@ import { serialKey, serialized } from '../lib/serialize';
 import { fromRow, toInt, type DbRow } from '../lib/row';
 import { readTagLinks, tagStatements } from '../lib/tagRefs';
 import { manualLinkStatement, taskLinkStatements } from '../lib/linkDirectory';
+import { ownLinksOf } from '../lib/tasks';
+import { sortItems } from '../lib/sortItems';
 import type { Statement } from '../lib/blockStore';
 import type { Entry, LinkTargetKind, Task, TaskLink } from '../types';
 
@@ -16,26 +18,11 @@ import type { Entry, LinkTargetKind, Task, TaskLink } from '../types';
  * tasks linking to an entry) are in `lib/tasks.ts`.
  */
 
-/**
- * The task that is open in the task list's dialog right now, if any. The list
- * and the sidebar mark its row from this — the tab itself stays on the plain
- * list, so it cannot carry the id. Not saved: a restart has no dialog open.
- * Fed by the task list's dialog only.
- */
-export const useOpenTaskStore = create<{ id: string | null }>(() => ({ id: null }));
-
-/** Tells the open-task mark which task is shown; `null` when no dialog is open. */
-export function setOpenTaskId(id: string | null): void {
-  if (useOpenTaskStore.getState().id !== id) useOpenTaskStore.setState({ id });
-}
-
-/** Clears the mark if it is still `id`'s — another task list may have taken it since. */
-export function clearOpenTaskId(id: string): void {
-  if (useOpenTaskStore.getState().id === id) useOpenTaskStore.setState({ id: null });
-}
-
 /** What a task can be given — on creation and on change. */
 export type TaskFields = Pick<Task, 'title' | 'category_id' | 'description' | 'tags'>;
+
+/** What a change can name: the creation date too — the task's date, like an entry's. */
+export type TaskPatch = Partial<TaskFields & Pick<Task, 'created_at'>>;
 
 /** `fields` brought into the shape the columns take: a description that is text, each tag once. */
 function normalized<T extends Partial<TaskFields>>(fields: T): T {
@@ -52,7 +39,8 @@ interface TaskState {
   fetchAll: () => Promise<void>;
   /** A new task: empty title ("Untitled task" is shown, `displayTitle`) unless `init` says otherwise. */
   createTask: (init?: Partial<TaskFields>) => Promise<Task>;
-  updateTask: (id: string, patch: Partial<TaskFields>, options?: WriteOptions) => Promise<void>;
+  /** `patch` as a function gets the task as every earlier write left it. */
+  updateTask: (id: string, patch: TaskPatch | ((task: Task) => TaskPatch), options?: WriteOptions) => Promise<void>;
   setCompleted: (id: string, completed: boolean) => Promise<void>;
   toggleComplete: (id: string) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
@@ -89,11 +77,11 @@ function rowStatement(task: Task): [string, unknown[]] {
   return [
     `UPDATE tasks SET
       title=$1, category_id=$2, completed=$3,
-      description=$4, updated_at=$5
-     WHERE id=$6`,
+      description=$4, created_at=$5, updated_at=$6
+     WHERE id=$7`,
     [
       task.title, task.category_id, toInt(task.completed),
-      task.description, task.updated_at, task.id,
+      task.description, task.created_at, task.updated_at, task.id,
     ],
   ];
 }
@@ -131,7 +119,7 @@ function newTask(init: Partial<TaskFields>, now: string): Task {
 }
 
 /**
- * New tasks with these titles, each linked to the entry and in the category it
+ * New tasks with these titles, the entry linking to each (`incoming`), in the category it
  * has now (a later change of either does not touch the other) — the tasks a
  * template brings. As statements for the batch that writes the entry, so that both are
  * there or neither; `commit` puts them into the store once it is through. Each
@@ -141,7 +129,7 @@ function newTask(init: Partial<TaskFields>, now: string): Task {
 export function planLinkedTasks(titles: readonly string[], entry: Pick<Entry, 'id' | 'category_id'>): { ids: string[]; statements: Statement[]; commit: () => void } {
   const now = Date.now();
   const tasks = titles.map((title, i) => newTask({ title, category_id: entry.category_id }, new Date(now - i).toISOString()));
-  const links = tasks.map((task): TaskLink => ({ id: generateId(), task_id: task.id, target_id: entry.id, target_type: 'entry' }));
+  const links = tasks.map((task): TaskLink => ({ id: generateId(), task_id: task.id, target_id: entry.id, target_type: 'entry', incoming: true }));
   return {
     ids: tasks.map((task) => task.id),
     statements: [...tasks.flatMap(insertStatements), ...links.flatMap(linkStatements)],
@@ -151,7 +139,7 @@ export function planLinkedTasks(titles: readonly string[], entry: Pick<Entry, 'i
   };
 }
 
-/** Creates tasks with these titles, linked to the entry and in its category (`planLinkedTasks`); returns their IDs. */
+/** Creates tasks with these titles, linked from the entry and in its category (`planLinkedTasks`); returns their IDs. */
 export async function createLinkedTasks(titles: readonly string[], entry: Pick<Entry, 'id' | 'category_id'>): Promise<string[]> {
   const { ids, statements, commit } = planLinkedTasks(titles, entry);
   if (!ids.length) return [];
@@ -160,12 +148,12 @@ export async function createLinkedTasks(titles: readonly string[], entry: Pick<E
   return ids;
 }
 
-/** The statements that insert a hand-set link, in the link directory too; that row goes with this one (CASCADE). */
+/** The statements that insert a row of `task_links`, in the link directory too; that row goes with this one (CASCADE). */
 function linkStatements(link: TaskLink): Statement[] {
   return [
     [
-      'INSERT INTO task_links (id, task_id, target_id, target_type) VALUES ($1,$2,$3,$4)',
-      [link.id, link.task_id, link.target_id, link.target_type],
+      'INSERT INTO task_links (id, task_id, target_id, target_type, incoming) VALUES ($1,$2,$3,$4,$5)',
+      [link.id, link.task_id, link.target_id, link.target_type, toInt(link.incoming)],
     ],
     manualLinkStatement(link.id),
   ];
@@ -209,7 +197,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
     updateTask: (id, patch, { touch }: WriteOptions = {}) => serialized(serialKey('task', id), async () => {
       const task = get().tasks.find((t) => t.id === id);
       if (!task) return;
-      const fields = normalized(patch);
+      const fields = normalized(typeof patch === 'function' ? patch(task) : patch);
       if (!needsWrite(task, fields, touch)) return;
       const db = await getDb();
       const merged: Task = { ...task, ...fields, updated_at: stampFor(task.updated_at, touch) };
@@ -219,7 +207,12 @@ export const useTaskStore = create<TaskState>((set, get) => {
         // The description's chips: the link directory.
         ...('description' in fields ? taskLinkStatements(id, merged.description) : []),
       ]);
-      set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? merged : t)) }));
+      // A new date moves the task: the list stays newest first, as loaded.
+      const moved = merged.created_at !== task.created_at;
+      set((s) => {
+        const tasks = s.tasks.map((t) => (t.id === id ? merged : t));
+        return { tasks: moved ? sortItems(tasks, 'date_desc', { date: (t) => t.created_at }) : tasks };
+      });
     }),
 
     setCompleted: (id, completed) => complete(id, () => completed),
@@ -259,22 +252,23 @@ export const useTaskStore = create<TaskState>((set, get) => {
       }));
     },
 
-    addLink: async (taskId, targetId, targetType) => {
+    // Links under the task's key too: Cancel waits for it, and must see a link that is just being set or removed.
+    addLink: (taskId, targetId, targetType) => serialized(serialKey('task', taskId), async () => {
       // A task does not link to itself.
       if (targetType === 'task' && targetId === taskId) return;
       // Already linked: nothing to do (the table holds each link only once).
-      if (get().links.some((l) => l.task_id === taskId && l.target_id === targetId && l.target_type === targetType)) return;
+      if (ownLinksOf(taskId, get().links).some((l) => l.target_id === targetId && l.target_type === targetType)) return;
       const db = await getDb();
-      const link: TaskLink = { id: generateId(), task_id: taskId, target_id: targetId, target_type: targetType };
+      const link: TaskLink = { id: generateId(), task_id: taskId, target_id: targetId, target_type: targetType, incoming: false };
       await db.batch(linkStatements(link));
       set((s) => ({ links: [...s.links, link] }));
-    },
+    }),
 
-    removeLink: async (id) => {
+    removeLink: (id) => serialized(serialKey('task', get().links.find((l) => l.id === id)?.task_id ?? id), async () => {
       const db = await getDb();
       // Its row in the link directory goes with it (CASCADE).
       await db.execute('DELETE FROM task_links WHERE id=$1', [id]);
       set((s) => ({ links: s.links.filter((l) => l.id !== id) }));
-    },
+    }),
   };
 });

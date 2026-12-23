@@ -9,7 +9,7 @@ import { imageSrc, storedImageName } from '../../lib/images';
 import { imageRoleLabelKey, type ImageUse } from '../../lib/imageUsage';
 import { displayTitle } from '../../lib/entryTitle';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../lib/modules';
-import { entryView } from '../../store/entryViews';
+import { entryView, taskView } from '../../store/entryViews';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { formatEntryDate } from '../../lib/formatDate';
 import { formatBytes } from '../../lib/helpers';
@@ -54,7 +54,7 @@ function viewOf(use: ImageUse): ActiveView {
     case 'entry': return entryView(use.id);
     case 'template': return { type: 'templates', id: use.id };
     case 'blockDefinition': return { type: 'blocks', id: use.id };
-    case 'task': return { type: 'tasks', id: use.id };
+    case 'task': return taskView(use.id);
   }
 }
 

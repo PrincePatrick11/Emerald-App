@@ -4,7 +4,9 @@ import { Filter } from '../../lib/emeraldIconSet';
 import { useTaskStore } from '../../store/taskStore';
 import { useTagStore } from '../../store/tagStore';
 import { useUIStore } from '../../store/uiStore';
-import { useTaskDialog } from '../../hooks/useTaskDialog';
+import { useAreaId } from '../layout/areas/AreaContext';
+import { showInArea } from '../../store/tabStore';
+import { taskView } from '../../store/entryViews';
 import { useVaultPictures, type PictureItem } from '../../hooks/useVaultPictures';
 import { sortItems } from '../../lib/sortItems';
 import { imageSrc } from '../../lib/images';
@@ -26,7 +28,7 @@ import type { CollectionSection, Tag, Task } from '../../types';
 export interface CollectionSectionBody {
   total: number;
   body: ReactNode;
-  /** Drawn whether the section is folded or empty: a task closed in its dialog may leave nothing to show. */
+  /** Drawn whether the section is folded or empty: a picture deleted in its window may leave nothing to show. */
   dialogs?: ReactNode;
 }
 
@@ -68,13 +70,13 @@ function shownOf<T>(source: Source<T>, section: CollectionSection, matches: (ite
 
 /**
  * The tasks of a section in the collection's order, as the short rows the
- * tag window shows; a click opens the task's dialog.
+ * tag window shows; a click opens the task's page.
  */
 function useTasksBody(section: CollectionSection, query: string, limit: number): CollectionSectionBody {
   const { t } = useTranslation();
   const source = useTaskSource(section);
   const sort = offeredSort(useUIStore((s) => s.collectionPrefs.tasks.sort), { date: true });
-  const { open, dialog } = useTaskDialog();
+  const areaId = useAreaId();
   const shown = shownOf(source, section, (task) => !query || task.title.toLowerCase().includes(query));
   const sorted = sortItems(shown, sort, {
     date: (task) => task.created_at,
@@ -85,10 +87,9 @@ function useTasksBody(section: CollectionSection, query: string, limit: number):
     total: sorted.length,
     body: (
       <div className={LIST_CLASS} aria-label={t('nav.tasks')}>
-        {sorted.slice(0, limit).map((task) => <CompactTaskRow key={task.id} task={task} onOpen={open} />)}
+        {sorted.slice(0, limit).map((task) => <CompactTaskRow key={task.id} task={task} onOpen={(id) => showInArea(taskView(id), areaId)} />)}
       </div>
     ),
-    dialogs: dialog,
   };
 }
 
