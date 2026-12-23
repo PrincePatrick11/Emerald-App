@@ -29,7 +29,7 @@ export const VAULT_SYMBOLS = {
   ankh: (
     <>
       <path d="M12 12C9 9.8 8 8 8 6a4 4 0 0 1 8 0C16 8 15 9.8 12 12z" />
-      <path fill="currentColor" d="M12 12 5 10.9v2.2zM12 12l7-1.1v2.2zM12 12 10.8 22h2.4z" />
+      <path fill="currentColor" d="M12 12 6.5 11v2zM12 12l5.5-1v2zM12 12 10.8 22h2.4z" />
     </>
   ),
   'triple-moon': (
