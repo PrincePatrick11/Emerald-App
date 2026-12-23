@@ -290,7 +290,7 @@ export const SYMBOL_PACKS: SymbolPack[] = [
     vesicaPiscis: join(circle(38, 50, 26), circle(62, 50, 26)),
     circumpunct: { d: circle(50, 50, 36), solid: circle(50, 50, 6) },
     solarCross: join(circle(50, 50, 36), line(50, 14, 50, 86), line(14, 50, 86, 50)),
-    ankh: join('M50 46C40 38 35 31 35 24C35 4 65 4 65 24C65 31 60 38 50 46Z', 'M50 46L24 40V52Z', 'M50 46L76 40V52Z', 'M50 46L43 90H57Z'),
+    ankh: { d: 'M50 46C40 38 35 31 35 24C35 4 65 4 65 24C65 31 60 38 50 46Z', solid: join('M50 46L24 40V52Z', 'M50 46L76 40V52Z', 'M50 46L43 90H57Z') },
     monad: { d: join('M32 10C36 24 64 24 68 10', circle(50, 36, 14), line(50, 50, 50, 80), line(34, 64, 66, 64), 'M50 80C46 92 34 92 32 82', 'M50 80C54 92 66 92 68 82'), solid: circle(50, 36, 4) },
     treeOfLife: { d: treeOfLife, weight: 3 },
     seedOfLife: { d: join(circle(50, 50, 38), lifeCircles(19, 1)), weight: 3 },

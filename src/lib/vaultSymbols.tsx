@@ -6,7 +6,8 @@
  * The signs are placeholders until an official symbol pack replaces them. All
  * of them live here and nowhere else: swapping the pack means changing
  * `VAULT_SYMBOLS` (and the `vaultSymbols.*` labels), nothing more. A sign is
- * line art on a 24×24 grid, stroked in `currentColor` with no fill, so the
+ * line art on a 24×24 grid, stroked in `currentColor` and filled only where a
+ * part says so (the ankh's arms), so the
  * same drawing serves the small badge and the faint banner behind the card.
  *
  * `vaults.json` stores only names (`symbol`, `color`). A sign this list does
@@ -24,8 +25,13 @@ export const VAULT_SYMBOLS = {
     </>
   ),
   hexagram: <path d="M12 3 20 17H4Z M12 21 4 7H20Z" />,
-  // The loop is a drop that comes to its point where stem and arms meet; both widen towards their ends.
-  ankh: <path d="M12 12C9 9.8 8 8 8 6a4 4 0 0 1 8 0C16 8 15 9.8 12 12zM12 12 5 10.4v3.2zM12 12l7-1.6v3.2zM12 12 10.3 22h3.4z" />,
+  // The loop is a drop that comes to its point where stem and arms meet; both widen towards their ends and are filled.
+  ankh: (
+    <>
+      <path d="M12 12C9 9.8 8 8 8 6a4 4 0 0 1 8 0C16 8 15 9.8 12 12z" />
+      <path fill="currentColor" d="M12 12 5 10.4v3.2zM12 12l7-1.6v3.2zM12 12 10.3 22h3.4z" />
+    </>
+  ),
   'triple-moon': (
     <>
       <circle cx="12" cy="12" r="4" />
