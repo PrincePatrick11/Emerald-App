@@ -13,8 +13,8 @@ import { EMERALD_ICONS, EMERALD_ICON_STROKE } from './emeraldIcons';
 import { isRecord } from './helpers';
 
 export const ICON_PACK_OPTIONS = [
-  { id: 'lucide', label: 'Lucide' },
   { id: 'emerald-cut', label: 'Emerald Cut' },
+  { id: 'lucide', label: 'Lucide' },
 ] as const;
 
 export type BuiltInIconPackId = (typeof ICON_PACK_OPTIONS)[number]['id'];
