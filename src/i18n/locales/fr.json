@@ -310,7 +310,7 @@
       "yes": "Oui",
       "no": "Non",
       "choose": "Choisir…",
-      "noOptions": "Aucune option pour l'instant — ajoutez-en dans le panneau latéral",
+      "noOptions": "Aucune option pour l'instant — ajoutez-en sous « Options »",
       "addItem": "Ajouter un élément",
       "itemPlaceholder": "Nouvel élément",
       "removeItem": "Supprimer l'élément",
@@ -320,9 +320,9 @@
       "addOption": "Ajouter une option",
       "optionPlaceholder": "Nouvelle option",
       "removeOption": "Supprimer l'option",
-      "hideEmpty": "Masquer si vide en mode lecture",
+      "hideEmpty": "Masquer si vide à la lecture",
       "readOnly": "Lecture seule",
-      "readOnlyHint": "Pas de cochage ni de bascule en mode lecture non plus",
+      "readOnlyHint": "Pas de cochage ni de bascule à la lecture non plus",
       "hideEmptyShort": "Masquer si vide",
       "uses": {
         "label": "Afficher hors de la brique",
@@ -389,7 +389,7 @@
       "label": "Moment",
       "created": "Création",
       "custom": "Moment choisi",
-      "date": "Date",
+      "date": "Date et heure",
       "missing": "Aucun moment choisi pour l’instant."
     },
     "placement": {
@@ -801,6 +801,7 @@
     "background": {
       "titleNone": "Arrière-plan : Aucun",
       "titleColor": "Arrière-plan : Couleur",
+      "titleGradient": "Arrière-plan : Dégradé",
       "titleImage": "Arrière-plan : Image",
       "fill": "Remplissage",
       "none": "Aucun",
@@ -1026,7 +1027,7 @@
     "window": "Image",
     "addedOn": "Ajoutée le {{date}}",
     "file": "Fichier",
-    "size": "Taille",
+    "size": "Dimensions",
     "format": "Format",
     "pixels": "{{width}} × {{height}} px"
   },
@@ -1080,7 +1081,6 @@
     "remove": "Supprimer",
     "add": "Ajouter",
     "chooseImage": "Choisir une image",
-    "linkEntry": "Lier une entrée …",
     "addTag": "Ajouter un tag …",
     "removeTag": "Retirer le tag",
     "cropIcon": "Recadrer l'icône",
@@ -1612,16 +1612,8 @@
     "linkEntry": "Lier une entrée",
     "showCompleted": "Afficher terminées",
     "untitled": "Tâche sans titre",
-    "dialog": {
-      "title": "Tâche",
-      "create": "Créer",
-      "taskTitle": "Titre de la tâche",
-      "description": "Description",
-      "descriptionPlaceholder": "Que faut-il faire ? Avec [[ tu lies des entrées et des tâches …",
-      "fromDescription": "Dans la description – disparaît avec le texte",
-      "created": "Créée le {{date}}",
-      "inDescription": "Dans la description"
-    }
+    "titleLabel": "Titre de la tâche",
+    "descriptionPlaceholder": "Que faut-il faire ? Avec [[ tu lies des entrées et des tâches …"
   },
   "tabBar": {
     "closeTab": "Fermer l'onglet",
@@ -2026,10 +2018,11 @@
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "newView": "Nouvelle vue",
+    "changeSymbol": "Changer le symbole",
     "edit": "Modifier",
     "open": "Ouvrir",
     "openHint": "Afficher la vue",
-    "startChipHint": "La vue de départ est ce qu’affiche une zone sans onglet ouvert, y compris au démarrage de l’app si les onglets ne sont pas restaurés. Pour faire d’une autre vue la vue de départ, cliquez sur ce chip sur sa page.",
+    "startChipHint": "La vue de départ est ce qu’affiche une zone sans onglet ouvert, y compris au démarrage de l’app si les onglets ne sont pas restaurés. Pour faire d’une autre vue la vue de départ, ouvrez sa page et cliquez sur « Vue de départ ».",
     "startStaysInRail": "La vue de départ est toujours dans la barre.",
     "startNoDelete": "La vue de départ ne peut pas être supprimée.",
     "startBadge": "Départ",

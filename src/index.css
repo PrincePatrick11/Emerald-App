@@ -615,8 +615,7 @@
     }
   }
 
-  /* A target row: the task open in its dialog (`TaskRow`, for as long as the
-     dialog is open), a category a deep link points at (`CategoriesView`
+  /* A target row: a category a deep link points at (`CategoriesView`
      through `CollectionList.highlighted`, for two seconds), a category being
      dragged.
 
@@ -980,9 +979,16 @@
     background-color: var(--field-bg-hover);
   }
 
-  button.entry-head-icon--edit:focus-visible {
+  button.entry-head-icon--edit:focus-visible,
+  html[data-theme] .entry-head-check:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  /* A task's large tick, in the icon's place and as large. */
+  .entry-head-check {
+    @apply flex items-center justify-center w-full h-full;
+    border-radius: 0.375rem;
   }
 
   .entry-head-icon--edit .entry-head-glyph {
@@ -3249,15 +3255,6 @@ button.sidebar-section-title:focus-visible {
   background-color: var(--field-bg-hover);
 }
 
-.prop-value-btn--fill {
-  width: 100%;
-  max-width: none;
-}
-
-.prop-value-btn--fill > svg {
-  margin-left: auto;
-}
-
 .prop-value-btn--media {
   padding: 0 0.25rem;
 }
@@ -4088,7 +4085,6 @@ html[data-theme='emerald-parchment'] .kind-badge--back {
 }
 
 /* Also a field's name inside a settings card (the password fields, `KeyField`). */
-.panel-field-label,
 .settings-card-body .label-xs {
   display: block;
   margin-bottom: 6px;
@@ -4101,17 +4097,6 @@ html[data-theme='emerald-parchment'] .kind-badge--back {
 .settings-card-body .label-xs {
   text-transform: none;
   letter-spacing: normal;
-}
-
-.panel-subheading {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-subtle);
-}
-
-.panel-subheading--divided {
-  padding-top: 10px;
-  border-top: 1px solid var(--field-border);
 }
 
 .panel-input {
@@ -4182,10 +4167,6 @@ html[data-theme] .panel-input:focus {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
   outline: none;
-}
-
-html[data-theme] .panel-subheading--divided {
-  border-color: var(--field-border);
 }
 
 html[data-theme] .edit-bar-done {
@@ -4370,8 +4351,19 @@ html[data-theme] .prop-segment--active {
   min-height: 2.5rem;
 }
 
-.block-frame--editing .tiptap {
+.block-frame--editing .tiptap,
+.task-description--editing .tiptap {
   min-height: 1.75rem;
+}
+
+/* One line, cut off when narrow: it takes no height, so a second line would run into the word count. */
+.task-description--editing .tiptap p.is-editor-empty:first-child::before {
+  height: 1lh;
+  margin-bottom: -1lh;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* With a little room around the blocks, as wide as the text toolbar above. */
@@ -4987,8 +4979,7 @@ html[data-theme] .tab-color-add:focus-visible {
   background: var(--sheet-bg);
 }
 
-/* The window of one thing of a collection (`ItemWindow`: a task, a picture, a
-   tag): two columns on the modal's sheet, each scrolling on its own — the
+/* The window of one thing of a collection (`ItemWindow`: a picture, a tag): two columns on the modal's sheet, each scrolling on its own — the
    name and the content; the properties beside them, divided by the quiet
    border of the sheet. In a narrow window the properties move below and the
    sheet scrolls as one. */
@@ -5073,21 +5064,6 @@ html[data-theme] .tab-color-add:focus-visible {
   max-height: 300px;
   max-width: 100%;
   object-fit: contain;
-}
-
-/* The description: the text sits in a field, so where it can be typed into
-   shows before the first word. The toolbar keeps the block stack's place above it. */
-.task-dialog-description .tiptap {
-  min-height: 7rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--field-border);
-  border-radius: 6px;
-  background-color: var(--field-bg);
-}
-
-.task-dialog-description .block-stack-toolbar {
-  margin: 0 0 0.375rem;
-  padding: 0;
 }
 
 /* The formatting bar: a rounded surface of its own (design.md → Border Radius, Depth). */
@@ -6182,7 +6158,7 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
    apart at the end. Scrolls where the room on the side it opened to
    (`--anchored-room`, set by `AnchoredPopover`) is too low for it. */
 .block-settings-popover {
-  width: 21.25rem;
+  width: 22.5rem;
   max-width: calc(100vw - 1.5rem);
   max-height: min(36rem, var(--anchored-room, calc(100vh - 6rem)));
   overflow-y: auto;

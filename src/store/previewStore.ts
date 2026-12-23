@@ -10,8 +10,7 @@ export type PreviewTarget = { kind: 'tag'; id: string };
  */
 export const usePreviewStore = create<{
   target: PreviewTarget | null;
-  /** Counts the openings: each one is a fresh window, also for the same tag again. Opened
-   *  from a task dialog that stands over the window, the window comes back to the top. */
+  /** Counts the openings: each one is a fresh window, also for the same tag again. */
   opening: number;
 }>(() => ({ target: null, opening: 0 }));
 

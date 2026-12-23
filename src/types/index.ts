@@ -142,7 +142,6 @@ export interface View {
   icon: string;
   /** A tab colour id (`lib/tabColors.ts`) the icon is drawn in; `null` = none. */
   color: string | null;
-  description: string;
   /** Has a button in the rail. */
   in_rail: boolean;
   is_start: boolean;
@@ -200,6 +199,8 @@ export interface TaskLink {
   task_id: string;
   target_id: string;
   target_type: LinkTargetKind;
+  /** Turned round: the entry `target_id` links to the task, which was created in it. */
+  incoming: boolean;
 }
 
 export interface Task {

@@ -11,12 +11,13 @@ import { createTextBlock, neutralizeSectionTags, parseBlocks } from '../../lib/b
 import { definitionToRow } from '../../lib/blocks/definitions';
 import { createMoonBlock } from '../../lib/blocks/moon';
 import { TEXT_BLOCK_TYPE, type BlockInstance } from '../../lib/blocks/types';
+import { foldOldTasks } from '../../lib/oldTaskFields';
 import { ALTAR_CATEGORY_ID, JOURNAL_CATEGORY_ID, SIGIL_CATEGORY_ID } from '../../lib/schema';
 import { isLegacyEmoji } from '../pictures';
 import type { Model, ModelEntry, ModelTask, ModelTaskLink, PictureResolver, Sql } from '../types';
 import { convertAltars } from './altars';
 import { buildCategories, type CategoryTable } from './categories';
-import { chipHtml, dueLine, rewriteContent, textParagraphs, type ChipTarget } from './content';
+import { chipHtml, rewriteContent, textParagraphs, type ChipTarget } from './content';
 import { choiceField, fieldsBlock, hasStatus, propertyFields, statusBlock, statusDefinition, type FieldSpec } from './fields';
 import { entryTitle, flag, num, readOld, str, strOrNull, stringList, type OldRow } from './old';
 import { routineTemplates } from './routines';
@@ -252,25 +253,28 @@ export async function translate(oldDb: Sql, pictures: PictureResolver, language:
   const templates = routineTemplates(old.routines, (kind, id) => liveTarget(kind, id), tags);
 
   const taskIds = new Set(old.tasks.map((t) => str(t.id)).filter(Boolean));
-  const tasks: ModelTask[] = old.tasks.filter((t) => str(t.id)).map((t) => {
+  const oldTasks = old.tasks.filter((t) => str(t.id)).map((t) => {
     const created = str(t.created_at) || now;
     return {
       id: str(t.id),
       title: str(t.title),
       category_id: categories.of('task', t.category_id),
-      completed: flag(t.completed) ? 1 : 0,
+      completed: flag(t.completed) ? 1 as const : 0 as const,
       completed_at: strOrNull(t.completed_at),
       sort_order: num(t.sort_order, 0),
-      description: dueLine(str(t.due_date), strings) + textParagraphs(str(t.description)),
+      description: textParagraphs(str(t.description)),
       created_at: created,
       updated_at: str(t.updated_at) || created,
       deleted_at: strOrNull(t.deleted_at),
       // `tasks.tags` was never shown or set by any 0.1.x screen.
-      tags: [],
+      tags: [] as string[],
+      parent_task_id: str(t.parent_task_id),
+      priority: str(t.priority),
+      due_date: str(t.due_date),
     };
   });
 
-  const taskLinks: ModelTaskLink[] = [];
+  const oldLinks: ModelTaskLink[] = [];
   const linkSeen = new Set<string>();
   for (const link of old.taskLinks) {
     const taskId = str(link.task_id);
@@ -278,15 +282,11 @@ export async function translate(oldDb: Sql, pictures: PictureResolver, language:
     const key = `${taskId}:${targetId}`;
     if (!taskIds.has(taskId) || !shellById.has(targetId) || linkSeen.has(key)) continue;
     linkSeen.add(key);
-    taskLinks.push({ id: str(link.id) || newId(), task_id: taskId, target_id: targetId, target_type: 'entry' });
+    oldLinks.push({ id: str(link.id) || newId(), task_id: taskId, target_id: targetId, target_type: 'entry' });
   }
-  // There are no subtasks today: each is a task of its own, linking to the task it hung under.
-  for (const t of old.tasks) {
-    const taskId = str(t.id);
-    const parentId = str(t.parent_task_id);
-    if (!taskId || !taskIds.has(parentId) || parentId === taskId) continue;
-    taskLinks.push({ id: newId(), task_id: taskId, target_id: parentId, target_type: 'task' });
-  }
+  // Tasks have no due date, priority and subtasks today: the descriptions take them.
+  const { tasks, links: taskLinks }: { tasks: ModelTask[]; links: ModelTaskLink[] } = foldOldTasks(oldTasks, oldLinks, language,
+    (task_id, target_id) => ({ id: newId(), task_id, target_id, target_type: 'task' }));
 
   return {
     categories: categories.rows,

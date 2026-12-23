@@ -123,13 +123,15 @@ function chipValues(value: unknown): string[] {
  * A collection section's chips with the tag and category IDs in them
  * (`tag:<id>`, `cat:<id>`) carried over to another vault's — `null` drops the
  * chip. "No category" (`cat:__uncategorized__`) names no category and stays.
- * The import's rewrite of a view's filters.
+ * The import's rewrite of a view's filters. Chips by priority and due date,
+ * from an earlier 0.2.0 build, go: tasks have neither.
  */
 export function mapCollectionChips(
   section: CollectionSection,
   map: { tag: (id: string) => string | null; category: (id: string) => string | null },
 ): CollectionSection {
   const filter = section.filter.flatMap((value) => {
+    if (/^(prio|due):/.test(value)) return [];
     const prefix = [TAG_CHIP, CATEGORY_CHIP].find((p) => value.startsWith(p));
     if (!prefix || value === NO_CATEGORY_CHIP) return [value];
     const id = value.slice(prefix.length);

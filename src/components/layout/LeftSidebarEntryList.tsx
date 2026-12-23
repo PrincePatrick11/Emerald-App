@@ -14,9 +14,11 @@ import { useEntryStore } from '../../store/entryStore';
 import { useViewEntries } from '../../hooks/useViewEntries';
 import { useViewPrefs } from '../../hooks/useViewPrefs';
 import { viewOrStart, useViewStore } from '../../store/viewStore';
-import { useTaskStore, useOpenTaskStore } from '../../store/taskStore';
+import { useTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { deleteTaskWithUndo } from '../../store/entryActions';
+import { taskView } from '../../store/entryViews';
+import { middleClickHandlers } from '../../lib/mouseButtons';
 import { setDragItem } from '../../lib/dragState';
 import { isImageIcon } from '../../lib/helpers';
 import { iconSrc } from '../../lib/icons';
@@ -28,6 +30,7 @@ import ViewGlyph from '../ui/ViewGlyph';
 import ContextMenu from '../ui/ContextMenu';
 import { viewMenuActions, viewMenuPlace, type ViewMenuPlace } from './viewMenu';
 import { useEntryRows } from '../../hooks/useEntryRows';
+import { useOpenInNewTabAction } from '../../hooks/useOpenInNewTabAction';
 import { useAgeDate } from '../../hooks/useAgeDate';
 import { useBlockSortLabel, useValueCatalog } from '../views/SectionValueRules';
 
@@ -278,13 +281,13 @@ function useTasksConfig(): EntryListTabProps<Task> {
   );
   const categories = useCategoryStore((s) => s.categories);
 
-  const openTaskId = useOpenTaskStore((s) => s.id);
+  const activeView = useActiveView();
 
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
 
-  /** Tasks have no page of their own; the id makes `TasksView` scroll to the
-   *  row and open the task in its dialog. */
-  const openTask = (id: string) => openInMain({ type: 'tasks', id });
+  const openTask = (id: string) => openInMain(taskView(id));
+  const openTaskInNewTab = (id: string) => openInMainNewTab(taskView(id));
+  const openInNewTabAction = useOpenInNewTabAction();
 
   // One payload for both drag spots (default config for the "All" tab and
   // the hand grip in renderRow below), so they do not drift apart.
@@ -310,11 +313,13 @@ function useTasksConfig(): EntryListTabProps<Task> {
     getIcon: (task) => (task.completed
       ? <CheckSquare size={14} className="flex-shrink-0 text-subtle" />
       : <Square size={14} className="flex-shrink-0 text-subtle" />),
-    isActive: (task) => task.id === openTaskId,
+    isActive: (task) => activeView.type === 'tasks' && activeView.id === task.id,
     onOpen: (task) => openTask(task.id),
+    onOpenNewTab: (task) => openTaskInNewTab(task.id),
     onDragStart: taskDragItem,
     onRename: (task, title) => updateTask(task.id, { title }),
     contextMenuActions: (task, startRename) => [
+      openInNewTabAction(taskView(task.id)),
       { label: t('contextMenu.rename'), icon: <Pencil size={12} />, onClick: startRename },
       { label: t('contextMenu.delete'), icon: <Trash2 size={12} />, onClick: () => void deleteTaskWithUndo(task.id), danger: true },
     ],
@@ -362,6 +367,7 @@ function useTasksConfig(): EntryListTabProps<Task> {
               taskDragItem(task);
             }}
             onClick={() => openTask(task.id)}
+            {...middleClickHandlers(() => openTaskInNewTab(task.id))}
             className="flex-1 min-w-0 text-left cursor-grab active:cursor-grabbing"
           >
             <div className="flex items-baseline gap-2">

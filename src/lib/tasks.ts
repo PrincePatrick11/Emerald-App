@@ -52,12 +52,22 @@ export function descriptionLinks(description: string): TaskLinkTarget[] {
   return found;
 }
 
+/** The hand-set links that start at task `taskId` — not those of the entry it was created in (`incoming`). */
+export function ownLinksOf(taskId: string, links: readonly TaskLink[]): TaskLink[] {
+  return links.filter((l) => l.task_id === taskId && !l.incoming);
+}
+
+/** The links to task `taskId` from the entry it was created in (`incoming`; `target_id` is that entry). */
+export function originLinksOf(taskId: string, links: readonly TaskLink[]): TaskLink[] {
+  return links.filter((l) => l.task_id === taskId && l.incoming);
+}
+
 /**
  * The links of `task`: the hand-set ones first, then those only its
  * description holds. A chip pointing at the task itself is left out.
  */
 export function linksOfTask(task: Pick<Task, 'id' | 'description'>, links: readonly TaskLink[]): TaskLinkTarget[] {
-  const own = links.filter((l) => l.task_id === task.id);
+  const own = ownLinksOf(task.id, links);
   const hand = new Set(own.map(taskLinkKey));
   return [
     ...own.map((link) => ({ target_id: link.target_id, target_type: link.target_type, link })),
@@ -66,10 +76,20 @@ export function linksOfTask(task: Pick<Task, 'id' | 'description'>, links: reado
   ];
 }
 
-/** The tasks among `sources`, what links to an entry (`linkSourcesOf`): linked by hand or in their description. In the order of `tasks`. */
-export function tasksAmong(tasks: readonly Task[], sources: readonly { kind: LinkTargetKind; id: string }[]): Task[] {
-  const linking = new Set(sources.filter((s) => s.kind === 'task').map((s) => s.id));
-  return tasks.filter((task) => linking.has(task.id));
+/**
+ * The tasks of an entry: those created in it (`incoming`) and those among
+ * `sources`, what links to it (`linkSourcesOf`) — by hand or in their
+ * description. In the order of `tasks`.
+ */
+export function tasksOfEntry(
+  entryId: string,
+  tasks: readonly Task[],
+  links: readonly TaskLink[],
+  sources: readonly { kind: LinkTargetKind; id: string }[],
+): Task[] {
+  const ids = new Set(sources.filter((s) => s.kind === 'task').map((s) => s.id));
+  for (const link of links) if (link.incoming && link.target_id === entryId) ids.add(link.task_id);
+  return tasks.filter((task) => ids.has(task.id));
 }
 
 /** The order of an entry's tasks and of the tag window: the open ones first, then the done ones, each newest first. */

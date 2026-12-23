@@ -16,7 +16,7 @@ import { createLinkedTasks, useTaskStore } from './taskStore';
 import { rememberTemplateTasks, withdrawTemplateTasks } from './templateTasks';
 import { getDb } from '../lib/db';
 import { linkSourcesOf } from '../lib/linkDirectory';
-import { tasksAmong } from '../lib/tasks';
+import { tasksOfEntry } from '../lib/tasks';
 import { newTemplateTasks } from '../lib/templateTasks';
 import { editingSessionOf } from './blockSessionStore';
 import { withUsableTags } from '../lib/templateTags';
@@ -41,7 +41,7 @@ async function writeChangedFields(id: string, before: TemplateFields, after: Tem
 
 /**
  * Title and tags of the template into the entry (`fieldsWithTemplate`), and
- * its tasks as new ones linked to it, in its category. The
+ * its tasks as new ones linked from it, in its category. The
  * caller first saves whatever is not yet saved in the editor — otherwise
  * this would read an older title, and the view's sync would overwrite the
  * current input.
@@ -95,7 +95,8 @@ export async function saveEntryAsTemplate(id: string): Promise<Template | undefi
   const session = editingSessionOf(id);
   const content = session ? serializeBlocks(session.api.liveBlocks()) : entry.content;
   const sources = await linkSourcesOf(await getDb(), { kind: 'entry', id });
-  const tasks = tasksAmong(useTaskStore.getState().tasks, sources);
+  const taskState = useTaskStore.getState();
+  const tasks = tasksOfEntry(id, taskState.tasks, taskState.links, sources);
   return useTemplateStore.getState().createTemplate(entry.title, {
     content,
     tags: entry.tags,

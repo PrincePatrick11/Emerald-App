@@ -5,13 +5,13 @@ import { useTagMap } from '../../store/tagStore';
 import { useTaskStore } from '../../store/taskStore';
 import { useImageStore } from '../../store/imageStore';
 import { useEntryStore } from '../../store/entryStore';
-import { openInNewTab, openTab, setActiveView } from '../../store/tabStore';
+import { openInNewTab, openTab, setActiveView, showInArea } from '../../store/tabStore';
 import { tagView } from '../../lib/tagWindow';
 import { middleClickHandlers } from '../../lib/mouseButtons';
 import { useEntriesByTag } from '../../hooks/useEntriesByTag';
 import { TAG_ENTRY_DATE } from '../../lib/tagEntries';
 import { useEntryItems, useEntryRows } from '../../hooks/useEntryRows';
-import { useTaskDialog } from '../../hooks/useTaskDialog';
+import { taskView } from '../../store/entryViews';
 import { sortLinkedTasks } from '../../lib/tasks';
 import { CHIP_CLASS, chipStyle } from '../ui/ChipLine';
 import { SidebarGroup } from '../ui/SidebarColumn';
@@ -23,6 +23,7 @@ import { PropertiesSection } from '../sidebar/fields/EntryReadSections';
 import SidebarSection, { SidebarPropertyRow } from '../sidebar/fields/SidebarSection';
 import { tagChipColors } from '../../lib/tagChipColors';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../lib/modules';
+import { useAreaId } from '../layout/areas/AreaContext';
 import ImageTile from '../images/ImageTile';
 import CompactTaskRow from '../views/CompactTaskRow';
 
@@ -37,13 +38,14 @@ const counted = (label: string, count: number) => `${label} · ${count}`;
  * in its colour as the heading, and on the left what carries it — the
  * entries (the rows of the Tags collection, in its order), the tasks and the
  * pictures, each group only where there is one; on the right its colour and
- * how often each kind uses it. A click on an entry or a picture opens it and
- * closes the window; a middle click opens it in a new tab and the window
- * stays. A task opens in the task dialog, over the window. "Open in New Tab"
+ * how often each kind uses it. A click on an entry, a task or a picture opens it and
+ * closes the window; a middle click opens it in a new
+ * tab and the window stays. "Open in New Tab"
  * shows the Tags collection with this tag expanded. Creating, renaming and
  * deleting tags stay in the collection.
  */
 export default function TagPreview({ id, onClose }: { id: string; onClose: () => void }) {
+  const areaId = useAreaId();
   const { t } = useTranslation();
   const tag = useTagMap().get(id);
   const entries = useEntryStore((s) => s.entries);
@@ -58,7 +60,6 @@ export default function TagPreview({ id, onClose }: { id: string; onClose: () =>
   const tasks = useMemo(() => sortLinkedTasks(allTasks.filter((task) => task.tags.includes(id))), [allTasks, id]);
   const allImages = useImageStore((s) => s.images);
   const images = useMemo(() => allImages.filter((image) => image.tags.includes(id)), [allImages, id]);
-  const { open: openTask, dialog: taskDialog } = useTaskDialog();
 
   // Gone (deleted, in the trash, another vault): nothing left to show.
   useEffect(() => { if (!tag) onClose(); }, [tag, onClose]);
@@ -68,6 +69,11 @@ export default function TagPreview({ id, onClose }: { id: string; onClose: () =>
   /** A click on an entry row (its button) opens the entry: then the window goes. Middle clicks are `auxclick`s and leave it. */
   const closeOnOpen = (e: MouseEvent) => {
     if ((e.target as HTMLElement).closest('button')) onClose();
+  };
+
+  const openTask = (taskId: string) => {
+    showInArea(taskView(taskId), areaId);
+    onClose();
   };
   const countRow = (Icon: LucideIcon, label: string, count: number) => (
     <SidebarPropertyRow icon={<Icon size={14} />} label={label} value={String(count)} muted={count === 0} />
@@ -156,7 +162,6 @@ export default function TagPreview({ id, onClose }: { id: string; onClose: () =>
         )}
       />
       {entryMenu}
-      {taskDialog}
     </>
   );
 }

@@ -14,15 +14,16 @@ export function isHistoryButton(e: { button: number }): boolean {
 /**
  * A middle click for "open in a new tab": `onMouseDown` cancels the middle
  * press, since Chromium would otherwise start autoscroll inside a scrolling
- * container and then send no `auxclick`; `onAuxClick` runs `onMiddle`.
+ * container and then send no `auxclick`; `onAuxClick` runs `onMiddle`, with
+ * what was clicked — for a row whose own controls are left out.
  */
-export function middleClickHandlers(onMiddle: () => void) {
+export function middleClickHandlers(onMiddle: (target: EventTarget) => void) {
   return {
     onMouseDown: (e: { button: number; preventDefault: () => void }) => { if (e.button === 1) e.preventDefault(); },
-    onAuxClick: (e: { button: number; preventDefault: () => void }) => {
+    onAuxClick: (e: { button: number; target: EventTarget; preventDefault: () => void }) => {
       if (e.button !== 1) return;
       e.preventDefault();
-      onMiddle();
+      onMiddle(e.target);
     },
   };
 }

@@ -82,7 +82,7 @@ export async function collectExportDataFor(id: string, format: BlockExportFormat
     // Every link — a chip in a text, a link field — names its target's current
     // title, as in the app; the stored one only once the target is gone.
     content: withCurrentLinkTitles(await renderBlocksForExport(entry.content, format, exportText(linkTitle), { createdAt: entry.created_at }), linkTitle),
-    // From the link directory: what "Linked entries" lists.
+    // From the link directory: what "Linked entries" lists, and the tasks created in the entry.
     linkedIds: ((await entryLinkTargets(await getDb(), [entry.id])).get(entry.id) ?? []).map((target) => target.id),
     createdAt: entry.created_at,
     category: cat ? { id: cat.id, label: categoryLabel(i18n.t, cat), icon: cat.emoji } : undefined,

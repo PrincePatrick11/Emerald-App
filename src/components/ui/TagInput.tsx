@@ -288,7 +288,7 @@ export default function TagInput({ tags, onChange, readOnly = false, chipSize = 
     );
   }
 
-  // Editing happens in a properties section (`DraftTagsField`, the task dialog), in dialogs (`flush`, with drafts) and in a filter (`existingOnly`): the chips (24px,
+  // The stacked form, in dialogs (`flush`, with drafts) and in a filter (`existingOnly`): the chips (24px,
   // with a round "×") stand on their own, with the field "Add tag …" below.
   return (
     <div ref={wrapperRef} className="relative flex flex-col gap-1">

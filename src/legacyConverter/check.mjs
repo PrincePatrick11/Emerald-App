@@ -124,8 +124,9 @@ process.env.EMERALD_HARNESS_DIR = workDir;
 
 const lib = await import(pathToFileURL(bundlePath).href);
 const LANGUAGE = 'de';
-/** How the due date of the fixtures' task arrives (2026-05-12). */
-const DUE_LINE = '<p>Fällig: 12. Mai 2026</p>'; // lang-ok
+/** The due date of the fixtures' task (2026-05-12) and the priorities as the converter writes them. */
+const DUE_LINE = 'Fällig: 12. Mai 2026'; // lang-ok
+const PRIORITY = { high: 'Priorität: Hoch', medium: 'Priorität: Mittel', low: 'Priorität: Niedrig' }; // lang-ok
 await lib.i18n.changeLanguage(LANGUAGE);
 
 /* ------------------------------------------------------------------ *
@@ -202,20 +203,22 @@ async function expectationsOf(old) {
           WHERE j.value IN (SELECT id FROM wiki_articles WHERE deleted_at IS NULL AND COALESCE(category, '') <> 'paradigm'))
       UNION SELECT id FROM operations WHERE COALESCE(TRIM(description), '') <> ''
       UNION SELECT id FROM creations WHERE COALESCE(TRIM(description), '') <> '')`);
-  const tasks = await count(old, 'SELECT COUNT(*) AS n FROM tasks');
+  const oldTasks = await old.select('SELECT id, title, parent_task_id, priority, due_date, completed, category_id, deleted_at FROM tasks');
+  const taskById = new Map(oldTasks.map((t) => [t.id, t]));
+  const parentOf = (t) => (t.parent_task_id !== t.id ? taskById.get(t.parent_task_id) : undefined);
+  // A subtask is a row of its task's description (the fixtures have none in the trash without its task).
+  const isRow = (t) => !!parentOf(t);
+  const homeOf = (t) => (isRow(t) ? homeOf(parentOf(t)) : t);
   const allIds = [...ids];
-  const taskLinks = (await old.select('SELECT DISTINCT task_id, target_id FROM task_links WHERE task_id IN (SELECT id FROM tasks)'))
-    .filter((l) => ids.has(l.target_id)).length;
-  const dueTasks = await old.select("SELECT id FROM tasks WHERE COALESCE(TRIM(due_date), '') <> ''");
-  // Every old subtask links to the task it hung under.
-  const subtasks = await old.select('SELECT c.id, c.parent_task_id AS parent FROM tasks c JOIN tasks p ON p.id = c.parent_task_id WHERE p.id <> c.id');
+  const taskLinks = new Set((await old.select('SELECT DISTINCT task_id, target_id FROM task_links WHERE task_id IN (SELECT id FROM tasks)'))
+    .filter((l) => ids.has(l.target_id)).map((l) => `${homeOf(taskById.get(l.task_id)).id}>${l.target_id}`)).size;
   const routines = await count(old, 'SELECT COUNT(*) AS n FROM routines');
   // Every old category stays one: only a row whose category is gone arrives without one.
   const uncategorized = await count(old, `SELECT COUNT(*) AS n FROM (
       SELECT id FROM wiki_articles WHERE category IS NULL OR category NOT IN (SELECT id FROM wiki_categories)
       UNION SELECT id FROM operations WHERE category_id IS NULL OR category_id NOT IN (SELECT id FROM operation_categories))`);
-  const uncategorizedTasks = await count(old,
-    'SELECT COUNT(*) AS n FROM tasks WHERE category_id IS NULL OR category_id NOT IN (SELECT id FROM task_categories)');
+  const taskCategories = new Set((await old.select('SELECT id FROM task_categories')).map((c) => c.id));
+  const uncategorizedTasks = oldTasks.filter((t) => !isRow(t) && !taskCategories.has(t.category_id)).length;
   const tagNames = (await old.select('SELECT name FROM tags')).map((t) => t.name.trim().toLowerCase());
   // Every old category of its own name, used or empty, with one of the old emoji of that name.
   const ownCategories = new Map();
@@ -228,7 +231,7 @@ async function expectationsOf(old) {
       ownCategories.get(key).add(String(row.emoji ?? '') || '📁');
     }
   }
-  return { ownCategories, uncategorized, uncategorizedTasks, entries, journal, altars: altars || (homeless > 0 ? 1 : 0), status, sigilsAtLeast, withFields, tasks, taskLinks, subtasks, dueTasks, routines, tagNames, allIds };
+  return { ownCategories, uncategorized, uncategorizedTasks, entries, journal, altars: altars || (homeless > 0 ? 1 : 0), status, sigilsAtLeast, withFields, tasks: oldTasks.filter((t) => !isRow(t)).length, oldTasks: oldTasks.map((t) => ({ ...t, isRow: isRow(t), home: homeOf(t).id })), taskLinks, routines, tagNames, allIds };
 }
 
 /** The blocks of a vault, read back as the app reads them. */
@@ -257,13 +260,16 @@ async function checkVault(label, dst, expected, model, resolver, collected) {
   const names = new Set((await dst.select('SELECT name FROM tags')).map((t) => t.name.trim().toLowerCase()));
   check(`${label}: every old tag arrives`, expected.tagNames.every((n) => names.has(n)), { missing: expected.tagNames.filter((n) => !names.has(n)) });
   check(`${label}: tasks`, r.tasks === expected.tasks, { got: r.tasks, expected: expected.tasks });
-  check(`${label}: task links`, r.links === expected.taskLinks + expected.subtasks.length, { got: r.links, expected: expected.taskLinks + expected.subtasks.length });
-  const dueLines = (await dst.select('SELECT id, description FROM tasks')).filter((t) => t.description.startsWith(DUE_LINE)).map((t) => t.id).sort().join();
-  check(`${label}: a due date stands as the first line of the description, only where there was one`,
-    dueLines === expected.dueTasks.map((t) => t.id).sort().join(), { got: dueLines, expected: expected.dueTasks });
-  const toTasks = (await dst.select("SELECT task_id, target_id FROM task_links WHERE target_type = 'task'")).map((l) => `${l.task_id}>${l.target_id}`).sort().join();
-  check(`${label}: every old subtask is a task linking to its old parent task`,
-    toTasks === expected.subtasks.map((s) => `${s.id}>${s.parent}`).sort().join(), { got: toTasks, expected: expected.subtasks });
+  check(`${label}: task links`, r.links === expected.taskLinks, { got: r.links, expected: expected.taskLinks });
+  const descriptions = new Map((await dst.select('SELECT id, description FROM tasks')).map((t) => [t.id, t.description]));
+  const lostFields = expected.oldTasks.filter((t) => {
+    const text = descriptions.get(t.home) ?? '';
+    const says = [...(String(t.due_date ?? '').trim() ? [DUE_LINE] : []), ...(t.priority ? [PRIORITY[t.priority] ?? t.priority] : [])];
+    return !(t.isRow
+      ? text.includes(`data-checked="${!!t.completed}"`) && text.includes(`<p>${[t.title, says.join(' · ')].filter(Boolean).join(' – ')}</p>`)
+      : text.startsWith(says.map((line) => `<p>${line}</p>`).join('')));
+  });
+  check(`${label}: due date, priority and subtasks of every old task stand in the descriptions`, lostFields.length === 0, JSON.stringify({ lostFields, got: [...descriptions] }));
   const templates = expected.routines + lib.BUILTIN_TEMPLATE_IDS.length;
   check(`${label}: templates (routines + built-ins)`, r.templates === templates, { got: r.templates, expected: templates });
 
@@ -377,7 +383,9 @@ async function convertVault(label, old, io) {
 const manifest = JSON.parse(readFileSync(join(fixtures, 'manifest.json'), 'utf8'));
 const rows = [];
 
-for (const tag of Object.keys(manifest)) {
+// Named releases only, to split the run: `npm run check:legacy -- v0.1.0 v0.1.1`.
+const only = process.argv.slice(2);
+for (const tag of Object.keys(manifest).filter((t) => !only.length || only.includes(t))) {
   const dir = join(fixtures, tag);
   const images = join(dir, 'images');
   try {

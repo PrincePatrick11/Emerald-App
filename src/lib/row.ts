@@ -131,7 +131,6 @@ export const fromRow = {
       name: str(r.name),
       icon: str(r.icon),
       color: nullableStr(r.color),
-      description: str(r.description),
       in_rail: bool(r.in_rail, true),
       is_start: bool(r.is_start),
       position: num(r.position, 0),
@@ -223,6 +222,7 @@ export const fromRow = {
       task_id: str(r.task_id),
       target_id: str(r.target_id),
       target_type: r.target_type === 'task' ? 'task' : 'entry',
+      incoming: Number(r.incoming) === 1,
     };
   },
 };

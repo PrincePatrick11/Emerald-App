@@ -32,7 +32,7 @@ import { viewById, viewOrStart, useViewStore } from '../../store/viewStore';
 import ViewGlyph from '../ui/ViewGlyph';
 import { useBlockDraftStore, useLanguageDraftStore, useTemplateDraftStore, type DraftStore } from '../../store/draftStore';
 import { useViewUnsaved } from '../../store/viewEdit';
-import { useDraftUnsaved, useEntryUnsaved } from '../../hooks/useUnsaved';
+import { useDraftUnsaved, useEditUnsaved } from '../../hooks/useUnsaved';
 import type { ActiveView } from '../../types';
 
 /** What a tab shows of its page. */
@@ -97,7 +97,7 @@ const useEntryLabel: TabLabelHook = (view) => {
   return {
     title: displayTitle(t, 'entry', entry?.title),
     icon: entry ? iconValue(entryIcon(entry, category), null) : <ENTRY_ICON size={ICON_SIZE} />,
-    unsaved: useEntryUnsaved(view),
+    unsaved: useEditUnsaved(view),
   };
 };
 
@@ -133,7 +133,7 @@ const useTasksLabel: TabLabelHook = (view) => {
   return {
     title: task ? displayTitle(t, 'task', task.title) : t(TASKS_VIEW.navLabelKey),
     icon: <Icon size={ICON_SIZE} />,
-    unsaved: false,
+    unsaved: useEditUnsaved(view),
   };
 };
 

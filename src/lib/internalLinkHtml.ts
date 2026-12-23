@@ -93,7 +93,7 @@ export function extractInternalLinks(
 /**
  * The link targets of a text's chips as a task's description counts them:
  * valid targets only (`isValidLinkTarget`), each target once, in text order,
- * with the title its first chip stored. The one rule for the task dialog's
+ * with the title its first chip stored. The one rule for a task's
  * links (`descriptionLinks`) and the link directory (`descriptionLinksOf`),
  * the two ends of the same link.
  */

@@ -15,7 +15,7 @@ import { useSaveNoticeStore } from './saveNoticeStore';
 
 function savedView(id: string, position: number): View {
   return {
-    id, name: id, icon: '', color: null, description: '', in_rail: true, is_start: id === 'a', position,
+    id, name: id, icon: '', color: null, in_rail: true, is_start: id === 'a', position,
     sections: [{ id: 's0', kind: 'entries', title: '', filter: {}, sort: { by: 'updated', dir: 'desc' }, display: {} as EntrySection['display'] }],
     created_at: '', updated_at: '', deleted_at: null,
   };

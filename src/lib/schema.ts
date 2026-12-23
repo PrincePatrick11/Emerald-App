@@ -30,7 +30,7 @@ export const FRESH_START_VERSION = 111;
  * (`FRESH_START_VERSION` while there is none); `db.ts` checks this at startup
  * so that a new migration step cannot be forgotten.
  */
-export const BASELINE_VERSION = 111;
+export const BASELINE_VERSION = 113;
 
 /**
  * Tables in dependency order: parents before children.
@@ -119,7 +119,6 @@ export const TABLE_DDL: Record<TableName, string> = {
       name TEXT NOT NULL DEFAULT '',
       icon TEXT NOT NULL DEFAULT '',
       color TEXT,
-      description TEXT NOT NULL DEFAULT '',
       in_rail INTEGER NOT NULL DEFAULT 1,
       is_start INTEGER NOT NULL DEFAULT 0,
       position INTEGER NOT NULL DEFAULT 0,
@@ -256,7 +255,7 @@ export const TABLE_DDL: Record<TableName, string> = {
     )`,
 
   // The tasks a template brings (`lib/templateTasks.ts`): each becomes a new,
-  // open task linked to the entry made from it. Plain rows of the template, not
+  // open task linked from the entry made from it. Plain rows of the template, not
   // tasks: the Tasks list, the search and the links know nothing of them. What
   // else such a task may bring one day is a column here.
   template_tasks: `
@@ -285,21 +284,24 @@ export const TABLE_DDL: Record<TableName, string> = {
 
   // target_id is polymorphic — an entry or a task, `target_type` says which;
   // no foreign key possible; checkIntegrity() checks the relationship.
+  // `incoming` = 1 turns the link round: the entry `target_id` links to the task
+  // (a task created in an entry or brought by its template).
   task_links: `
     CREATE TABLE task_links (
       id TEXT PRIMARY KEY,
       task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
       target_id TEXT NOT NULL,
       target_type TEXT NOT NULL CHECK (target_type IN ('entry', 'task')),
-      UNIQUE (task_id, target_id, target_type)
+      incoming INTEGER NOT NULL DEFAULT 0 CHECK (incoming IN (0, 1) AND (incoming = 0 OR target_type = 'entry')),
+      UNIQUE (task_id, target_id, target_type, incoming)
     )`,
 
   // The link directory: every link of the vault, one row per source and
   // target, with the kind of both (`lib/linkDirectory.ts`). Derived, never
   // edited: rebuilt from the content at any time (`rebuildLinks`) — the links
   // an entry's blocks show (`via` 'block', gone with the block), those in a
-  // task's description ('description', gone with the task) and the hand-set
-  // links of `task_links` ('manual', gone with their row). Exactly one of the
+  // task's description ('description', gone with the task) and the rows
+  // of `task_links` ('manual', gone with their row). Exactly one of the
   // three owner columns is set, the one `via` names. A sync does not carry it:
   // each device builds its own. Links from templates are not in it.
   links: `

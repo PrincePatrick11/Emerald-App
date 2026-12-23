@@ -22,7 +22,8 @@ import { blockTagsOf } from '../blocks/blockRefs';
  * sort, or a collection — tasks, tags, pictures — with the chips of its own
  * filter),
  * colour, rail and start mark —, and the names of the
- * tags the items' blocks give (`blockTags`). Every version before ('9' with
+ * tags the items' blocks give (`blockTags`). A task link's `incoming` came
+ * without a new version: a file without it reads as a link of the task's own. Every version before ('9' with
  * one filter per view and a fixed "All entries", '8' with the views as
  * `data.dashboards`, '7' without the tag names,
  * '6' the bare archive, '1' to '5' one JSON file) is refused — 0.2.0 reads

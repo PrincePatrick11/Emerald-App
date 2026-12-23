@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
 
 vi.mock('../lib/db', () => ({ getDb: async () => db }));
 
-import { clearOpenTaskId, setOpenTaskId, useOpenTaskStore, useTaskStore } from './taskStore';
+import { createLinkedTasks, useTaskStore } from './taskStore';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -36,9 +36,9 @@ beforeEach(() => {
       task('root'), task('linked'), task('other'),
     ],
     links: [
-      { id: 'l1', task_id: 'linked', target_id: 'e1', target_type: 'entry' },
-      { id: 'l3', task_id: 'linked', target_id: 'root', target_type: 'task' },
-      { id: 'l2', task_id: 'other', target_id: 'e1', target_type: 'entry' },
+      { id: 'l1', task_id: 'linked', target_id: 'e1', target_type: 'entry', incoming: false },
+      { id: 'l3', task_id: 'linked', target_id: 'root', target_type: 'task', incoming: false },
+      { id: 'l2', task_id: 'other', target_id: 'e1', target_type: 'entry', incoming: false },
     ] satisfies TaskLink[],
   });
 });
@@ -72,9 +72,26 @@ describe('changing', () => {
     expect(statements.some(([sql, params]) => sql.includes('INSERT OR IGNORE INTO task_tags') && params.includes('tx'))).toBe(true);
   });
 
+  it('writes a changed creation date, the task\'s date', async () => {
+    const date = '2026-02-02T08:00:00.000Z';
+    await useTaskStore.getState().updateTask('other', { created_at: date });
+    expect(useTaskStore.getState().tasks.find((x) => x.id === 'other')!.created_at).toBe(date);
+    const [sql, params] = written()[0];
+    expect(sql).toMatch(/created_at=\$5/);
+    expect(params[4]).toBe(date);
+    // The later date moves it to the front: the list stays newest first.
+    expect(useTaskStore.getState().tasks[0].id).toBe('other');
+  });
+
   it('leaves the tags alone when the patch does not name them', async () => {
     await useTaskStore.getState().updateTask('other', { title: 'Renamed' });
     expect(written().some(([sql]) => sql.includes('task_tags'))).toBe(false);
+  });
+
+  it('gives a change as a function the task as the write before it left it', async () => {
+    const add = (tag: string) => useTaskStore.getState().updateTask('other', (t) => ({ tags: [...t.tags, tag] }));
+    await Promise.all([add('ta'), add('tb')]);
+    expect(useTaskStore.getState().tasks.find((x) => x.id === 'other')!.tags).toEqual(['ta', 'tb']);
   });
 
   it('writes nothing when nothing changes', async () => {
@@ -123,6 +140,15 @@ describe('the trash', () => {
 });
 
 describe('links', () => {
+  it('a task created in an entry is linked from the entry, and may still link back by hand', async () => {
+    const [id] = await createLinkedTasks(['New'], { id: 'e7', category_id: 'c1' });
+    const [sql, params] = written().find(([s]) => s.includes('INSERT INTO task_links'))!;
+    expect(sql).toMatch(/incoming\)/);
+    expect(params.slice(1)).toEqual([id, 'e7', 'entry', 1]);
+    await useTaskStore.getState().addLink(id, 'e7', 'entry');
+    expect(useTaskStore.getState().links.filter((l) => l.task_id === id).map((l) => l.incoming)).toEqual([true, false]);
+  });
+
   it('adds a link once', async () => {
     await useTaskStore.getState().addLink('root', 'e9', 'entry');
     await useTaskStore.getState().addLink('root', 'e9', 'entry');
@@ -130,28 +156,5 @@ describe('links', () => {
     // The row and its line in the link directory, in one batch.
     expect(written().map(([sql]) => sql.trim().split(' ').slice(0, 3).join(' '))).toEqual(['INSERT INTO task_links', 'INSERT INTO links']);
     expect(useTaskStore.getState().links.filter((l) => l.target_id === 'e9').length).toBe(1);
-  });
-});
-
-describe('the task open in its dialog', () => {
-  beforeEach(() => useOpenTaskStore.setState({ id: null }));
-
-  it('is the one marked, until the dialog closes', () => {
-    expect(useOpenTaskStore.getState().id).toBeNull();
-    setOpenTaskId('t1');
-    expect(useOpenTaskStore.getState().id).toBe('t1');
-    setOpenTaskId('t2');
-    expect(useOpenTaskStore.getState().id).toBe('t2');
-    setOpenTaskId(null);
-    expect(useOpenTaskStore.getState().id).toBeNull();
-  });
-
-  it('is cleared by a closing dialog only while it is still that dialog\'s', () => {
-    setOpenTaskId('t1');
-    setOpenTaskId('t2');
-    clearOpenTaskId('t1');
-    expect(useOpenTaskStore.getState().id).toBe('t2');
-    clearOpenTaskId('t2');
-    expect(useOpenTaskStore.getState().id).toBeNull();
   });
 });

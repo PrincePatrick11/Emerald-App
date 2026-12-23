@@ -139,6 +139,8 @@ check('every link chip points at an existing row',
 
 check('a task links to another task',
   one("SELECT COUNT(*) AS n FROM task_links WHERE target_type = 'task'").n >= 1);
+check('an entry links to a task created in it',
+  one("SELECT COUNT(*) AS n FROM links WHERE source_kind = 'entry' AND target_kind = 'task' AND via = 'manual'").n >= 1);
 
 db.close();
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

@@ -413,8 +413,10 @@ export default function BlockStack({
     const view = getAreaView(areaId);
     const keep = view.type === 'entry' && view.id === entryId ? startTagsOf(view.savedView) : [];
     const { flush } = templateTarget;
-    void flush()
-      .then(() => undoTemplateFields(entryId, template, keep))
+    const undone = flush().then(() => undoTemplateFields(entryId, template, keep));
+    // "Done" waits for it, or it would forget the tasks before they are taken back.
+    trackEntryWrite(entryId, undone);
+    void undone
       .catch((e: unknown) => console.error('[BlockStack] undoing template fields failed:', e));
   };
 

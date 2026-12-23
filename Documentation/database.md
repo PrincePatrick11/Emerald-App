@@ -17,7 +17,7 @@ Emerald uses one SQLite file per vault, always named `emerald.db`, inside the va
 - **Empty file** — a new vault. It runs the DDL from `schema.ts`, seeds the built-in categories, the starter categories, the four starting views and the `core-journal`, `core-dreams`, `core-sigil`, `core-altar`, `core-ritual`, `core-bindrunes`, `core-deities` and `core-crystals` templates (one as the start template of each of the eight categories) — in the language active at first open, since `main.tsx` waits for the stored language before anything touches the database — and stamps one `baseline` row at `BASELINE_VERSION`, last. A new vault whose creation was cut short before the stamp — tables of `schema.ts` only, no entries or tasks — is dropped and created again on the next open.
 - **Below `FRESH_START_VERSION`** (111), or tables without a version that are not such an unfinished new vault — a vault from before the fresh start of the schema, built by the old migration chain v1–v66 that this version no longer has, or by one of the fresh schemas before (v100, entries with a type; v101, tags as JSON and icons as data URLs in the rows; v102/v103, tasks without description, due date and tags; v104, the views still in a table `dashboards`; v105 to v107, views with one filter and a fixed "All entries" instead of sections and a start view; v108, entries with a cover image and pictures with a `detached` list; v109/v110, tasks with a priority, a due date and subtasks; none of them released). It is refused with `VAULT_OUTDATED` and left exactly as it was; the vault picker says so (`vault.outdated`). A vault of Emerald 0.1.x is not even opened here: its record in `vaults.json` names a flat database file instead of a folder, the list leaves it out, and the [converter](architecture/converter.md) turns it into a new vault through the ordinary import.
 - **Above `BASELINE_VERSION`** — a vault of a newer app: refused with `VAULT_TOO_NEW` (`vault.tooNew`), unchanged too.
-- **Between the two** — the steps of `MIGRATIONS` above the stored version run in order, each in one batch with its stamp in `schema_version` (version, name and ISO timestamp), so a step cut short leaves nothing behind and runs again on the next open. There is none so far: the baseline is the fresh start. A step carries its own DDL, so it never changes with `schema.ts`, and `runMigrations` throws at startup if the last step and `BASELINE_VERSION` disagree.
+- **Between the two** — the steps of `MIGRATIONS` above the stored version run in order, each in one batch with its stamp in `schema_version` (version, name and ISO timestamp), so a step cut short leaves nothing behind and runs again on the next open. 112 drops the `description` of the views; 113 builds [`task_links`](#task_links) anew with `incoming` (existing links stay the task's own) and writes the directory rows of these links again, which go with the dropped table. A step carries its own DDL, so it never changes with `schema.ts`, and `runMigrations` throws at startup if the last step and `BASELINE_VERSION` disagree.
 
 Encryption does not decide this: an unencrypted vault (one created without it, see [Vault Encryption](features.md#vault-encryption)) runs through the same routes as an encrypted one. Its database starts as an empty file made by `vault_create_plain` and is then a new vault like any other.
 
@@ -135,7 +135,6 @@ Views over entries by filter rules (`lib/views.ts`, `store/viewStore.ts`, see [V
 | name | TEXT | NOT NULL DEFAULT `''`; written in the app's language at creation, freely renamable |
 | icon | TEXT | a line symbol (`symbol:<name>`), an emoji or an icon file (see [Icons](#icons)), NOT NULL DEFAULT `''`; empty or an unknown symbol shows the generic view glyph |
 | color | TEXT | a colour of the tab colour palette that tints the symbol, `NULL` for none |
-| description | TEXT | NOT NULL DEFAULT `''` |
 | in_rail | INTEGER | NOT NULL DEFAULT 1 — the view has a button in the rail; the collection groups by it ("In the rail" / "More"); the start view always has 1 (`setStartView`, a replacing import) |
 | is_start | INTEGER | NOT NULL DEFAULT 0 — the start view; the partial unique index `idx_views_start` allows only one live row with 1 |
 | position | INTEGER | order in the rail and the collection |
@@ -193,7 +192,7 @@ The field names are written in the app's language at creation (`templates.fields
 
 ### template_tasks
 
-The tasks a template brings (`lib/templateTasks.ts`), in memory as `Template.tasks`. They are not rows of [tasks](#tasks): the Tasks list, the search and the link directory know nothing of them. Each becomes a new, open task linked to the entry made from the template, in that entry's category (see [Tasks of a template](architecture/templates.md#tasks-of-a-template)).
+The tasks a template brings (`lib/templateTasks.ts`), in memory as `Template.tasks`. They are not rows of [tasks](#tasks): the Tasks list, the search and the link directory know nothing of them. Each becomes a new, open task linked from the entry made from the template, in that entry's category (see [Tasks of a template](architecture/templates.md#tasks-of-a-template)).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -327,7 +326,7 @@ The link directory: every link of the vault, one row per source and target, with
 
 - **An entry's blocks** (`via = 'block'`, `block_row` set): the chips in its texts and the link fields of its blocks, whatever the block type — each type reports its links through `refs` (`blockLinksOf` in `blocks/blockRefs.ts`, the same rule as "Linked entries": shown links only, not a prefill, of a hidden block only where its type says so). Written with the block (`blockLinkStatements`, from `blockStatements` in `blockStore.ts`) and gone with it.
 - **A task's description** (`via = 'description'`, `task_id` set): its link chips with a valid target. Written whenever the task's description is (`taskLinkStatements` from `taskStore`).
-- **A task's hand-set links** (`via = 'manual'`, `task_link_id` set): one row per [task_links](#task_links) row, written with it and gone with it.
+- **A task's hand-set links** (`via = 'manual'`, `task_link_id` set): one row per [task_links](#task_links) row, written with it and gone with it. An `incoming` row starts at the entry and points at the task.
 
 Templates are no source. A link of a source to itself is left out.
 
@@ -363,7 +362,8 @@ Not stored — a moon phase block (`core.moon`, one row in `blocks`) shows the p
 | completed_at | TEXT | unused — the code neither writes nor reads it |
 | sort_order | INTEGER | NOT NULL DEFAULT 0; unused — tasks sort by `created_at` |
 | description | TEXT | NOT NULL DEFAULT `''`; HTML like a text block's, written by the app's editor; pictures in it by stored name (`html` in `IMAGE_FIELDS`) |
-| created_at / updated_at | TEXT | ISO 8601 |
+| created_at | TEXT | ISO 8601 — the task's date: set on creation, changeable by the user (`updateTask` with `created_at`); lists sort by it |
+| updated_at | TEXT | ISO 8601 |
 | deleted_at | TEXT | NULL = active |
 
 Tasks have no `entry_number`. Tags in [task_tags](#entry_tags-template_tags-task_tags-image_tags). Indexes: `idx_tasks_category` and `idx_tasks_deleted`.
@@ -372,9 +372,9 @@ A creation call site that omits `category_id` leaves the row without a category 
 
 ### task_links
 
-Links a task to an entry or another task. `target_id` is polymorphic — no foreign key possible (see [What foreign keys cannot cover](#what-foreign-keys-cannot-cover)).
+Links a task to an entry or another task — or, with `incoming` = 1, the entry to the task: a task created in an entry or brought by its template is linked *from* that entry. `target_id` is polymorphic — no foreign key possible (see [What foreign keys cannot cover](#what-foreign-keys-cannot-cover)).
 
-Only the links set by hand are rows here — content, which a backup carries; the link chips in a task's description count as its links too but are read from the text (`linksOfTask` in `lib/tasks.ts`), so the sweep and the integrity check never see them — a chip to a gone target keeps its stored title, struck through, like any chip. Both are in the [link directory](#links), each row of this table as one `manual` row that goes with it.
+Rows here are the links set by hand and, `incoming`, the entry a task was created in — content, which a backup carries; the link chips in a task's description count as its links too but are read from the text (`linksOfTask` in `lib/tasks.ts`), so the sweep and the integrity check never see them — a chip to a gone target keeps its stored title, struck through, like any chip. Both are in the [link directory](#links), each row of this table as one `manual` row that goes with it.
 
 A task in the Trash keeps its rows, so restoring it brings its links back; `taskStore` loads only the links of tasks outside the Trash. They go when the task is deleted for good (`ON DELETE CASCADE`).
 
@@ -384,8 +384,9 @@ A task in the Trash keeps its rows, so restoring it brings its links back; `task
 | task_id | TEXT | NOT NULL, **FK → tasks.id**, CASCADE |
 | target_id | TEXT | NOT NULL; polymorphic |
 | target_type | TEXT | NOT NULL, `CHECK (target_type IN ('entry','task'))` |
+| incoming | INTEGER | NOT NULL, default 0; 1 = `target_id` links to the task, only for an entry (CHECK) |
 
-`UNIQUE (task_id, target_id, target_type)`.
+`UNIQUE (task_id, target_id, target_type, incoming)`: a task may link back to the entry it was created in.
 
 ## Indexes
 
@@ -485,11 +486,11 @@ The automatic backup writes the vault's files rather than its content (see [Raw 
 
 ### Format versions
 
-The content is versioned by `EMERALD_FORMAT_VERSION` (`src/lib/emerald/manifest.ts`, mirrored as `FORMAT_VERSION` in `emerald_file.rs`), shared with the `.emerald` files of entries. Version 10: all entries in one `data.entries` array, without a type; categories with their start template (`template_id`); the [views](#views) in `data.views`, with their sections (entries sections with filters by category, tag and building-block value and a sort; collection sections with their chips), colour, description, `in_rail` and `is_start`; the blocks of the exported entries and of the templates as the rows of [blocks](#blocks) in `data.blocks` (without `row_id` and `text`; entries and templates carry no `content`); the rows of [images](#images) in `data.vaultImages`. The rows of entries, templates, tasks and pictures carry their tags as an array of ids in `tags`, in their order (the link tables do not travel as tables); pictures and [icons](#icons) — of the rows and of the block copies — are stored names, their files members of the archive.
+The content is versioned by `EMERALD_FORMAT_VERSION` (`src/lib/emerald/manifest.ts`, mirrored as `FORMAT_VERSION` in `emerald_file.rs`), shared with the `.emerald` files of entries. Version 10: all entries in one `data.entries` array, without a type; categories with their start template (`template_id`); the [views](#views) in `data.views`, with their sections (entries sections with filters by category, tag and building-block value and a sort; collection sections with their chips), colour, `in_rail` and `is_start`; the blocks of the exported entries and of the templates as the rows of [blocks](#blocks) in `data.blocks` (without `row_id` and `text`; entries and templates carry no `content`); the rows of [images](#images) in `data.vaultImages`. The rows of entries, templates, tasks and pictures carry their tags as an array of ids in `tags`, in their order (the link tables do not travel as tables); pictures and [icons](#icons) — of the rows and of the block copies — are stored names, their files members of the archive.
 
 Only this version is read. Rust checks the manifest's `format`, `version` and `kind` (header and manifest must agree) and that `data` is an object before a single picture is stored; `parseVaultManifest` checks the frame again. An older file — format 9 (views with one filter and a fixed "All entries"), format 8 (views still as `data.dashboards`) and before — is refused (`EMERALD_OLD_FORMAT`, `emeraldImport.oldVersion`); the version is one for every kind, so an automatic (raw) backup written before format 10 is refused the same way — the database inside it is at schema 107 or below, under the fresh start of 111, so it would be refused there too; one written at schema 108 to 110 passes the format check, and `runMigrations` then refuses its database as too old (`emeraldImport.oldVersion`). A newer one asks for an update (`EMERALD_NEWER`, `emeraldImport.newVersion`). A `.emeralddb` of 0.1.x, and an `.emerald` of 0.1.x that Rust refuses as old, go to the [converter](architecture/converter.md), which writes a current file for the import; nothing else is converted, and the vault stays as it was. `entryRowsForInsert` projects the file's rows onto the columns of `entries`, de-duplicating ids and numbers (a second holder of a number gets none and is numbered after the import, `numberUnnumbered`).
 
-The version is bumped whenever an older build would otherwise import a file *wrongly* rather than fail: `insertRows` filters every row against `PRAGMA table_info` (to guard against crafted files), so an older build would silently drop a column it doesn't know. Dropping a column needs no bump: an older build fills a column the file lacks with its default (`NULL` for a nullable one) or refuses the row, so the file loses nothing.
+The version is bumped whenever an older build would otherwise import a file *wrongly* rather than fail: `insertRows` filters every row against `PRAGMA table_info` (to guard against crafted files), so an older build would silently drop a column it doesn't know. Dropping a column needs no bump: an older build fills a column the file lacks with its default (`NULL` for a nullable one) or refuses the row, so the file loses nothing. Nor did `task_links.incoming`: 0.2.0 is unreleased, a file without it reads as links of the task's own, and an earlier test build that drops it only turns the link of a task created in an entry round (or refuses the file, its vault unchanged, where such a task also links back).
 
 ### Export
 
@@ -528,12 +529,14 @@ All three modes go through `importViaStaging`, and automatic editor saves are su
 | Mode | Behaviour |
 |---|---|
 | `replace` | First `back_up_before_replace` writes a raw backup of the vault as it is (`emerald-before-replace-…`, see [Automatic Backup](architecture/storage.md#automatic-backup)); if it fails, nothing happens. Then, on the staging copy, `emptyVault` deletes every row of every table but `schema_version` and seeds what a new vault starts with (`seedBuiltins`, `seedBuiltinTemplates`), and `fillVault` writes the chosen part of the file into it (`doReplace`). Settings unticked keep the vault's own. |
-| `merge` | Every entry and task gets a fresh UUID (`generateId`), so a copy is an ordinary entry — a `.emerald` export of it reads back; cross-references are remapped. `entry_number` is offset past the highest existing one, since it is a stored, unique value and would otherwise collide. The vault's views keep their state and take on the file's categories besides. `categories` and `tags` are resolved against the vault's own, not copied. Nothing of a kind that is not ticked is written. |
+| `merge` | Every entry and task gets a fresh UUID (`generateId`), so a copy is an ordinary entry — a `.emerald` export of it reads back; cross-references are remapped. `entry_number` is offset past the highest existing one, since it is a stored, unique value and would otherwise collide. Views the vault already has stay as they are; missing ones are added. `categories` and `tags` are resolved against the vault's own, not copied. Nothing of a kind that is not ticked is written. |
 | `add-vault` | Creates a new vault → `switchVault()` → `fillVault` against the fresh vault, on a staging copy too. |
 
 The selection (`ImportTypeFilters`) is the same as the export's — the entries by category, the kinds, the settings — plus the settings groups for Merge. `applyTypeFilters` empties every kind that is not ticked before anything is written (blocks stay for the chosen entries, and for the templates with Templates); the file's `categories` stay in the data for matching. Both `doReplace` and `doMerge` finish with `sweepDanglingTaskLinks`.
 
 **Task rows** are brought into the table's shape (`taskRowsOf`): every column, an id only once, a description that is no text as empty. On a merge the link chips in a description point at the copies (`rewriteInternalLinkIds`), as the entries' blocks do.
+
+**Tasks of an earlier build** may carry a due date, a priority or a parent task, which have no column any more. `vaultContentOf` writes them into the description (`foldOldTasks` in `lib/oldTaskFields.ts`, shared with the [converter](architecture/converter.md#mapping-decisions)): "Due: …" and "Priority: …" as its first lines, the subtasks as a ticked list below it, their own due date and priority behind the title, their description under it, their tags and links with the task. `VaultContent.foldedTasks` names the task each former subtask is now in; links to it in texts, link fields and view conditions go there. A subtask stays a task, linked to its parent, where only one of the two is in the trash. A view's chips by due date or priority are dropped (`mapCollectionChips`).
 
 **Reading the file** (`vaultContentOf`) clears the `category_id` of an entry whose category the file does not carry: the selection by category, the preview counts and the deletion of a replace then all agree, and no file can reach a category of this vault it does not name. An entry number outside 1 to 10⁹ is given afresh (`entryRowsForInsert`); view rows are read with `parseViewSections`. A replace or a new vault with Views ticked puts the file's live views in place of the fresh vault's four and keeps the file's start view (else its first live view); without them the four stay; a merge adds the views whose id and name (case-insensitive, live) the vault does not have yet, never as start view — so a vault always has exactly one.
 

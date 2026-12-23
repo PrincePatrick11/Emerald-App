@@ -1,5 +1,6 @@
 /**
- * Names typed into an add field (`AddField`) and not yet confirmed with Enter.
+ * Names typed into an add field (`AddField`) and not yet confirmed with Enter,
+ * and a view page's name or section title still waiting for its pause (`useSavedText`).
  * Before every open page goes at once — whatever goes through
  * `resolveOpenEdits` or `saveOpenEdits`, which list those moments — each
  * field still holding text adds it as Enter would; an empty one adds nothing. Without this the text went

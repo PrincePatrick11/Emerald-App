@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Folder } from '../../../lib/emeraldIconSet';
 import { useCategoryStore } from '../../../store/categoryStore';
 import { categoryLabel } from '../../../lib/categories';
 import { useShrunkIcon } from '../../../hooks/useShrunkIcon';
 import { isDiscarding, trackEntryWrite } from '../../../store/entryEdit';
 import { useEntryStore } from '../../../store/entryStore';
-import { EditPropertyRow, PropertySelect } from './EditProperties';
+import { PropertySelect } from './EditProperties';
 
 /** The "no category" entry of the menu; not a valid value of the column. */
 const NO_CATEGORY = '__none__';
@@ -36,32 +35,13 @@ export function useEntryIconAndCategory(entryId: string): {
 }
 
 /**
- * The category as an edit row: "None" and every category in a menu, the chosen
- * one's emoji and name on the button. The task dialog.
- */
-export function CategoryEditRow({ value, onChange, fill = false }: {
-  value: string | null;
-  onChange: (categoryId: string | null) => void;
-  /** In the full row rather than cut to a value button's width. */
-  fill?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <EditPropertyRow icon={<Folder size={14} />} label={t('properties.category')} fill={fill}>
-      <CategoryPicker value={value} onChange={onChange} fill={fill} />
-    </EditPropertyRow>
-  );
-}
-
-/**
  * The category's value button and its menu: "None" and every category, the
- * chosen one's emoji and name on the button. `CategoryEditRow` and the
- * entry's head.
+ * chosen one's emoji and name on the button. An entry's
+ * head and a task's.
  */
-export function CategoryPicker({ value, onChange, fill = false, align = 'right', buttonClassName }: {
+export function CategoryPicker({ value, onChange, align = 'right', buttonClassName }: {
   value: string | null;
   onChange: (categoryId: string | null) => void;
-  fill?: boolean;
   align?: 'left' | 'right';
   buttonClassName?: string;
 }) {
@@ -80,7 +60,6 @@ export function CategoryPicker({ value, onChange, fill = false, align = 'right',
       text={category ? `${category.emoji} ${categoryLabel(t, category)}` : t('properties.noCategory')}
       muted={!category}
       ariaLabel={t('properties.category')}
-      fill={fill}
       align={align}
       buttonClassName={buttonClassName}
     />

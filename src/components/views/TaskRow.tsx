@@ -1,14 +1,15 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link2 } from '../../lib/emeraldIconSet';
-import { useTaskStore, useOpenTaskStore } from '../../store/taskStore';
+import { useTaskStore } from '../../store/taskStore';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useTagMap, visibleTags } from '../../store/tagStore';
 import { displayTitle } from '../../lib/entryTitle';
 import { categoryLabel } from '../../lib/categories';
 import { linkItemsByKey } from '../../lib/linkItems';
 import { useLinkItems } from '../../hooks/useLinkItems';
-import { linksOfTask, taskLinkTarget } from '../../lib/tasks';
+import { middleClickHandlers } from '../../lib/mouseButtons';
+import { linksOfTask, originLinksOf, taskLinkKey, taskLinkTarget } from '../../lib/tasks';
 import type { Task } from '../../types';
 import { ListRow, RENAME_INPUT_CLASS } from '../ui/ListItem';
 import GiveWaySlot from '../ui/GiveWaySlot';
@@ -29,21 +30,23 @@ export interface TaskRowContext {
   commitRename: () => void;
   cancelRename: () => void;
   startRename: (task: Task) => void;
-  /** Opens the task's detail dialog. */
+  /** Opens the task's page. */
   openTask: (task: Task) => void;
+  /** The same in a new tab (middle click). */
+  openTaskInNewTab: (task: Task) => void;
   pickLink: (task: Task) => void;
   openMenu: (task: Task, event: React.MouseEvent) => void;
 }
 
 /**
- * One task of the list: the tick, the title, its tags, its links (a click
- * opens the target) and its category (always
+ * One task of the list: the tick, the title, its tags, the entry it was created
+ * in and its links (a click opens the target) and its category (always
  * shown; it gives way after the tags and links, before the title). The link
- * button sits on hover; the rest is in the context menu. A click on the row opens the detail dialog.
+ * button sits on hover; the rest is in the context menu. A click on the row opens the task's page,
+ * a middle click opens it in a new tab.
  */
 export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext }) {
   const { t } = useTranslation();
-  const isOpen = useOpenTaskStore((s) => s.id === task.id);
   const links = useTaskStore((s) => s.links);
   const updateTask = useTaskStore((s) => s.updateTask);
   const categories = useCategoryStore((s) => s.categories);
@@ -53,23 +56,27 @@ export default function TaskRow({ task, ctx }: { task: Task; ctx: TaskRowContext
   const taskLinks = linksOfTask(task, links);
   const tags = visibleTags(task.tags, tagMap);
   const linkItems = linkItemsByKey(useLinkItems());
+  // The entry the task was created in links here: shown while it is there, once if the task links back.
+  const linked = new Set(taskLinks.map(taskLinkKey));
+  const origins = originLinksOf(task.id, links)
+    .filter((link) => linkItems.has(taskLinkKey(link)) && !linked.has(taskLinkKey(link)));
   const controlsRef = useRef<HTMLDivElement>(null);
   const chips = [
     ...tags.map((tag) => tagLineChip(tag, true)),
-    ...taskLinks.map((link) => linkLineChip(taskLinkTarget(link, t('properties.linkGone')), linkItems, t)),
+    ...[...origins, ...taskLinks].map((link) => linkLineChip(taskLinkTarget(link, t('properties.linkGone')), linkItems, t)),
   ];
+
+  // A click on the row opens the task; its own controls (tick,
+  // hover button, links, the category menu) and the rename field keep theirs.
+  const isOwnControl = (target: EventTarget) =>
+    ctx.renaming?.id === task.id || !!(target as HTMLElement).closest('button, input, .list-toolbar-menu');
 
   return (
     <ListRow
-      data-task-id={task.id}
-      className={`${task.completed ? 'opacity-50' : ''} ${isOpen ? 'row-target' : ''}`}
+      className={task.completed ? 'opacity-50' : ''}
       onContextMenu={(e) => ctx.openMenu(task, e)}
-      // A click on the row opens the task; its own controls (tick,
-      // hover button, links, the category menu) and the rename field keep theirs.
-      onClick={(e) => {
-        if (ctx.renaming?.id === task.id || (e.target as HTMLElement).closest('button, input, .list-toolbar-menu')) return;
-        ctx.openTask(task);
-      }}
+      onClick={(e) => { if (!isOwnControl(e.target)) ctx.openTask(task); }}
+      {...middleClickHandlers((target) => { if (!isOwnControl(target)) ctx.openTaskInNewTab(task); })}
     >
       <TaskCheck task={task} />
 

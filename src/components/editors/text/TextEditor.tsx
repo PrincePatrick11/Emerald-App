@@ -290,6 +290,8 @@ export default function TextEditor({
   // event here would reach the block stack as a supposed change.
   useEffect(() => {
     editor?.setEditable(editable, false);
+    // The placeholder is only drawn anew with a selection or a change; the same selection is no change.
+    if (editor && hasLiveView(editor)) editor.view.dispatch(editor.state.tr.setSelection(editor.state.selection));
   }, [editable, editor]);
 
   // Old percentage widths become pixels once editing starts (see

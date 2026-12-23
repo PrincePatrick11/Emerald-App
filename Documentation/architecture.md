@@ -83,6 +83,7 @@ src/
 │   ├── draftStore.ts            unsaved block/template/language page drafts
 │   ├── autoBackupStore.ts       the automatic backup's setting and what it did last, per vault
 │   ├── entryEdit.ts             entry baselines for Cancel
+│   ├── taskEdit.ts              what editing a task covers: its baseline and its save
 │   ├── viewEdit.ts, viewEditState.ts   view page baselines for Cancel
 │   ├── leaveGuardStore.ts       edit guards, "save / discard / keep editing"
 │   ├── uiStore.ts               list preferences, view lock, edit actions
@@ -105,7 +106,7 @@ src/
 │   ├── useEntryEditor.ts        auto-save, Cancel
 │   ├── useEditActions.ts        registers Done/Cancel/Delete for the page's head
 │   ├── useDraftPage.ts          draft lifecycle of block/template/language pages
-│   ├── useUnsaved.ts            whether an entry or draft page has unsaved changes
+│   ├── useUnsaved.ts            whether an entry, task or draft page has unsaved changes
 │   ├── useGlobalSearch.ts, useDeepLink.ts, useLinkItems.ts
 │   ├── useNewFormRequest.ts     a collection view opens its own "New" when the rail's plus asks
 │   ├── useOutsideClick.ts, useHorizontalWheel.ts
@@ -138,6 +139,7 @@ src/
 │   ├── tabs.ts                  tab ids, navigation history helpers
 │   ├── areaLayout.ts            the area tree's model, clamps and saved-layout check
 │   ├── openEdits.ts             resolve open edits before closing everything
+│   ├── openDialogs.ts           open dialogs with unsaved changes, asked along with the open edits
 │   ├── editorLock.ts            suspends editor saves during imports
 │   ├── globalSearch.ts, searchText.ts
 │   ├── dragChannel.ts, dragState.ts, imageDragState.ts
@@ -153,6 +155,7 @@ src/
 │   ├── exportMenu.ts            the export menu's rules: remembered choices, Normal's fixed settings, period, collection, order
 │   ├── importFile.ts, importPaths.ts   the import window's files: which it takes, opening one to see what it is, what it remembers
 │   ├── emerald/                 `manifest.ts` (the manifest, pure), `file.ts` (the `.emerald` commands, asking for a secret)
+│   ├── oldTaskFields.ts         due date, priority and subtasks of old data, written into task descriptions
 │   ├── dbBackup.ts, importStaging.ts   a vault's content as `.vault.emerald`: export and restore, a raw backup's content read from its database
 │   ├── autoBackup.ts            automatic backup: the setting and status the settings page shows (the schedule is Rust's)
 │   ├── vaultManager.ts, vaultSettings.ts
@@ -234,7 +237,7 @@ Serializing protects the row, not a patch built from a stale list. A list field 
 
 Deliberately not serialized, with a comment at its definition: `updateCategory` (writes only the columns passed in, no snapshot merge).
 
-A serialized task must never await another task under its own key — it would wait on itself — and the chain carries no timeout, so a task that never settles occupies its key permanently. `drainSerialized()` resolves once every currently-queued chain has settled. `vaultStore.openActiveVault`, `dbBackup.importDatabase` (all modes) and `resolveOpenEdits` (`lib/openEdits.ts`) await it before swapping the database underneath the stores: the editor lock ([`editing.md`](architecture/editing.md#auto-save-the-useentryeditor-hook)) only stops *future* saves, so writes already in flight must finish first. `autoBackup.runAutoBackup` awaits it too, though it only reads: a write still queued would otherwise be missing from the payload.
+A serialized task must never await another task under its own key — it would wait on itself — and the chain carries no timeout, so a task that never settles occupies its key permanently. `drainSerialized()` resolves once every currently-queued chain has settled. `vaultStore.openActiveVault`, `vaultStore.lockActive` and `runReencryption`, `dbBackup.importDatabase` (all modes) and `settleBeforeExit` (`lib/openEdits.ts`) await it before swapping the database underneath the stores: the editor lock ([`editing.md`](architecture/editing.md#auto-save-the-useentryeditor-hook)) only stops *future* saves, so writes already in flight must finish first. `autoBackup.runAutoBackup` awaits it too, though it only reads: a write still queued would otherwise be missing from the payload.
 
 ### Code splitting
 

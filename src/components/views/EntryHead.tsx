@@ -1,26 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { format } from 'date-fns';
 import { Check, ChevronDown, ChevronRight } from '../../lib/emeraldIconSet';
-import { useCategoryStore } from '../../store/categoryStore';
 import { useEntryStore } from '../../store/entryStore';
-import { categoryLabel } from '../../lib/categories';
 import { displayTitle } from '../../lib/entryTitle';
-import { formatEntryDate } from '../../lib/formatDate';
-import { localMomentDate } from '../../lib/blocks/moment';
 import { resolveProperty } from '../../lib/blocks/entryProperties';
-import { tagListChange } from '../../lib/tagRefs';
 import type { Entry } from '../../types';
 import { ENTRY_TITLE_HEADING_CLASSES } from '../ui/EntryDetailFrame';
-import PageHead, { HeadAddPill, PageHeadIcon, PageHeadSub, PageHeadTags, PageHeadTitle } from '../ui/PageHead';
-import { DateTimeField } from '../ui/DateField';
-import TagInput from '../ui/TagInput';
+import PageHead, { HeadAddPill, PageHeadIcon, PageHeadTitle } from '../ui/PageHead';
 import { fromBlockTitle } from '../ui/FromBlockMark';
 import { FaviconGlyph } from '../sidebar/fields/Favicon';
-import { CategoryPicker, useEntryIconAndCategory } from '../sidebar/fields/CategoryFields';
+import { useEntryIconAndCategory } from '../sidebar/fields/CategoryFields';
 import { useEntryBlockSources } from '../sidebar/fields/BlockSourced';
 import { useCreateLinkedTask, useLinkedTasks } from '../sidebar/fields/LinkedTasksSection';
-import { useTaskDialog } from '../../hooks/useTaskDialog';
+import { useAreaId, useShowHere } from '../layout/areas/AreaContext';
+import { taskView } from '../../store/entryViews';
+import { openInNewTab } from '../../store/tabStore';
+import { middleClickHandlers } from '../../lib/mouseButtons';
+import HeadSubline from './HeadSubline';
+import HeadTags from './HeadTags';
 import TaskAddRow from './TaskAddRow';
 import TaskCheck from './TaskCheck';
 
@@ -60,7 +57,7 @@ export default function EntryHead({ entry, isEditing, title, onTitleChange }: {
       ) : (
         <h1 className={`${ENTRY_TITLE_HEADING_CLASSES} entry-head-title`}>{displayTitle(t, 'entry', title)}</h1>
       )}
-      sub={isEditing ? <EditSubline entry={entry} /> : <ReadSubline entry={entry} />}
+      sub={<EntrySubline entry={entry} isEditing={isEditing} />}
     >
       <EntryHeadTags
         entry={entry}
@@ -110,87 +107,40 @@ function EntryHeadIcon({ entry, isEditing }: { entry: Entry; isEditing: boolean 
   );
 }
 
-/** The local moment a date field holds, from a stored ISO time; '' for none. */
-function localMoment(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : format(date, "yyyy-MM-dd'T'HH:mm");
-}
-
-/** Reading: date and category as one quiet line. */
-function ReadSubline({ entry }: { entry: Entry }) {
-  const { t } = useTranslation();
-  const category = useCategoryStore((s) => s.categories.find((c) => c.id === entry.category_id));
-  const valid = !Number.isNaN(Date.parse(entry.created_at));
-  const date = valid ? formatEntryDate(entry.created_at) : '';
-  if (!date && !category) return null;
-  return (
-    <PageHeadSub>
-      {date && <span>{date}</span>}
-      {date && category && <span aria-hidden>·</span>}
-      {category && <span className="truncate">{category.emoji} {categoryLabel(t, category)}</span>}
-    </PageHeadSub>
-  );
-}
-
-/** Editing: the date (with its time) and the category as fields. */
-function EditSubline({ entry }: { entry: Entry }) {
-  const { t } = useTranslation();
+/** Date and category; editing, both write straight to the store. */
+function EntrySubline({ entry, isEditing }: { entry: Entry; isEditing: boolean }) {
   const setEntryDate = useEntryStore((s) => s.setEntryDate);
   const { setCategory } = useEntryIconAndCategory(entry.id);
   return (
-    <PageHeadSub fields>
-      <DateTimeField
-        value={localMoment(entry.created_at)}
-        onChange={(moment) => {
-          // The day already chosen (or "Today" on today) is no change: the minute-exact moment would cut the seconds off.
-          if (!moment || moment === localMoment(entry.created_at)) return;
-          const date = localMomentDate(moment);
-          if (date) setEntryDate(entry.id, date).catch((e) => console.error('[EntryHead] date change failed:', e));
-        }}
-        clearable={false}
-        align="left"
-        show={formatEntryDate}
-        ariaLabel={t('entryHead.changeDate')}
-        className="prop-value-btn entry-head-field"
-      />
-      <CategoryPicker value={entry.category_id} onChange={setCategory} align="left" buttonClassName="entry-head-field" />
-    </PageHeadSub>
+    <HeadSubline
+      isEditing={isEditing}
+      createdAt={entry.created_at}
+      categoryId={entry.category_id}
+      onDateChange={(date) => { setEntryDate(entry.id, date).catch((e) => console.error('[EntryHead] date change failed:', e)); }}
+      onCategoryChange={setCategory}
+    />
   );
 }
 
-/** The tags: chips that open the tag window; editing, with "×", "+ Tag" and maybe "+ Task". */
+/** The entry's tags and those its blocks bring; editing, maybe with "+ Task" behind "+ Tag". */
 function EntryHeadTags({ entry, isEditing, addTask }: { entry: Entry; isEditing: boolean; addTask?: () => void }) {
   const { t } = useTranslation();
   const updateEntry = useEntryStore((s) => s.updateEntry);
   const { blockTags } = useEntryBlockSources(entry);
-  const tags = entry.tags ?? [];
-  if (!isEditing) {
-    if (tags.length === 0 && blockTags.length === 0) return null;
-    return <PageHeadTags><TagInput tags={tags} onChange={() => {}} readOnly blockTags={blockTags} /></PageHeadTags>;
-  }
-  // Saved at once, one change after another: what this list adds and removes against the one it
-  // was made from, applied to the tags as every earlier save left them — a quick second change
-  // never overwrites a first one still being saved.
-  const onChange = (next: string[], picked?: string) => {
-    const change = tagListChange(tags, next, picked);
-    void updateEntry(entry.id, (current) => ({ tags: change(current.tags ?? []) }));
-  };
   return (
-    <PageHeadTags>
-      <TagInput
-        tags={tags}
-        onChange={onChange}
-        blockTags={blockTags}
-        inline
-        after={addTask && <HeadAddPill label={t('entryHead.taskShort')} onClick={addTask} />}
-      />
-    </PageHeadTags>
+    <HeadTags
+      tags={entry.tags ?? []}
+      isEditing={isEditing}
+      onChange={(change) => void updateEntry(entry.id, (current) => ({ tags: change(current.tags ?? []) }))}
+      blockTags={blockTags}
+      after={addTask && <HeadAddPill label={t('entryHead.taskShort')} onClick={addTask} />}
+    />
   );
 }
 
 /**
  * The entry's tasks, before its text: "Tasks · 1 of 3" over a row per task,
- * ticked off in reading too, a click on the title opens the task dialog.
+ * ticked off in reading too, a click on the title opens the task's page.
  * Editing adds "+ Add task" below. With every task done the list folds to one
  * line, "Tasks · 3 of 3 ✓", that opens it again. Without tasks there is no
  * list — unless a task is being added (`adding`, from the head's "+ Task").
@@ -204,9 +154,10 @@ function EntryTasks({ entryId, isEditing, adding, onAddingChange }: {
   const { t } = useTranslation();
   const tasks = useLinkedTasks(entryId);
   const create = useCreateLinkedTask(entryId);
-  const { open: openTask, dialog } = useTaskDialog();
+  const showHere = useShowHere();
+  const areaId = useAreaId();
   const [unfolded, setUnfolded] = useState(false);
-  if (tasks.length === 0 && !adding) return dialog;
+  if (tasks.length === 0 && !adding) return null;
 
   const done = tasks.filter((task) => task.completed).length;
   const allDone = tasks.length > 0 && done === tasks.length;
@@ -240,7 +191,8 @@ function EntryTasks({ entryId, isEditing, adding, onAddingChange }: {
                   type="button"
                   className={`entry-task-title${task.completed ? ' entry-task-title--done' : ''}`}
                   title={name}
-                  onClick={() => openTask(task.id)}
+                  onClick={() => showHere(taskView(task.id))}
+                  {...middleClickHandlers(() => openInNewTab(taskView(task.id), { area: areaId }))}
                 >
                   {name}
                 </button>
@@ -251,7 +203,6 @@ function EntryTasks({ entryId, isEditing, adding, onAddingChange }: {
       )}
       {/* Editing, a task can be added also while the done list is folded. */}
       {isEditing && <TaskAddRow adding={adding} onAddingChange={onAddingChange} onAdd={create} />}
-      {dialog}
     </section>
   );
 }

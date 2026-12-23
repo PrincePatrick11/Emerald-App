@@ -20,17 +20,17 @@ Creation is the only moment a start template applies by itself. Changing an entr
 
 ### Tasks of a template
 
-A template's tasks are titles of its own, not tasks of the vault. Where the template reaches an entry — on creation or inserted later — each becomes a new, open task with a hand-set link to the entry and the category the entry has at that moment (none, if it has none; neither follows the other later): `planLinkedTasks` (`store/taskStore.ts`) gives the statements for the batch and a `commit` for the store. `createEntry` writes them in the entry's own batch, so an entry never exists with half its tasks. Each is stamped a millisecond before the one above it: lists show the newest first, and so the template's order.
+A template's tasks are titles of its own, not tasks of the vault. Where the template reaches an entry — on creation or inserted later — each becomes a new, open task the entry links to (an `incoming` row of [`task_links`](../database.md#task_links)) with the category the entry has at that moment (none, if it has none; neither follows the other later): `planLinkedTasks` (`store/taskStore.ts`) gives the statements for the batch and a `commit` for the store. `createEntry` writes them in the entry's own batch, so an entry never exists with half its tasks. Each is stamped a millisecond before the one above it: lists show the newest first, and so the template's order.
 
 `store/templateTasks.ts` remembers, in memory, which tasks a template brought during the running edit. Undo in the notice, Cancel and deleting the entry during that edit move them to the Trash with it (`withdrawTemplateTasks`); the undo of the deletion brings them back. When the edit's baseline ends (`store/entryEdit.ts`) they are forgotten there and are tasks like any other, which Cancel leaves alone.
 
-"Save as template" takes the titles of all tasks linking to the entry (`tasksAmong`, open and done alike) as the template's tasks, in the order of the task list.
+"Save as template" takes the titles of all the entry's tasks (`tasksOfEntry`: created in it or linking to it, open and done alike) as the template's tasks, in the order of the task list.
 
 ### Manual insertion
 
 `TemplateInsertion` (blocks sidebar) opens `TemplatePickerModal` (name search over all templates). The blocks go below the content; an empty stack is replaced.
 
-`store/templateApply.ts` is the seam between the block stack (which inserts the blocks itself, `BlockStackApi.applyTemplate`) and the rest: the stack flushes the editor's pending saves first, so a title typed a moment ago isn't clobbered, then title and tags go through the entry's store (`fieldsWithTemplate`: the template's title if the entry has none of its own, its tags added) and its tasks are created, linked to the entry and in its category (`createLinkedTasks`). The stack registers all of it as a running write of the entry (`trackEntryWrite`): Cancel and deleting wait for it before they take the tasks back, and "Done" before it ends the edit.
+`store/templateApply.ts` is the seam between the block stack (which inserts the blocks itself, `BlockStackApi.applyTemplate`) and the rest: the stack flushes the editor's pending saves first, so a title typed a moment ago isn't clobbered, then title and tags go through the entry's store (`fieldsWithTemplate`: the template's title if the entry has none of its own, its tags added) and its tasks are created, linked from the entry and in its category (`createLinkedTasks`). The stack registers all of it as a running write of the entry (`trackEntryWrite`): Cancel and deleting wait for it before they take the tasks back, and "Done" before it ends the edit.
 
 `useSaveAsTemplateAction` is the reverse: "Save as template" creates a template from an entry's current (live, if being edited) content and opens it.
 
@@ -45,7 +45,7 @@ A template's tasks are titles of its own, not tasks of the vault. Where the temp
 
 Templates have no description; the picker matches the name only. `useShrunkIcon` stores an image icon as a 128px file in `icons/` (last write wins) and is shared with the other pages.
 
-The head holds the values the page edits: the icon, the name, the categories it is assigned to ("Assigned:" and a box with × per category, then a "+ Category" menu — `TemplateCategoriesHead`), and the tags inline with "+ Tag" and, while it has no tasks, "+ Task"; its tasks stand below the title of new entries (`TemplateTasks`). The properties window shows the same values and adds the links the template's content holds (`LinkedEntriesSection`) and its building blocks, but has no field.
+The head holds the values the page edits: the icon, the name, the categories it is assigned to ("Assigned:" and a box with × per category, then a "+ Category" menu — `TemplateCategoriesHead`), and the tags inline with "+ Tag" and, while it has no tasks, "+ Task"; its tasks stand below the title of new entries (`TemplateTasks`). The properties window shows the same values except the tasks, and adds the links the template's content holds (`LinkedEntriesSection`) and its building blocks, but has no field.
 
 ### Start and default template in the interface
 

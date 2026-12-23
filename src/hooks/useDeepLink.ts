@@ -8,9 +8,8 @@ interface DeepLinkOptions<T extends { id: string }> {
   /** Where the id is looked up. A deep link that finds the store still empty
    *  takes effect as soon as the list arrives. */
   items: readonly T[];
-  /** The attribute that carries the id on the row, e.g. `data-task-id`. */
+  /** The attribute that carries the id on the row, e.g. `data-tag-id`. */
   rowAttribute: string;
-  block?: ScrollLogicalPosition;
   /** Clears away whatever could hide the row (search, filters, collapsed
    *  groups) — runs once per deep link, before scrolling. */
   onOpen: (target: T) => void;
@@ -42,7 +41,7 @@ const handledViews = new WeakSet<object>();
  * `scrollTo(id)` scrolls without a deep link — e.g. to a row that was just created.
  */
 export function useDeepLink<T extends { id: string }>({
-  type, items, rowAttribute, block = 'nearest', onOpen,
+  type, items, rowAttribute, onOpen,
 }: DeepLinkOptions<T>): { scrollTo: (id: string) => void } {
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
@@ -65,11 +64,11 @@ export function useDeepLink<T extends { id: string }>({
     const frame = requestAnimationFrame(() => {
       document
         .querySelector<HTMLElement>(`[${rowAttribute}="${CSS.escape(pendingScrollId)}"]`)
-        ?.scrollIntoView({ block });
+        ?.scrollIntoView({ block: 'nearest' });
       setPendingScrollId(null);
     });
     return () => cancelAnimationFrame(frame);
-  }, [pendingScrollId, rowAttribute, block]);
+  }, [pendingScrollId, rowAttribute]);
 
   return { scrollTo: useCallback((id: string) => setPendingScrollId(id), []) };
 }

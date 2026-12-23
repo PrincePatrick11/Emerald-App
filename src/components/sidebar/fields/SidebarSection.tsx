@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from '../../../lib/emeraldIconSet';
+import { middleClickHandlers } from '../../../lib/mouseButtons';
+import { openInNewTab } from '../../../store/tabStore';
+import type { ActiveView } from '../../../types';
+import { useAreaId } from '../../layout/areas/AreaContext';
 import { usePersistedFlag } from '../../../hooks/usePersistedFlag';
 import SidebarSectionHeader from './SidebarSectionHeader';
 import { useStripSection } from '../../ui/PropertiesFrame';
@@ -100,9 +104,11 @@ export function SidebarPropertyRow({ icon, label, value, muted = false }: {
  * `gone` marks a row whose target no longer exists (a link to an entry in the
  * trash): its name is struck through and dimmed, like the chip in the text,
  * and the tooltip says why.
+ *
+ * `view` is the page the row stands for: a middle click opens it in a new tab.
  */
 export function SidebarItemRow({
-  icon, lead, label, meta, onClick, active = false, title: ownTitle, action, gone = false, done = false,
+  icon, lead, label, meta, onClick, active = false, title: ownTitle, action, gone = false, done = false, view,
 }: {
   icon?: ReactNode;
   lead?: ReactNode;
@@ -114,8 +120,11 @@ export function SidebarItemRow({
   action?: ReactNode;
   gone?: boolean;
   done?: boolean;
+  view?: ActiveView;
 }) {
   const { t } = useTranslation();
+  const areaId = useAreaId();
+  const middle = view && middleClickHandlers(() => openInNewTab(view, { area: areaId }));
   const title = gone ? t('properties.linkGoneHint') : ownTitle;
   // A done task looks as in the Tasks list; a gone link has a look of its own.
   const labelClass = `flex-1 min-w-0 truncate${gone ? ' link-gone-label' : done ? ' line-through text-subtle' : ''}`;
@@ -131,6 +140,7 @@ export function SidebarItemRow({
         <button
           type="button"
           onClick={onClick}
+          {...middle}
           title={title}
           aria-pressed={active}
           className={`sidebar-row-main flex flex-1 min-w-0 h-full items-center gap-1.5 rounded-md text-left ${
@@ -148,6 +158,7 @@ export function SidebarItemRow({
     <button
       type="button"
       onClick={onClick}
+      {...middle}
       title={title}
       aria-pressed={active}
       className={`sidebar-row flex items-center gap-1.5 w-full pl-[9px] pr-3 py-1.5 rounded-md text-[13px] text-left min-w-0${state}`}

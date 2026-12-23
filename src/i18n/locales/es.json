@@ -310,7 +310,7 @@
       "yes": "Sí",
       "no": "No",
       "choose": "Elegir…",
-      "noOptions": "Aún no hay opciones — añádelas en la barra lateral",
+      "noOptions": "Aún no hay opciones — añádelas en «Opciones»",
       "addItem": "Añadir elemento",
       "itemPlaceholder": "Nuevo elemento",
       "removeItem": "Eliminar elemento",
@@ -320,10 +320,10 @@
       "addOption": "Añadir opción",
       "optionPlaceholder": "Nueva opción",
       "removeOption": "Eliminar opción",
-      "hideEmpty": "Ocultar vacío en modo lectura",
+      "hideEmpty": "Ocultar vacío al leer",
       "readOnly": "Solo lectura",
-      "readOnlyHint": "Tampoco marcar ni alternar en modo lectura",
-      "hideEmptyShort": "Ocultar vacíos",
+      "readOnlyHint": "Tampoco marcar ni alternar al leer",
+      "hideEmptyShort": "Ocultar vacío",
       "uses": {
         "label": "Mostrar fuera de la pieza",
         "info": "En listas",
@@ -389,7 +389,7 @@
       "label": "Momento",
       "created": "Creación",
       "custom": "Momento propio",
-      "date": "Fecha",
+      "date": "Fecha y hora",
       "missing": "Aún no se ha elegido un momento."
     },
     "placement": {
@@ -801,6 +801,7 @@
     "background": {
       "titleNone": "Fondo: Ninguno",
       "titleColor": "Fondo: Color",
+      "titleGradient": "Fondo: Degradado",
       "titleImage": "Fondo: Imagen",
       "fill": "Relleno",
       "none": "Ninguno",
@@ -1026,7 +1027,7 @@
     "window": "Imagen",
     "addedOn": "Añadida el {{date}}",
     "file": "Archivo",
-    "size": "Tamaño",
+    "size": "Dimensiones",
     "format": "Formato",
     "pixels": "{{width}} × {{height}} px"
   },
@@ -1080,7 +1081,6 @@
     "remove": "Eliminar",
     "add": "Añadir",
     "chooseImage": "Elegir imagen",
-    "linkEntry": "Vincular entrada …",
     "addTag": "Añadir etiqueta …",
     "removeTag": "Quitar etiqueta",
     "cropIcon": "Recortar icono",
@@ -1612,16 +1612,8 @@
     "linkEntry": "Enlazar entrada",
     "showCompleted": "Mostrar completadas",
     "untitled": "Tarea sin título",
-    "dialog": {
-      "title": "Tarea",
-      "create": "Crear",
-      "taskTitle": "Título de la tarea",
-      "description": "Descripción",
-      "descriptionPlaceholder": "¿Qué hay que hacer? Con [[ enlazas entradas y tareas …",
-      "fromDescription": "Está en la descripción – se va con el texto",
-      "created": "Creada el {{date}}",
-      "inDescription": "En la descripción"
-    }
+    "titleLabel": "Título de la tarea",
+    "descriptionPlaceholder": "¿Qué hay que hacer? Con [[ enlazas entradas y tareas …"
   },
   "tabBar": {
     "closeTab": "Cerrar pestaña",
@@ -2026,10 +2018,11 @@
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "newView": "Nueva vista",
+    "changeSymbol": "Cambiar símbolo",
     "edit": "Editar",
     "open": "Abrir",
     "openHint": "Mostrar la vista",
-    "startChipHint": "La vista de inicio es lo que muestra un área sin pestañas abiertas, también al iniciar la app sin restaurar pestañas. Para que otra vista sea la de inicio, haz clic en este chip en su página.",
+    "startChipHint": "La vista de inicio es lo que muestra un área sin pestañas abiertas, también al iniciar la app sin restaurar pestañas. Para que otra vista sea la de inicio, abre su página y haz clic en «Vista de inicio».",
     "startStaysInRail": "La vista de inicio siempre está en la barra.",
     "startNoDelete": "La vista de inicio no se puede eliminar.",
     "startBadge": "Inicio",

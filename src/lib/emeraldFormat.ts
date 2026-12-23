@@ -350,7 +350,7 @@ export async function linkedEntriesOf(
   const found: string[] = [];
   let frontier = [...ids];
   while (frontier.length > 0) {
-    // The link directory holds what "Linked entries" lists (`blockLinksOf`):
+    // Of links to entries the directory holds what "Linked entries" lists (`blockLinksOf`):
     // shown links only, of a hidden block only where its type says so.
     const rows = await db.select<{ target: string }[]>(
       `SELECT DISTINCT l.target_id AS target

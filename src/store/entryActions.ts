@@ -52,7 +52,7 @@ export function leaveEntryPages(ids: readonly string[]): void {
   }
 }
 
-/** A task into the trash, with Undo — from the left list and from "Tasks". */
+/** A task into the trash, with Undo — from the lists and its own page; an area showing that page goes back to the Tasks list. */
 export async function deleteTaskWithUndo(id: string): Promise<void> {
   try {
     await useTaskStore.getState().deleteTask(id);
@@ -65,4 +65,5 @@ export async function deleteTaskWithUndo(id: string): Promise<void> {
     description: i18n.t('undo.taskDeleted'),
     undo: () => useTaskStore.getState().restoreTask(id),
   });
+  for (const areaId of areasShowing((view) => view.type === 'tasks' && view.id === id)) setAreaView(areaId, { type: 'tasks' });
 }

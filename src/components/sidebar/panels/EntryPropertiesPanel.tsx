@@ -110,7 +110,7 @@ function LinksSection() {
 function TasksSection() {
   const { entry } = useOpenEntry();
   if (!entry) return null;
-  return <LinkedTasksSection key={entry.id} entryId={entry.id} />;
+  return <LinkedTasksSection entryId={entry.id} />;
 }
 
 function TagsPart() {

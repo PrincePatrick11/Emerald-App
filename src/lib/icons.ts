@@ -49,11 +49,12 @@ export function plausibleEmoji(value: string): string {
 
 /**
  * A picture as an icon: brought down to `ICON_MAX_EDGE` and stored in the
- * active vault's `icons/`. Returns the file name for the row.
+ * `icons/` of the vault that was active when it was picked — shrinking takes
+ * a moment, and the vault may be switched meanwhile. Returns the file name for the row.
  */
 export async function saveIcon(dataUrl: string): Promise<string> {
-  const small = await shrinkImageDataUrl(dataUrl, ICON_MAX_EDGE);
-  return storeIconDataUrl(small);
+  const vaultId = await getActiveVaultId();
+  return invoke<string>('save_icon', { dataUrl: await shrinkImageDataUrl(dataUrl, ICON_MAX_EDGE), vaultId });
 }
 
 /** Stores a data URL as it is — for a backup's icons, which are small already. */

@@ -9,7 +9,7 @@ import { imageSrc, storedImageName } from '../../lib/images';
 import { imageRoleLabelKey, type ImageUse } from '../../lib/imageUsage';
 import { displayTitle } from '../../lib/entryTitle';
 import { AUX_VIEWS, ENTRY_ICON, TASKS_VIEW } from '../../lib/modules';
-import { entryView } from '../../store/entryViews';
+import { entryView, taskView } from '../../store/entryViews';
 import { OP_PROP_SELECT_CLASSES } from '../../lib/styleClasses';
 import { formatEntryDate } from '../../lib/formatDate';
 import { formatBytes } from '../../lib/helpers';
@@ -54,7 +54,7 @@ function viewOf(use: ImageUse): ActiveView {
     case 'entry': return entryView(use.id);
     case 'template': return { type: 'templates', id: use.id };
     case 'blockDefinition': return { type: 'blocks', id: use.id };
-    case 'task': return { type: 'tasks', id: use.id };
+    case 'task': return taskView(use.id);
   }
 }
 
@@ -98,6 +98,8 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
   const dirty = name !== start.name || note !== start.note || !!pendingTag.trim()
     || tags.length !== start.tags.length || tags.some((id, i) => id !== start.tags[i]);
   const { guard, close, question } = useDiscardGuard(dirty, onClose);
+  // The question about unsaved changes (the app is closing) goes before the one about deleting.
+  const askingDelete = confirmingDelete && !question;
 
   // Where it is used now, not as of the view's last scan; asked straight away, what deleting does there.
   useEffect(() => {
@@ -133,8 +135,8 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
     <ItemWindow
       title={t('images.window')}
       // While the delete question stands, Escape and the X step back from it.
-      onClose={confirmingDelete ? () => setConfirmingDelete(false) : close}
-      footer={confirmingDelete ? (
+      onClose={askingDelete ? () => setConfirmingDelete(false) : close}
+      footer={askingDelete ? (
         <>
           <p className="mr-auto text-xs text-soft">
             {touched > 0 ? t('images.leavesHint', { count: touched }) : ''}
@@ -143,13 +145,12 @@ export default function ImageEditModal({ file, image, confirmDelete = false, onC
           <Button tone="danger" onClick={deleteNow}>{t('common.delete')}</Button>
         </>
       ) : (
-        <EditDialogFooter onDelete={() => void askOrDelete()} onCancel={close} onSave={() => void save()} discard={question} />
+        <EditDialogFooter onDelete={() => void askOrDelete()} onCancel={close} onSave={() => void save()} unsaved={dirty} discard={question} />
       )}
       heading={(
         // A head like an entry's without an icon field (Z50, way 1): the name, the date quiet under it, the tags below.
         <PageHead
           isEditing
-          unsaved={dirty}
           title={(
             <PageHeadTitle
               autoFocus
