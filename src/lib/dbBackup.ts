@@ -46,6 +46,7 @@ import {
 } from './blocks/definitions';
 import { nextTemplateSortOrder, seedBuiltinTemplates } from './templateRows';
 import { readTemplateTasks, templateTasksFrom, templateTaskStatements } from './templateTasks';
+import { foldOldTasks, type OldTaskLink } from './oldTaskFields';
 import { nextEntrySortOrder, nextLanguageSortOrder } from './lexiconRows';
 import { alphabetToJson, DEFAULT_LANGUAGE_ICON } from './lexicon';
 import { readUserSymbol, type UserSymbol } from './userSymbols';
@@ -242,11 +243,40 @@ export interface VaultContent {
    * of its new vault come only where its content is (`importCategories`).
    */
   converted?: true;
+  /**
+   * Subtasks of an earlier build that are now rows in a task's description
+   * (`withoutOldTaskFields`): their ID → that task's, where links to them go.
+   */
+  foldedTasks?: ReadonlyMap<string, string>;
+}
+
+/**
+ * The tasks of a file from an earlier 0.2.0 build, whose due dates, priorities
+ * and subtasks have no column any more, with all of it in the descriptions
+ * (`foldOldTasks`, as the 0.1.x converter does). Rows without an ID and
+ * repeated ones go here already, as `taskRowsOf` would have it.
+ */
+function withoutOldTaskFields(data: VaultData): ReadonlyMap<string, string> | undefined {
+  const rows = Array.isArray(data.tasks) ? data.tasks.filter(isRecord) : [];
+  if (!rows.some((row) => row.parent_task_id || row.priority || row.due_date)) return undefined;
+  const seen = new Set<string>();
+  const tasks = rows.flatMap((row) => {
+    if (typeof row.id !== 'string' || !row.id || seen.has(row.id)) return [];
+    seen.add(row.id);
+    return [{ ...row, id: row.id, description: typeof row.description === 'string' ? row.description : '', tags: tagIdList(row.tags) }];
+  });
+  const links = (Array.isArray(data.taskLinks) ? data.taskLinks : []).filter((row): row is Row & OldTaskLink => isRecord(row)
+    && typeof row.task_id === 'string' && typeof row.target_id === 'string' && typeof row.target_type === 'string');
+  const folded = foldOldTasks(tasks, links, i18n.language, (task_id, target_id) => ({ id: generateId(), task_id, target_id, target_type: 'task' }));
+  data.tasks = folded.tasks;
+  data.taskLinks = folded.links;
+  return folded.foldedInto;
 }
 
 /**
  * The content of a vault's manifest, the `category_id` of an entry whose
- * category the file does not carry cleared. Throws {@link EmeraldNotice} for
+ * category the file does not carry cleared, old task fields moved into the
+ * descriptions (`withoutOldTaskFields`). Throws {@link EmeraldNotice} for
  * a manifest of another version or none at all.
  */
 export function vaultContentOf(manifest: string): VaultContent {
@@ -262,9 +292,11 @@ export function vaultContentOf(manifest: string): VaultContent {
   data.entries = data.entries.map((row) => (
     row?.category_id != null && !known.has(String(row.category_id)) ? { ...row, category_id: null } : row
   ));
+  const foldedTasks = withoutOldTaskFields(data);
   return {
     exportedAt: parsed.exportedAt, filters: parsed.filters as BackupOptions, data, settings: parsed.settings,
     ...(parsed.converted && { converted: true as const }),
+    ...(foldedTasks?.size && { foldedTasks }),
   };
 }
 
@@ -1764,8 +1796,8 @@ async function blockCategoryIds(db: Awaited<ReturnType<typeof getDb>>, d: VaultD
  * without live views leaves the vault's. `merge`: a view the vault lacks is added,
  * never as start view (the vault keeps its own); one it has — by ID, or a
  * live one by name, like the four every vault starts with — stays as it is.
- * Either way exactly one live view is start afterwards. `linkId` (merge):
- * the ID here of an entry or task of the file, so that a condition "links
+ * Either way exactly one live view is start afterwards. `linkId`:
+ * the ID here of an entry or task of the file (`undefined`: unchanged), so that a condition "links
  * to" points at the copy, like the chips in the content.
  */
 async function importViews(
@@ -1824,9 +1856,9 @@ async function importViews(
       };
     });
     await db.execute(
-      `INSERT INTO views (id, name, icon, color, description, in_rail, is_start, position, sections, created_at, updated_at, deleted_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [row.id, row.name, row.icon, row.color, row.description, row.in_rail || row.id === startId ? 1 : 0, row.id === startId ? 1 : 0, row.position,
+      `INSERT INTO views (id, name, icon, color, in_rail, is_start, position, sections, created_at, updated_at, deleted_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [row.id, row.name, row.icon, row.color, row.in_rail || row.id === startId ? 1 : 0, row.id === startId ? 1 : 0, row.position,
         JSON.stringify(sections), row.created_at || now, row.updated_at || now, row.deleted_at],
     );
     local.add(row.id);
@@ -1926,16 +1958,23 @@ export async function doReplace(
   const { map: catMap, startTemplates } = await importCategories(db, d, { create: createCategories, converted: backup.converted && 'fill', exact: createCategories });
 
   const entries = entryRowsForInsert(remapCategoryIds((d.entries ?? []), catMap));
-  const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r) => remapRow(r, IMAGE_FIELDS_TASK, pathMap)), catMap);
+  // The only IDs that change here: a link to a former subtask goes to the task it is in.
+  const nextId = (id: string) => backup.foldedTasks?.get(id);
+  const tasks = remapCategoryIds(taskRowsOf(d.tasks).map((r) => {
+    const out = remapRow(r, IMAGE_FIELDS_TASK, pathMap);
+    out.description = rewriteInternalLinkIds(String(out.description), nextId);
+    return out;
+  }), catMap);
 
   // Custom blocks added by ID. `db` here is the working copy (`importViaStaging`):
   // if anything fails before the end, the vault stays as it was.
   // A category the blocks name may have found a local one of its name: they follow it.
   const category = (id: string) => catMap.get(id);
-  await insertBlockDefinitions(db, remapDefinitionRows(d.blockDefinitions, pathMap, { category }));
+  const link = backup.foldedTasks && ((target: { id: string; label: string }) => ({ ...target, id: nextId(target.id) ?? target.id }));
+  await insertBlockDefinitions(db, remapDefinitionRows(d.blockDefinitions, pathMap, { link, category }));
   const templateIds = await insertTemplates(db, d.templates);
   await applyStartTemplates(db, startTemplates);
-  await importViews(db, d.views, catMap, 'replace');
+  await importViews(db, d.views, catMap, 'replace', nextId);
   // Like the custom blocks and the templates: added by ID.
   await insertLexicon(db, d.languages, d.lexiconEntries);
   await insertVaultImages(db, d.vaultImages, pathMap);
@@ -1947,8 +1986,8 @@ export async function doReplace(
   const same = (ids: string[]) => new Map(ids.map((id) => [id, id]));
   const insertedEntries = new Set(entries.map((r) => String(r.id)));
   await insertTagLinks(db, 'entry', d.entries, (id) => (insertedEntries.has(id) ? id : undefined));
-  await insertImportedBlocks(db, d.blocks, 'entry', same(entries.map((r) => String(r.id))), { images: fileMap, tags: blockTag, categories: category });
-  await insertImportedBlocks(db, d.blocks, 'template', same(templateIds), { images: fileMap, tags: blockTag, categories: category });
+  await insertImportedBlocks(db, d.blocks, 'entry', same(entries.map((r) => String(r.id))), { images: fileMap, id: nextId, tags: blockTag, categories: category });
+  await insertImportedBlocks(db, d.blocks, 'template', same(templateIds), { images: fileMap, id: nextId, tags: blockTag, categories: category });
   await insertRows(db, 'tasks', tasks);
   await insertTagLinks(db, 'task', tasks, (id) => id);
   if (d.taskLinks) await insertRows(db, 'task_links', d.taskLinks);
@@ -1988,6 +2027,7 @@ export async function doMerge(
     const id = r.id as string;
     if (!newIds.has(id)) newIds.set(id, generateId());
   }
+  for (const [subtask, task] of backup.foldedTasks ?? []) if (newIds.has(task)) newIds.set(subtask, newIds.get(task)!);
   /** The ID here of an entry or task of the file; `undefined` for any other ID. */
   const nextId = (id: string): string | undefined => newIds.get(id);
   function remapId(id: unknown): unknown {

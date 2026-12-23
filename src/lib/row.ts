@@ -131,7 +131,6 @@ export const fromRow = {
       name: str(r.name),
       icon: str(r.icon),
       color: nullableStr(r.color),
-      description: str(r.description),
       in_rail: bool(r.in_rail, true),
       is_start: bool(r.is_start),
       position: num(r.position, 0),

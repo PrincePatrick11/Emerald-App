@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} }));
 
 import { EditActionButtons } from './EditActions';
-import PageHead from './PageHead';
+import EditDialogFooter from './EditDialogFooter';
 
 const DOT = 'unsaved-dot';
 const actions = (unsaved: boolean) => renderToStaticMarkup(
@@ -20,8 +20,10 @@ describe('the dot for unsaved changes', () => {
     expect(actions(false)).not.toContain(DOT);
   });
 
-  it('stands in a head only where the page asks for it', () => {
-    expect(renderToStaticMarkup(<PageHead isEditing title="t" />)).not.toContain(DOT);
-    expect(renderToStaticMarkup(<PageHead isEditing title="t" unsaved />)).toContain(DOT);
+  it('stands in a window beside Save, hidden but in its place without changes', () => {
+    const footer = (unsaved?: boolean) => renderToStaticMarkup(<EditDialogFooter onCancel={() => {}} onSave={() => {}} unsaved={unsaved} />);
+    expect(footer()).not.toContain(DOT);
+    expect(footer(false)).toMatch(/Cancel.*unsaved-dot mx-1 invisible.*Save/);
+    expect(footer(true)).toMatch(/Cancel.*unsaved-dot mx-1".*Save/);
   });
 });

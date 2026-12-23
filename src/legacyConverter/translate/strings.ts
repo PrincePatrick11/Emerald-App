@@ -19,9 +19,6 @@ export interface LegacyStrings {
   status: { name: string; active: string; inactive: string; endDate: string; version: string };
   /** `properties.paradigma`, `.bannung`, `.meditation`, `.meditationDuration`, `.linkedOperations`, `.linkedWikiArticles`, `creation.description` — the old sidebar's names. */
   fields: { paradigm: string; bannung: string; meditation: string; duration: string; operations: string; wiki: string; notes: string };
-  /** The first line of a description for a task that had a due date, `{date}` in it; and the language the date is written in. Not a name of 0.1.x. */
-  due: string;
-  dateLocale: string;
   /** `common.yes`, `common.no` — the readable fallback of a yes/no field. */
   yes: string;
   no: string;
@@ -40,8 +37,6 @@ const STRINGS: Record<'de' | 'en' | 'es' | 'fr', LegacyStrings> = {
     mood: 'Stimmung', // lang-ok
     status: { name: 'Status', active: 'Aktiv', inactive: 'Inaktiv', endDate: 'Enddatum', version: 'Version' }, // lang-ok
     fields: { paradigm: 'Paradigma', bannung: 'Bannung', meditation: 'Meditation', duration: 'Dauer (min)', operations: 'Operationen', wiki: 'Wiki-Artikel', notes: 'Notizen' }, // lang-ok
-    due: 'Fällig: {date}', // lang-ok
-    dateLocale: 'de',
     yes: 'Ja', // lang-ok
     no: 'Nein', // lang-ok
   },
@@ -57,8 +52,6 @@ const STRINGS: Record<'de' | 'en' | 'es' | 'fr', LegacyStrings> = {
     mood: 'Mood',
     status: { name: 'Status', active: 'Active', inactive: 'Inactive', endDate: 'End Date', version: 'Version' },
     fields: { paradigm: 'Paradigm', bannung: 'Banishing', meditation: 'Meditation', duration: 'Duration (min)', operations: 'Operations', wiki: 'Wiki Articles', notes: 'Notes' },
-    due: 'Due: {date}',
-    dateLocale: 'en',
     yes: 'Yes',
     no: 'No',
   },
@@ -74,8 +67,6 @@ const STRINGS: Record<'de' | 'en' | 'es' | 'fr', LegacyStrings> = {
     mood: 'Estado de ánimo', // lang-ok
     status: { name: 'Estado', active: 'Activa', inactive: 'Inactiva', endDate: 'Fecha de fin', version: 'Versión' }, // lang-ok
     fields: { paradigm: 'Paradigma', bannung: 'Destierro', meditation: 'Meditación', duration: 'Duración (min)', operations: 'Operaciones', wiki: 'Artículos wiki', notes: 'Notas' }, // lang-ok
-    due: 'Vence: {date}', // lang-ok
-    dateLocale: 'es',
     yes: 'Sí', // lang-ok
     no: 'No',
   },
@@ -91,8 +82,6 @@ const STRINGS: Record<'de' | 'en' | 'es' | 'fr', LegacyStrings> = {
     mood: 'Humeur', // lang-ok
     status: { name: 'Statut', active: 'Active', inactive: 'Inactive', endDate: 'Date de fin', version: 'Version' }, // lang-ok
     fields: { paradigm: 'Paradigme', bannung: 'Bannissement', meditation: 'Méditation', duration: 'Durée (min)', operations: 'Opérations', wiki: 'Articles wiki', notes: 'Notes' }, // lang-ok
-    due: 'Échéance : {date}', // lang-ok
-    dateLocale: 'fr',
     yes: 'Oui', // lang-ok
     no: 'Non', // lang-ok
   },

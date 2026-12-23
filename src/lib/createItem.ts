@@ -7,7 +7,7 @@ import { useLexiconStore } from '../store/lexiconStore';
 import { useTemplateStore } from '../store/templateStore';
 import { forgetTemplateTasks } from '../store/templateTasks';
 import { useUIStore } from '../store/uiStore';
-import { getFocusedArea, setAreaView } from '../store/tabStore';
+import { getFocusedArea, isInEdit, setAreaView, useTabStore } from '../store/tabStore';
 import { useCategoryStore } from '../store/categoryStore';
 import { viewById, viewOrStart, useViewStore } from '../store/viewStore';
 import { entryView, valueCatalogOf } from '../store/entryViews';
@@ -157,4 +157,6 @@ export async function createEntryIn(viewId: string, options: { categoryId?: stri
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const target = await createInView(viewId, options.categoryId, options.sectionId);
   setAreaView(areaId, target, { focus: true });
+  // The area was closed meanwhile: no edit starts that could take the template back.
+  if (target.id && !isInEdit(useTabStore.getState(), 'entry', target.id)) forgetTemplateTasks(target.id);
 }

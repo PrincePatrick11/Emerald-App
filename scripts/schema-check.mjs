@@ -408,6 +408,21 @@ console.log('\n2. Vaults from another version are refused and stay as they were\
     check(`a vault of v${version} (tasks with a priority, a due date and subtasks) is refused as outdated, unchanged`, await refuses(nestedTasks, VAULT_OUTDATED));
   }
 
+  // v111 gave a view a description; its step drops the column, the views stay.
+  {
+    const old = await freshVault('v111.db');
+    await old.execute("ALTER TABLE views ADD COLUMN description TEXT NOT NULL DEFAULT ''");
+    await old.execute("UPDATE views SET description = 'Old text'");
+    await old.execute('UPDATE schema_version SET version = 111');
+    const names = JSON.stringify(await old.select('SELECT id, name, sections FROM views ORDER BY id'));
+    await runMigrations(old);
+    const columns = async (vault) => JSON.stringify(await vault.select('PRAGMA table_info(views)'));
+    check('a vault of v111 loses the description of its views, keeps the views and equals a fresh one',
+      await columns(old) === await columns(baseline) && JSON.stringify(await old.select('SELECT id, name, sections FROM views ORDER BY id')) === names
+        && (await old.select('SELECT MAX(version) AS v FROM schema_version'))[0].v === BASELINE_VERSION);
+    old.close();
+  }
+
   // The mechanism for the steps to come: a vault at the baseline runs a
   // step above it once, stamps it, and keeps the schema otherwise.
   const db = await freshVault('future-step.db');
@@ -1242,6 +1257,46 @@ console.log('\n11. .vault.emerald: the round trip of a vault content, other vers
   check('foreign task rows: an ID twice gets the tags of its first row only',
     ((await readTagLinks(dst4, 'task', ['odd-1'])).get('odd-1') ?? []).join() === 't-a');
   dst4.close();
+
+  // A file of an earlier 0.2.0 build: due date, priority and subtasks go into the description,
+  // links to a subtask to the task it is now in; a view's chips by those fields go.
+  {
+    const MAIN = '7b000000-0000-4000-8000-0000000000a1';
+    const SUB = '7b000000-0000-4000-8000-0000000000a2';
+    const E = '7b000000-0000-4000-8000-0000000000a3';
+    const chipTo = (id) => `<span data-type="internalLink" class="internal-link" data-id="${id}" data-target-kind="task" data-label="Sub">Sub</span>`;
+    const earlierSrc = await freshVault('backup-earlier-src.db');
+    clearSavedBlocks();
+    await insertWithStack(earlierSrc, 'entries', { id: E, title: 'Entry', category_id: 'journal', created_at: now, updated_at: now }, `<p>${chipTo(SUB)}</p>`);
+    const earlier = vaultManifestOf((await collectVaultContent(earlierSrc, FULL)).content);
+    earlierSrc.close();
+    const EARLIER_LINES = '<p>Due: May 12, 2026</p><p>Priority: High</p><p>x</p><p>Subtasks:</p>';
+    const row = { category_id: null, completed: 0, sort_order: 0, created_at: now, updated_at: now, tags: [] };
+    earlier.data.tasks = [
+      { ...row, id: MAIN, title: 'Main', description: '<p>x</p>', priority: 'high', due_date: '2026-05-12', parent_task_id: null },
+      { ...row, id: SUB, title: 'Sub', description: '', priority: null, due_date: null, parent_task_id: MAIN, completed: 1 },
+    ];
+    earlier.data.taskLinks = [{ id: 'l1', task_id: SUB, target_id: E, target_type: 'entry' }, { id: 'l2', task_id: MAIN, target_id: E, target_type: 'entry' }];
+    earlier.data.views = [{ id: 'v-old', name: 'Old', icon: '', color: null, description: 'Text', in_rail: 1, is_start: 1, position: 0, created_at: now, updated_at: now,
+      sections: JSON.stringify([{ id: 's', kind: 'collection', collection: 'tasks', title: '', filter: ['prio:high', 'due:overdue', 'cat:__uncategorized__'] }]) }];
+    for (const [mode, run] of [['replace', doReplace], ['merge', doMerge]]) {
+      const db = await freshVault(`backup-earlier-${mode}.db`);
+      clearSavedBlocks();
+      await run(db, vaultContentOf(JSON.stringify(earlier)), { images: new Map(), icons: new Map() });
+      const tasks = await db.select('SELECT id, title, description FROM tasks');
+      const text = tasks[0]?.description ?? '';
+      check(`a file of an earlier build (${mode}): due date, priority and the ticked subtask stand in the task's description`,
+        tasks.length === 1 && tasks[0].title === 'Main' && text.startsWith(EARLIER_LINES)
+          && /data-checked="true">.*<p>Sub<\/p>/.test(text), JSON.stringify(tasks));
+      const html = (await db.select('SELECT html FROM blocks WHERE html LIKE \'%internalLink%\''))[0]?.html ?? '';
+      check(`a file of an earlier build (${mode}): a link to the subtask leads to its task, the shared link stands once`,
+        html.includes(`data-id="${tasks[0]?.id}"`) && (await db.select('SELECT COUNT(*) AS n FROM task_links'))[0].n === 1, html);
+      const [view] = await db.select("SELECT sections FROM views WHERE id = 'v-old'");
+      check(`a file of an earlier build (${mode}): the view keeps only filters there still are`,
+        JSON.stringify(JSON.parse(view.sections)[0].filter) === '["cat:__uncategorized__"]', view.sections);
+      db.close();
+    }
+  }
 
   // A starter category renamed here (or named in another app language there)
   // is still the same category: matched by ID, no duplicate, and the seeded

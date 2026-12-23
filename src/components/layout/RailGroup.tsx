@@ -109,7 +109,11 @@ export default function RailGroup({ slot, current, noticeOf, onOpen }: {
         aria-expanded={Boolean(open)}
         title={notice ? `${label} · ${notice.title}` : label}
         // `detail` 0: Enter or Space — the menu then takes the focus.
-        onClick={(e) => setOpen((o) => (o ? false : e.detail === 0 ? 'keyboard' : 'pointer'))}
+        onClick={(e) => {
+          // WKWebView does not focus a clicked button; ↓ into the open menu needs it.
+          e.currentTarget.focus();
+          setOpen((o) => (o ? false : e.detail === 0 ? 'keyboard' : 'pointer'));
+        }}
         onKeyDown={(e) => {
           if (!claimMenuOpenKey(e)) return;
           // Opened by a click, the menu is there but the focus is still here.

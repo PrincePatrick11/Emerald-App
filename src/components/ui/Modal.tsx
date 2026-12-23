@@ -26,11 +26,20 @@ interface ModalProps {
  * unlock over the vault picker) would close both. A topmost modal that cannot be closed
  * swallows Escape: the one below must not go either.
  */
-const openModals: symbol[] = [];
+interface OpenModal { close: () => void }
+const openModals: OpenModal[] = [];
 
 /** Whether at least one `Modal` is currently open; menus, dropdowns and pickers do not count. */
 export function hasOpenModal(): boolean {
   return openModals.length > 0;
+}
+
+export const topModal = (): OpenModal | undefined => openModals[openModals.length - 1];
+
+/** Closes what was opened over `modal` (the link picker's window), as its X would; one that cannot be closed stays. */
+export function closeModalsAbove(modal: OpenModal | undefined): void {
+  const at = modal ? openModals.lastIndexOf(modal) : -1;
+  if (at !== -1) openModals.slice(at + 1).reverse().forEach((above) => above.close());
 }
 
 /**
@@ -115,7 +124,11 @@ export default function Modal({
   footer,
   dismissible = true,
 }: ModalProps) {
-  const [self] = useState(() => Symbol('modal'));
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const canClose = useRef(dismissible);
+  canClose.current = dismissible;
+  const [self] = useState<OpenModal>(() => ({ close: () => { if (canClose.current) closeRef.current(); } }));
   const { cardRef, onPointerDown } = useModalDrag();
   useEffect(() => {
     openModals.push(self);
@@ -131,12 +144,10 @@ export default function Modal({
   // changing state, such as the block stack letting its block go — would
   // swap it out while the press is being dispatched, and the press would
   // skip it.
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
   useEffect(() => {
     if (!dismissible) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && openModals[openModals.length - 1] === self) closeRef.current();
+      if (e.key === 'Escape' && topModal() === self) closeRef.current();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);

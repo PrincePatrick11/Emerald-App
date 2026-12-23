@@ -267,7 +267,7 @@ A block this version cannot read (`.block-unreadable`) shows only a notice inste
 **Delete does not ask.** An entry or tag goes to the trash at once, and an "Undo" toast (`button.btn-primary` in the corner) stays for a while. A deleted view goes to the trash too, its entries stay; the start view cannot be deleted. Only the Trash's "Empty trash" and "Delete selected" ask (the button turns into "Yes, …").
 
 ### Create new modal and views
-The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). The View tile creates a view at once and opens its **page** in the Views collection: name, icon, colour, description and its section(s) with their filters — category chips, tag chips and building-block conditions (`.view-condition-add`), saved as you go, no Save button. "Edit" in a view's context menu (rail button or its row in the left list's view switch) opens the same page; the page's ⋯ offers Open, Duplicate and Delete. One view is the start view (a badge in the collection); it opens on a new tab and cannot be deleted.
+The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). The View tile creates a view at once and opens its **page** in the Views collection: name, icon, colour and its section(s) with their filters — category chips, tag chips and building-block conditions (`.view-condition-add`), saved as you go, no Save button. "Edit" in a view's context menu (rail button or its row in the left list's view switch) opens the same page; the page's ⋯ offers Open, Duplicate and Delete. One view is the start view (a badge in the collection); it opens on a new tab and cannot be deleted.
 
 ### Categories, tags, templates
 - **Categories** — the collection lists them as `.panel-interactive` with the entry/task counts; a click opens **Edit category** (`.modal-card`): name and icon, START TEMPLATE (the "Default template" or one of the templates), SHOWN IN (read only: the views that include it). Delete / Cancel / Save.
@@ -275,7 +275,7 @@ The rail's plus opens "Create new" (`.modal-card`, tiles `.create-item-tile`). T
 - **Templates** — "New template" in the list's head; the default template is a section below the list.
 
 ### Tasks
-"New task" (`button.sidebar-action-btn` in the list's head) opens a dialog; "Create" makes the task. A click on a row opens the same dialog for that task (Save, Cancel, Delete). Each row has the tick, Category and, on hover, Link entry; the list groups by category or not at all (Sort menu).
+"New task" (`button.sidebar-action-btn` in the list's head) opens a dialog; "Create" makes the task. A click on a row opens the same dialog for that task (Save, Cancel, Delete). Each row has the tick, Category and, on hover, Link entry; the list groups by category or not at all (Display menu).
 
 ### Switch language
 ```js

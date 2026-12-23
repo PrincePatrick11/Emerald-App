@@ -1,7 +1,9 @@
 import i18n from '../i18n';
 import { generateId } from '../lib/helpers';
 import { viewLabel } from '../lib/views';
-import { useViewStore } from './viewStore';
+import { useViewStore, viewById } from './viewStore';
+import { beginViewEdit } from './viewEdit';
+import { reportSaveError } from './saveNoticeStore';
 import { useUndoStore } from './undoStore';
 import { confirmLeave } from './leaveGuardStore';
 import { useUIStore } from './uiStore';
@@ -14,7 +16,7 @@ const pendingEdits = new Map<string, Set<PendingText>>();
 
 interface PendingText {
   /** Writes it. */
-  flush: () => void;
+  flush: () => unknown;
   /** Drops it: the field shows the saved text again. */
   discard: () => void;
 }
@@ -65,8 +67,31 @@ export async function deleteViewWithUndo(id: string): Promise<void> {
     description: i18n.t('undo.viewDeleted'),
     undo: () => useViewStore.getState().restoreView(id, { keepPlace: true }),
   });
+  leaveView(id);
+}
+
+/** The areas showing view `id`, which is gone: from its list to the start view, from its page to the collection. */
+function leaveView(id: string): void {
   for (const areaId of areasShowing((view) => showsView(view, id) === 'list')) setAreaView(areaId, START_VIEW);
   for (const areaId of areasShowing((view) => showsView(view, id) === 'page')) setAreaView(areaId, { type: 'views' });
+}
+
+/**
+ * Cancel on a view just made (`ViewBaseline.isNew`): it goes for good, without
+ * a notice, as a new template does. Call it after `cancelViewEdit`, which
+ * hands the start view back; one that stays the start view all the same stays.
+ * A view that could not be deleted keeps its page, for another try.
+ */
+export async function discardNewView(id: string): Promise<void> {
+  const store = useViewStore.getState();
+  if (await store.deleteView(id)) {
+    // Failing, it is in the trash.
+    await store.permanentlyDeleteView(id).catch((e: unknown) => reportSaveError(e, '[viewActions] deleting for good'));
+  } else if (viewById(useViewStore.getState().savedViews, id)?.is_start === false) {
+    beginViewEdit(id, true);
+    return;
+  }
+  leaveView(id);
 }
 
 /** Opens a view's own page in the collection, in `areaId`. */
@@ -83,7 +108,10 @@ export async function createViewAndOpen(options: { areaId?: string } = {}): Prom
   const areaId = options.areaId ?? getFocusedArea();
   if (useUIStore.getState().editLocked || !(await confirmLeave(areaId))) return;
   const savedView = await useViewStore.getState().createView(i18n.t('views.defaultName'));
-  if (savedView) openViewPage(savedView.id, areaId);
+  if (!savedView) return;
+  openViewPage(savedView.id, areaId);
+  // Only now: a baseline lives as long as its page is shown.
+  beginViewEdit(savedView.id, true);
 }
 
 /**

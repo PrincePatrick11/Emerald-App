@@ -4088,7 +4088,6 @@ html[data-theme='emerald-parchment'] .kind-badge--back {
 }
 
 /* Also a field's name inside a settings card (the password fields, `KeyField`). */
-.panel-field-label,
 .settings-card-body .label-xs {
   display: block;
   margin-bottom: 6px;
@@ -4101,17 +4100,6 @@ html[data-theme='emerald-parchment'] .kind-badge--back {
 .settings-card-body .label-xs {
   text-transform: none;
   letter-spacing: normal;
-}
-
-.panel-subheading {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-subtle);
-}
-
-.panel-subheading--divided {
-  padding-top: 10px;
-  border-top: 1px solid var(--field-border);
 }
 
 .panel-input {
@@ -4182,10 +4170,6 @@ html[data-theme] .panel-input:focus {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
   outline: none;
-}
-
-html[data-theme] .panel-subheading--divided {
-  border-color: var(--field-border);
 }
 
 html[data-theme] .edit-bar-done {
@@ -6182,7 +6166,7 @@ button.shortcut-key:hover { border-color: var(--edge-strong); }
    apart at the end. Scrolls where the room on the side it opened to
    (`--anchored-room`, set by `AnchoredPopover`) is too low for it. */
 .block-settings-popover {
-  width: 21.25rem;
+  width: 22.5rem;
   max-width: calc(100vw - 1.5rem);
   max-height: min(36rem, var(--anchored-room, calc(100vh - 6rem)));
   overflow-y: auto;

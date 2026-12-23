@@ -12,11 +12,12 @@ vi.mock('../lib/db', () => ({ getDb: async () => db }));
 vi.mock('./tabStore', () => ({ useTabStore: { subscribe: () => () => {} } }));
 
 import { useViewStore } from './viewStore';
+import { carryListPrefs } from './viewEditState';
 import { beginViewEdit, cancelViewEdit, endViewEdit, rebaseViewEdits, useViewEditStore, viewCancels, viewEditIsDirty } from './viewEdit';
 
 function savedView(id: string, position: number): View {
   return {
-    id, name: id, icon: '', color: null, description: '', in_rail: true, is_start: id === 'a', position,
+    id, name: id, icon: '', color: null, in_rail: true, is_start: id === 'a', position,
     sections: [{ id: 's0', kind: 'entries', title: '', filter: {}, sort: { by: 'updated', dir: 'desc' }, display: {} as EntrySection['display'] }],
     created_at: '', updated_at: '', deleted_at: null,
   };
@@ -40,6 +41,16 @@ describe('a view page edit', () => {
     expect(dirty('b')).toBe(true);
   });
 
+  it('of a view just made is new until Done, in whichever tab', () => {
+    beginViewEdit('b');
+    beginViewEdit('b', true);
+    beginViewEdit('b');
+    expect(useViewEditStore.getState().baselines.b.isNew).toBe(true);
+    endViewEdit('b');
+    beginViewEdit('b');
+    expect(useViewEditStore.getState().baselines.b.isNew).toBeUndefined();
+  });
+
   it('counts a moved start view as a change', async () => {
     beginViewEdit('b');
     await useViewStore.getState().setStartView('b');
@@ -55,6 +66,29 @@ describe('a view page edit', () => {
     expect(views.find((d) => d.id === 'b')).toMatchObject({ name: 'b', in_rail: true, is_start: false });
     expect(views.find((d) => d.id === 'a')?.is_start).toBe(true);
     expect(useViewEditStore.getState().baselines.b).toBeUndefined();
+  });
+
+  it('Cancel keeps what a list toolbar changed meanwhile, and undoes only the page', async () => {
+    beginViewEdit('b');
+    const [section] = savedView('b', 1).sections as EntrySection[];
+    const sort: EntrySection['sort'] = { by: 'title', dir: 'asc' };
+    carryListPrefs('b', 's0', () => ({ sort }));
+    await useViewStore.getState().updateView('b', { sections: [{ ...section, sort }] });
+    expect(dirty('b')).toBe(false);
+    await useViewStore.getState().updateView('b', { sections: [{ ...section, sort, title: 'typed' }] });
+    await cancelViewEdit('b');
+    const [after] = useViewStore.getState().savedViews.find((d) => d.id === 'b')!.sections as EntrySection[];
+    expect(after).toMatchObject({ title: '', sort });
+  });
+
+  it('a list toolbar change adds only its own part to the baseline, and goes when it could not be saved', () => {
+    beginViewEdit('b');
+    const baseline = () => (useViewEditStore.getState().baselines.b.view.sections as EntrySection[])[0].sort;
+    // The page's own change of the date field is not in the baseline, so it is not carried either.
+    const takeBack = carryListPrefs('b', 's0', (section) => ({ sort: { ...section.sort, dir: 'asc' } }));
+    expect(baseline()).toEqual({ by: 'updated', dir: 'asc' });
+    takeBack();
+    expect(baseline()).toEqual({ by: 'updated', dir: 'desc' });
   });
 
   it('Done keeps the changes and ends the edit', async () => {

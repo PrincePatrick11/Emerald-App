@@ -6,6 +6,7 @@ import {
 import { flushDrafts } from '../store/draftStore';
 import { drainSerialized } from './serialize';
 import { flushPendingAdds } from './pendingAdds';
+import { hasDirtyDialog, keepOpenDialogs, resolveOpenDialogs } from './openDialogs';
 
 /**
  * Before anything that closes every open page at once — a vault switch, the
@@ -20,12 +21,16 @@ import { flushPendingAdds } from './pendingAdds';
  * `false` as soon as someone chooses "Keep editing": then one is on exactly
  * that page, and the caller drops its plan.
  *
+ * An open dialog with changes (a task's, a picture's window) lies over the
+ * pages and asks before them, in its own footer (`openDialogs`).
+ *
  * First, before any question switches tabs and unmounts them: a name left in
  * an add field is added, as Enter would (`pendingAdds`) — also when the
  * answer is "Keep editing".
  */
 export async function resolveOpenEdits(): Promise<boolean> {
   await flushPendingAdds();
+  if (!(await resolveOpenDialogs())) return false;
   const origin = getActiveTabId();
   const originArea = getFocusedArea();
   if (!(await confirmLeave(originArea))) return false;
@@ -52,7 +57,9 @@ export async function resolveOpenEdits(): Promise<boolean> {
  * `resolveOpenEdits` would, for the vault that locks itself after a while
  * without input (`autoLock`). A question already open is answered "Keep
  * editing", so the flow that asked drops its plan (a switch, an import), and
- * its page is saved below with the others. An edit in a background tab is a
+ * its page is saved below with the others. A dialog's
+ * question is answered the same way, but its changes are not saved: they go
+ * with the lock. An edit in a background tab is a
  * draft: locking writes it, unlocking brings it back in its tab. A save that
  * fails leaves its draft; the lock goes ahead. A name left in an add field
  * is added first (`pendingAdds`).
@@ -60,6 +67,7 @@ export async function resolveOpenEdits(): Promise<boolean> {
 export async function saveOpenEdits(): Promise<void> {
   await flushPendingAdds();
   useLeaveGuardStore.getState().question?.answer('stay');
+  keepOpenDialogs();
   for (const areaId of guardedAreas()) {
     if (!leaveNeedsConfirm(areaId)) continue;
     const guard = guardOf(areaId);
@@ -72,9 +80,9 @@ export async function saveOpenEdits(): Promise<void> {
   }
 }
 
-/** Is there an editing session anywhere that `resolveOpenEdits` would ask about? */
+/** Is there an editing session or a dialog with changes anywhere that `resolveOpenEdits` would ask about? */
 export function hasOpenEdits(): boolean {
-  return guardedAreas().some(leaveNeedsConfirm) || openTabs().some((tab) => holdsOpenEdit(tab.view));
+  return hasDirtyDialog() || guardedAreas().some(leaveNeedsConfirm) || openTabs().some((tab) => holdsOpenEdit(tab.view));
 }
 
 /**

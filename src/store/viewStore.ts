@@ -25,7 +25,6 @@ export interface ViewPatch {
   name?: string;
   icon?: string;
   color?: string | null;
-  description?: string;
   in_rail?: boolean;
   sections?: ViewSection[];
 }
@@ -53,12 +52,12 @@ interface ViewState {
 
 /** The columns a view row is written with, in the order of `INSERT_VIEW`. */
 function rowValues(d: View): unknown[] {
-  return [d.id, d.name, d.icon, d.color, d.description, toInt(d.in_rail), toInt(d.is_start), d.position,
+  return [d.id, d.name, d.icon, d.color, toInt(d.in_rail), toInt(d.is_start), d.position,
     JSON.stringify(d.sections), d.created_at, d.updated_at];
 }
 
-const INSERT_VIEW = `INSERT INTO views (id, name, icon, color, description, in_rail, is_start, position, sections, created_at, updated_at)
-  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`;
+const INSERT_VIEW = `INSERT INTO views (id, name, icon, color, in_rail, is_start, position, sections, created_at, updated_at)
+  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`;
 
 export const useViewStore = create<ViewState>((set, get) => ({
   savedViews: [],
@@ -80,7 +79,6 @@ export const useViewStore = create<ViewState>((set, get) => ({
         name: name.trim(),
         icon: '',
         color: null,
-        description: '',
         in_rail: true,
         is_start: false,
         position: (max ?? 0) + 1,
@@ -145,8 +143,8 @@ export const useViewStore = create<ViewState>((set, get) => ({
     try {
       const db = await getDb();
       await db.execute(
-        'UPDATE views SET name=$1, icon=$2, color=$3, description=$4, in_rail=$5, sections=$6, updated_at=$7 WHERE id=$8',
-        [next.name, next.icon, next.color, next.description, toInt(next.in_rail), JSON.stringify(next.sections), next.updated_at, id],
+        'UPDATE views SET name=$1, icon=$2, color=$3, in_rail=$4, sections=$5, updated_at=$6 WHERE id=$7',
+        [next.name, next.icon, next.color, toInt(next.in_rail), JSON.stringify(next.sections), next.updated_at, id],
       );
       return true;
     } catch (err) {

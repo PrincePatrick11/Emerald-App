@@ -5,7 +5,7 @@ import {
   Files, GripVertical, Home, MoreHorizontal, PanelLeft, Palette, Plus, SlidersHorizontal, Smile, Trash2, X,
 } from '../../lib/emeraldIconSet';
 import { useViewStore, viewById } from '../../store/viewStore';
-import { createViewAndOpen, deleteViewWithUndo, discardViewEdits, holdViewEdit } from '../../store/viewActions';
+import { createViewAndOpen, deleteViewWithUndo, discardNewView, discardViewEdits, holdViewEdit } from '../../store/viewActions';
 import { beginViewEdit, cancelViewEdit, endViewEdit, useViewEditStore, useViewUnsaved, viewCancels } from '../../store/viewEdit';
 import { useCategoryStore } from '../../store/categoryStore';
 import { useUndoStore } from '../../store/undoStore';
@@ -19,6 +19,7 @@ import { useShrunkIcon } from '../../hooks/useShrunkIcon';
 import { AUX_VIEWS, TASKS_VIEW } from '../../lib/modules';
 import { REORDER_SPRING } from '../../lib/motion';
 import { generateId } from '../../lib/helpers';
+import { registerPendingAdd } from '../../lib/pendingAdds';
 import { categoryLabel } from '../../lib/categories';
 import { tabColorById, tabColorLabel, tabColorSwatches } from '../../lib/tabColors';
 import {
@@ -177,14 +178,14 @@ function ViewList() {
 
 /**
  * A text the page saves while typing: kept here, written a moment after the
- * last key, when the page goes, and before the view is copied or deleted
- * (`holdViewEdit`) — so a name is not one write per letter. Only what was
+ * last key, when the page goes, before the view is copied or deleted
+ * (`holdViewEdit`), and before the app closes (`registerPendingAdd`) — so a name is not one write per letter. Only what was
  * typed here and is not written yet goes out: a page open twice never
  * writes an older text over a newer one, and its field follows a text saved
  * elsewhere (Cancel in another area) while nothing typed here is pending.
  * Cancel drops what is pending (`discardViewEdits`).
  */
-function useSavedText(viewId: string, stored: string, save: (value: string) => void): [string, (value: string) => void] {
+function useSavedText(viewId: string, stored: string, save: (value: string) => Promise<unknown> | undefined): [string, (value: string) => void] {
   const [value, setValue] = useState(stored);
   const pending = useRef<string | null>(null);
   /** What this field wrote last: saved trimmed, it must not take the space just typed. */
@@ -198,7 +199,7 @@ function useSavedText(viewId: string, stored: string, save: (value: string) => v
     const next = pending.current;
     pending.current = null;
     written.current = next;
-    saveRef.current(next);
+    return saveRef.current(next);
   }, []);
   const type = useCallback((next: string) => {
     pending.current = next;
@@ -206,7 +207,7 @@ function useSavedText(viewId: string, stored: string, save: (value: string) => v
   }, []);
   useEffect(() => {
     if (pending.current === null) return;
-    const timer = window.setTimeout(flush, 400);
+    const timer = window.setTimeout(() => void flush(), 400);
     return () => window.clearTimeout(timer);
   }, [value, flush]);
   useEffect(() => {
@@ -221,7 +222,8 @@ function useSavedText(viewId: string, stored: string, save: (value: string) => v
       setValue(storedRef.current);
     };
     const release = holdViewEdit(viewId, { flush, discard });
-    return () => { release(); flush(); };
+    const unregister = registerPendingAdd(async () => { await flush(); });
+    return () => { release(); unregister(); void flush(); };
   }, [viewId, flush]);
   return [value, type];
 }
@@ -233,16 +235,16 @@ function useSavedText(viewId: string, stored: string, save: (value: string) => v
  * shows. Every change is saved at once, like an entry being edited: the page
  * keeps how the view was when it opened (`viewEdit`), and the head row has
  * what a template's has — "Done" keeps the changes and shows the view, Cancel
- * puts the view back as it was and returns to the collection, the bin deletes
- * it (not the start view); duplicating is in the collection's right-click
- * menu. Changes since the page opened show as the dot for unsaved changes
+ * puts the view back as it was — one just made goes for good — and returns to
+ * the collection, the bin deletes it (not the start view); duplicating is in
+ * the collection's right-click menu. Changes since the page opened show as the dot for unsaved changes
  * (`UnsavedDot`).
  */
 function ViewEditor({ savedView }: { savedView: View }) {
   const { t } = useTranslation();
   const setActiveView = useShowHere();
   const updateView = useViewStore((s) => s.updateView);
-  const [name, setName] = useSavedText(savedView.id, savedView.name, (next) => void updateView(savedView.id, { name: next }));
+  const [name, setName] = useSavedText(savedView.id, savedView.name, (next) => updateView(savedView.id, { name: next }));
   const unsaved = useViewUnsaved(savedView.id);
   // Opened, or still shown when another area's Done or Cancel ended the
   // baseline: a new one from what is saved now.
@@ -255,8 +257,11 @@ function ViewEditor({ savedView }: { savedView: View }) {
   };
   const cancel = async () => {
     discardViewEdits(savedView.id);
+    const isNew = useViewEditStore.getState().baselines[savedView.id]?.isNew;
     // Not saved: the page stays, the notice says why.
-    if (await cancelViewEdit(savedView.id)) setActiveView({ type: 'views' });
+    if (!(await cancelViewEdit(savedView.id))) return;
+    if (isNew) await discardNewView(savedView.id);
+    else setActiveView({ type: 'views' });
   };
 
   return (
@@ -359,16 +364,19 @@ function ViewSections({ savedView }: { savedView: View }) {
   };
   // Gone at once, with Undo — as everything removed in the app.
   // Undo puts back only that section, at its place, into the sections as they
-  // are by then — edits made after the removal stay.
+  // are by then — edits made after the removal stay. After Cancel, which has
+  // put the sections back itself, it does nothing.
   const remove = (id: string) => {
     const index = sections.findIndex((section) => section.id === id);
     const removed = sections[index];
     if (!removed) return;
     save(sections.filter((section) => section.id !== id));
+    const cancels = viewCancels(savedView.id);
     pushUndo({
       id: generateId(),
       description: t('undo.sectionRemoved'),
       undo: async () => {
+        if (viewCancels(savedView.id) !== cancels) return;
         const current = useViewStore.getState().savedViews.find((v) => v.id === savedView.id);
         if (!current || current.sections.some((section) => section.id === id)) return;
         const next = [...current.sections];
@@ -454,7 +462,7 @@ function SectionItem({ savedView, section, open, onToggle, onDragEnd, onRemove }
     section.title,
     (next) => {
       const current = useViewStore.getState().savedViews.find((d) => d.id === savedView.id);
-      if (current) void updateView(savedView.id, { sections: withSection(current, section.id, { title: next }) });
+      return current && updateView(savedView.id, { sections: withSection(current, section.id, { title: next }) });
     },
   );
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -699,7 +707,7 @@ function ViewHead({ savedView, name, onNameChange }: { savedView: View; name: st
       isEditing
       icon={(
         <PageHeadIcon
-          label={t('entryHead.changeIcon')}
+          label={t('views.changeSymbol')}
           glyph={<ViewGlyph savedView={savedView} size={24} />}
           value={savedView.icon}
           symbols

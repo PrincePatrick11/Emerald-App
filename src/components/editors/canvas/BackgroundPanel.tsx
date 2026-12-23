@@ -36,13 +36,14 @@ function fillOfKind(kind: FillKind, from: CanvasFill): CanvasFill {
   }
 }
 
-/** What a background shows, for its button: a picture, a colour (a fill or a tint), or nothing. */
-function backgroundKind(value: CanvasBackground): 'none' | 'color' | 'image' {
+/** What a background shows, for its button: a picture, a gradient, a colour (a fill or a tint), or nothing. */
+function backgroundKind(value: CanvasBackground): 'none' | 'color' | 'gradient' | 'image' {
   if (!hasBackground(value)) return 'none';
-  return value.image ? 'image' : 'color';
+  if (value.image) return 'image';
+  return value.fill.kind === 'linear' || value.fill.kind === 'radial' ? 'gradient' : 'color';
 }
 
-const KIND_TITLES = { none: 'canvas.background.titleNone', color: 'canvas.background.titleColor', image: 'canvas.background.titleImage' } as const;
+const KIND_TITLES = { none: 'canvas.background.titleNone', color: 'canvas.background.titleColor', gradient: 'canvas.background.titleGradient', image: 'canvas.background.titleImage' } as const;
 
 /**
  * The bar's background button and its panel (`BackgroundFields`) — the one

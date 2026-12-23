@@ -32,13 +32,12 @@ The rule: converted data looks as it did in 0.1.x, only on today's model — the
 - **Numbers.** Entries are numbered afresh by creation date. A converted backup keeps its own export date.
 - **The tile.** A converted 0.1.x vault keeps its tile, marked as converted (remembered by the app, not in the old record); converting again stays possible.
 - **New vault.** A converted vault is an ordinary new vault — its starter categories, templates and views — with the converted data merged onto it; the mood stays a field.
-- **Subtasks.** Today's tasks have none: each old subtask becomes a task of its own with a hand-set link (`task_links`, target `task`) to the task it hung under, so it stands there under "Linked from". A parent in the trash keeps the link.
-- **Due dates.** Today's tasks have none: an old one becomes the first line of the description, "Due: May 12, 2026", in the app's language (`dueLine`); the description follows unchanged.
+- **Due dates, priorities and subtasks.** Today's tasks have none; `foldOldTasks` (`lib/oldTaskFields.ts`, also used for [backups of earlier builds](../database.md#db-backup--restore-vaultemerald)) writes them into the description in the app's language: "Due: May 12, 2026" and "Priority: High" as its first lines, then the old description unchanged, then "Subtasks:" with a ticked list. A subtask's own due date and priority stand behind its title, its description under it, its subtasks as a list within; its tags and links go to the task. A subtask stays a task of its own, with a hand-set link to the one it hung under, where only one of the two is in the trash.
 - **Altars.** An altar is an entry with the altar block and a text below it: the altar's intention, then (on the first altar) the daily intentions and the library's emoji items that stand on no altar, as a list.
 
 ## What is lost
 
-Altar grid and snap settings, the priority of tasks, the old per-table entry numbers (entries are numbered afresh by creation date), the stored moon phase (the moon block computes it), a checkbox property's own labels, and pictures whose files are gone (their reference stays and shows as missing).
+Altar grid and snap settings, the category of a subtask, the old per-table entry numbers (entries are numbered afresh by creation date), the stored moon phase (the moon block computes it), a checkbox property's own labels, and pictures whose files are gone (their reference stays and shows as missing).
 
 ## Removing it
 

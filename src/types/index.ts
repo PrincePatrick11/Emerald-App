@@ -142,7 +142,6 @@ export interface View {
   icon: string;
   /** A tab colour id (`lib/tabColors.ts`) the icon is drawn in; `null` = none. */
   color: string | null;
-  description: string;
   /** Has a button in the rail. */
   in_rail: boolean;
   is_start: boolean;

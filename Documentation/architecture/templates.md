@@ -45,7 +45,7 @@ A template's tasks are titles of its own, not tasks of the vault. Where the temp
 
 Templates have no description; the picker matches the name only. `useShrunkIcon` stores an image icon as a 128px file in `icons/` (last write wins) and is shared with the other pages.
 
-The head holds the values the page edits: the icon, the name, the categories it is assigned to ("Assigned:" and a box with × per category, then a "+ Category" menu — `TemplateCategoriesHead`), and the tags inline with "+ Tag" and, while it has no tasks, "+ Task"; its tasks stand below the title of new entries (`TemplateTasks`). The properties window shows the same values and adds the links the template's content holds (`LinkedEntriesSection`) and its building blocks, but has no field.
+The head holds the values the page edits: the icon, the name, the categories it is assigned to ("Assigned:" and a box with × per category, then a "+ Category" menu — `TemplateCategoriesHead`), and the tags inline with "+ Tag" and, while it has no tasks, "+ Task"; its tasks stand below the title of new entries (`TemplateTasks`). The properties window shows the same values except the tasks, and adds the links the template's content holds (`LinkedEntriesSection`) and its building blocks, but has no field.
 
 ### Start and default template in the interface
 

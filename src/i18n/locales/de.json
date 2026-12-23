@@ -310,7 +310,7 @@
       "yes": "Ja",
       "no": "Nein",
       "choose": "Auswählen …",
-      "noOptions": "Noch keine Optionen — in der Seitenleiste anlegen",
+      "noOptions": "Noch keine Optionen — unter „Optionen“ anlegen",
       "addItem": "Punkt hinzufügen",
       "itemPlaceholder": "Neuer Punkt",
       "removeItem": "Punkt entfernen",
@@ -322,7 +322,7 @@
       "removeOption": "Option entfernen",
       "hideEmpty": "Leer im Lesen ausblenden",
       "readOnly": "Schreibgeschützt",
-      "readOnlyHint": "Auch im Lesemodus nichts abhaken oder umschalten",
+      "readOnlyHint": "Auch im Lesen nichts abhaken oder umschalten",
       "hideEmptyShort": "Leer ausblenden",
       "uses": {
         "label": "Außerhalb des Bausteins zeigen",
@@ -389,7 +389,7 @@
       "label": "Zeitpunkt",
       "created": "Erstellung",
       "custom": "Eigener Zeitpunkt",
-      "date": "Datum",
+      "date": "Datum und Uhrzeit",
       "missing": "Noch kein Zeitpunkt gewählt."
     },
     "placement": {
@@ -801,6 +801,7 @@
     "background": {
       "titleNone": "Hintergrund: Keiner",
       "titleColor": "Hintergrund: Farbe",
+      "titleGradient": "Hintergrund: Verlauf",
       "titleImage": "Hintergrund: Bild",
       "fill": "Füllung",
       "none": "Keine",
@@ -1026,7 +1027,7 @@
     "window": "Bild",
     "addedOn": "Hinzugefügt {{date}}",
     "file": "Datei",
-    "size": "Größe",
+    "size": "Abmessungen",
     "format": "Format",
     "pixels": "{{width}} × {{height}} px"
   },
@@ -2026,10 +2027,11 @@
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "newView": "Neue Ansicht",
+    "changeSymbol": "Symbol ändern",
     "edit": "Bearbeiten",
     "open": "Öffnen",
     "openHint": "Die Ansicht selbst zeigen",
-    "startChipHint": "Jeder Bereich ohne offenen Tab zeigt die Startansicht, auch beim Start der App, wenn keine Tabs wiederhergestellt werden. Eine andere Ansicht machst du zur Startansicht, indem du dort diesen Chip anklickst.",
+    "startChipHint": "Jeder Bereich ohne offenen Tab zeigt die Startansicht, auch beim Start der App, wenn keine Tabs wiederhergestellt werden. Eine andere Ansicht machst du zur Startansicht, indem du auf ihrer Seite „Startansicht“ anklickst.",
     "startStaysInRail": "Die Startansicht steht immer in der Leiste.",
     "startNoDelete": "Die Startansicht lässt sich nicht löschen.",
     "startBadge": "Start",

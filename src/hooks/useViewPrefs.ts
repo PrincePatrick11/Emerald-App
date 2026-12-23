@@ -1,7 +1,8 @@
 import { viewSort, sortFromMode, sortModeOf, DEFAULT_DISPLAY, mainSection, withMainSection } from '../lib/views';
 import { useViewStore } from '../store/viewStore';
+import { carryListPrefs } from '../store/viewEditState';
 import type { ListPrefs } from '../store/uiStore';
-import type { View } from '../types';
+import type { EntrySection, View } from '../types';
 
 /**
  * A view's view, sorting and grouping as the toolbar speaks them, read
@@ -20,13 +21,15 @@ export function useViewPrefs(
   const prefs: ListPrefs = { view: display.view, grouping: display.grouping, sort: sortModeOf(sort) };
 
   const setPrefs = (patch: Partial<ListPrefs>) => {
-    if (!savedView) return;
-    void updateView(savedView.id, {
-      sections: withMainSection(savedView, {
-        display: { ...display, view: patch.view ?? display.view, grouping: patch.grouping ?? display.grouping },
-        sort: patch.sort ? sortFromMode(patch.sort, sort, dateField) : sort,
-      }),
-    }).catch((e: unknown) => console.error('[useViewPrefs] saving failed:', e));
+    if (!savedView || !section) return;
+    const change = (current: EntrySection) => ({
+      display: { ...current.display, ...(patch.view && { view: patch.view }), ...(patch.grouping && { grouping: patch.grouping }) },
+      sort: patch.sort ? sortFromMode(patch.sort, viewSort(current), dateField) : current.sort,
+    });
+    const takeBack = carryListPrefs(savedView.id, section.id, change);
+    void updateView(savedView.id, { sections: withMainSection(savedView, change(section)) })
+      .then((saved) => { if (!saved) takeBack(); })
+      .catch((e: unknown) => console.error('[useViewPrefs] saving failed:', e));
   };
 
   return [prefs, setPrefs];

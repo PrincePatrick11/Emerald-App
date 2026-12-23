@@ -33,14 +33,18 @@ export const viewCancels = (id: string): number => cancels.get(id) ?? 0;
 
 /**
  * The page of view `id` is shown: its baseline, unless one is running (back
- * from another tab, or shown in another area too).
+ * from another tab, or shown in another area too). `isNew`: the view was just
+ * made — kept here and not in the tab, so "Done" in one tab ends it for all.
  */
-export function beginViewEdit(id: string): void {
-  if (useViewEditStore.getState().baselines[id]) return;
+export function beginViewEdit(id: string, isNew = false): void {
+  const running = useViewEditStore.getState().baselines[id];
+  if (running && (!isNew || running.isNew)) return;
   const { savedViews } = useViewStore.getState();
   const view = savedViews.find((d) => d.id === id);
   if (!view) return;
-  useViewEditStore.setState((s) => ({ baselines: { ...s.baselines, [id]: { view, startId: startIdOf(savedViews) } } }));
+  const baseline: ViewBaseline = running ?? { view, startId: startIdOf(savedViews) };
+  const next = isNew ? { ...baseline, isNew: true as const } : baseline;
+  useViewEditStore.setState((s) => ({ baselines: { ...s.baselines, [id]: next } }));
 }
 
 /** "Done", Cancel or the view gone: the edit ends, what is saved stays. */

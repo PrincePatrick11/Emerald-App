@@ -198,7 +198,13 @@ type Migration = {
  * changes `schema.ts`, appends a step here and raises `BASELINE_VERSION` to
  * its version (see "Rules for Future Schema Changes" in `database.md`).
  */
-const MIGRATIONS: Migration[] = [];
+const MIGRATIONS: Migration[] = [
+  {
+    version: 112,
+    name: 'views_without_description',
+    up: async () => [['ALTER TABLE views DROP COLUMN description']],
+  },
+];
 
 /**
  * Where the file stands: `'empty'` (a new vault), `'unfinished'` (a new vault

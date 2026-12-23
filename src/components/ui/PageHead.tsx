@@ -4,7 +4,6 @@ import type { ContextMenuEntry } from './ContextMenu';
 import { isImeComposing } from '../../lib/helpers';
 import { ENTRY_TITLE_INPUT_CLASSES } from './EntryDetailFrame';
 import { IconPicker } from '../sidebar/fields/EditProperties';
-import UnsavedDot from './UnsavedDot';
 
 /**
  * The head of a page, built like an entry's (Z46, Z56): the icon field at the
@@ -15,18 +14,14 @@ import UnsavedDot from './UnsavedDot';
  * have the same measures everywhere.
  *
  * `isEditing` gives the icon its square and the line its fields' gap; reading,
- * the icon stands free and the line is quiet text. `unsaved` puts the dot for
- * unsaved changes (`UnsavedDot`) beside the title — only for the picture
- * window, which has neither a tab nor "Done" to carry it.
+ * the icon stands free and the line is quiet text.
  */
-export default function PageHead({ isEditing, icon, title, sub, unsaved = false, children }: {
+export default function PageHead({ isEditing, icon, title, sub, children }: {
   isEditing: boolean;
   /** The icon field: `PageHeadIcon`, or a glyph in `.entry-head-icon`; none for a head of name and line only (the picture window). */
   icon?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
-  /** The dot in the head, for a page with neither tab nor "Done" (the picture window). */
-  unsaved?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -36,7 +31,6 @@ export default function PageHead({ isEditing, icon, title, sub, unsaved = false,
         <div className="entry-head-text">
           <div className="entry-head-title-row">
             {title}
-            {unsaved && <UnsavedDot />}
           </div>
           {sub}
         </div>
