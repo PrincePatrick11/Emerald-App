@@ -25,10 +25,10 @@ export const VAULT_SYMBOLS = {
     </>
   ),
   hexagram: <path d="M12 3 20 17H4Z M12 21 4 7H20Z" />,
-  // The loop is a drop that comes to its point where stem and arms meet. All four parts are thin at that point, widen away from it and are filled: the loop as a band, heaviest at its top.
+  // The loop is a drop that comes to its point where stem and arms meet. All four parts are thin at that point, widen away from it and are filled: the loop as a band, heaviest at its top. This is the badge's drawing; the banner has a heavier loop (`VAULT_BANNER_SYMBOLS`).
   ankh: (
     <>
-      <path fill="currentColor" fillRule="evenodd" d="M12 12C9 9.8 8 8 8 6a4 4 0 0 1 8 0C16 8 15 9.8 12 12zM12 12C10.1 10 9.2 8.2 9.2 6.2a2.8 2.8 0 0 1 5.6 0C14.8 8.2 13.9 10 12 12z" />
+      <path fill="currentColor" fillRule="evenodd" d="M12 12C9 9.8 8 8 8 6a4 4 0 0 1 8 0C16 8 15 9.8 12 12zM12 12C9.7 10 8.7 8.1 8.7 6.1a3.3 3.3 0 0 1 6.6 0C15.3 8.1 14.3 10 12 12z" />
       <path fill="currentColor" d="M12 12 6.5 11v2zM12 12l5.5-1v2zM12 12 10.8 22h2.4z" />
     </>
   ),
@@ -64,6 +64,20 @@ export const VAULT_SYMBOLS = {
 } satisfies Record<string, ReactNode>;
 
 export type VaultSymbolName = keyof typeof VAULT_SYMBOLS;
+
+/**
+ * A sign's own drawing for the banner, where it has one. The banner's stroke is
+ * less than half the badge's, so a filled band that looks right small is too
+ * slight there: the ankh's loop is nearly twice as wide.
+ */
+export const VAULT_BANNER_SYMBOLS: Partial<Record<VaultSymbolName, ReactNode>> = {
+  ankh: (
+    <>
+      <path fill="currentColor" fillRule="evenodd" d="M12 12C9 9.8 8 8 8 6a4 4 0 0 1 8 0C16 8 15 9.8 12 12zM12 12C10.1 10 9.2 8.2 9.2 6.2a2.8 2.8 0 0 1 5.6 0C14.8 8.2 13.9 10 12 12z" />
+      <path fill="currentColor" d="M12 12 6.5 11v2zM12 12l5.5-1v2zM12 12 10.8 22h2.4z" />
+    </>
+  ),
+};
 /** In the order the picker shows them. */
 export const VAULT_SYMBOL_NAMES = Object.keys(VAULT_SYMBOLS) as VaultSymbolName[];
 
